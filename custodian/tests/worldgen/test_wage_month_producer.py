@@ -5,6 +5,7 @@ from __future__ import annotations
 import csv
 import hashlib
 import json
+import sys
 from collections import Counter, defaultdict
 from dataclasses import replace
 from decimal import Decimal
@@ -938,6 +939,27 @@ def test_t8_a_last_job_outside_the_cover_is_not_replaced_by_an_older_one(
     assert move not in pay and new in pay and len(stock) == 5
 
 
+@pytest.mark.parametrize("order", [(0, 1), (1, 0)])
+def test_t8_the_later_of_two_jobs_of_one_month_gives_the_pay(
+    tmp_path, monkeypatch, order
+):
+    """Two covered jobs that start on two days of one month, written by hand."""
+    case = _drawn(tmp_path)
+    module = sys.modules[home_pay.__module__]
+    pairs = (("SYN-one", "2025-03-04", 2000), ("SYN-two", "2025-03-21", 5000))
+    jobs = [
+        dict(person_id="SYN-p", establishment_id=company, start=start)
+        for company, start, _net in (pairs[n] for n in order)
+    ]
+    levels = tuple(
+        spell_levels.SpellLevel("SYN-p", company, start, Decimal(net), Decimal(net) / 2)
+        for company, start, net in (pairs[n] for n in order)
+    )
+    monkeypatch.setattr(module, "_jobs", lambda _inputs, _path: (jobs, {}))
+    monkeypatch.setattr(module, "_paid_levels", lambda *_given: (jobs, levels))
+    assert dict(home_pay(case)) == {"SYN-p": 5000}
+
+
 @pytest.mark.parametrize(
     ("change", "code"),
     [
@@ -958,8 +980,10 @@ def test_t8_the_pay_for_the_homes_keeps_the_refusals(tmp_path, change, code):
         registers = replace(source.registers, frame_hash="0" * 64)
         case = replace(case, employment=replace(source, registers=registers))
     else:
-        case = replace(case, policy=None, employers=None)
-    with pytest.raises(WorldRefusal) as caught:
+        case = replace(case, employers=None)
+    try:
         home_pay(case)
-    assert caught.value.args == (code,)
-    assert caught.value.__cause__ is caught.value.__context__ is None
+    except Exception as error:
+        caught = error
+    assert (type(caught), caught.args) == (WorldRefusal, (code,))
+    assert caught.__cause__ is caught.__context__ is None

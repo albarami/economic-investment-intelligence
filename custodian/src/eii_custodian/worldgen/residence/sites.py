@@ -71,10 +71,9 @@ def _limits(parameters: HomesParameters) -> tuple[int, int]:
     )
 
 
-def employer_limit(parameters: HomesParameters) -> int:
-    """The most employer groups that one site may hold (SYN-31, F14)."""
-    limit, _size = _limits(parameters)
-    return limit
+def site_limits(parameters: HomesParameters) -> tuple[int, int]:
+    """The most employer groups (SYN-31, F14) and the most persons of one site."""
+    return _limits(parameters)
 
 
 def _total(value: object) -> int:
@@ -184,7 +183,9 @@ def check_sites(
             _refuse("homes_site_groups")
         if not site.persons or len(site.persons) > size:
             _refuse("homes_site_size")
-        if site.cell not in _cells_of(land_cells, site.zone):
+        if type(site.cell) is not int or site.cell not in _cells_of(
+            land_cells, site.zone
+        ):
             _refuse("homes_site_cell")
         if site.zone not in zone_count:
             _refuse("homes_site_totals")

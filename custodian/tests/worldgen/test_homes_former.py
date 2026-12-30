@@ -23,6 +23,7 @@ from eii_custodian.worldgen.residence.months import (
     PreviousHome,
     monthly_homes,
     movers,
+    stale_movers,
 )
 from eii_custodian.worldgen.residence.sites import Site, place_sites
 
@@ -52,12 +53,29 @@ def room(first: int, second: int) -> dict[str, dict[str, int]]:
     return {M1: {LABOUR: first}, M2: {LABOUR: second}}
 
 
-def hand(totals=None) -> FormerHomes:
-    return former_homes(PAIRS, DECEMBER, totals or {Z2: 1}, CELLS, RULES, SEED)
+def refusal(work, *given, **named) -> tuple[object, ...] | str:
+    """The closed code of a refusal, or the name of any other error."""
+    try:
+        work(*given, **named)
+    except WorldRefusal as error:
+        return error.args
+    except Exception as error:
+        return type(error).__name__
+    return "nothing refused"
 
 
-def checked(result, pairs=PAIRS, december=DECEMBER, cells=CELLS):
-    check_former(result, pairs, december, {Z2: 1}, cells, RULES, SEED)
+def second_zone(count: int) -> dict[str, int]:
+    return {Z2: count}
+
+
+def place(pairs=PAIRS, stale=(), december=DECEMBER, **changes) -> FormerHomes:
+    given = {"spread": second_zone, "cells": CELLS, "rules": RULES, "seed": SEED}
+    spread, cells, rules, seed = (given | changes).values()
+    return former_homes(pairs, stale, december, spread, cells, rules, seed)
+
+
+def checked(result, pairs=PAIRS, december=DECEMBER, cells=CELLS, stale=(), rules=RULES):
+    check_former(result, pairs, stale, december, second_zone, cells, rules, SEED)
 
 
 def assigned(result, stale, capacities, zones=ZONES, rules=RULES, december=DECEMBER):
@@ -66,7 +84,7 @@ def assigned(result, stale, capacities, zones=ZONES, rules=RULES, december=DECEM
 
 def test_every_mover_has_one_former_site_by_hand():
     before = repr([(s.number, s.zone, s.cell, s.persons) for s in DECEMBER])
-    result = hand()
+    result = place()
     opened = Site(3, Z2, 201, (("SYN-m3", D),))
     assert dict(result.homes) == {
         "SYN-gone": FIRST,
@@ -83,22 +101,20 @@ def test_every_mover_has_one_former_site_by_hand():
 def test_only_a_mover_whose_former_employer_houses_nobody_needs_a_new_site():
     assert without_a_site(PAIRS, DECEMBER) == (("SYN-m3", D),)
     assert without_a_site({}, DECEMBER) == ()
-    nobody = former_homes({}, DECEMBER, {}, CELLS, RULES, SEED)
+    nobody = place({})
     assert (dict(nobody.homes), nobody.opened) == ({}, ())
 
 
 def test_opened_sites_keep_the_rules_of_the_december_sites():
     pairs = {f"SYN-n{i}": ((D, E, "SYN-invented-emp-F")[i % 3], A) for i in range(12)}
-    result = former_homes(pairs, DECEMBER, {Z1: 7, Z2: 5}, CELLS, RULES, SEED)
+    result = place(pairs, spread=lambda _count: {Z1: 7, Z2: 5})
     assert sum(len(site.persons) for site in result.opened) == 12
     for site in result.opened:
         assert site.number > SECOND.number and site.cell in CELLS[site.zone]
         assert 1 <= len(site.persons) <= 3
         assert len({employer for _person, employer in site.persons}) <= 2
-    plain = place_sites(
-        without_a_site(pairs, DECEMBER), {Z1: 7, Z2: 5}, CELLS, RULES, SEED
-    )
-    assert [s.persons for s in plain] == [s.persons for s in result.opened]
+    people = [pair for site in result.opened for pair in site.persons]
+    assert sorted(people) == list(without_a_site(pairs, DECEMBER))
 
 
 @pytest.mark.parametrize(
@@ -113,7 +129,7 @@ def test_opened_sites_keep_the_rules_of_the_december_sites():
 )
 def test_no_mover_is_left_out_and_no_cell_is_made_up(totals, cells, code):
     with pytest.raises(WorldRefusal) as caught:
-        former_homes(PAIRS, DECEMBER, totals, cells, RULES, SEED)
+        place(spread=lambda _count: totals, cells=cells)
     assert caught.value.args == (code,)
 
 
@@ -126,7 +142,7 @@ def test_the_site_is_drawn_among_all_sites_of_the_former_employer():
     pairs = {f"SYN-m{index:03d}": (A, B) for index in range(200)}
 
     def numbers(moved, sites=december, seed=SEED):
-        found = former_homes(moved, sites, {}, CELLS, RULES, seed).homes
+        found = place(moved, (), sites, seed=seed).homes
         return {person: site.number for person, site in found.items()}
 
     drawn = numbers(pairs)
@@ -147,12 +163,12 @@ def test_the_site_is_drawn_among_all_sites_of_the_former_employer():
         ("other_cell", "homes_former_site"),
         ("same_number", "homes_former_site"),
         ("other_employer", "homes_former_employer"),
-        ("not_opened", "homes_site_person"),
+        ("not_opened", "homes_former_site"),
         ("not_eligible", "homes_former_cell"),
     ],
 )
 def test_the_recount_sees_a_planted_fault(fault, code):
-    result = hand()
+    result = place()
     checked(result)
     homes, opened, cells = dict(result.homes), result.opened, CELLS
     if fault == "missing":
@@ -173,7 +189,7 @@ def test_the_recount_sees_a_planted_fault(fault, code):
     else:
         cells = {Z1: (102,), Z2: (201,)}
     with pytest.raises(WorldRefusal) as caught:
-        checked(FormerHomes(homes, opened), cells=cells)
+        checked(FormerHomes(homes, opened, frozenset()), cells=cells)
     assert caught.value.args == (code,)
 
 
@@ -182,22 +198,20 @@ def test_an_opened_site_may_not_share_a_number_with_december():
     pairs = {"SYN-m3": (D, A)}
     opened = Site(FIRST.number, Z2, 201, (("SYN-m3", D),))
     with pytest.raises(WorldRefusal, match=r"^homes_former_site$"):
-        checked(FormerHomes({"SYN-m3": opened}, (opened,)), pairs)
-    checked(former_homes(pairs, DECEMBER, {Z2: 1}, CELLS, RULES, SEED), pairs)
+        checked(FormerHomes({"SYN-m3": opened}, (opened,), frozenset()), pairs)
+    checked(place(pairs), pairs)
 
 
 def test_the_december_margins_are_counted_again_after_the_assignment():
-    result = hand()
+    result = place()
     # Before: three in Z1 and two in Z2. With m3 stale: two and three.
-    assert assigned(result, (), room(3, 2)) == 0
-    assert assigned(result, ("SYN-m3",), room(2, 3)) == 0
-    # m1 and m2 change places, so the margins stand as they were.
-    assert assigned(result, ("SYN-m1", "SYN-m2"), room(3, 2)) == 0
+    assigned(result, (), room(3, 2))
+    assigned(result, ("SYN-m3",), room(2, 3))
     # Somebody who left before December is in no December margin.
-    assert assigned(result, ("SYN-gone",), room(3, 2)) == 0
+    assigned(result, ("SYN-gone",), room(3, 2))
+    # m3 changes the municipality alone; no site is near a limit of its own.
     for stale, capacities in (
         (("SYN-m3",), room(3, 2)),
-        (("SYN-m1",), room(3, 2)),
         ((), room(2, 2)),
         ((), {M1: {LABOUR: 3}}),
     ):
@@ -205,14 +219,148 @@ def test_the_december_margins_are_counted_again_after_the_assignment():
             assigned(result, stale, capacities)
 
 
-def test_f14_is_counted_again_after_the_assignment():
-    result = hand()
-    # A and B live at the first site. m1 stands there for A, the former employer.
-    # Counted with C, the last employer, the site would hold three groups.
-    assert assigned(result, ("SYN-m1",), room(9, 9)) == 1
-    three = replace(FIRST, persons=(*FIRST.persons, ("SYN-x", E)))
-    with pytest.raises(WorldRefusal, match=r"^homes_site_groups$"):
-        assigned(result, (), room(9, 9), december=(three, SECOND))
+# A site of 9 persons, so that the employers alone decide.
+WIDE = replace(RULES, accommodation_site_size="9")
+
+
+@pytest.mark.parametrize(
+    ("first", "crowded"),
+    [
+        # A alone lives there: with the C of today two employers, the limit.
+        ((("SYN-a", A), ("SYN-a2", A)), False),
+        # A and B live there: with the C of today three, one over the limit.
+        ((("SYN-a", A), ("SYN-b", B)), True),
+    ],
+)
+def test_a_stale_mover_is_counted_with_the_employer_of_today(first, crowded):
+    pairs = {"SYN-m1": (A, C)}
+    december = (replace(FIRST, persons=first), SECOND)
+    result = place(pairs, ("SYN-m1",), december, rules=WIDE)
+    assert result.crowded == (frozenset({"SYN-m1"}) if crowded else frozenset())
+    apart = Site(3, Z2, 201, (("SYN-m1", A),))
+    assert result.opened == ((apart,) if crowded else ())
+    assert result.homes["SYN-m1"] == (apart if crowded else december[0])
+    check_assigned(result, ("SYN-m1",), pairs, december, ZONES, room(9, 9), WIDE)
+
+
+def test_a_full_site_of_the_former_employer_has_no_room():
+    pairs, stale = {"SYN-m1": (A, C)}, ("SYN-m1",)
+    two = replace(FIRST, persons=(("SYN-a", A), ("SYN-a2", A)))
+    full = replace(FIRST, persons=(*two.persons, ("SYN-a3", A)))
+    assert place(pairs, stale, (two, SECOND)).homes["SYN-m1"] == two
+    assert place(pairs, stale, (full, SECOND)).crowded == {"SYN-m1"}
+    # Whoever is stale has left the own site and makes room there.
+    moving = {**pairs, "SYN-a3": (C, A)}
+    result = place(moving, ("SYN-a3", "SYN-m1"), (full, SECOND))
+    assert dict(result.homes) == {"SYN-a3": SECOND, "SYN-m1": full}
+
+
+def test_the_next_site_of_the_drawn_order_is_taken_when_the_first_is_full():
+    sites = (
+        replace(FIRST, persons=(("SYN-a", A), ("SYN-b", B))),
+        replace(FIRST, number=2, cell=102, persons=(("SYN-a2", A), ("SYN-b2", B))),
+        replace(FIRST, number=3, zone=Z2, cell=201, persons=(("SYN-a3", A),)),
+    )
+    pairs = {f"SYN-m{n}": (A, C) for n in range(6)}
+    now = (*sites, Site(4, Z2, 201, tuple((person, C) for person in pairs)))
+    result = place(pairs, pairs, now, rules=WIDE)
+    assert {site.number for site in result.homes.values()} == {3}
+    assert result.crowded == frozenset() and result.opened == ()
+    # Without a stale choice the first of the order stands, room or not.
+    free = place(pairs, (), now, rules=WIDE)
+    assert {site.number for site in free.homes.values()} > {3}
+
+
+def test_a_mover_without_any_place_stops_the_build():
+    pairs, stale = {"SYN-m1": (A, C)}, ("SYN-m1",)
+    with pytest.raises(WorldRefusal, match=r"^homes_zone_no_cell$"):
+        place(pairs, stale, spread=lambda count: {"SYN-invented-Z3": count})
+
+
+def test_both_employers_of_the_movers_keep_the_limit_at_an_opened_site():
+    # D houses nobody. Each has another employer today, and one site may hold two.
+    names = [f"SYN-invented-emp-N{n}" for n in range(4)]
+    pairs = {f"SYN-m{n}": (D, name) for n, name in enumerate(names)}
+    now = tuple(
+        Site(n + 1, Z1, 101, ((f"SYN-m{n}", name),)) for n, name in enumerate(names)
+    )
+    result = place(pairs, pairs, now, rules=WIDE)
+    assert [len(site.persons) for site in result.opened] == [2, 2]
+    check_assigned(result, pairs, pairs, now, ZONES, room(9, 9), WIDE)
+
+
+@pytest.mark.parametrize(
+    ("persons", "pairs", "rules", "code"),
+    [
+        # Three employers of today at one site, one former employer.
+        ((("SYN-x", B), ("SYN-y", C)), {"y": (A, C), "x": (A, B)}, WIDE, "groups"),
+        # Three former employers, one employer of today.
+        ((("SYN-x", A), ("SYN-y", A)), {"y": (C, A), "x": (B, A)}, WIDE, "former"),
+        # Three persons of one employer where two may live.
+        (
+            (("SYN-x", A), ("SYN-y", A)),
+            {"y": (A, A), "x": (A, A)},
+            replace(RULES, accommodation_site_size="2"),
+            "size",
+        ),
+    ],
+)
+def test_the_recount_after_the_assignment_sees_each_limit(persons, pairs, rules, code):
+    """The homes are written by hand: what the placing never does is refused too."""
+    full = {f"SYN-{name}": pair for name, pair in pairs.items()}
+    first = replace(FIRST, persons=(("SYN-a", A),))
+    december = (first, replace(SECOND, persons=persons))
+    result = FormerHomes(dict.fromkeys(full, first), (), frozenset())
+    names = {
+        "groups": "homes_site_groups",
+        "former": "homes_former_groups",
+        "size": "homes_site_size",
+    }
+    check_assigned(result, ("SYN-x",), full, december, ZONES, room(9, 9), rules)
+    with pytest.raises(WorldRefusal) as caught:
+        check_assigned(result, full, full, december, ZONES, room(9, 9), rules)
+    assert caught.value.args == (names[code],)
+
+
+@pytest.mark.parametrize(
+    ("fault", "code"),
+    [
+        ("crowded_by_word", "homes_former_crowded"),
+        ("not_said", "homes_former_crowded"),
+        ("another_site", "homes_former_order"),
+        ("crowded_at_a_full_site", "homes_former_order"),
+    ],
+)
+def test_the_recount_replays_who_had_room(fault, code):
+    pairs, stale = {"SYN-m1": (A, C)}, ("SYN-m1",)
+    one = replace(FIRST, persons=(("SYN-a", A),))
+    other = replace(FIRST, number=3, cell=102, persons=(("SYN-a2", A),))
+    december = (one, SECOND, other)
+    good = place(pairs, stale, december)
+    checked(good, pairs, december, stale=stale)
+    apart = Site(4, Z2, 201, (("SYN-m1", A),))
+    if fault == "crowded_by_word":
+        planted = FormerHomes({"SYN-m1": apart}, (apart,), frozenset(stale))
+    elif fault == "crowded_at_a_full_site":
+        # Said to have no room, with a new site, and yet at home in the full one.
+        full = replace(one, persons=tuple((f"SYN-a{n}", A) for n in range(3)))
+        december = (full, SECOND)
+        apart = replace(apart, number=3)
+        planted = FormerHomes({"SYN-m1": full}, (apart,), frozenset(stale))
+    elif fault == "not_said":
+        # Both sites are full, and the mover is put into one of them all the same.
+        december = tuple(
+            replace(site, persons=tuple((f"SYN-{site.number}{n}", A) for n in range(3)))
+            for site in (one, other)
+        )
+        planted = FormerHomes({"SYN-m1": december[0]}, (), frozenset())
+        december = (*december, SECOND)
+    else:
+        left = {one.number: other, other.number: one}[good.homes["SYN-m1"].number]
+        planted = replace(good, homes={"SYN-m1": left})
+    with pytest.raises(WorldRefusal) as caught:
+        checked(planted, pairs, december, stale=stale)
+    assert caught.value.args == (code,)
 
 
 @pytest.mark.parametrize(
@@ -223,9 +371,8 @@ def test_f14_is_counted_again_after_the_assignment():
     ],
 )
 def test_a_stale_person_who_did_not_move_and_an_unknown_zone_refuse(stale, zones, code):
-    with pytest.raises(WorldRefusal) as caught:
-        assigned(hand(), stale, room(9, 9), zones=zones)
-    assert caught.value.args == (code,)
+    given = place()
+    assert refusal(assigned, given, stale, room(9, 9), zones=zones) == (code,)
 
 
 def test_the_chosen_movers_stay_and_a_shared_cell_is_counted_apart():
@@ -247,13 +394,15 @@ def test_the_chosen_movers_stay_and_a_shared_cell_is_counted_apart():
     homes = [DecemberHome(p, cells[p], "resolved", LABOUR) for p in sorted(cells)]
     pairs = movers(walk, homes)
     assert pairs == PAIRS
-    former = former_homes(pairs, DECEMBER, {Z2: 1}, CELLS, RULES, SEED)
+    half = with_share("0.5")
+    stale = stale_movers(pairs, half, SEED)
+    former = place(pairs, stale)
     previous = [
         PreviousHome(person, site.cell, "resolved")
         for person, site in former.homes.items()
     ]
-    half = with_share("0.5")
     result = monthly_homes(walk, homes, previous, half, SEED)
+    assert result.stale == stale
     report = result.report
     assert (report.movers, report.stale, report.coinciding) == (4, 2, 1)
     # The selection never looks at the former homes.
@@ -270,34 +419,58 @@ def test_the_chosen_movers_stay_and_a_shared_cell_is_counted_apart():
         assert shown == {kept}
 
 
-@settings(deadline=None, max_examples=60)
+@settings(deadline=None, max_examples=80)
 @given(
     st.lists(
-        st.tuples(st.integers(0, 7), st.integers(0, 7)).filter(lambda p: p[0] != p[1]),
+        st.tuples(
+            st.integers(0, 7), st.integers(0, 7), st.booleans(), st.booleans()
+        ).filter(lambda p: p[0] != p[1]),
         max_size=30,
     ),
     st.text(alphabet="SYN-abc", min_size=1, max_size=6),
 )
-def test_drawn_movers_live_with_the_former_employer(moved, seed):
+def test_drawn_movers_live_with_the_former_employer_within_both_limits(moved, seed):
     names = [f"SYN-invented-emp-{n}" for n in range(8)]
-    # Employers 0 to 3 house two people each in December, the others nobody.
+    people = {f"SYN-m{i:02d}": entry for i, entry in enumerate(moved)}
+    pairs = {p: (names[a], names[b]) for p, (a, b, _in, _stale) in people.items()}
+    stale = {p for p, entry in people.items() if entry[3]}
+    # Employers 0 to 3 house two more people each. Some movers left before December.
     labour = [(f"SYN-s{n}-{i}", names[n]) for n in range(4) for i in range(2)]
-    december = place_sites(labour, {Z1: 5, Z2: 3}, CELLS, RULES, seed)
-    pairs = {f"SYN-m{i:02d}": (names[a], names[b]) for i, (a, b) in enumerate(moved)}
-    lone = without_a_site(pairs, december)
-    assert [person for person, _employer in lone] == [
-        f"SYN-m{i:02d}" for i, (a, _b) in enumerate(moved) if a > 3
-    ]
-    result = former_homes(pairs, december, {Z2: len(lone)}, CELLS, RULES, seed)
+    labour += [(p, pairs[p][1]) for p, entry in people.items() if entry[2]]
+    half = len(labour) // 2
+    totals = {Z1: len(labour) - half, Z2: half}
+    december = place_sites(labour, totals, CELLS, RULES, seed)
+    before = [(site.number, site.persons) for site in december]
+    result = place(pairs, stale, december, seed=seed)
+    assert before == [(site.number, site.persons) for site in december]
     assert list(result.homes) == sorted(pairs)
     for person, site in result.homes.items():
         assert pairs[person][0] in {employer for _person, employer in site.persons}
-        assert (site in december) == (person not in dict(lone))
+    lone = {person for person, _employer in without_a_site(pairs, december)}
+    apart = {p for p, site in result.homes.items() if site not in december}
+    assert apart == lone | result.crowded
+    assert result.crowded <= stale & {person for person, _employer in labour}
+    check_assigned(result, stale, pairs, december, ZONES, room(99, 99), RULES)
+
+
+@pytest.mark.parametrize("cell", [1.0, True])
+def test_a_finished_cell_that_equals_a_whole_number_is_none(cell):
+    """The eligible cell is the whole number 1; the finished home alone differs."""
+    cells = {Z1: (1, 102), Z2: (201,)}
+    first = replace(FIRST, cell=1)
+    december = (first, SECOND)
+    good = place(december=december, cells=cells)
+    homes = {**good.homes, "SYN-m1": replace(first, cell=cell)}
+    assert homes == good.homes
+    planted = replace(good, homes=homes)
+    checked(good, december=december, cells=cells)
+    found = refusal(checked, planted, december=december, cells=cells)
+    assert found == ("homes_former_cell",)
 
 
 def test_no_name_in_a_printed_form_or_a_refusal():
-    result = hand()
+    result = place()
     assert repr(result) == str(result) == "FormerHomes()"
     with pytest.raises(WorldRefusal) as caught:
-        former_homes(PAIRS, DECEMBER, {}, CELLS, RULES, SEED)
+        place(spread=lambda _count: {})
     assert "SYN-" not in str(caught.value)
