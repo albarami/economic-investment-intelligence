@@ -15,7 +15,7 @@ import pytest
 from builders import ESTABLISHMENT, PERSON, employment_row, ident
 from feed_builders import occupation_map, residence_row
 
-from eii_custodian.conformance import key_log
+from eii_custodian.conformance import key_log, rows_employment
 from eii_custodian.conformance.models import (
     FeedDependencies,
     GenderDeclaration,
@@ -26,6 +26,7 @@ from eii_custodian.conformance.report import Entry
 from eii_custodian.conformance.rows_employment import EmploymentRows
 from eii_custodian.conformance.rows_residence import ResidenceRows
 from eii_custodian.conformance.rules_employment import check_employment
+from eii_custodian.conformance.rules_register import MapRows
 from eii_custodian.conformance.rules_residence import check_residence
 from eii_custodian.conformance.tally import Tally
 
@@ -859,8 +860,18 @@ def test_free_titles_are_counted_as_by_the_old_rules(
     assert got.quarantine == set()
 
 
-@pytest.mark.parametrize("header", ["whole", "broken"])
-def test_the_list_of_titles_is_read_once(tmp_path: Path, header: str) -> None:
+ONE_FREE = Entry("DAT-31", "TITLE_NOT_LISTED", 1, "pass")
+NO_HEADER = Entry("DAT-03", "MAP_HEADER", 1, "refuse")
+
+
+@pytest.mark.parametrize(
+    "header,expected",
+    [("whole", [ONE_FREE]), ("broken", [NO_HEADER, ONE_FREE])],
+    ids=["whole", "broken"],
+)
+def test_the_list_of_titles_is_read_once(
+    tmp_path: Path, header: str, expected: list[Entry]
+) -> None:
     """A list exchanged between the rows and the end changes nothing in the report."""
     deps = _title_list(tmp_path)
     path = deps.occupation_map
@@ -879,10 +890,51 @@ def test_the_list_of_titles_is_read_once(tmp_path: Path, header: str) -> None:
             encoding="utf-8",
         )
         checker.end(tally)
-    assert tally.entries() == wanted.entries()
-    assert any(entry.reason == "MAP_HEADER" for entry in tally.entries()) is (
-        header == "broken"
-    )
+    assert tally.entries() == expected
+    assert wanted.entries() == expected
+
+
+def _counted_reads(monkeypatch: pytest.MonkeyPatch) -> list[Path | None]:
+    """Every reading of the list of titles by the row form, in its order."""
+    seen: list[Path | None] = []
+    real = rows_employment.load_map
+
+    def counted(path: Path | None, name: str) -> MapRows:
+        seen.append(path)
+        return real(path, name)
+
+    monkeypatch.setattr(rows_employment, "load_map", counted)
+    return seen
+
+
+def test_the_list_of_titles_is_opened_one_time_for_each_checker(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """Many rows, a table given up, a second table and the closing: one reading."""
+    seen = _counted_reads(monkeypatch)
+    deps = _title_list(tmp_path)
+    with EmploymentRows(deps, NATIONALITY, "synthetic") as checker:
+        for index, row in enumerate(LISTED_ROWS):
+            checker.row(Tally(), "employment_spell", index, row)
+        assert seen == [deps.occupation_map]
+        checker.forget("employment_spell")
+        tally = Tally()
+        for index, row in enumerate(LISTED_ROWS):
+            checker.row(tally, "employment_spell", index, row)
+        checker.end(tally)
+        checker.close()
+        assert tally.entries() == TWO_FREE
+    assert seen == [deps.occupation_map]
+
+
+def test_the_list_of_titles_is_opened_one_time_for_a_table_without_rows(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    seen = _counted_reads(monkeypatch)
+    deps = _title_list(tmp_path)
+    with EmploymentRows(deps, NATIONALITY, "synthetic") as checker:
+        checker.end(Tally())
+    assert seen == [deps.occupation_map]
 
 
 @pytest.mark.parametrize("name,run_bytes", SETTINGS)
