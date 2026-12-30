@@ -11009,7 +11009,14 @@ Disagreement D2 of the same December set, the digits of the Atlas finished measu
 - CONCERNS: [S4-T08](TASKS.md#s4-t08--hourly-flows-for-traffic) and the release register, held outside the repository.
 - HOLD: the event calendars stay off until every read below is done and the open finding on `dated_event_rows` is resolved. A read needs its returned job, reader maker and return-file SHA-256, and an APPROVED row with the same identity in PROGRESS.md. Two different returned reads by two different makers are required for each part. No mark or ticked box opens a calendar.
 - FINDING CLOSURE: due
-- CLOSES: when every pair is approved in the ledger and the approved returned read that closes the finding is named above.
+- BEFORE EITHER CALENDAR IS SWITCHED ON: the control in `scripts/tests/test_calendar_off_until_read.py` is mended, each point with its planted fault. Today it refuses a switch-on because the reads are due; the six gaps below would count only once the record is filled in. Each was planted on 30 December and stayed green.
+  - (1) A read is bound to the code that was read, and falls when that code changes.
+  - (2) One return cannot stand for two reads, also not under two job names.
+  - (3) One maker cannot count under two names, such as Google and Gemini.
+  - (4) Only the exact word of approval counts; "not APPROVED" does not.
+  - (5) The finding is closed by a read of its own part, `dated_event_rows`, and by no other.
+  - (6) Every method of a new route needs a case, not GET and POST alone.
+- CLOSES: when every pair is approved in the ledger and the approved returned read that closes the finding is named above, and the six points before a switch-on are done.
 - OWNER: lead 1.
 
 | File | Part | First read | Second read |
