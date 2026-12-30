@@ -93,6 +93,31 @@ def test_missing_sandbox_refused_before_inputs_are_read():
         )
 
 
+def test_f12_passes_the_identical_order_of_the_nine_groups_alone():
+    target = tuple(F(value) for value in (5, 9, 1, 7, 3, 8, 2, 6, 4))
+    # Other means in the same order pass; F12 compares the order alone.
+    observed = tuple(value * value + 100 for value in target)
+    assert fit.fixed_outcome("F12", observed, target) == "PASS"
+    for place in range(1, 9):
+        low, high = target.index(F(place)), target.index(F(place + 1))
+        turned = list(observed)
+        turned[low], turned[high] = turned[high], turned[low]
+        assert fit.fixed_outcome("F12", tuple(turned), target) == "FIT_EXACT_MISMATCH"
+
+
+@pytest.mark.parametrize(
+    "observed,outcome",
+    [
+        (F(115), "PASS"),
+        (F(85), "PASS"),
+        (F(1151, 10), "FIT_OUT_OF_TOLERANCE"),
+        (F(849, 10), "FIT_OUT_OF_TOLERANCE"),
+    ],
+)
+def test_f13_holds_its_band_on_both_sides(observed, outcome):
+    assert fit.fixed_outcome("F13", (observed,), (F(100),)) == outcome
+
+
 @pytest.mark.parametrize("check_id", ["F6", "F9", "F10", "F14"])
 def test_exact_guard_cannot_choose_a_nonzero_violation_target(check_id):
     # These checks count violations, rather than compare a mutable target margin.
