@@ -1,4 +1,4 @@
-"""Prove that the two web parts hold every Node test file exactly once."""
+"""Prove that the three web parts hold every Node test file exactly once."""
 
 from __future__ import annotations
 
@@ -21,7 +21,9 @@ sys.path.insert(0, str(support.SCRIPTS))
 import run_tests
 
 WEB = support.ROOT / "web"
-PART_NAMES = ("web-checks-1", "web-checks-2")
+PART_NAMES = ("web-checks-1", "web-checks-2", "web-checks-3")
+OPENING = "scripts/tests/opening-browser.node-test.mjs"
+CONTRACT = "scripts/tests/opening-browser-contract.node-test.mjs"
 FOLDERS = (
     "scripts/tests/",
     "spikes/glyphs/tests/",
@@ -80,7 +82,7 @@ def assert_parts(
     """Prove the parts disjoint and equal to the script's files and the folders'."""
     whole = selected(web, script)
     manifests.assert_partition(
-        whole, [selected(web, part) for part in parts], suite="web-checks", count=2
+        whole, [selected(web, part) for part in parts], suite="web-checks", count=3
     )
     manifests.assert_modules_collected(
         whole,
@@ -102,7 +104,7 @@ class WebParts(unittest.TestCase):
                 (s.kind, s.cwd, flags(s.args), s.timeout, s.hosted_timeout)
                 for s in web_rows()
             ],
-            [("node", "web", bound, 1942, None)] * 2,
+            [("node", "web", bound, 1942, None)] * 3,
         )
         self.assertEqual(flags(script_words()), bound)
 
@@ -116,6 +118,41 @@ class WebParts(unittest.TestCase):
         others = [name for name in node_tests(WEB) if not name.startswith(FOLDERS)]
         self.assertEqual(others, [])
 
+    def test_three_parts_partition_node_list_table_and_matrix(self) -> None:
+        rows = web_rows()
+        self.assertEqual(tuple(suite.name for suite in rows), PART_NAMES)
+        names = [suite.name for suite in run_tests.SUITES]
+        start = names.index("web-checks-1")
+        self.assertEqual(tuple(names[start : start + 3]), PART_NAMES)
+        self.assertEqual(names[start + 3], "web-unit")
+        matrix = matrix_names(ci_support.WORKFLOW_DIR)
+        self.assertEqual(
+            tuple(name for name in matrix if name.startswith("web-checks")), PART_NAMES
+        )
+        listed = selected(WEB, script_words())
+        parts = [selected(WEB, suite.args) for suite in rows]
+        self.assertEqual(
+            sorted(name for part in parts for name in part), sorted(listed)
+        )
+        self.assertEqual(len(listed), len(set(listed)))
+        self.assertEqual(
+            [(s.kind, s.cwd, flags(s.args), s.timeout, s.hosted_timeout) for s in rows],
+            [("node", "web", ["--test-concurrency=2"], 1942, None)] * 3,
+        )
+        files = [
+            tuple(word for word in suite.args if not word.startswith("-"))
+            for suite in rows
+        ]
+        self.assertEqual(len(set(files)), 3)
+
+    def test_third_part_is_the_opening_browser_run_alone(self) -> None:
+        rows = {suite.name: suite for suite in web_rows()}
+        self.assertIn("web-checks-3", rows)
+        self.assertEqual(selected(WEB, rows["web-checks-3"].args), [OPENING])
+        two = selected(WEB, rows["web-checks-2"].args)
+        self.assertIn(CONTRACT, two)
+        self.assertNotIn(OPENING, two)
+
 
 class InventedFolder(unittest.TestCase):
     """An invented web folder with one new file in each of the five folders."""
@@ -126,10 +163,20 @@ class InventedFolder(unittest.TestCase):
         self.web = Path(tmp.name)
         for folder in FOLDERS:
             support.put(self.web, folder + "new.node-test.mjs", "")
+        support.put(self.web, OPENING, "")
         self.globs = [folder + "*.node-test.mjs" for folder in FOLDERS]
-        self.one, self.two = self.globs[:1], self.globs[1:]
+        self.one, self.two, self.three = (
+            self.globs[:1],
+            self.globs[1:3],
+            self.globs[3:],
+        )
         # The clean control: each refusal below changes one input of this call.
-        assert_parts(self.web, (self.one, self.two), self.globs)
+        assert_parts(self.web, (self.one, self.two, self.three), self.globs)
+
+    def _lists(self) -> tuple[list[str], list[list[str]]]:
+        whole = selected(self.web, self.globs)
+        parts = [selected(self.web, part) for part in (self.one, self.two, self.three)]
+        return whole, parts
 
     def test_a_new_file_falls_into_one_part_of_the_real_rows(self) -> None:
         assert_parts(self.web, [suite.args for suite in web_rows()], script_words())
@@ -138,22 +185,94 @@ class InventedFolder(unittest.TestCase):
         with self.assertRaisesRegex(
             AssertionError, "web-checks parts do not cover the whole collection"
         ):
-            assert_parts(self.web, (self.one, self.two[1:]), self.globs)
+            assert_parts(self.web, (self.one, self.two[1:], self.three), self.globs)
 
     def test_a_file_that_both_parts_select_is_refused(self) -> None:
         with self.assertRaisesRegex(AssertionError, "web-checks parts overlap"):
-            assert_parts(self.web, (self.one, [*self.two, *self.one]), self.globs)
+            assert_parts(
+                self.web, (self.one, [*self.two, *self.one], self.three), self.globs
+            )
 
     def test_a_part_without_a_file_is_refused(self) -> None:
         (self.web / FOLDERS[0] / "new.node-test.mjs").unlink()
+        (self.web / OPENING).unlink()
         with self.assertRaisesRegex(
-            AssertionError, "both web-checks parts must be nonempty"
+            AssertionError, "all three web-checks parts must be nonempty"
         ):
-            assert_parts(self.web, (self.one, self.two), self.globs)
+            assert_parts(self.web, (self.one, self.two, self.three), self.globs)
 
     def test_a_file_that_no_word_reaches_is_refused(self) -> None:
         support.put(self.web, FOLDERS[0] + "deeper/new.node-test.mjs", "")
         with self.assertRaisesRegex(
             AssertionError, "web-checks collection differs from test files"
         ):
-            assert_parts(self.web, (self.one, self.two), self.globs)
+            assert_parts(self.web, (self.one, self.two, self.three), self.globs)
+
+    def test_a_lost_file_is_named_in_the_refusal(self) -> None:
+        whole, parts = self._lists()
+        lost = FOLDERS[1] + "new.node-test.mjs"
+        parts[1] = [name for name in parts[1] if name != lost]
+        with self.assertRaises(AssertionError) as raised:
+            manifests.assert_partition(whole, parts, suite="web-checks", count=3)
+        message = str(raised.exception)
+        self.assertIn("web-checks parts do not cover the whole collection", message)
+        self.assertIn(lost, message)
+
+    def test_a_doubled_file_is_named_in_the_refusal(self) -> None:
+        whole, parts = self._lists()
+        doubled = FOLDERS[0] + "new.node-test.mjs"
+        parts[1] = [*parts[1], doubled]
+        with self.assertRaises(AssertionError) as raised:
+            manifests.assert_partition(whole, parts, suite="web-checks", count=3)
+        message = str(raised.exception)
+        self.assertIn("web-checks parts overlap", message)
+        self.assertIn(doubled, message)
+
+    def test_two_lost_files_are_named_sorted(self) -> None:
+        whole, parts = self._lists()
+        first = FOLDERS[1] + "new.node-test.mjs"
+        second = FOLDERS[3] + "new.node-test.mjs"
+        parts[1] = [name for name in parts[1] if name != first]
+        parts[2] = [name for name in parts[2] if name != second]
+        with self.assertRaises(AssertionError) as raised:
+            manifests.assert_partition(whole, parts, suite="web-checks", count=3)
+        message = str(raised.exception)
+        self.assertIn("web-checks parts do not cover the whole collection", message)
+        self.assertIn(first, message)
+        self.assertIn(second, message)
+        self.assertLess(message.index(first), message.index(second))
+
+    def test_two_doubled_files_are_named_sorted(self) -> None:
+        whole, parts = self._lists()
+        first = FOLDERS[0] + "new.node-test.mjs"
+        second = OPENING
+        parts[1] = [*parts[1], first, second]
+        with self.assertRaises(AssertionError) as raised:
+            manifests.assert_partition(whole, parts, suite="web-checks", count=3)
+        message = str(raised.exception)
+        self.assertIn("web-checks parts overlap", message)
+        self.assertIn(first, message)
+        self.assertIn(second, message)
+        ordered = tuple(sorted((first, second)))
+        self.assertLess(message.index(ordered[0]), message.index(ordered[1]))
+
+    def test_an_empty_part_and_a_list_of_two_parts_are_refused(self) -> None:
+        whole, parts = self._lists()
+        with self.assertRaisesRegex(
+            AssertionError, "all three web-checks parts must be nonempty"
+        ):
+            manifests.assert_partition(
+                whole, (parts[0], [], parts[2]), suite="web-checks", count=3
+            )
+        with self.assertRaisesRegex(
+            AssertionError, "all three web-checks parts must be nonempty"
+        ):
+            assert_parts(self.web, (self.one, [*self.two, *self.three]), self.globs)
+        with self.assertRaisesRegex(
+            AssertionError, "all three web-checks parts must be nonempty"
+        ):
+            assert_parts(
+                self.web,
+                (self.one, self.two, self.three[:1], self.three[1:]),
+                self.globs,
+            )
