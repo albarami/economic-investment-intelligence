@@ -78215,3 +78215,15 @@ The two reads of the joined head:
 | S4L1-EIGHTEENRDB.rv1, the ticks and the records | OpenAI | `a2b5c84e0187` | `S4L1-EIGHTEENRDB.rv1.last.md` | `25ecdba9f2af` | APPROVED; points 1, 2, 3, 5 and 8 PASS, points 4, 6, 7 and 9 FAIL; four boxes TICK, three OPEN; no blocking finding |
 
 The commit that holds this entry has no read of its own, for this reason: it changes records alone, its marks only go from ticked to open, and everything in it is what the two reads asked for. A script compares it with the head that was read and finds the listed replacements and nothing else.
+
+## A bare number in the museum rule, found by the whole-tree list of train eighteen (2026-12-30)
+
+| Field | Value |
+|---|---|
+| What was found | The whole-tree list on `c51a3f27af55` turned `custodian/tests/test_worldgen_literals.py` red, 2 of its 6 cases: line 25 of `custodian/src/eii_custodian/worldgen/calibration/visitor_years.py` held the number of months as a bare number. The fault came with `1d14e1dafa6a`. |
+| Repair | `6e30704b66c6`: the line uses `MONTHS_PER_YEAR` of `worldgen/employment/constants.py`, imported beside the name that stood there. The guard is unchanged. The set of months is the same before and after, `01` to `12`. |
+| Proof | The guard, the tests of the museum rule, the gate of the calibration manifest and the guard of the linter: 69 passed. The type check, the linter for two versions of the language and the formatter: clean. 28 faults planted one at a time in a copy, the 26 of the piece and two on the changed line: each red; the copy without a fault green. |
+| Why it was not seen earlier | The light run of the joined head took the tests that import a changed module and the guards found by a pattern over file names. This guard imports nothing of the program, and its name did not fit the pattern. The checks of the piece before its read do not name it either. The whole-tree list names it. |
+| The other red cases of that run | 215 cases of `custodian/tests/conformance/test_set_aside.py`: the run was started with umask 0002, so its folders were open to the group, and the step refused them with `PLACE_OPEN_TO_OTHERS`, as it must. Shown on the same head: below a folder with mode 755 all 235 pass, below one with mode 775 the same 215 fail. The next run sets umask 0022 (OI-598). Nine web checks: the clone had no installed web packages. |
+| Read | Owed at this entry: a reader of another maker reads the changed lines. |
+| Not claimed | No box, no gate and no release. |
