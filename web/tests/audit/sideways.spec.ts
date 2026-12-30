@@ -124,6 +124,18 @@ for (const [width, height] of [
         const drawer = page.locator('aside.drawer');
         await expect(drawer).toHaveCount(0);
         await checkSheet(page, info, 'source-closed');
+        const status = answer.locator('.market').getByRole('status');
+        if (key === 'municipality_ages') {
+          await expect(status).toHaveCount(1);
+          const layout = await status.evaluate((el: HTMLElement) => ({
+            inColumn: el.closest('.brief-column')?.contains(el.offsetParent),
+            width: document.documentElement.clientWidth,
+            height: document.documentElement.scrollHeight,
+          }));
+          expect.soft(layout).toEqual({ inColumn: true, width, height });
+        } else if (key === 'national_pay') {
+          await expect(status).toHaveCount(0);
+        }
         await chip.click();
         await expect(
           drawer.locator('[data-part="source"]').first(),

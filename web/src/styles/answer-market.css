@@ -278,6 +278,10 @@
   font-size: 0.9em;
   color: var(--eii-text-2);
 }
+.market[data-residents] {
+  /* Keep the absolute status line inside the scrolling card. */
+  position: relative;
+}
 .market-sr {
   position: absolute;
   inline-size: 1px;
