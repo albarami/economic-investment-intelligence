@@ -1,4 +1,7 @@
-"""One invented address build in a process of its own. Prints nothing."""
+"""One invented address build in a process of its own. Prints nothing.
+
+Three plants belong to the control of the reports: a loud one, a quiet one, a leaky one.
+"""
 
 from __future__ import annotations
 
@@ -46,6 +49,11 @@ TOKEN_PARTS = 3
 LETTERS = 6
 # A build that ends with a raw address and a raw point in its error text.
 LOUD = "loud"
+# A build that ends without a word, by an exit that no other failure has.
+QUIET = "quiet"
+QUIET_EXIT = 7
+# A build that ends well and holds a raw token in the version of its receipt alone.
+LEAKY = "leaky"
 
 
 def _digest(version: str, rows: tuple[AddressRow, ...]) -> str:
@@ -179,7 +187,7 @@ def _plant_map(
 ) -> AddressMap:
     if plant == "":
         return built
-    if plant == "version":
+    if plant in ("version", LEAKY):
         rows = built.rows
         return AddressMap(OTHER_VERSION, _digest(OTHER_VERSION, rows), rows)
     rows = list(built.rows)
@@ -290,6 +298,8 @@ def run(settings: dict[str, object]) -> None:
     cells, stored, borders, _points, _built, border_rows, chosen, table = (
         combined_tables(reverse_points)
     )
+    if plant == QUIET:
+        raise SystemExit(QUIET_EXIT)
     if plant == LOUD:
         raise ValueError(f"{UNKNOWN[0]} {chosen[0].street} {borders[0]}")
     people = _people(border_rows, chosen, reverse_people)
@@ -314,6 +324,10 @@ def run(settings: dict[str, object]) -> None:
             seed=SEED,
         )
     )
+    if plant == LEAKY:
+        manifest = dest / "swap" / "adapter_manifest.json"
+        text = manifest.read_text(encoding="utf-8")
+        manifest.write_text(text.replace(OTHER_VERSION, UNKNOWN[0]), encoding="utf-8")
 
 
 def main(argv: list[str]) -> None:
