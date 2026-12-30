@@ -6,6 +6,13 @@ from datetime import date
 from decimal import Decimal
 from typing import Any, cast
 
+from eii_core.calc.point_here import newest_period
+from eii_core.calc.point_reads import (
+    PERIOD_ABSENT,
+    SourceRef,
+    ZoneFeature,
+    multipart_zone_of_point,
+)
 from eii_core.facts import Fact
 from eii_core.manifest import ColumnSpec, by_name
 from eii_product.store.parity import TracingStore
@@ -250,6 +257,104 @@ def verify_price(
     if here.get("land_price") != expected or sorted(
         priced, key=lambda fact: fact.fact_id
     ) != sorted(rebuilt.values(), key=lambda fact: fact.fact_id):
+        raise ValueError("chain_refused")
+
+
+def verify_price_words(
+    release_id: str,
+    area_id: str,
+    rows: Mapping[str, Sequence[Mapping[str, Any]]],
+    prices: Mapping[str, Any],
+) -> None:
+    """Check the price heading, outcome, warnings and credits without the maker."""
+    from eii_product.api.public_layers import _arabic_name, segments
+    from eii_product.api.release import _project_sources
+    from eii_product.tools.areas import parse_area_id
+    from eii_product.tools.plot_index import _stored_text
+    from eii_product.tools.point_context import _outline
+
+    districts = {r["district_key"]: r for r in rows.get("district", ())}
+
+    def named(key: str) -> dict[str, Any]:
+        row = districts[key]
+        code = "district:" + key
+        name = {"key": code, "name_segments": segments(str(row["name_en"]), code)}
+        if (arabic := _arabic_name(row, code)) is not None:
+            name["name_ar"] = arabic
+        return name
+
+    heading: dict[str, Any] = {}
+    warnings: list[dict[str, Any]] = []
+    sources: set[str] = set()
+    reason: str | None
+    if "district" not in rows or "pub_land_price" not in rows:
+        state, reason = "no_coverage", "table_not_released"
+    else:
+        pin = cast(dict[str, Any], parse_area_id(area_id, release_id))
+        point = float(pin["latitude"]), float(pin["longitude"])
+        records = rows["pub_land_price"]
+        apart = [r for r in records if not r["outline_meets_district"]]
+        # Only a disjoint district can contribute a warning from its own side.
+        # Use the prepared outline of each distinct shape for both kinds of row.
+        shapes = {r["geometry"] for r in records}
+        shapes.update(districts[r["district_key"]]["geometry"] for r in apart)
+        texts = {shape: cast(str, _stored_text(shape)) for shape in shapes}
+        zones = [
+            ZoneFeature(
+                text,
+                None,
+                None,
+                _outline(text)[1],
+                SourceRef(text, PERIOD_ABSENT, None),
+            )
+            for text in texts.values()
+        ]
+        held = set(multipart_zone_of_point(point, zones).keys)
+        inside = {s for s, text in texts.items() if text in held}
+        disputed = {
+            r["district_key"]
+            for r in apart
+            if r["geometry"] in inside
+            or districts[r["district_key"]]["geometry"] in inside
+        }
+        warnings = [named(key) for key in sorted(disputed)]
+
+        local = [r for r in records if r["geometry"] in inside]
+        matches = {(r["district_key"], r["geometry"]) for r in local}
+        if not matches:
+            state, reason = "none_here", "no_price_outline_here"
+        elif len(matches) > 1:
+            state, reason = "none_here", "price_outlines_meet"
+        else:
+            ((key, _shape),) = matches
+            heading = named(key)
+            newest = newest_period(str(r["period"]) for r in local)
+            current = [r for r in local if r["period"] == newest]
+            for row in current:
+                low, high = row["guide_price_low"], row["guide_price_high"]
+                if row["price_basis"] in ("per_m2", "per_ft2") and (
+                    row["guide_price"] is not None
+                    or (low is not None and high is not None and 0 < low < high)
+                ):
+                    sources.add(row["source_id"])
+            if sources:
+                state, reason = "covered", None
+            elif current:
+                state, reason = "no_coverage", "row_withheld"
+            else:
+                state, reason = "none_here", "no_single_price_here"
+
+    registry = {r["source_id"]: r for r in rows.get("source_registry", ())}
+    credits = _project_sources([dict(registry[key]) for key in sorted(sources)])
+    fields = ("key", "name_segments", "name_ar")
+    if (
+        prices.get("state") != state
+        or prices.get("reason", ...) != reason
+        or prices.get("sources") != [credit.model_dump() for credit in credits]
+        or prices.get("outlines_disagree") != warnings
+        or prices.get("keys") != ([heading["key"]] if heading else [])
+        or {k: prices[k] for k in fields if k in prices} != heading
+    ):
         raise ValueError("chain_refused")
 
 

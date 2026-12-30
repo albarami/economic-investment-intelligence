@@ -42,6 +42,7 @@ from eii_product.api.point_bind import (
     named_slots,
     refuse_other_rows,
     verify_price,
+    verify_price_words,
 )
 from eii_product.api.results import PublicResult, error_response
 from eii_product.api.workers import AnswerWorkers
@@ -1275,6 +1276,9 @@ class MountedRelease:
             raise ValueError("chain_refused")
         if here:
             verify_price(self.store, area_id, self.rows, here, result.facts)
+            verify_price_words(
+                self.store.release_id, area_id, self.rows, here["land_price"]
+            )
         meant: dict[str, Named] = {}
         for slot in named_slots(payload, area_id):
             if meant.setdefault(slot.fact_id, slot) != slot:

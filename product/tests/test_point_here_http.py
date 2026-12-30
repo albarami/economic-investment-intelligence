@@ -2785,21 +2785,24 @@ def _ground(tables):
     tables["pub_land_price"] = rows
 
 
+_PRICE_GROUND = [
+    (SPOT, "a", "a", None, 2, 1),
+    ((0.4, 1.1), "a", "b", None, 2, 1),
+    ((1.7, 1.000002), "g", None, None, 1, 0),
+    ((1.1, 0.5), "b", "c", None, 1, 0),
+    ((0.4, 1.9), None, "b", "no_price_outline_here", 0, 0),
+    ((0.4, 1.2), None, "b", "price_outlines_meet", 0, 0),
+    ((0.4, 1.55), None, "b", "price_outlines_meet", 0, 0),
+    (BARE, None, "c", "no_price_outline_here", 0, 0),
+    (EMPTY, None, None, "no_price_outline_here", 0, 0),
+    # A range alone: both of its ends, no single price and no reason.
+    ((0.4, 2.2), "f", None, None, 0, 1),
+]
+
+
 @pytest.mark.parametrize(
     "point,own,old,reason,count,spans",
-    [
-        (SPOT, "a", "a", None, 2, 1),
-        ((0.4, 1.1), "a", "b", None, 2, 1),
-        ((1.7, 1.000002), "g", None, None, 1, 0),
-        ((1.1, 0.5), "b", "c", None, 1, 0),
-        ((0.4, 1.9), None, "b", "no_price_outline_here", 0, 0),
-        ((0.4, 1.2), None, "b", "price_outlines_meet", 0, 0),
-        ((0.4, 1.55), None, "b", "price_outlines_meet", 0, 0),
-        (BARE, None, "c", "no_price_outline_here", 0, 0),
-        (EMPTY, None, None, "no_price_outline_here", 0, 0),
-        # A range alone: both of its ends, no single price and no reason.
-        ((0.4, 2.2), "f", None, None, 0, 1),
-    ],
+    _PRICE_GROUND,
     ids=[
         "same",
         "shift",
@@ -4022,3 +4025,260 @@ def test_a_ratio_opens_the_chain_of_the_electricity_ratio(wide, point, zones):
         assert chain["lineage"]["tableName"] == "pub_zone_utility"
         assert chain["lineage"]["lineageId"] == fact["lineage_ref"]
     assert bound == set(ratios)
+
+
+# --- Price words: a fault in the maker reaches the whole-slot rebuild too. -------
+
+
+@pytest.fixture(scope="module")
+def price_ground(tmp_path_factory):
+    """Mount the ten points' ground. Only the older year of A credits the other
+    publisher. The two names differ by language and F publishes no Arabic."""
+
+    def change(tables):
+        widened = widen(tables)
+        rows = {table.name: list(table.rows) for table in widened}
+        _ground(rows)
+        for row in rows["district"]:
+            letter = row["district_key"][-1]
+            row["name_ar"] = "حي مخترع " + letter if letter != "f" else ""
+        for row in rows["pub_land_price"]:
+            if row["period"] == "2024":
+                row["source_id"] = ZONE_SOURCE
+        lines = rows["fact_lineage"]
+        line = next(row for row in lines if row["table_name"] == "pub_land_price")
+        lines.append({**line, "source_id": ZONE_SOURCE})
+        return tuple(_rows(table, rows[table.name]) for table in widened)
+
+    with world(tmp_path_factory.mktemp("price-ground"), change) as held:
+        yield held
+
+
+@pytest.fixture(scope="module")
+def withheld_prices(tmp_path_factory):
+    with world(tmp_path_factory.mktemp("withheld"), _price_of_an_unknown_basis) as held:
+        yield held
+
+
+def _wrong_price_words(held, point, monkeypatch, change):
+    """Change the maker in both calls. Refuse before admitting any chain or line."""
+    from eii_product.tools.point_here import _Spot
+
+    app, _store, ledger, _rows = held
+    visitor = Client(app)
+    pin = area(visitor, point)
+    honest = answered(ask(visitor, pin))
+    assert honest["status"] == "OK"
+    prices = honest["payload"]["here"]["land_price"]
+    real = _Spot.land_price
+    made = []
+
+    def planted(self, districts, rows):
+        part = real(self, districts, rows)
+        change(part, honest["payload"]["here"])
+        made.append(part)
+        return part
+
+    monkeypatch.setattr(_Spot, "land_price", planted)
+    mount = app.state.release_mount
+    seats, lines = set(mount.kept), ledger.row_count()
+    response = ask(Client(app), pin)
+    assert len(made) == 2 and made[0] == made[1] != prices
+    status = response.status_code
+    assert status == 500
+    assert response.json()["error"]["message_key"] == "chain_refused"
+    assert ledger.row_count() == lines
+    assert set(mount.kept) == seats
+
+
+@pytest.mark.parametrize(
+    "field", ["name_segments", "name_ar", "key", "keys", "drop_ar"]
+)
+def test_price_words_name(price_ground, monkeypatch, field):
+    # A's price on B, right beside a warning naming B.
+    def change(part, here):
+        other = here["district"]["areas"][0]
+        assert other["key"] == "district:INVENTED-district-b"
+        if field == "drop_ar":
+            del part["name_ar"]
+        else:
+            part[field] = [other["key"]] if field == "keys" else other[field]
+
+    _wrong_price_words(price_ground, (0.4, 1.1), monkeypatch, change)
+
+
+@pytest.mark.parametrize(
+    "fields",
+    [("key",), ("key", "keys", "name_segments", "name_ar")],
+    ids=["key", "key-and-name"],
+)
+def test_price_words_withheld_key(withheld_prices, monkeypatch, fields):
+    # No price Fact here to give away the wrong key to the slot check.
+    neighbour = here_of(Client(withheld_prices[0]), SPOT)[0]["land_price"]
+
+    def change(part, here):
+        assert part["reason"] == "row_withheld" and not part["fact_ids"]
+        part.update({field: neighbour[field] for field in fields})
+
+    _wrong_price_words(withheld_prices, NEIGHBOUR, monkeypatch, change)
+
+
+@pytest.mark.parametrize(
+    "point,field",
+    [((0.4, 2.2), "name_ar"), ((0.4, 1.9), "name_segments"), ((0.4, 1.2), "name_ar")],
+    ids=["no-arabic", "outside", "edge"],
+)
+def test_price_words_added_name(price_ground, monkeypatch, point, field):
+    def change(part, here):
+        assert field not in part
+        part[field] = [{"kind": "plain", "text": "حي مخترع"}]
+
+    _wrong_price_words(price_ground, point, monkeypatch, change)
+
+
+@pytest.mark.parametrize(
+    "wrong",
+    [
+        {"state": "none_here"},
+        {"reason": "no_price_outline_here"},
+        {"state": "none_here", "reason": "no_price_outline_here"},
+    ],
+    ids=["state", "reason", "pair"],
+)
+def test_price_words_state(price_ground, monkeypatch, wrong):
+    _wrong_price_words(
+        price_ground, SPOT, monkeypatch, lambda part, _: part.update(wrong)
+    )
+
+
+@pytest.mark.parametrize("fault", ["empty", "extra", "other"])
+def test_price_words_sources(wide, monkeypatch, fault):
+    def change(part, here):
+        assert source_ids(part) == [SOURCE_ID]
+        other = [r for r in here["places"]["sources"] if r["sourceId"] == ZONE_SOURCE]
+        assert len(other) == 1
+        part["sources"] = {
+            "empty": [],
+            "extra": part["sources"] + other,
+            "other": other,
+        }[fault]
+
+    _wrong_price_words(wide, SPOT, monkeypatch, change)
+
+
+@pytest.mark.parametrize("point", [(0.4, 1.1), (1.1, 0.5)], ids=["district", "price"])
+@pytest.mark.parametrize("fault", ["missing", "extra", "name"])
+def test_price_words_warnings(price_ground, monkeypatch, point, fault):
+    def change(part, here):
+        warnings = part["outlines_disagree"]
+        (warning,) = warnings
+        assert warning["key"] == "district:INVENTED-district-b"
+        other = part if part["key"] != warning["key"] else here["district"]["areas"][0]
+        if fault == "missing":
+            warnings.clear()
+        elif fault == "extra":
+            warnings.append({key: other[key] for key in warning})
+        else:
+            warning["name_segments"] = other["name_segments"]
+
+    _wrong_price_words(price_ground, point, monkeypatch, change)
+
+
+def _same_price_answer(held, point, monkeypatch):
+    """Compare the entire HTTP body with the original checks alone. Only the
+    new call's own random identifier differs between the two requests."""
+    from eii_product.api import release
+
+    visitor = Client(held[0])
+    pin = area(visitor, point)
+    with monkeypatch.context() as patch:
+        patch.setattr(release, "verify_price_words", lambda *args: None, raising=False)
+        original = ask(visitor, pin)
+    before = answered(original)
+    assert before["status"] == "OK"
+    after = ask(visitor, pin)
+    status = after.status_code
+    assert status == 200
+    assert after.content == original.content.replace(
+        before["call_id"].encode(), after.json()["call_id"].encode()
+    )
+    return before["payload"]["here"]["land_price"]
+
+
+def test_price_words_honest_ground(price_ground, monkeypatch):
+    for point, own, _old, reason, _count, _spans in _PRICE_GROUND:
+        part = _same_price_answer(price_ground, point, monkeypatch)
+        assert part["reason"] == reason
+        assert source_ids(part) == ([SOURCE_ID] if own else [])
+
+
+def test_price_words_honest_ranges_and_withheld(ranged, withheld_prices, monkeypatch):
+    for point, *_ in RANGED.values():
+        assert _same_price_answer(ranged, point, monkeypatch)["ranges"]
+    for point in (SPOT, NEIGHBOUR):
+        assert _same_price_answer(withheld_prices, point, monkeypatch)["withheld"]
+
+
+@pytest.mark.parametrize("table", ["district", "pub_land_price"])
+def test_price_words_missing_table(tmp_path, table, monkeypatch):
+    with world(tmp_path, change=lambda tables: widen(tables, (table,))) as held:
+        part = _same_price_answer(held, SPOT, monkeypatch)
+        assert part["reason"] == "table_not_released"
+
+
+def test_price_words_apart_from_maker(price_ground, monkeypatch):
+    from eii_product.api import point_bind
+    from eii_product.tools.point_here import _Spot
+
+    visitor = unmounted(price_ground)
+    mount = price_ground[0].state.release_mount
+    pin = area(visitor, (0.4, 1.1))
+    payload = answered(ask(visitor, pin))["payload"]
+    part = payload["here"]["land_price"]
+    assert part["key"] == "district:INVENTED-district-a"
+    assert source_ids(part) == [SOURCE_ID]
+    assert part["outlines_disagree"][0]["key"] == "district:INVENTED-district-b"
+    verify = getattr(point_bind, "verify_price_words", None)
+    assert callable(verify)
+
+    def forbidden(*args, **kwargs):
+        raise AssertionError("price words used the maker")
+
+    for method in ("land_price", "_named", "_prices", "fact", "records"):
+        monkeypatch.setattr(_Spot, method, forbidden)
+
+    verify(mount.store.release_id, pin, mount.rows, part)
+
+    # Credits follow all the uses shown, even when only the range names the
+    # second publisher. Neither credit order nor membership follows row order.
+    prices = [
+        {**row, "source_id": ZONE_SOURCE} if row["guide_price"] is None else row
+        for row in mount.rows["pub_land_price"]
+    ]
+    credits = payload["sources"]
+    assert [r["sourceId"] for r in credits] == [SOURCE_ID, ZONE_SOURCE]
+
+    @given(st.permutations(prices))
+    def check_order(ordered):
+        rows = {**mount.rows, "pub_land_price": ordered}
+        verify(mount.store.release_id, pin, rows, {**part, "sources": credits})
+        with pytest.raises(ValueError, match=r"^chain_refused$"):
+            verify(mount.store.release_id, pin, rows, part)
+
+    check_order()
+
+    # Every required word, including a null reason, must actually be present.
+    for field in (
+        "key",
+        "keys",
+        "name_segments",
+        "name_ar",
+        "state",
+        "reason",
+        "sources",
+        "outlines_disagree",
+    ):
+        missing = dict(part)
+        del missing[field]
+        with pytest.raises(ValueError, match=r"^chain_refused$"):
+            verify(mount.store.release_id, pin, mount.rows, missing)
