@@ -697,6 +697,7 @@ def test_t6_ambiguous_title(tmp_path):
         ("unfinished", "WAGE_EMPLOYMENT_SPELL"),
         ("repeat", "WAGE_MONTH_REPEATED"),
         ("december", "WAGE_DECEMBER_STOCK"),
+        ("december-end", "WAGE_DECEMBER_STOCK"),
     ],
 )
 def test_t6_disagreeing_jobs(tmp_path, monkeypatch, fault, code):
@@ -719,6 +720,15 @@ def test_t6_disagreeing_jobs(tmp_path, monkeypatch, fault, code):
         rows.remove(last)
     elif fault == "repeat":
         rows.insert(rows.index(row), row)
+    elif fault == "december-end":
+        # The job stays in the stock with its group; only an end date is added.
+        last = next(
+            r
+            for r in rows
+            if r["person_id"] == one and r["reference_month"] == WINDOW[-1]
+        )
+        assert last["spell_end"] == ""
+        last["spell_end"] = "2025-12-31"
     else:
         for r in rows:
             if r["person_id"] == one:

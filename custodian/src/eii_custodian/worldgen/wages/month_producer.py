@@ -205,9 +205,10 @@ def _jobs(
         last_staffed.update(earlier)
         pending = {key: job for key, job in current.items() if not job["end"]}
         counts[month] = len(current)
-        if (
-            month == STOCK_PERIOD
-            and {key: job["occupation_group"] for key, job in current.items()} != stock
+        # The stock holds open jobs: each December job stands in it and has no end.
+        if month == STOCK_PERIOD and (
+            any(job["end"] for job in current.values())
+            or {key: job["occupation_group"] for key, job in current.items()} != stock
         ):
             raise WorldRefusal("WAGE_DECEMBER_STOCK")
     if tuple(counts) != feed.WINDOW or counts != inputs.sealed.counts:
