@@ -192,10 +192,20 @@ def test_each_part_of_each_label_is_seen_in_each_housing_entry(row: Value) -> No
             assert carried({**raw, key: more}) == [key], (key, mark)
 
 
-@pytest.mark.parametrize("word", [*METHODS, "the tie\n  rule", "X1 MINIMUM ZONES, 54"])
+@pytest.mark.parametrize("word", METHODS)
 def test_the_words_of_a_method_are_seen(word: str) -> None:
     row = loaded()["pop.housing_split"]
     assert carried({"pop.housing_split": {**row, "rule": f"see {word}, 0.10"}})
+
+
+@pytest.mark.parametrize("words", ["MINIMUM VENUES, 54", "the minimum\n  venues, 54"])
+def test_a_label_is_seen_in_capitals_and_over_a_line_break(words: str) -> None:
+    """No other mark tells this label, so it is the label itself that is seen."""
+    assert "minimum venues" in {label for row in values() for label in row.labels}
+    row = loaded()["pop.housing_split"]
+    assert carried({"pop.housing_split": {**row, "rule": f"see {words}"}})
+    other = words.casefold().replace("venues", "places")
+    assert not carried({"pop.housing_split": {**row, "rule": f"see {other}"}})
 
 
 @pytest.mark.parametrize("name", names())
