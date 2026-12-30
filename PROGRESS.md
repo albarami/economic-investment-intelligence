@@ -77975,3 +77975,11 @@ A statement of ours that was wrong:
 | What is true | The names of the makers never reached the builder, but the content of the finding did. At 00:52 lead 1 had passed on a note that asks for the named refusal and not to swallow other errors, and the builder wrote the class 35 seconds later. Units 284, 287, 289 and 290, and unit 288 but for one line, were written before the note; units 285, 286 and 291, and line 269 in unit 288, after it. |
 | When it was corrected | At 15:26 on the same day, by lead 1, with a program over the builder's record. |
 | What follows | The eight units stay together and their packet stays unsealed. At 15:28 no further maker was admitted for them, so they have no second read. |
+
+## Corrections to the record of 30 December: two planned makers
+
+| Row | Correction |
+|---|---|
+| S3L2-ARABICSIGNAI.rv1 | The planned maker was Anthropic, not Google. The read never started; that stays as recorded. |
+| S3L2-PAGETWORD.rv1 | The planned maker was Moonshot, not Google. The read never started; that stays as recorded. |
+| Found by | S3L1-RECDAY30RD.rv1, OpenAI, APPROVED, two remarks that do not block; both are met here. |
