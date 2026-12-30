@@ -16,7 +16,7 @@ from pathlib import Path
 from typing import Self
 
 MESSAGE = "the key log could not be used"
-HELD_NOTE = "a folder of a key log could not be removed and still holds files"
+HELD_NOTE = "at this closing, the folder of a key log could not be removed"
 ROW_LIMIT = 10**15  # a row number is written with fifteen digits
 _ESCAPES = str.maketrans({"\\": "\\\\", "\t": "\\t", "\n": "\\n", "\r": "\\r"})
 _ESCAPED = re.compile(r"\\(.)")
@@ -68,7 +68,11 @@ class KeyLog:
 
     @property
     def folder_held(self) -> bool:
-        """Whether a folder of this log still stands, as after a failed removal."""
+        """Whether this log still holds a folder of its own, as after a failed removal.
+
+        It tells what the log holds, not what is on the disk: a folder that somebody
+        else removed is let go at the next `close`.
+        """
         return self._home is not None
 
     def add(self, key: Sequence[str], row: int, *rest: str) -> None:
@@ -198,14 +202,17 @@ class KeyLogs[Name: Hashable]:
 
     @property
     def folder_held(self) -> bool:
-        """Whether a folder of any of these logs still stands."""
+        """Whether any of these logs still holds a folder of its own."""
         return any(log.folder_held for log in self._logs.values())
 
     def _close_beside(self, problem: BaseException) -> None:
         """Close beside an error in flight, and note on it once that files stayed."""
         _close_after_error(self.close)
-        if self.folder_held and HELD_NOTE not in getattr(problem, "__notes__", ()):
-            problem.add_note(HELD_NOTE)
+        try:
+            if self.folder_held and HELD_NOTE not in getattr(problem, "__notes__", ()):
+                problem.add_note(HELD_NOTE)
+        except BaseException:
+            pass  # An error that takes no note is still the one that comes out.
 
     def renew(self, *names: Name) -> None:
         """Replace the named logs; a failure closes the whole set."""

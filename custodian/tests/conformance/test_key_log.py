@@ -875,6 +875,43 @@ def test_t8_a_folder_that_stayed_is_told_once_on_the_error(
     assert str(tmp_path) not in key_log.HELD_NOTE
 
 
+class _NoteFault(BaseException):
+    """Not an `Exception`, and one that a test run reports instead of ending at it."""
+
+
+class _Unnotable(RuntimeError):
+    """An error that takes no note."""
+
+    def add_note(self, _note: str) -> Never:
+        raise _NoteFault("invented note")
+
+
+@pytest.mark.parametrize("route", ["with", "on_error", "at_end", "both"])
+@pytest.mark.parametrize("fault", ["notes that cannot be walked", "add_note raises"])
+def test_t8_an_error_that_takes_no_note_still_comes_out_itself(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, route: str, fault: str
+) -> None:
+    """The note is a help only: `_raised_in` holds that the same object comes out."""
+    remove = key_log.shutil.rmtree
+
+    def refuse(_home: Path) -> Never:
+        raise OSError("invented cleanup")
+
+    problem: BaseException = _Unnotable("invented work")
+    if fault == "notes that cannot be walked":
+        problem = RuntimeError("invented work")
+        vars(problem)["__notes__"] = None
+    logs = key_log.KeyLogs(["a"], tmp_path, 200)
+    for number in range(40):
+        logs["a"].add((f"k{number}",), number)
+    monkeypatch.setattr(key_log.shutil, "rmtree", refuse)
+    _raised_in(logs, route, problem)
+    assert logs.folder_held
+    monkeypatch.setattr(key_log.shutil, "rmtree", remove)
+    logs.close()
+    assert not logs.folder_held and list(tmp_path.iterdir()) == []
+
+
 OPERATIONS = st.lists(
     st.tuples(
         st.sampled_from(["add", "renew", "close"]), st.sampled_from(["a", "b", "c"])
