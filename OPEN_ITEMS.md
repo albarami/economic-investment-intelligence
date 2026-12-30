@@ -10939,6 +10939,8 @@ Disagreement D2 of the same December set, the digits of the Atlas finished measu
 - CLOSES: when that choice is on main.
 - OWNER: lead 1.
 
+- UPDATE 2026-12-30: keep `custodian/tests/places_read_timing.py` as a hand-run comparison with no timing bound; run `SYN_TIMING_OUTPUT=FILE uv run --locked python -m pytest custodian/tests/places_read_timing.py -q -p no:cacheprovider`; `custodian/tests/test_hand_run_cases.py` guards the closed hand-run list, command reference, early output refusal and one-sample hash parity. Closure is for the lead at merge.
+
 ## OI-591 — The release build says that the sandbox failed and drops the reason
 
 - ID: OI-591
