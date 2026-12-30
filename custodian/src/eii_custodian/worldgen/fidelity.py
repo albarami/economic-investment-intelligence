@@ -384,6 +384,13 @@ def fidelity_document(summary: object, h4: ScoreRow | None = None) -> dict[str, 
                 "counts_toward_claim": False,
             }
         ],
+        "not_measured": [
+            {
+                "check_id": "ROAD_COUNT",
+                "gap_reason": "NO_PUBLIC_ROAD_COUNT_HELD",
+                "counts_toward_claim": False,
+            }
+        ],
         "withdrawn": ["F17", "F18", "H6"],
     }
     if h4_rows["plausibility"]:

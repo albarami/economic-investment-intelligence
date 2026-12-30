@@ -533,3 +533,22 @@ def test_weather_pin_alone_changes_the_seal(tmp_path):
     with pytest.raises(SealedWorldError, match=r"^SPEC_CHANGED$"):
         _run(root, frozen, candidate, tmp_path / "out.json")
     assert list(tmp_path.iterdir()) == [root]
+
+
+def test_written_scorecard_records_road_count_coverage_without_numbers(tmp_path):
+    root = tmp_path / "repo"
+    _, head = history(root)
+    frozen = fidelity.prepare_fidelity(root, head, ())
+    output = tmp_path / "fit.json"
+    _run(root, frozen, fit.FitInputs, output)
+    sections = json.loads(output.with_suffix(".fidelity.json").read_bytes())[
+        "scorecard"
+    ]
+    assert "not_measured" in sections
+    assert sections["not_measured"] == [
+        {
+            "check_id": "ROAD_COUNT",
+            "gap_reason": "NO_PUBLIC_ROAD_COUNT_HELD",
+            "counts_toward_claim": False,
+        }
+    ]
