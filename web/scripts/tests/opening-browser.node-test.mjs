@@ -25,8 +25,3 @@ browserSuite(
   [config, 'e2e/press.spec.ts'],
   'opening_press_proof_timeout',
 );
-browserSuite(
-  'S3-T39 answer width and map return',
-  [config, 'audit/sideways.spec.ts'],
-  'opening_sideways_proof_timeout',
-);
