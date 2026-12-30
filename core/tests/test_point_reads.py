@@ -1196,6 +1196,33 @@ def test_a_corner_three_times_and_doubled_at_the_close() -> None:
     assert _held((2.0, 2.0), closed_twice) == _held((2.0, 2.0), (_SQUARE,))
 
 
+def test_a_doubled_corner_keeps_overlap_and_a_shared_edge() -> None:
+    """T4: overlap keeps both keys; a genuine shared edge stays shared."""
+    left = (((0.0, 0.0), (0.0, 2.0), (2.0, 2.0), (2.0, 2.0), (2.0, 0.0), (0.0, 0.0)),)
+    right = (((0.0, 1.0), (0.0, 3.0), (2.0, 3.0), (2.0, 1.0), (0.0, 1.0)),)
+    overlap = zone_of_point(
+        (1.0, 1.5),
+        [_zone("inv-zone-a", left), _zone("inv-zone-b", right)],
+    )
+    assert overlap.keys == ("inv-zone-a", "inv-zone-b")
+    assert overlap.shared_edge is False
+    triangle = _DOUBLED_TRIANGLE
+    neighbour = (((1.2, 1.2), (1.2, 1.8), (1.8, 1.8), (1.8, 1.2), (1.2, 1.2)),)
+    boxed = zone_of_point(
+        (1.5, 1.5),
+        [_zone("inv-zone-a", triangle), _zone("inv-zone-b", neighbour)],
+    )
+    assert boxed.keys == ("inv-zone-b",)
+    assert boxed.shared_edge is False
+    east = (((0.0, 2.0), (0.0, 4.0), (2.0, 4.0), (2.0, 2.0), (0.0, 2.0)),)
+    shared = zone_of_point(
+        (1.0, 2.0),
+        [_zone("inv-zone-a", left), _zone("inv-zone-c", east)],
+    )
+    assert shared.keys == ("inv-zone-a", "inv-zone-c")
+    assert shared.shared_edge is True
+
+
 def test_fewer_than_three_different_corners_refuse() -> None:
     """T5: two different corners, outer or hole, refuse position_invalid."""
     with pytest.raises(ValueError, match="position_invalid") as outer:
