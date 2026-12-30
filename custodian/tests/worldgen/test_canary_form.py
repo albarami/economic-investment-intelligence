@@ -62,6 +62,7 @@ def admit(
         world="W0",
         frame_cells=FRAME_CELLS,
         excluded_cells=EXCLUDED_CELLS,
+        public_cache_sha256="a" * 64,
     )
     args.update(changes)
     return admit_scenario(ROOT, specifications, **args)  # type: ignore[arg-type]

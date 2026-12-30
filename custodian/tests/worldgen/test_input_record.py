@@ -48,6 +48,7 @@ OLD_CODES = frozenset(
         "SPEC_CHANGED",
         "SCENARIO_SHAPE",
         "SCENARIO_COMMITMENT",
+        "SCENARIO_CACHE",
         "SCENARIO_EXCLUDED_CELL",
         "SCENARIO_EGRESS",
     }

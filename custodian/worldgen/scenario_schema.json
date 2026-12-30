@@ -3,11 +3,12 @@
   "title": "Sealed world admission v1 (ASSUMPTION: concrete path and schema)",
   "type": "object",
   "additionalProperties": false,
-  "required": ["schema_version", "world", "seed", "plants"],
+  "required": ["schema_version", "world", "seed", "plants", "public_cache_sha256"],
   "properties": {
     "schema_version": {"type": "string", "enum": ["sealed-world.v1"]},
     "world": {"type": "string", "enum": ["W0", "W1", "W2"]},
     "seed": {"type": "string", "pattern": "[A-Za-z0-9_-]+"},
+    "public_cache_sha256": {"type": "string", "pattern": "[a-f0-9]{64}"},
     "plants": {
       "type": "array",
       "items": {

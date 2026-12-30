@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import json
+from inspect import Parameter, signature
 from pathlib import Path
 
 import pytest
@@ -58,6 +59,7 @@ def admit(
         world="W0",
         frame_cells=FRAME_CELLS,
         excluded_cells=EXCLUDED_CELLS,
+        public_cache_sha256="a" * 64,
     )
     args.update(changes)
     return admit_scenario(ROOT, specifications, **args)  # type: ignore[arg-type]
@@ -100,6 +102,168 @@ def test_right_plaintext_and_commitment_pass() -> None:
     shown = f"{admitted!s}\n{admitted!r}"
     for token in leak_tokens():
         assert token not in shown
+
+
+def test_scenario_requires_public_cache_hash() -> None:
+    document = scenario()
+    document.pop("public_cache_sha256", None)
+    with pytest.raises(SealedWorldError, match=r"^SCENARIO_SHAPE$") as caught:
+        admit(document)
+    assert_closed(caught.value, "SCENARIO_SHAPE")
+
+
+@pytest.mark.parametrize("function", [admit_scenario, admit_committed_scenario])
+def test_admission_requires_a_named_public_cache_hash(function: object) -> None:
+    parameter = signature(function).parameters.get("public_cache_sha256")  # type: ignore[arg-type]
+    assert parameter is not None
+    assert parameter.kind is Parameter.KEYWORD_ONLY
+    assert parameter.default is Parameter.empty
+
+
+def test_scenario_names_one_matching_public_cache() -> None:
+    document = scenario()
+    document["public_cache_sha256"] = "a" * 64
+    assert admit(document).plaintext_sha256 == digest(canonical(document))
+
+
+@pytest.mark.parametrize(
+    "value",
+    [
+        "",
+        "a" * 63,
+        "a" * 65,
+        "A" * 64,
+        "g" * 64,
+        "a" * 64 + "\n",
+        None,
+        True,
+        7,
+        [],
+        {},
+    ],
+)
+def test_scenario_cache_hash_shape_is_checked_before_comparison(value: object) -> None:
+    document = scenario()
+    document["public_cache_sha256"] = value
+    with pytest.raises(SealedWorldError, match=r"^SCENARIO_SHAPE$") as caught:
+        admit(document)
+    assert_closed(caught.value, "SCENARIO_SHAPE")
+
+
+def test_scenario_refuses_another_public_cache() -> None:
+    document = scenario()
+    document["public_cache_sha256"] = "b" * 64
+    with pytest.raises(SealedWorldError, match=r"^SCENARIO_CACHE$") as caught:
+        admit(document)
+    assert_closed(caught.value, "SCENARIO_CACHE")
+
+
+def test_scenario_refuses_a_cache_hash_that_differs_in_any_one_digit() -> None:
+    document = scenario()
+    for place in range(64):
+        other = "a" * place + "b" + "a" * (63 - place)
+        with pytest.raises(SealedWorldError, match=r"^SCENARIO_CACHE$") as caught:
+            admit(document, public_cache_sha256=other)
+        assert_closed(caught.value, "SCENARIO_CACHE")
+
+
+@settings(deadline=None)
+@given(st.text(alphabet="0123456789abcdef", min_size=64, max_size=64))
+def test_scenario_cache_binding_accepts_exactly_the_named_hash(cache_hash: str) -> None:
+    document = scenario()
+    document["public_cache_sha256"] = cache_hash
+    assert admit(document, public_cache_sha256=cache_hash).plaintext_sha256 == digest(
+        canonical(document)
+    )
+    other = ("b" if cache_hash[0] == "a" else "a") + cache_hash[1:]
+    with pytest.raises(SealedWorldError, match=r"^SCENARIO_CACHE$") as caught:
+        admit(document, public_cache_sha256=other)
+    assert_closed(caught.value, "SCENARIO_CACHE")
+
+
+class _HashText(str):
+    """Text subclasses are outside the closed hash argument's type."""
+
+
+@pytest.mark.parametrize("committed", [False, True])
+@pytest.mark.parametrize(
+    "cache_hash",
+    [
+        "a" * 64,
+        "b" * 64,
+        "",
+        "a" * 63,
+        "a" * 65,
+        "A" * 64,
+        "g" * 64,
+        "a" * 64 + "\n",
+        None,
+        True,
+        7,
+        [],
+        {},
+        _HashText("a" * 64),
+    ],
+    ids=[
+        "matching",
+        "different",
+        "empty",
+        "short",
+        "long",
+        "uppercase",
+        "non_hex",
+        "newline",
+        "null",
+        "boolean",
+        "integer",
+        "list",
+        "object",
+        "text_subclass",
+    ],
+)
+def test_both_admissions_validate_the_admitted_cache_hash(
+    tmp_path: Path, committed: bool, cache_hash: object
+) -> None:
+    from eii_custodian.worldgen.history import freeze_specs
+
+    root = tmp_path / "repo"
+    body = canonical(scenario())
+    _, head = history(root, {COMMITMENT_PATH: commitments(body)})
+    specifications = freeze_specs(root, head, (COMMITMENT_PATH, SCHEMA_PATH))
+    function = admit_committed_scenario if committed else admit_scenario
+    args = dict(
+        body=body,
+        commitment_body=commitments(body),
+        world="W0",
+        frame_cells=FRAME_CELLS,
+        excluded_cells=EXCLUDED_CELLS,
+        public_cache_sha256=cache_hash,
+    )
+    if type(cache_hash) is str and cache_hash == "a" * 64:
+        assert function(root, specifications, **args).plaintext_sha256 == digest(body)  # type: ignore[arg-type]
+    else:
+        with pytest.raises(SealedWorldError, match=r"^SCENARIO_CACHE$") as caught:
+            function(root, specifications, **args)  # type: ignore[arg-type]
+        assert_closed(caught.value, "SCENARIO_CACHE")
+
+
+def test_commitment_is_checked_before_scenario_shape_and_cache() -> None:
+    document = scenario()
+    document["public_cache_sha256"] = None
+    with pytest.raises(SealedWorldError, match=r"^SCENARIO_COMMITMENT$") as caught:
+        admit(document, commitment_body=commitments(canonical(scenario())))
+    assert_closed(caught.value, "SCENARIO_COMMITMENT")
+
+
+def test_plant_shape_is_checked_before_cache_comparison() -> None:
+    document = scenario()
+    document["public_cache_sha256"] = "b" * 64
+    plants = document["plants"]
+    assert isinstance(plants, list)
+    plants[0]["magnitude_band"] = ["2", "1"]
+    with pytest.raises(SealedWorldError, match=r"^SCENARIO_SHAPE$") as caught:
+        admit(document)
+    assert_closed(caught.value, "SCENARIO_SHAPE")
 
 
 @pytest.mark.parametrize(
@@ -193,6 +357,7 @@ def test_scenario_uses_the_frozen_repository_schema(tmp_path: Path) -> None:
             world="W0",
             frame_cells=FRAME_CELLS,
             excluded_cells=EXCLUDED_CELLS,
+            public_cache_sha256="a" * 64,
         )
 
 
@@ -222,6 +387,7 @@ def test_schema_changed_after_history_verification_is_refused(
             world="W0",
             frame_cells=FRAME_CELLS,
             excluded_cells=EXCLUDED_CELLS,
+            public_cache_sha256="a" * 64,
         )
 
 
@@ -286,6 +452,7 @@ def test_commitment_file_that_is_not_the_frozen_one_refuses(tmp_path: Path) -> N
             world="W0",
             frame_cells=FRAME_CELLS,
             excluded_cells=EXCLUDED_CELLS,
+            public_cache_sha256="a" * 64,
         )
     assert_closed(caught.value, "SCENARIO_COMMITMENT")
 
@@ -472,6 +639,7 @@ def test_closed_set_holds_only_codes_these_modules_raise() -> None:
             "SPEC_CHANGED",
             "SCENARIO_SHAPE",
             "SCENARIO_COMMITMENT",
+            "SCENARIO_CACHE",
             "SCENARIO_EXCLUDED_CELL",
             "SCENARIO_EGRESS",
         }
@@ -491,6 +659,7 @@ def test_commitment_must_be_frozen_in_prior_git_history(tmp_path: Path) -> None:
         world="W0",
         frame_cells=FRAME_CELLS,
         excluded_cells=EXCLUDED_CELLS,
+        public_cache_sha256="a" * 64,
     )
     assert admit_committed_scenario(root, specifications, **fields).world == "W0"
     (root / COMMITMENT_PATH).write_bytes(commitments(body) + b" ")
@@ -605,6 +774,7 @@ def test_admission_wrong_types_are_closed(
         world="W0",
         frame_cells=FRAME_CELLS,
         excluded_cells=EXCLUDED_CELLS,
+        public_cache_sha256="a" * 64,
     )
     args[argument] = value
     code = "SCENARIO_SHAPE"
@@ -637,6 +807,7 @@ def test_admission_damaged_frozen_fields_are_closed(
             world="W0",
             frame_cells=FRAME_CELLS,
             excluded_cells=EXCLUDED_CELLS,
+            public_cache_sha256="a" * 64,
         ),
         "SPEC_HISTORY" if committed else "SCENARIO_SHAPE",
     )
@@ -664,6 +835,7 @@ def test_plant_check_order_is_unchanged(tmp_path: Path) -> None:
             world="W0",
             frame_cells=FRAME_CELLS,
             excluded_cells=EXCLUDED_CELLS,
+            public_cache_sha256="a" * 64,
         ),
         "SCENARIO_SHAPE",
     )
@@ -724,6 +896,7 @@ def test_outer_boundaries_handle_only_exceptions(
             world="W0",
             frame_cells=FRAME_CELLS,
             excluded_cells=EXCLUDED_CELLS,
+            public_cache_sha256="a" * 64,
         ),
     }
     call = calls[target]
@@ -768,6 +941,7 @@ def test_deep_json_admission_is_closed(
             world="W0",
             frame_cells=FRAME_CELLS,
             excluded_cells=EXCLUDED_CELLS,
+            public_cache_sha256="a" * 64,
         ),
         "SCENARIO_SHAPE" if field == "body" else "SCENARIO_COMMITMENT",
     )

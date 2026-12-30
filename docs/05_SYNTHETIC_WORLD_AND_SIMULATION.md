@@ -405,7 +405,7 @@ ASSUMPTION: the tolerances F7 to F15 are proposals from this document (F16 is ex
 
 ## 10. The planted layer and sealing
 
-The scenario file holds what is planted. Its schema is public and committed (`custodian/worldgen/scenario_schema.json`; ASSUMPTION: path). Its contents for the sealed world are not.
+The scenario file holds what is planted. Its schema is public and committed (`custodian/worldgen/scenario_schema.json`; ASSUMPTION: path). The scenario names the hash of the one public cache it was sealed for, so that this hash enters the scenario hash, and the build refuses another cache. Its contents for the sealed world are not.
 
 | Type | Purpose | Examples by type |
 |---|---|---|

@@ -333,6 +333,7 @@ class _Admission:
         )
         self.checked = validate_manifest(inputs.calibration_manifest, anchors)
         cached = _cache_files(inputs)
+        self.public_cache_sha256 = dict(cached)["cache_manifest"]
         _require_same_copies(inputs, self.files)
         self.files.extend(cached)
         self.files.append(
@@ -407,6 +408,7 @@ class _Admission:
             world=inputs.world,
             frame_cells=self.frame,
             excluded_cells=self.excluded,
+            public_cache_sha256=self.public_cache_sha256,
         )
 
     def canaries(self) -> None:

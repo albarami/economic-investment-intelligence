@@ -33,6 +33,7 @@ from custodian.tests.worldgen.test_sealed_world_entry import (
     cache_manifest,
     named,
     request,
+    resealed_for_cache,
     updated_cache,
 )
 from hypothesis import given, settings
@@ -81,6 +82,61 @@ PRODUCERS = (
 )
 COLLISION = "WORLD_NAME_COLLISION"
 SENTINEL = "SYN-unprinted-input"
+
+
+def test_start_accepts_the_public_cache_named_by_the_scenario(tmp_path):
+    inputs = request(tmp_path)
+    prepared = build.prepare_world(inputs)
+    assert json.loads(prepared.scenario.body).get("public_cache_sha256") == (
+        inputs.public_cache.public_cache_identity
+    )
+
+
+def _with_cache_byte(inputs, name):
+    cache = inputs.public_cache
+    bodies = dict(cache.contents)
+    bodies[name] += b" "
+    changed = updated_cache(cache, bodies.items())
+    entry, *_ = inputs.anchors[0]
+    return replace(
+        inputs,
+        public_cache=changed,
+        public_cache_manifest=cache_manifest(changed),
+        anchors=((entry, *changed.members, *changed.dependencies),),
+    )
+
+
+def test_start_refuses_an_independently_valid_cache_with_one_changed_byte(tmp_path):
+    inputs = request(tmp_path)
+    other = _with_cache_byte(inputs, "cache/receipt")
+    assert other.public_cache.public_cache_identity != (
+        inputs.public_cache.public_cache_identity
+    )
+    assert len(other.public_cache.read("cache/receipt")) == (
+        len(inputs.public_cache.read("cache/receipt")) + 1
+    )
+    with pytest.raises(SealedWorldError, match=r"^SCENARIO_CACHE$") as caught:
+        build.prepare_world(other)
+    assert_closed(caught.value, "SCENARIO_CACHE")
+
+
+def test_start_repeats_the_same_scenario_hash_for_the_same_cache(tmp_path):
+    inputs = request(tmp_path)
+    first = build.prepare_world(inputs).scenario.plaintext_sha256
+    second = build.prepare_world(inputs).scenario.plaintext_sha256
+    assert first == second == digest(inputs.scenario_body)
+
+
+def test_start_accepts_a_resealed_second_cache_with_a_different_scenario_hash(tmp_path):
+    inputs = request(tmp_path)
+    first = build.prepare_world(inputs).scenario.plaintext_sha256
+    other = resealed_for_cache(_with_cache_byte(inputs, "cache/receipt"))
+    second = build.prepare_world(other).scenario.plaintext_sha256
+    assert second == digest(other.scenario_body)
+    assert second != first
+    assert json.loads(other.scenario_body)["public_cache_sha256"] == (
+        other.public_cache.public_cache_identity
+    )
 
 
 def _snapshot(root):
@@ -437,24 +493,15 @@ def test_t6_frozen_file_byte(tmp_path, name):
 @pytest.mark.parametrize("name", ["cache/payload", "cache/receipt", "repo/registry"])
 def test_t6_cache_byte(tmp_path, name):
     inputs = request(tmp_path)
-    cache = inputs.public_cache
-    bodies = dict(cache.contents)
-    bodies[name] += b" "
-    changed = updated_cache(cache, bodies.items())
-    entry, *_ = inputs.anchors[0]
-    anchors = ((entry, *changed.members, *changed.dependencies),)
+    other = _with_cache_byte(inputs, name)
     if name == "cache/payload":
         with pytest.raises(WorldRefusal, match=r"^MANIFEST_SOURCE_CHAIN$"):
-            build.prepare_world(replace(inputs, public_cache=changed, anchors=anchors))
+            build.prepare_world(other)
     else:
-        other = replace(
-            inputs,
-            public_cache=changed,
-            anchors=anchors,
-            public_cache_manifest=cache_manifest(changed),
-        )
+        with pytest.raises(SealedWorldError, match=r"^SCENARIO_CACHE$"):
+            build.prepare_world(other)
         assert (
-            record(other)["build_identity_sha256"]
+            record(resealed_for_cache(other))["build_identity_sha256"]
             != record(inputs)["build_identity_sha256"]
         )
 
@@ -610,8 +657,10 @@ def _with_copy(inputs, place, *, change=lambda bodies: bodies):
         public_cache_identity((*members, *old.dependencies)),
         tuple(files.items()),
     )
-    return replace(
-        inputs, public_cache=changed, public_cache_manifest=cache_manifest(changed)
+    return resealed_for_cache(
+        replace(
+            inputs, public_cache=changed, public_cache_manifest=cache_manifest(changed)
+        )
     )
 
 

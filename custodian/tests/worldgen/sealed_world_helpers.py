@@ -118,6 +118,7 @@ def scenario() -> dict[str, object]:
         "schema_version": "sealed-world.v1",
         "world": "W0",
         "seed": SEED_W0,
+        "public_cache_sha256": "a" * 64,
         "plants": plants,
     }
 

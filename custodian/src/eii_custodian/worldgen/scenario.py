@@ -159,6 +159,7 @@ def admit_scenario(
     world: str,
     frame_cells: frozenset[str],
     excluded_cells: frozenset[str],
+    public_cache_sha256: str,
 ) -> AdmittedScenario:
     """Use the frozen root's schema; committed admission also proves history."""
     pending: str | None = None
@@ -205,6 +206,11 @@ def admit_scenario(
             refuse("SCENARIO_SHAPE")
         for plant in plants:
             _check_plant(plant, frame_cells, excluded_cells, labels, markers, tokens)
+        if (
+            not valid_hash(public_cache_sha256)
+            or document.get("public_cache_sha256") != public_cache_sha256
+        ):
+            refuse("SCENARIO_CACHE")
         admitted = AdmittedScenario(
             world,
             selected["seed"],
@@ -234,6 +240,7 @@ def admit_committed_scenario(
     world: str,
     frame_cells: frozenset[str],
     excluded_cells: frozenset[str],
+    public_cache_sha256: str,
 ) -> AdmittedScenario:
     pending: str | None = None
     try:
@@ -249,6 +256,7 @@ def admit_committed_scenario(
             world=world,
             frame_cells=frame_cells,
             excluded_cells=excluded_cells,
+            public_cache_sha256=public_cache_sha256,
         )
     except SealedWorldError as error:
         pending = error_code(error, "SCENARIO_SHAPE")
