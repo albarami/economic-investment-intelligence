@@ -356,6 +356,40 @@ def test_a_walk_that_is_not_the_walk_of_the_jobs_is_refused(
     assert nothing_left(inputs)
 
 
+def test_the_run_draws_its_walk_with_the_gender_of_the_jobs(
+    ready, tmp_path, monkeypatch
+):
+    real, given = spells.derive_spells, []
+
+    def watched(*args, **kwargs):
+        given.append(kwargs)
+        return real(*args, **kwargs)
+
+    monkeypatch.setattr(spells, "derive_spells", watched)
+    run_invented(again(ready, tmp_path))
+    # The default could change; both calls name what they take.
+    assert [set(kwargs) for kwargs in given] == [{"seed", "gender"}] * 2
+    assert given[0] == given[1]
+
+
+def test_the_pay_takes_the_homes_that_the_homes_step_has_checked(
+    ready, world, tmp_path
+):
+    def once(walk, pay) -> HandedHomes:
+        handed = homes(walk, pay)
+        return HandedHomes(iter(handed.december), iter(handed.previous))
+
+    inputs = again(ready, tmp_path, homes=once)
+    second = run_invented(inputs)
+    for name in FEEDS:
+        assert rows_of(second, name) == rows_of(world, name), name
+
+
+def rows_of(run: InventedRun, feed: str) -> dict[str, bytes]:
+    folder = run.feeds[feed]
+    return {str(p.relative_to(folder)): p.read_bytes() for p in files(folder)}
+
+
 @pytest.mark.parametrize("standing", ["scratch", "destination"])
 def test_a_standing_folder_is_refused_and_kept(ready, tmp_path, standing):
     inputs = again(ready, tmp_path)

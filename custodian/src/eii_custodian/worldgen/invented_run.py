@@ -194,7 +194,12 @@ def _steps(inputs: InventedInputs, root: Path) -> tuple[LinkageReport, bool]:
     companies = spells.company_months(eligible, identifiers)
     # The jobs producer draws this same walk and does not hand it out.
     walk = spells.derive_spells(
-        december, companies, inputs.rates, inputs.groups, seed=inputs.seed
+        december,
+        companies,
+        inputs.rates,
+        inputs.groups,
+        seed=inputs.seed,
+        gender=ABSENT_GENDER,
     )
     window = write_register_window(
         inputs.registers,
@@ -273,7 +278,7 @@ def _homes_and_pay(
         reference=reference,
         employers=employers,
         policy=policy,
-        housing={home.person_id: home.housing_class for home in handed.december},
+        housing={person: home.housing_class for person, home in homes.homes.items()},
         rates=inputs.wage_rates,
         level_rates=inputs.level_rates,
         late_filing_rate=inputs.late_filing_rate,
