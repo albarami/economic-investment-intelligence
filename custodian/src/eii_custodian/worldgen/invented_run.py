@@ -9,6 +9,7 @@ record of the run says so beside the steps that were not called.
 from __future__ import annotations
 
 import json
+import re
 import shutil
 from collections.abc import Callable, Mapping, Sequence
 from dataclasses import dataclass, replace
@@ -61,6 +62,8 @@ from eii_custodian.worldgen.wages.reference import PayResult, build_reference
 from eii_custodian.worldgen.wages.spell_levels import LevelRates
 
 INVENTED = "SYN"
+# The record writes the seed down, so it is a short number and never a free text.
+SEED_FORM = re.compile(INVENTED + "-[0-9]{1,6}")
 RECORD = "run_record.json"
 HOMES_HANDED_IN = (
     "The December homes were handed in by the caller. No program made them."
@@ -164,11 +167,11 @@ def run_invented(inputs: InventedInputs) -> InventedRun:
 
 
 def _require_invented(inputs: InventedInputs) -> None:
-    """A company of the real register has no name with the mark of an invented one."""
+    """Every company must carry the mark in its name. That proves no origin."""
     names = [row.name for row in inputs.registers.rows]
     if not names or not all(name.startswith(INVENTED + " ") for name in names):
         raise WorldRefusal("invented_run_real_register")
-    if not inputs.seed.startswith(INVENTED + "-"):
+    if SEED_FORM.fullmatch(inputs.seed) is None:
         raise WorldRefusal("invented_run_seed")
 
 

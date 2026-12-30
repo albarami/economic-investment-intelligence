@@ -35,6 +35,7 @@ from custodian.tests.worldgen.test_wage_month_rows import (
 from linkage_fixtures import INVENTED_LINK_KEY
 
 from eii_custodian.worldgen import build, invented_run
+from eii_custodian.worldgen.employment import spells
 from eii_custodian.worldgen.employment.inputs import WorldRefusal
 from eii_custodian.worldgen.employment.month_producer import ConformanceFailure
 from eii_custodian.worldgen.invented_run import (
@@ -50,7 +51,7 @@ from eii_custodian.worldgen.residence.months import DecemberHome, PreviousHome, 
 from eii_custodian.worldgen.wages.coverage import CoveragePolicy
 from eii_custodian.worldgen.wages.feed import WINDOW
 
-SEED = "SYN-stock"
+SEED = "SYN-417"
 PEOPLE = 200
 # Handed by the run itself, never by the caller.
 RUN_KEYS = (
@@ -295,10 +296,63 @@ def test_an_empty_register_is_refused(ready, tmp_path):
         run_invented(inputs)
 
 
-def test_a_seed_without_the_mark_is_refused(ready, tmp_path):
-    inputs = again(ready, tmp_path, seed="stock")
-    with pytest.raises(WorldRefusal, match=r"^invented_run_seed$"):
+@pytest.mark.parametrize(
+    "seed",
+    [
+        "stock",
+        "417",
+        "SYN-",
+        "SYN-/invented/register.csv",
+        "SYN-Unmarked Trading",
+        "SYN-417\n",
+        "SYN-4 17",
+        "SYN-4170417",
+        "SYN-٤١٧",
+        "xSYN-417",
+    ],
+)
+def test_a_seed_that_could_carry_a_text_is_refused_before_a_file(ready, tmp_path, seed):
+    inputs = again(ready, tmp_path, seed=seed)
+    with pytest.raises(WorldRefusal) as caught:
         run_invented(inputs)
+    assert caught.value.args == ("invented_run_seed",)
+    assert nothing_left(inputs)
+
+
+def test_an_error_of_a_handed_function_gets_out_and_leaves_nothing(ready, tmp_path):
+    class Planted(Exception):
+        pass
+
+    def broken(*_args):
+        raise Planted
+
+    for name in ("policy", "homes"):
+        inputs = again(ready, tmp_path, **{name: broken})
+        with pytest.raises(Planted):
+            run_invented(inputs)
+        assert nothing_left(inputs), name
+
+
+def test_a_walk_that_is_not_the_walk_of_the_jobs_is_refused(
+    ready, tmp_path, monkeypatch
+):
+    real, drawn = spells.derive_spells, []
+
+    def first_one_short(*args, **kwargs):
+        walk = real(*args, **kwargs)
+        drawn.append(walk)
+        if len(drawn) > 1:
+            return walk
+        lost = walk.spells[0].row["person_id"]
+        kept = tuple(s for s in walk.spells if s.row["person_id"] != lost)
+        return replace(walk, spells=kept)
+
+    monkeypatch.setattr(spells, "derive_spells", first_one_short)
+    inputs = again(ready, tmp_path)
+    with pytest.raises(WorldRefusal) as caught:
+        run_invented(inputs)
+    assert caught.value.args == ("COVERAGE_JOB_UNRESOLVED",)
+    assert drawn[0] == drawn[1]
     assert nothing_left(inputs)
 
 
