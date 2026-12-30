@@ -42,7 +42,9 @@ from eii_custodian.worldgen.calibration.selection import Anchor, Selection, Sour
 from eii_custodian.worldgen.calibration.table import load_table
 from eii_custodian.worldgen.calibration.values import (
     CalibrationError,
+    CalibrationTable,
     DeclaredFormat,
+    WorkforceCell,
     rounded_median,
 )
 from eii_custodian.worldgen.employment.constants import (
@@ -69,7 +71,7 @@ from eii_custodian.worldgen.employment.constants import (
 from eii_custodian.worldgen.employment.inputs import WorldRefusal
 from eii_custodian.worldgen.employment.stock import StockResult, _band, _bands
 from eii_custodian.worldgen.isic import load_isic
-from eii_custodian.worldgen.register.reader import RegisterInputs
+from eii_custodian.worldgen.register.reader import RegisterCompany, RegisterInputs
 from eii_custodian.worldgen.residence.margins import KINDS
 from eii_custodian.worldgen.residence.parameters import HomesParameters
 from eii_custodian.worldgen.residence.people import PeopleTable
@@ -2057,14 +2059,7 @@ def _require_same_run(evidence: AttachedEvidence) -> None:
     }
     if any(hashes.get(name) != digest for name, digest in wanted.items()):
         raise CalibrationFitError("FIT_INPUT")
-    # sidecar input_hashes merges register digests first and settings after.
-    # Both have a key manifest, and the settings win, so registers.hashes
-    # ["manifest"] is not in the sidecar.
-    for name, digest in evidence.registers.hashes.items():
-        if name == "manifest":
-            continue
-        if hashes.get(name) != digest:
-            raise CalibrationFitError("FIT_INPUT")
+    _require_register_hashes(evidence.registers, hashes)
     if evidence.pay is None:
         return
     pay_hashes = evidence.pay.metadata.get("input_hashes")
@@ -2078,6 +2073,24 @@ def _require_same_run(evidence: AttachedEvidence) -> None:
         raise CalibrationFitError("FIT_INPUT")
 
 
+def _require_register_hashes(
+    registers: RegisterInputs, hashes: Mapping[str, object]
+) -> None:
+    required = {"pin", "pub_register_company", "activity_map", "frame", "manifest"}
+    if not required.issubset(registers.hashes):
+        raise CalibrationFitError("FIT_INPUT")
+    if registers.frame_hash != registers.hashes["frame"]:
+        raise CalibrationFitError("FIT_INPUT")
+    # sidecar input_hashes merges register digests first and settings after.
+    # Both have a key manifest, and the settings win, so registers.hashes
+    # ["manifest"] is not in the sidecar.
+    for name, digest in registers.hashes.items():
+        if name == "manifest":
+            continue
+        if name not in hashes or hashes[name] != digest:
+            raise CalibrationFitError("FIT_INPUT")
+
+
 def _attached_compare(evidence: AttachedEvidence) -> str:
     try:
         table = load_table(
@@ -2089,6 +2102,17 @@ def _attached_compare(evidence: AttachedEvidence) -> str:
         bands = _bands(repository_root() / SIZE_BANDS_FILE)
     except (CalibrationError, WorldRefusal, OSError):
         raise CalibrationFitError("FIT_INPUT") from None
+    rows = _attached_rows(table)
+    companies = _attached_companies(evidence.registers)
+    if not _attached_ids_match(evidence):
+        return "FIT_EXACT_MISMATCH"
+    grouped = _attached_group_values(evidence, rows, companies, bands)
+    if grouped is None:
+        return "FIT_EXACT_MISMATCH"
+    return _attached_totals(table, rows, grouped)
+
+
+def _attached_ids_match(evidence: AttachedEvidence) -> bool:
     pay = evidence.pay
     assert pay is not None
     stock_ids = [row["person_id"] for row in evidence.stock.stock]
@@ -2101,10 +2125,67 @@ def _attached_compare(evidence: AttachedEvidence) -> str:
         or set(stock_ids) != set(claim_ids)
         or set(stock_ids) != set(pay_ids)
     ):
-        return "FIT_EXACT_MISMATCH"
-    companies = {
-        row.key: row for row in evidence.registers.rows if row.source == "biz_register"
-    }
+        return False
+    return True
+
+
+def _attached_companies(registers: RegisterInputs) -> dict[str, RegisterCompany]:
+    seen = set()
+    companies = {}
+    for row in registers.rows:
+        identity = (row.source, row.key)
+        if identity in seen:
+            raise CalibrationFitError("FIT_INPUT")
+        seen.add(identity)
+        if row.source == "biz_register":
+            companies[row.key] = row
+    return companies
+
+
+_AttachedKey = tuple[str, str, str, Decimal]
+
+
+def _attached_rows(table: CalibrationTable) -> dict[_AttachedKey, WorkforceCell]:
+    rows = {}
+    for cell in table.workforce:
+        key = (
+            cell.occupation_group,
+            cell.activity,
+            cell.size_band,
+            cell.salary_level_qar,
+        )
+        if key in rows:
+            raise CalibrationFitError("FIT_INPUT")
+        rows[key] = cell
+    return rows
+
+
+def _attached_claim_holds(
+    person: Mapping[str, str],
+    key: _AttachedKey,
+    section: str,
+    band: str,
+    named: set[tuple[str, str, str]],
+) -> bool:
+    occupation, activity, claimed_band, _level = key
+    return (
+        occupation == person["occupation_group"]
+        and claimed_band in {band, "*"}
+        and (
+            activity == section
+            or (activity == "*" and (occupation, section, band) not in named)
+        )
+    )
+
+
+def _attached_group_values(
+    evidence: AttachedEvidence,
+    rows: dict[_AttachedKey, WorkforceCell],
+    companies: dict[str, RegisterCompany],
+    bands: tuple[tuple[str, int, int | None, str], ...],
+) -> dict[_AttachedKey, list[Decimal]] | None:
+    pay = evidence.pay
+    assert pay is not None
     heads: dict[str, int] = {}
     for row in evidence.stock.stock:
         heads[row["registration_number"]] = heads.get(row["registration_number"], 0) + 1
@@ -2114,21 +2195,10 @@ def _attached_compare(evidence: AttachedEvidence) -> str:
     }
     named = {
         (cell.occupation_group, cell.activity, cell.size_band)
-        for cell in table.workforce
+        for cell in rows.values()
         if cell.activity != "*"
     }
-    rows = {
-        (
-            cell.occupation_group,
-            cell.activity,
-            cell.size_band,
-            cell.salary_level_qar,
-        ): cell
-        for cell in table.workforce
-    }
-    grouped: dict[tuple[str, str, str, Decimal], list[Decimal]] = {
-        key: [] for key in rows
-    }
+    grouped: dict[_AttachedKey, list[Decimal]] = {key: [] for key in rows}
     sections = load_isic(repository_root() / ISIC_FILE).sections
     for person in evidence.stock.stock:
         company = companies.get(person["registration_number"])
@@ -2137,7 +2207,7 @@ def _attached_compare(evidence: AttachedEvidence) -> str:
             or company.section is None
             or company.section not in sections
         ):
-            return "FIT_EXACT_MISMATCH"
+            return None
         try:
             band = _band(heads[person["registration_number"]], bands)
         except WorldRefusal:
@@ -2150,26 +2220,18 @@ def _attached_compare(evidence: AttachedEvidence) -> str:
             Decimal(claim["salary_target_qar"]),
         )
         if key not in rows:
-            return "FIT_EXACT_MISMATCH"
-        if claim["occupation_group"] != person["occupation_group"]:
-            return "FIT_EXACT_MISMATCH"
-        if claim["size_band"] not in {band, "*"}:
-            return "FIT_EXACT_MISMATCH"
-        if claim["activity"] == company.section:
-            pass
-        elif (
-            claim["activity"] == "*"
-            and (
-                person["occupation_group"],
-                company.section,
-                band,
-            )
-            not in named
-        ):
-            pass
-        else:
-            return "FIT_EXACT_MISMATCH"
+            return None
+        if not _attached_claim_holds(person, key, company.section, band, named):
+            return None
         grouped[key].append(nets[person["person_id"]])
+    return grouped
+
+
+def _attached_totals(
+    table: CalibrationTable,
+    rows: dict[_AttachedKey, WorkforceCell],
+    grouped: dict[_AttachedKey, list[Decimal]],
+) -> str:
     observed: list[Fraction] = []
     target: list[Fraction] = []
     for key, cell in rows.items():

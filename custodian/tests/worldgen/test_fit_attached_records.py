@@ -16,6 +16,8 @@ from custodian.tests.test_calibration_fit_guards import evaluate
 from custodian.tests.test_worldgen_register import read
 from custodian.tests.worldgen.fit_people_support import _entries, _plan
 from custodian.tests.worldgen.test_sealed_world_fidelity import history
+from hypothesis import given, settings
+from hypothesis import strategies as st
 
 from eii_custodian.worldgen import fidelity
 from eii_custodian.worldgen.calibration import fit, fit_report
@@ -142,7 +144,41 @@ def _built(
     pay_hash_change=None,
     drop_hash=None,
 ):
-    sections = sections or {}
+    stock_rows, claims, pay_rows = _records(rows, pay_month)
+    registers = _registers(rows, sections)
+    sidecar = _sidecar(companies, workforce, declared, registers, stock_month)
+    tables = sidecar["tables"]
+    if sidecar_change:
+        sidecar = sidecar_change(sidecar)
+    if drop_hash:
+        sidecar["input_hashes"] = dict(sidecar["input_hashes"])
+        sidecar["input_hashes"].pop(drop_hash, None)
+        sidecar["tables"] = dict(sidecar["tables"])
+        sidecar["tables"].pop(drop_hash, None)
+    stock = StockResult(tuple(stock_rows), tuple(claims), sidecar)
+    pay_hashes = {
+        "stock": tables["december_stock.csv"],
+        "targets": tables["december_salary_targets.csv"],
+    }
+    if pay_hash_change:
+        pay_hashes = pay_hash_change(pay_hashes)
+    pay_result = (
+        PayResult((), tuple(pay_rows), {"input_hashes": pay_hashes}) if pay else None
+    )
+    evidence = fit.AttachedEvidence(
+        companies,
+        workforce,
+        declared,
+        stock,
+        registers,
+        pay_result,
+        _entries("F16") if declarations is None else declarations,
+        fit.Compatibility() if compatibility is None else compatibility,
+    )
+    return _reverse_evidence(evidence) if reverse else evidence
+
+
+def _records(rows, pay_month):
     stock_rows = []
     claims = []
     pay_rows = []
@@ -154,6 +190,11 @@ def _built(
             stock_rows.append(_person(pid, company, occupation))
             claims.append(_claim(pid, occupation, activity, band, level))
             pay_rows.append(_pay_row(pid, net, pay_month))
+    return tuple(stock_rows), tuple(claims), tuple(pay_rows)
+
+
+def _registers(rows, sections):
+    sections = sections or {}
     keys = []
     seen = set()
     for company, section, *_rest in rows:
@@ -173,6 +214,10 @@ def _built(
         "5" * 64,
         {},
     )
+    return registers
+
+
+def _sidecar(companies, workforce, declared, registers, stock_month):
     hashes = {
         "companies.csv": _sha(companies),
         "workforce.csv": _sha(workforce),
@@ -186,55 +231,32 @@ def _built(
     }
     tables = {"december_stock.csv": "a" * 64, "december_salary_targets.csv": "b" * 64}
     sidecar = {"month": stock_month, "input_hashes": hashes, "tables": tables}
-    if sidecar_change:
-        sidecar = sidecar_change(sidecar)
-    if drop_hash:
-        sidecar["input_hashes"] = dict(sidecar["input_hashes"])
-        sidecar["input_hashes"].pop(drop_hash, None)
-        sidecar["tables"] = dict(sidecar["tables"])
-        sidecar["tables"].pop(drop_hash, None)
-    stock = StockResult(tuple(stock_rows), tuple(claims), sidecar)
-    pay_hashes = {
-        "stock": tables["december_stock.csv"],
-        "targets": tables["december_salary_targets.csv"],
-    }
-    if pay_hash_change:
-        pay_hashes = pay_hash_change(pay_hashes)
-    pay_result = (
-        PayResult((), tuple(pay_rows), {"input_hashes": pay_hashes}) if pay else None
+    return sidecar
+
+
+def _reverse_evidence(evidence):
+    stock, registers, pay_result = evidence.stock, evidence.registers, evidence.pay
+    if pay_result is not None:
+        pay_result = replace(pay_result, reference=pay_result.reference[::-1])
+    companies_lines = evidence.companies.splitlines()
+    workforce_lines = evidence.workforce.splitlines()
+    companies = b"\n".join([companies_lines[0], *companies_lines[:0:-1]]) + b"\n"
+    workforce = b"\n".join([workforce_lines[0], *workforce_lines[:0:-1]]) + b"\n"
+    hashes = dict(stock.sidecar["input_hashes"])
+    hashes["companies.csv"] = _sha(companies)
+    hashes["workforce.csv"] = _sha(workforce)
+    return replace(
+        evidence,
+        companies=companies,
+        workforce=workforce,
+        stock=StockResult(
+            stock.stock[::-1],
+            stock.targets[::-1],
+            {**stock.sidecar, "input_hashes": hashes},
+        ),
+        registers=replace(registers, rows=registers.rows[::-1]),
+        pay=pay_result,
     )
-    if reverse:
-        stock = StockResult(stock.stock[::-1], stock.targets[::-1], stock.sidecar)
-        registers = replace(registers, rows=registers.rows[::-1])
-        if pay_result is not None:
-            pay_result = PayResult(
-                pay_result.coverage,
-                pay_result.reference[::-1],
-                pay_result.metadata,
-            )
-        companies_lines = companies.splitlines()
-        workforce_lines = workforce.splitlines()
-        companies = b"\n".join([companies_lines[0], *companies_lines[:0:-1]]) + b"\n"
-        workforce = b"\n".join([workforce_lines[0], *workforce_lines[:0:-1]]) + b"\n"
-        hashes = dict(stock.sidecar["input_hashes"])
-        hashes["companies.csv"] = _sha(companies)
-        hashes["workforce.csv"] = _sha(workforce)
-        stock = StockResult(
-            stock.stock,
-            stock.targets,
-            {**dict(stock.sidecar), "input_hashes": hashes},
-        )
-    evidence = fit.AttachedEvidence(
-        companies,
-        workforce,
-        declared,
-        stock,
-        registers,
-        pay_result,
-        _entries("F16") if declarations is None else declarations,
-        fit.Compatibility() if compatibility is None else compatibility,
-    )
-    return evidence
 
 
 def _found(summary):
@@ -606,3 +628,224 @@ def test_the_printed_form_of_the_evidence_shows_nothing():
         "declarations",
         "compatibility",
     }
+
+
+def _input_refuses(evidence):
+    with pytest.raises(fit.CalibrationFitError, match=r"^FIT_INPUT$") as error:
+        _verdict(evidence)
+    assert str(error.value) == "FIT_INPUT"
+
+
+@pytest.mark.parametrize(
+    "occupation,band,level", [("1", "s01_09", "1700"), ("3", "*", "1900")]
+)
+@pytest.mark.parametrize("spelling", [".0", "leading_zero", ".00"])
+@pytest.mark.parametrize("before", [True, False])
+@pytest.mark.parametrize("employees", [3, 2])
+def test_t13_equal_numeric_rows_refuse(
+    occupation, band, level, spelling, before, employees
+):
+    written = "0" + level if spelling == "leading_zero" else level + spelling
+    original = f"{occupation},*,{band},2,{level}\n".encode()
+    duplicate = f"{occupation},*,{band},{employees},{written}\n".encode()
+    pair = duplicate + original if before else original + duplicate
+    _input_refuses(_built(workforce=WORKFORCE.replace(original, pair)))
+
+
+REGISTER_DIGESTS = ("pin", "pub_register_company", "activity_map", "frame")
+
+
+@pytest.mark.parametrize("name", [*REGISTER_DIGESTS, "manifest", "all"])
+@pytest.mark.parametrize("both", [False, True])
+def test_t14_required_register_digests_refuse_when_missing(name, both):
+    evidence = _built()
+    missing = set(evidence.registers.hashes) if name == "all" else {name}
+    hashes = {k: v for k, v in evidence.registers.hashes.items() if k not in missing}
+    registers = replace(evidence.registers, hashes=hashes)
+    sidecar = dict(evidence.stock.sidecar)
+    if both:
+        sidecar["input_hashes"] = {
+            k: v for k, v in sidecar["input_hashes"].items() if k not in missing
+        }
+    stock = replace(evidence.stock, sidecar=sidecar)
+    _input_refuses(replace(evidence, registers=registers, stock=stock))
+
+
+def test_t14_frame_hash_must_equal_its_register_digest():
+    evidence = _built()
+    _input_refuses(
+        replace(evidence, registers=replace(evidence.registers, frame_hash="f" * 64))
+    )
+
+
+@pytest.mark.parametrize("source", ["biz_register", "fc_register"])
+@pytest.mark.parametrize("section", ["B", "A"])
+@pytest.mark.parametrize("before", [True, False])
+def test_t15_duplicate_company_refuses(source, section, before):
+    evidence = _built()
+    company = replace(evidence.registers.rows[0], source=source)
+    others = (
+        evidence.registers.rows
+        if source == "fc_register"
+        else evidence.registers.rows[1:]
+    )
+    control = replace(evidence.registers, rows=(company, *others))
+    assert _verdict(replace(evidence, registers=control)) is True
+    duplicate = replace(company, section=section)
+    pair = (duplicate, company) if before else (company, duplicate)
+    registers = replace(evidence.registers, rows=pair + others)
+    _input_refuses(replace(evidence, registers=registers))
+
+
+@pytest.mark.parametrize(
+    "field,bad",
+    [
+        ("companies", "bytes"),
+        ("workforce", "bytes"),
+        ("declared", "bytes"),
+        ("stock", object()),
+        ("registers", object()),
+        ("pay", object()),
+        ("declarations", []),
+        ("declarations", (object(),)),
+        ("compatibility", object()),
+    ],
+)
+def test_t16_each_evidence_field_type_refuses(field, bad):
+    _input_refuses(replace(_built(), **{field: bad}))
+
+
+@pytest.mark.parametrize("field", ["input_hashes", "tables", "pay_hashes"])
+@pytest.mark.parametrize("bad", [None, [], "not-a-map"])
+def test_t16_metadata_maps_refuse(field, bad):
+    evidence = _built()
+    if field == "pay_hashes":
+        evidence = replace(
+            evidence, pay=replace(evidence.pay, metadata={"input_hashes": bad})
+        )
+    else:
+        evidence = replace(
+            evidence,
+            stock=replace(
+                evidence.stock, sidecar={**evidence.stock.sidecar, field: bad}
+            ),
+        )
+    _input_refuses(evidence)
+
+
+def test_t16_workforce_digest_alone_refuses():
+    evidence = _built(
+        sidecar_change=lambda sidecar: {
+            **sidecar,
+            "input_hashes": {**sidecar["input_hashes"], "workforce.csv": "e" * 64},
+        }
+    )
+    _input_refuses(evidence)
+
+
+@pytest.mark.parametrize(
+    "table,pay_key",
+    [("december_stock.csv", "stock"), ("december_salary_targets.csv", "targets")],
+)
+def test_t16_jointly_missing_stock_digest_refuses(table, pay_key):
+    evidence = _built()
+    tables = {k: v for k, v in evidence.stock.sidecar["tables"].items() if k != table}
+    hashes = {
+        k: v for k, v in evidence.pay.metadata["input_hashes"].items() if k != pay_key
+    }
+    stock = replace(
+        evidence.stock, sidecar={**evidence.stock.sidecar, "tables": tables}
+    )
+    pay = replace(evidence.pay, metadata={"input_hashes": hashes})
+    _input_refuses(replace(evidence, stock=stock, pay=pay))
+
+
+@pytest.mark.parametrize("kind", ["duplicate_claim", "duplicate_pay", "foreign_claim"])
+def test_t16_person_identity_mismatches_fail(kind):
+    evidence = _built()
+    if kind == "duplicate_pay":
+        evidence = replace(
+            evidence,
+            pay=replace(
+                evidence.pay,
+                reference=evidence.pay.reference + evidence.pay.reference[:1],
+            ),
+        )
+    else:
+        claims = evidence.stock.targets
+        if kind == "duplicate_claim":
+            claims += claims[:1]
+        else:
+            claims = (replace_map(claims[0], person_id="p-other"), *claims[1:])
+        evidence = replace(evidence, stock=replace(evidence.stock, targets=claims))
+    assert _verdict(evidence) is False
+
+
+def test_t16_unknown_company_section_fails():
+    assert _verdict(_built(sections={"SYN-RC": "SYN-unknown"})) is False
+
+
+@given(leading=st.integers(0, 5), trailing=st.integers(1, 6))
+@settings(max_examples=20, derandomize=True, deadline=None)
+def test_t13_generated_equal_decimal_spellings_refuse(leading, trailing):
+    written = "0" * leading + "1700." + "0" * trailing
+    original = b"1,*,s01_09,2,1700\n"
+    duplicate = f"1,*,s01_09,2,{written}\n".encode()
+    workforce = WORKFORCE.replace(original, duplicate + original)
+    # The pinned reader accepts each generated spelling; only F16 rejects its identity.
+    load_table(COMPANIES, workforce, DECLARED, ISIC)
+    _input_refuses(_built(workforce=workforce))
+
+
+@pytest.mark.parametrize("missing", [True, False])
+def test_t14_additional_register_digest_is_compared(missing):
+    evidence = _built()
+    registers = replace(
+        evidence.registers, hashes={**evidence.registers.hashes, "extra": "6" * 64}
+    )
+    hashes = dict(evidence.stock.sidecar["input_hashes"])
+    if not missing:
+        hashes["extra"] = "7" * 64
+    stock = replace(
+        evidence.stock, sidecar={**evidence.stock.sidecar, "input_hashes": hashes}
+    )
+    _input_refuses(replace(evidence, registers=registers, stock=stock))
+
+
+def test_t15_the_same_key_in_different_registers_is_not_a_duplicate():
+    evidence = _built()
+    other = replace(evidence.registers.rows[0], source="fc_register")
+    registers = replace(evidence.registers, rows=(*evidence.registers.rows, other))
+    assert _verdict(replace(evidence, registers=registers)) is True
+
+
+@pytest.mark.parametrize("name", REGISTER_DIGESTS)
+def test_t14_missing_sidecar_register_digest_refuses(name):
+    _input_refuses(_built(drop_hash=name))
+
+
+@pytest.mark.parametrize("name", ["stock", "targets"])
+def test_t16_missing_pay_digest_refuses(name):
+    _input_refuses(
+        _built(
+            pay_hash_change=lambda hashes: {
+                k: v for k, v in hashes.items() if k != name
+            }
+        )
+    )
+
+
+def test_t16_an_empty_table_is_undefined():
+    workforce = WORKFORCE.splitlines(keepends=True)[0]
+    evidence = _built(workforce=workforce, rows=())
+    with pytest.raises(fit.CalibrationFitError, match=r"^FIT_UNDEFINED$") as error:
+        _verdict(evidence)
+    assert str(error.value) == "FIT_UNDEFINED"
+
+
+def test_t17_an_absent_extra_key_cannot_equal_a_null_register_value():
+    evidence = _built()
+    registers = replace(
+        evidence.registers, hashes={**evidence.registers.hashes, "extra": None}
+    )
+    _input_refuses(replace(evidence, registers=registers))
