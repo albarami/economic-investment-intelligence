@@ -52,6 +52,7 @@ function PayRows({ entries, d }: { entries: Pay[]; d: Display }) {
                 kind === 'country' && row.period
                   ? other.get(row.period)
                   : undefined;
+              const display = withEvidence(d, row, comparison);
               const repeated =
                 kind === 'occupation_year' &&
                 row.status === 'OK' &&
@@ -63,7 +64,7 @@ function PayRows({ entries, d }: { entries: Pay[]; d: Display }) {
                 <Line
                   key={[kind, row.period, row.occupation].join(':')}
                   row={row}
-                  d={withEvidence(d, row, comparison)}
+                  d={display}
                   repeat={repeated}
                   extra={
                     row.status === 'NO_DATA' &&
@@ -95,7 +96,7 @@ function PayRows({ entries, d }: { entries: Pay[]; d: Display }) {
                   {kind === 'occupation' &&
                     row.occupation &&
                     text(language, `market.sheet.${row.occupation}`)}{' '}
-                  <Year row={row} d={d} />
+                  <Year row={row} d={display} />
                 </Line>
               );
             })}

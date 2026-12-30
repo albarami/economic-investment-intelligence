@@ -173,7 +173,9 @@ class ChangeStore(InventedStore):
                 key=lambda row: (
                     row["activity_code"],
                     row["municipality_code"],
-                    row["period"],
+                    # The stored query orders an undated row last.
+                    row["period"] is None,
+                    row["period"] or "",
                 )
             )
         elif name == "market_reads_licence_issued_span":

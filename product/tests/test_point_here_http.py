@@ -1878,3 +1878,130 @@ def test_verified_price_ground(wide, client, monkeypatch, fault):
     response = ask(client, pin)
     assert response.status_code == 500
     assert response.json()["error"]["message_key"] == "chain_refused"
+
+
+# The uses as their publisher writes them. A database that sorts by language
+# puts the prices of all homes before those of villas; character codes do not.
+_USES = {
+    "invented_residential": "ResidentialPrices",
+    "invented_commercial": "ResidentialPriceVillas",
+}
+
+
+def _homes(tables):
+    """The price outline of the first district reaches over the spot BARE, whose
+    own district has no price."""
+    reach = box(0, 0, 1, 1.6).wkb
+    return tuple(
+        _rows(
+            table,
+            (
+                {**row, "use_category": _USES.get(row["use_category"], "Other")}
+                | ({"geometry": reach} if row["district_key"][-1] == "a" else {})
+                for row in table.rows
+            ),
+        )
+        if table.name == "pub_land_price"
+        else table
+        for table in widen(tables)
+    )
+
+
+@pytest.fixture(scope="module")
+def homes(tmp_path_factory):
+    with world(tmp_path_factory.mktemp("point-order"), change=_homes) as held:
+        yield held
+
+
+def _by_language(rows):
+    return sorted(
+        rows,
+        key=lambda row: (
+            row["district_key"].casefold(),
+            row["use_category"].casefold(),
+            row["period"],
+        ),
+    )
+
+
+_ORDERS = {
+    "character codes": lambda rows: sorted(
+        rows, key=lambda row: (row["district_key"], row["use_category"], row["period"])
+    ),
+    "language": _by_language,
+    "reversed": lambda rows: rows[::-1],
+}
+
+
+@pytest.mark.parametrize("point", [SPOT, BARE], ids=["own price", "neighbour's"])
+def test_the_land_card_is_the_same_in_every_order_of_the_store(
+    homes, monkeypatch, point
+):
+    """The order in which a store hands over the prices changes no byte of the
+    answer, and the check of the answer refuses none of these orders."""
+    visitor = Client(homes[0])
+    pin = area(visitor, point)
+    bodies = []
+    for order in _ORDERS.values():
+        with monkeypatch.context() as patched:
+            altered(patched, homes[1], "point_here_land_prices", order)
+            response = ask(visitor, pin)
+        assert response.status_code == 200, response.json()["error"]
+        bodies.append(response.json())
+    prices = [body["payload"]["here"]["land_price"] for body in bodies]
+    assert prices[0]["key"] == "district:INVENTED-district-a"
+    assert [item["use_category"] for item in prices[0]["items"]] == [
+        "ResidentialPriceVillas",
+        "ResidentialPrices",
+    ]
+    assert prices[1] == prices[0] and prices[2] == prices[0]
+    assert bodies[1]["facts"] == bodies[0]["facts"] == bodies[2]["facts"]
+
+
+@pytest.mark.parametrize("order", _ORDERS)
+@pytest.mark.parametrize("fault", ["row", "fact", "items"])
+def test_a_changed_price_is_refused_in_every_order(homes, monkeypatch, order, fault):
+    """No order hides a changed row, a changed figure or a card whose lines
+    stand in another order than the checked one."""
+    routes = importlib.import_module("eii_product.api.tools")
+    real = routes.point_context
+    visitor = Client(homes[0])
+    pin = area(visitor, SPOT)
+    change = _ORDERS[order]
+
+    def rows(found):
+        found = change(found)
+        if fault == "row":
+            place = next(
+                n
+                for n, row in enumerate(found)
+                if row["district_key"] == "INVENTED-district-a"
+                and row["period"] == "2025"
+                and row["guide_price"] is not None
+            )
+            found[place] = {**found[place], "guide_price": Decimal("3")}
+        return found
+
+    def planted(*args, **part):
+        result = real(*args, **part)
+        price = result.payload["here"]["land_price"]
+        if fault == "items":
+            price["items"].reverse()
+        elif fault == "fact":
+            wrong = price["items"][0]["fact_id"]
+            result = replace(
+                result,
+                facts=tuple(
+                    fact.model_copy(update={"value": fact.value + 1})
+                    if fact.fact_id == wrong
+                    else fact
+                    for fact in result.facts
+                ),
+            )
+        return result
+
+    altered(monkeypatch, homes[1], "point_here_land_prices", rows)
+    monkeypatch.setattr(routes, "point_context", planted)
+    response = ask(visitor, pin)
+    assert response.status_code == 500
+    assert response.json()["error"]["message_key"] == "chain_refused"

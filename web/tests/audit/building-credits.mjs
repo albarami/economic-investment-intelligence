@@ -29,7 +29,7 @@ const words = {
     missing: ['The terms are missing', 'The terms-read date is missing'],
   },
   ar: {
-    licence: 'بيانات الخريطة: ترخيص قاعدة البيانات المفتوحة (ODbL)',
+    licence: 'بيانات الخريطة: رخصة قاعدة البيانات المفتوحة (ODbL)',
     credits: 'مصادر الخريطة',
     lead: 'حدود المباني: ',
     globfp:

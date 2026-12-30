@@ -8,6 +8,8 @@
 /* The sheet room: the answer takes the page. The map keeps its place and its
    size below it, so one press brings it back as it was. */
 .shell[data-answer-room='sheet'] > .stage-column {
+  /* Share the flexible track with the sheet. Auto-placement would add a column. */
+  grid-column: 1;
   grid-row: 1;
   visibility: hidden;
 }

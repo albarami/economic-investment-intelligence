@@ -81,17 +81,24 @@ def assert_partition(
     if len(parts) != count or any(not part for part in parts):
         raise AssertionError(f"{_EVERY[count]} {suite} parts must be nonempty")
     seen: set[str] = set()
-    modules: set[str] = set()
+    doubled: set[str] = set()
     for part in parts:
         selected = set(part)
-        if seen & selected:
-            raise AssertionError(f"{suite} parts overlap")
-        selected_modules = {node.split("::", 1)[0] for node in selected}
+        doubled.update(seen & selected)
+        seen.update(selected)
+    if doubled:
+        raise AssertionError(f"{suite} parts overlap: {', '.join(sorted(doubled))}")
+    modules: set[str] = set()
+    for part in parts:
+        selected_modules = {node.split("::", 1)[0] for node in set(part)}
         if modules & selected_modules:
             raise AssertionError(f"{suite} module belongs to multiple parts")
         modules.update(selected_modules)
-        seen.update(selected)
-    if seen != set(whole):
-        raise AssertionError(f"{suite} parts do not cover the whole collection")
+    lost = set(whole) ^ seen
+    if lost:
+        raise AssertionError(
+            f"{suite} parts do not cover the whole collection: "
+            f"{', '.join(sorted(lost))}"
+        )
     if sum(map(len, parts)) != len(whole):
         raise AssertionError(f"{suite} part counts do not add up")

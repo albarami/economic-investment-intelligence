@@ -333,7 +333,7 @@ describe.each(languages)('zoom guidance in %s', (language) => {
     const hint =
       language === 'en'
         ? 'Zoom in to see them separately.'
-        : 'يمكن تكبير الخريطة لرؤية كل عنصر على حدة.';
+        : 'قرّب الخريطة لترى كلًّا منها على حدة.';
     const marked = () => view.container.querySelector(KEY)?.textContent ?? '';
     await view.change(fixture(key));
     expect(marked()).toContain(hint);

@@ -231,7 +231,6 @@ def verify_price(
     spot = _Spot(HereContext(None, None), store, area_id, point)
     spot.read.declared = set(rows)
     prices = _verified_prices(rows.get("pub_land_price", ()))
-    prices.sort(key=lambda r: (r["district_key"], r["use_category"], r["period"]))
     expected = spot.land_price(outlines(rows.get("district", ())), outlines(prices))
     sent = {fact.fact_id: fact for fact in facts}
     if here.get("land_price") != expected or any(
