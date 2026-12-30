@@ -433,7 +433,7 @@ def _held_references(
         for member in (key, holder):
             terms = _terms_pair(receipts[member])
             records = [chain[member] for chain in chains if member in chain]
-            if not records or any(_terms_pair(link) != terms for link in records):
+            if not records or any(_terms_pair(record) != terms for record in records):
                 raise ValueError("producer_chain_incomplete")
 
 
