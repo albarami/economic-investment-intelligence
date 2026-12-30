@@ -78061,3 +78061,134 @@ Point 6 of the read asks that the entry name both missing proofs and that the de
 | Read | Maker | Returned | Head read | Return file | First twelve signs of its SHA-256 | Its word |
 |---|---|---|---|---|---|---|
 | S4L3-FOURRD.rv2 | OpenAI | 18:44 | `493c449d6341` | `S4L3-FOURRD.rv2.last.md` | `0186b28f9770` | APPROVED on top; points 2, 3 and 5 PASS, points 1, 4 and 6 FAIL. The points decide: two boxes TICK, two OPEN |
+
+## Slice four, train eighteen without its movement step, and eight pieces behind it (2026-12-30)
+
+| Field | Value |
+|---|---|
+| What this is | The pull request joins train eighteen of slice four without its movement step, and behind it eight small pieces that came after it was cut. This section is its ledger; the next one holds the ticks. |
+| Joined on | `ff81395ab2dd`, the head of pull request 560. The train was first joined on `61aa85f192fe` and stood on main `0350f28af420` as `a5cbab38a462`; every commit was picked anew, one by one. The merge `0c09f2aefca5`, which brought main in, falls away. |
+| Commits | 49, from `16c49397709d` to `0b74df3a4dab`: 32 approved commits and five of the join from train eighteen, then twelve behind it. The table under this one names each. |
+| How each commit is tied to its read | By verbatim patch identity against the commit that its read held, worked out by a program. 39 are the same. 5 differ: `6e00e8df31d9`, `945fa1f9678d` and `011679480edb` have the same changed lines in other surroundings; `59cc1a2f6bd9` was fitted, because the wage feed below it holds its tables in a folder of their own; in `ec264ea33401` the row of record 0314 in `docs/README.md` stands beside the row of record 0315, which the base had added at the same place, and both rows stay in the order of their numbers. Against the first join, `a5cbab38a462`, only this last one is new. 5 commits are own work of the join. |
+| Approvals with a point that failed | The points of each approval were read, not its first word alone. All points passed but for three reads, each of which calls its point no blocker. S4L3-ADDRTWICERD.rv6, point 3: the check of the address test did not look at every argument; mended by `ba2b33d958ef` and `4bf07371ce4e`. S4L3-YEARRULERD.rv2, points 4, 5 and 6: the dates of three rows of evidence, two refusals that one reader of the museum cells lacked, and the account of one planted fault; answered by `0b74df3a4dab`, whose read passed all its points. S4L3-SWEEPLISTRD.rv2, point 5: one of 19 planted faults ends in an open error of the program and not in an assertion; not mended, OI-598. |
+| Left out | The movement step, `7469fcb4e161`, `514902859472` and `0f09e8c60e0c`: its counted read is missing (OI-596). Nothing on the train needs it. |
+| The step that sets faulty rows aside, and a key log that owns each file (S4-T01, S4-T03, DAT-10) | `16c49397709d`, `2691c8a5e124`. That no first use comes before the measured effect on the pay totals is with the owner. |
+| An invented file takes the place of the generated feed, person by person (S4-T14, S4-T15, S4-T16) | `be10762e147d`, tests only, `1f09da7cda72`, `1b276a26a1be`. |
+| What the checks of the fit rest on (S4-T12, S4-T13) | `1406deef7aa1`, `4c0d288bde32`, `6b7370752cfd`, `46304cf531c2`. A second read of the targets is owed before the first run of a real world. |
+| Twenty-four months of employment, of pay and of travel times (S4-T02, S4-T03, S4-T04) | `cf53fba0da6f`, `db73ecf81e39`, `32c2cf3d7b44`, `54aa4a1ccc46`. |
+| The wage feed refuses a second spelling of an employer (S4-T15) | `59cc1a2f6bd9`. Approved as `9498c107d417`; its fitted form is read with this join. |
+| The published rules of the working day and the closed hours of large vehicles (S4-T04, SYN-49) | `6e00e8df31d9` and, behind the train, `ccd8b6f7478c`. A second independent pass of the latter is owed before the first run of a real world. |
+| One form of the column digest and of the geometry footer (S4-T01, DAT-82) | `945fa1f9678d`. |
+| The check of the second copy of the captures (S4-T05) | `b7f260b10a7b`, `71e49d9f4f53`, `670f384a6637`. |
+| The runs of the sensitivity sweep and the entry of the nationality split (S4-T21, S4-T04, SYN-06, SYN-89) | `5665c10cbc25`, `f2f0db46a045`, `e16ebe91cfa4`. |
+| A specification is read from the file that was judged, and a run records what it cost (S4-T05) | `5776804e3e9d`, `84dc84b1ef24`. |
+| Every resident stands on a cell of the zone, and the hold-outs in one scorecard (S4-T03, S4-T12, SYN-60, SYN-61) | `011679480edb`, `c840a8285cdd`, `ea1aca1b43dc`. |
+| The same invented addresses give the same files in two processes (S4-T05, decision 0137) | `681021197a7d`, `f0a40e0b23f4`, `1ca652d5cddf`, `5fe3c58e41bd`, `df359bcba276`, new test files only, and the check of their text, `ba2b33d958ef` and `4bf07371ce4e` (OI-595). |
+| Two tests end their stand-in before the clean-up (OI-589) | `6ee7ca9686cf`, tests only. |
+| Four proofs for boxes of S4-T02, S4-T03, S4-T04, S4-T09 and S4-T16 | `9643d4bd8ef0`, `7653e79ad27d`, `94ac403e742d`, `604f6c460cd9`. OpenAI models built them; one test of the third is by Claude. The next section says what they prove. |
+| The years of the museum shape (S4-T07, record 0314) | `ec264ea33401`, `1d14e1dafa6a`, `9d4632fc2ec9`, `0b74df3a4dab`. The rule was fixed before any run. Record 0314 stands as proposed; no figure was run, and box 8 of S4-T07 stays open. |
+| The five commits of the join itself | `28bcf2322005`: bare numbers in the pay months, and two older tests meet what main had since learned of the footer and of the land prices. `759ed5fa8ab4` and `3eecb5967055`, tests only: the new entries stand in the list that their reader brings, and the homes step and the settings file hold one set of government hours. `5f00b3182c9f`, one line of `conformance/key_log.py`: the linter at the later Python target refused a call over two lists; the name is now bound first, and opening a file and keeping it stays one step. `c3ecebff69ed`: the table below. Written by lead 3 (Claude). |
+| The table of the custodian test parts (decision 0157) | `c3ecebff69ed`: 807 modules in seven parts, made by the unchanged `scripts/custodian_part_table.py` from ten junit reports, 41,394 cases without a failure, an error or a skip. Table `5a243db8f50e`, its durations `8ac3959c6cac`. It replaces a table under which part 3 was cut at 2,400 seconds in the first hosted run of request 557. An estimate from the hosted seconds of that request puts the slowest part, part 1, at 1,956 seconds in the slow case, 81.5 per cent of the limit. That misses the planning aim of 1,920 seconds by 36, and the program of the estimate ended with exit 1. The main advisor took the table as it is; parts, tests, rule and limits are unchanged. It was measured with the movement step on the train and keeps the row of `test_movement.py`; two test files that came behind the train, `test_mobility_large_vehicles.py` and `test_visitor_years.py`, are not in it and fall by their hash into parts 1 and 5. |
+| Tests on `f70472dbd280`, the first join | By lead 3 on 30 December, from 14:52, the whole folder `custodian/tests` in four parts, 41,355 distinct cases, and the 54 cases of `scripts/tests/test_check_capture_copies.py`. Parts 3 and 4 and those 54: exit 0. Parts 1 and 2 ended red, each with one error while a test was put away: `test_reserved_path_is_rejected_before_open` and `test_read_of_an_absent_leaf_is_none_and_reads_nothing`. Both come from the option of pytest that clears its folders, set by the run and not by the project (OI-589); shown by running each test with and without it. Both parts were repeated whole on the same commit, those two modules without the option: 8,439 and 9,093 cases, the same names, exit 0. The two red exits stay part of this record. |
+| Tests after it, still on the first join | On `73960d539928`, the list of tests that read the whole tree with the changed test files: 5,044 of 5,045 pytest cases, 328 of 329 cases of the scripts and 425 of the web checks passed. Two were red. `test_ruff_target_version_is_read` found a true fault, mended in `a5cbab38a462`; there it and `test_test_bootstrap.py` pass, and 559 cases of the key log and of the set-aside step. `test_t32_a_destination_that_cannot_be_looked_at_counts_as_present` denies a look at everything named `out`, and the run kept its files under a folder of that name; in another folder the whole file passes, 235 cases. The last three commits of that head did not go through the whole custodian folder again. |
+| Light tests of the joined head | On the tree `2aa7dfd4ad9f`, the tree of the last commit of the table below: 130 test files that import what the pieces behind the train change, and the guards. 9,380 cases passed and six failed, all six in `scripts/tests/test_ci_history_scan.py`, because the secret scanner was missing in that clone; with it the file passes, 17 cases. The linter, the formatter, the type check, `check_docs.py` and `check_tree.py`: exit 0. `check_versions.py`: exit 1 for the npm of the shell alone, as on `a5cbab38a462`. |
+| Not run before this entry | The whole custodian folder on this head, the product and web tests, the whole test with a fresh seed, the hosted checks and the confirmation of this join by another maker. No file under `web/` changes. The pull request records them. |
+| Personas | A senior engineer for reproducible invented worlds; the readers were strict reviewers of another maker than the writer of the lines. |
+| Not claimed | No task finished, no gate and no release. No real record was read, no world was built, and `./eii build-world` still exits 1. |
+| Skills used for this entry | None was loaded for writing it. |
+
+Every commit, in its order. "Read as" is the commit that the read held; "same" means the same verbatim patch identity, "forced" a difference that the row above explains:
+
+| Commit | Read as | Patch | Read |
+|---|---|---|---|
+| `16c49397709d` | `f6958a391f67` | same | S4L3-FOURTHSTEPRD.rv1, OpenAI, REJECTED; mended in the commit after it, S4L3-KEYLOG3RD.rv1, OpenAI, APPROVED |
+| `2691c8a5e124` | `96b8a6238e9e` | same | S4L3-KEYLOG3RD.rv1, OpenAI, APPROVED |
+| `be10762e147d` | `383859d0fddd` | same | S4L3-SWAPPROOFRD.rv2, OpenAI, APPROVED |
+| `1406deef7aa1` | `6b7eab43f77d` | same | S4L3-FITTARGETSRD.rv1, OpenAI, APPROVED |
+| `4c0d288bde32` | `94bda47eec06` | same | S4L3-WORLDDECLARERD.rv5, Google, APPROVED |
+| `cf53fba0da6f` | `d61c2cb70087` | same | S4L3-EMPMONTHSRD.rv2, Google, APPROVED |
+| `59cc1a2f6bd9` | `9498c107d417` | forced | S4L3-WAGEGUARDRD.rv2, Google, APPROVED |
+| `db73ecf81e39` | `0033d2f88a61` | same | S4L3-PAYMONTHSRD.rv2, Google, REJECTED; mended in the commit after it, S4L3-PAYMONTHSRD.rv3, Google, APPROVED |
+| `32c2cf3d7b44` | `9a19f18c181f` | same | S4L3-PAYMONTHSRD.rv3, Google, APPROVED |
+| `54aa4a1ccc46` | `41ba84a770ce` | same | S4L3-ZONETIMESRD.rv3, Google, APPROVED |
+| `6e00e8df31d9` | `7b47ef2e150f` | forced | S4L3-RULEHOURSRD.rv3, Google, APPROVED |
+| `945fa1f9678d` | `7e1d08135909` | forced | S4L3-RELSHAPERD.rv5, Google, APPROVED |
+| `1f09da7cda72` | `2902a6b31ce9` | same | S4L3-SWAPLIMITSRD.rv1, OpenAI, REJECTED; mended in the commit after it, S4L3-SWAPLIMITSRD.rv2, OpenAI, APPROVED |
+| `1b276a26a1be` | `decdeb5b84fb` | same | S4L3-SWAPLIMITSRD.rv2, OpenAI, APPROVED |
+| `28bcf2322005` | own work of the join | - | no read at this entry; the confirmation of the join reads it |
+| `b7f260b10a7b` | `b7abda4f1bf0` | same | S4L3-CAPTURECOPYRD.rv2, Moonshot, REJECTED; mended in the commit after it, S4L3-CAPTURECOPYRD.rv3, Moonshot, APPROVED |
+| `71e49d9f4f53` | `cc7973932446` | same | S4L3-CAPTURECOPYRD.rv2, Moonshot, REJECTED; mended in the commit after it, S4L3-CAPTURECOPYRD.rv3, Moonshot, APPROVED |
+| `670f384a6637` | `c1a196788ded` | same | S4L3-CAPTURECOPYRD.rv3, Moonshot, APPROVED |
+| `5665c10cbc25` | `b1bd4e2cf2c8` | same | S4L3-SWEEPLISTRD.rv1, OpenAI, REJECTED; mended in the commit after it, S4L3-SWEEPLISTRD.rv2, OpenAI, APPROVED |
+| `f2f0db46a045` | `f724bbd9ed94` | same | S4L3-SWEEPLISTRD.rv2, OpenAI, APPROVED |
+| `e16ebe91cfa4` | `f70f84954471` | same | S4L3-RULEENTRYRD.rv1, OpenAI, APPROVED |
+| `759ed5fa8ab4` | own work of the join | - | no read at this entry; the confirmation of the join reads it |
+| `3eecb5967055` | own work of the join | - | no read at this entry; the confirmation of the join reads it |
+| `5776804e3e9d` | `72b7ce875f37` | same | S4L3-SPECREADRD.rv1, Google, APPROVED |
+| `6b7370752cfd` | `6ceea9f91bdc` | same | S4L3-FITATTACHEDRD.rv1, OpenAI, REJECTED; mended in the commit after it, S4L3-FITATTACHEDRD.rv2, Google, APPROVED |
+| `46304cf531c2` | `901d6454bf00` | same | S4L3-FITATTACHEDRD.rv2, Google, APPROVED |
+| `84dc84b1ef24` | `684b44b129ff` | same | S4L3-RUNRECORDRD.rv1, Google, APPROVED |
+| `011679480edb` | `ac85c74e9293` | forced | S4L3-ALLPLACEDRD.rv1, Google, APPROVED |
+| `c840a8285cdd` | `262cc83208b1` | same | S4L3-ALLPLACEDRD.rv1, Google, APPROVED |
+| `ea1aca1b43dc` | `1b14d7ea82c0` | same | S4L3-HOLDOUTNAMEDRD.rv1, OpenAI, APPROVED |
+| `681021197a7d` | `9e012f663464` | same | S4L3-ADDRTWICERD.rv6, Google, APPROVED |
+| `f0a40e0b23f4` | `e757b24bd7f7` | same | S4L3-ADDRTWICERD.rv6, Google, APPROVED |
+| `1ca652d5cddf` | `4f689463b9d3` | same | S4L3-ADDRTWICERD.rv6, Google, APPROVED |
+| `5fe3c58e41bd` | `2fbca95f7b5b` | same | S4L3-ADDRTWICERD.rv6, Google, APPROVED |
+| `df359bcba276` | `d75bf211afe0` | same | S4L3-ADDRTWICERD.rv6, Google, APPROVED |
+| `c3ecebff69ed` | own work of the join | - | no read at this entry; the confirmation of the join reads it |
+| `5f00b3182c9f` | own work of the join | - | no read at this entry; the confirmation of the join reads it |
+| `6ee7ca9686cf` | `09ca2a8ab9e9` | same | S4L1-PINCLEANRD.rv1, OpenAI, APPROVED |
+| `ba2b33d958ef` | `9eea18659e1a` | same | S4L3-ADDRSHAPERD.rv2, OpenAI, APPROVED |
+| `4bf07371ce4e` | `4dd6cd3eb37b` | same | S4L3-ADDRSHAPERD.rv2, OpenAI, APPROVED |
+| `ccd8b6f7478c` | `9cbf8011272f` | same | S4L3-BUSLORRYRD.rv2, Google, APPROVED |
+| `9643d4bd8ef0` | `d7a30d0c54a3` | same | S4L2-FEEDREAD.rv1, Google, APPROVED |
+| `7653e79ad27d` | `adce25cb0912` | same | S4L2-TWOREAD.rv4, Google, APPROVED |
+| `94ac403e742d` | `71881d418864` | same | S4L2-CACHEREAD.rv2, Google, APPROVED |
+| `604f6c460cd9` | `b2ef7293ed1c` | same | S4L2-PAYREADA.rv3, Google, APPROVED; S4L2-PAYREADB.rv4, Google, APPROVED |
+| `ec264ea33401` | `6efb41c619e1` | forced | a local read of the main advisor, OpenAI, 30 December 17:11: APPROVED |
+| `1d14e1dafa6a` | `9c2981e070cb` | same | S4L3-YEARRULERD.rv2, OpenAI, APPROVED |
+| `9d4632fc2ec9` | `094ce1f5edb1` | same | no read at this entry; it writes down the remarks of that local read, so OpenAI cannot sign it |
+| `0b74df3a4dab` | `ae2fa0bbca9d` | same | S4L3-YEARFIXRD.rv1, OpenAI, APPROVED |
+
+## Seven more boxes of slice four, ticked with train eighteen (2026-12-30)
+
+| Field | Value |
+|---|---|
+| What this entry does | It ticks seven boxes in TASKS.md: one of S4-T02, three of S4-T03, one of S4-T04, one of S4-T09 and one of S4-T16. The proofs ride on the same train. No code and no test changes with it. |
+| How a box was judged | Its words, clause by clause, against the tests and against the words of the read. A clause that is not shown keeps a box open. |
+| Where the tests ran | All 1,274 cases of the 17 test files that the table names, or that stand beside them for the same boxes, on the tree `2aa7dfd4ad9f`, 30 December: passed, none skipped, exit 0. This change alters no code and no test. |
+| The planted faults | Planted by lane two (Claude) in copies, one at a time, before the reads; the returns cite them. They lie in the run folder of the lead, not in the repository. |
+| Who built the proofs | OpenAI models; one test of the scenario is by Claude. The reads below are by Google. |
+| Personas | An auditor of acceptance records; a strict reviewer who holds every clause against what the tests assert. |
+| Skills used for this entry | None was loaded for writing it. |
+| Not claimed | No gate, no finished task and no release; other boxes of all five tasks stay open. All inputs are invented, no real record was read, no world was built. |
+
+Each box, with its tests by file and full name, and what they do not show; a number says how many cases a test has:
+
+| Task | Box, first words | Read | Tests | Limit |
+|---|---|---|---|---|
+| S4-T02 | no attached record carries a public place or gazetteer key, name or coordinates | S4L2-FEEDREAD.rv1 | `custodian/tests/test_worldgen_stock.py`: `test_forbidden_stock_fields` (19 cases); `custodian/tests/worldgen/test_residence_feed.py`: `test_generated_homes_refuse_each_place_column_with_a_valid_hash` (5 cases); `custodian/tests/worldgen/test_wage_feed.py`: `test_generated_wages_refuse_each_place_column_with_a_valid_hash` (10 cases) | Five columns are planted, one at a time, in the homes and in both wage tables: place key, gazetteer key, name, latitude, longitude. The December stock of jobs has an older test of its own, which the read was told of and did not judge. In the jobs of the other months no place column was planted; the same check of the header stands before them. |
+| S4-T16 | deterministic CPU fallback passes | S4L2-FEEDREAD.rv1 | `custodian/tests/worldgen/test_single_cpu_path.py`: `test_t1_two_processes_same_bytes` (7 cases), `test_t2_seed_changes_generated_tables` (4 cases) | The cells of the family homes and the earlier homes of people who moved are handed in by the test, and the test says so. An invented world of a few people. |
+| S4-T04 | the share of public transport is fitted for each means or the method says that only the summer level is fitted | S4L2-TWOREAD.rv4 | `custodian/tests/worldgen/test_sealed_world_scorecard.py`: `test_road_count_error_cannot_be_scored_without_a_public_count`, `test_road_count_is_not_measured_and_carries_no_error_figure` (2 cases); `custodian/tests/worldgen/test_fidelity_guards.py`: `test_written_scorecard_records_road_count_coverage_without_numbers` | The box allows two ways and the second is taken: document 05, section 12.6, says that one assumed share stands for bus, metro and tram together and that only the summer level is fitted. No Public road count is held; on the day one is held, the entry of the scorecard has to change. |
+| S4-T03 | Part A2 constructs December basic/net references from declared salary spreads | S4L2-PAYREADB.rv4 | `custodian/tests/test_worldgen_wages_guards.py`: `test_wages_interpolation_and_flat_tails`, `test_wages_mean_scale_then_median_repair_is_not_fit`, `test_wages_read_rejects_unpinned_central_value`, `test_wages_public_mean_reaches_written_reference` (2 cases), `test_wages_mean_plants` (6 cases), `test_wages_floor_conflict_is_not_spread_fit`, `test_wages_input_plants` (16 cases), `test_wages_non_private_and_excluded_coverage`, `test_wages_build_deterministic_and_stock_unchanged` | All tables are invented; no real pay table was read. With a public mean for net pay the net mean is not the public one at the end, because the exact median is repaired last, as the box says. |
+| S4-T03 | plant every guard, including non-positive shifted net | S4L2-PAYREADA.rv3 | `custodian/tests/test_worldgen_wages_guards.py`: `test_wages_shifted_nonpositive`, `test_wages_input_plants` (16 cases), `test_wages_csv_plants` (14 cases), `test_wages_nested_schema_plant` (4 cases); `custodian/tests/test_wages_reference_survivors.py`: `test_register_keys_must_be_a_mapping` (4 cases), `test_reference_amount_requires_canonical_spelling` (6 cases), `test_coverage_columns_require_declared_order` | The three program files of the reference hold 66 places that refuse; 65 of them were each taken out alone and a test went red. The one left is line 203 of `wages/levels.py`, a missing percentile: taken out alone, all tests stay green, because the next step fails and gives the same closed word. The paper of the read said that no input is known that reaches that line. That is wrong: `test_wages_input_plants` plants a missing end of the spread and does reach it, shown on this train by giving the line another word, which turned that case red. So each guard has its planted violation. |
+| S4-T03 | S4-T12 judges spread and mean fit with pre-run criteria | S4L2-PAYREADA.rv3 | `custodian/tests/test_calibration_fit_controls.py`: `test_unchanged_fixed_boundary_checks`; `custodian/tests/test_calibration_fit_guards.py`: `test_f11_uses_its_own_mean_band` (4 cases), `test_bad_fixed_input` (8 cases); `custodian/tests/test_worldgen_wages_guards.py`: `test_wages_artifact_guards` (6 cases) | The criteria and their bands stand in the code and their loss turns a test red. The order of F12 is held by the case of `test_bad_fixed_input` with nine groups; the F12 pair of the first test has two groups and stops at the count of groups. No fit of a world was judged. That part B and decision 0050 are unchanged is read from decision 0051 and the history of both records. |
+| S4-T09 | the busyness and weather inputs reach the generator only through the public cache with their hashes | S4L2-CACHEREAD.rv2 | `custodian/tests/worldgen/test_sealed_world_scenario.py`: `test_scenario_requires_public_cache_hash`, `test_scenario_refuses_another_public_cache`, `test_scenario_refuses_a_cache_hash_that_differs_in_any_one_digit`, `test_both_admissions_validate_the_admitted_cache_hash` (28 cases); `custodian/tests/worldgen/test_world_build_start.py`: `test_start_refuses_an_independently_valid_cache_with_one_changed_byte`, `test_start_accepts_a_resealed_second_cache_with_a_different_scenario_hash`; `custodian/tests/test_mobility_cache_admission.py`: `test_busyness_admission_plants` (4 cases), `test_weather_admission_plants` (5 cases), `test_weather_reader_has_no_network_or_writer`, `test_cache_membership_rejects_one_altered_byte` | No sealed scenario and no commitment stands in the repository today, and the world build stays shut; the tests show its start with invented inputs. That continuous integration uses hand-made values only is shown by the values of the tests and by the guards on fetched files, not by one test of its own. |
+
+The reads. Each return begins with APPROVED, gives PASS on every one of its points, says that its box or boxes are shown, and its call record holds no refused call. The sum is that of the whole return file:
+
+| Read | Maker | Returned | Head read | Return file | First twelve signs of its SHA-256 |
+|---|---|---|---|---|---|
+| S4L2-FEEDREAD.rv1 | Google | 17:39 | `d7a30d0c54a3` | `S4L2-FEEDREAD.rv1.json` | `45822e9b1290` |
+| S4L2-TWOREAD.rv4 | Google | 17:58 | `adce25cb0912` | `S4L2-TWOREAD.rv4.json` | `8a0a12abccd6` |
+| S4L2-PAYREADB.rv4 | Google | 17:59 | `b2ef7293ed1c` | `S4L2-PAYREADB.rv4.json` | `79ef496fd386` |
+| S4L2-PAYREADA.rv3 | Google | 18:08 | `b2ef7293ed1c` | `S4L2-PAYREADA.rv3.json` | `90dfdb4794a2` |
+| S4L2-CACHEREAD.rv2 | Google | 18:01 | `71881d418864` | `S4L2-CACHEREAD.rv2.json` | `9375bac60702` |
+
+Boxes of the same tasks that these reads touched and that stay open:
+
+| Task | Box, first words | Why it is not ticked |
+|---|---|---|
+| S4-T02 | no opening or closure month is generated for a register company | Only its clause on the kind of address is shown, by `test_generated_month_leaves_address_type_empty_for_both_registers`. The other clauses were not read. |
+| S4-T04 | the age and gender shares are anchored only on | Its clause that arrivals alone anchor the international visitors is now shown, by five tests of `test_mobility_declaration_guards.py`. No one read has held the whole box. |
