@@ -46,8 +46,10 @@ from eii_custodian.worldgen.invented_run import (
     run_invented,
 )
 from eii_custodian.worldgen.register.reader import RegisterInputs
+from eii_custodian.worldgen.register.snapshot import identifier_mapping
 from eii_custodian.worldgen.register.words import read_register_words
 from eii_custodian.worldgen.residence.months import DecemberHome, PreviousHome, movers
+from eii_custodian.worldgen.sealed import SealedWorldError
 from eii_custodian.worldgen.wages.coverage import CoveragePolicy
 from eii_custodian.worldgen.wages.feed import WINDOW
 
@@ -401,6 +403,37 @@ def test_a_standing_folder_is_refused_and_kept(ready, tmp_path, standing):
     assert [path.name for path in folder.iterdir()] == ["kept.txt"]
 
 
+def inside(folder: Path) -> tuple[Path, Path]:
+    return folder / "world" / "building", folder / "world"
+
+
+def around(folder: Path) -> tuple[Path, Path]:
+    return folder / "building", folder / "building" / "world"
+
+
+def the_same(folder: Path) -> tuple[Path, Path]:
+    return folder / "world", folder / "world"
+
+
+def through_a_link(folder: Path) -> tuple[Path, Path]:
+    (folder / "elsewhere").mkdir()
+    (folder / "link").symlink_to(folder / "elsewhere", target_is_directory=True)
+    return folder / "building", folder / "link" / "world"
+
+
+@pytest.mark.parametrize("places", [inside, around, the_same, through_a_link])
+def test_two_folders_that_touch_or_a_link_are_refused_before_a_file(
+    ready, tmp_path, places
+):
+    """The working folder is removed at the end; it must never hold the result."""
+    scratch, destination = places(tmp_path)
+    before = sorted(tmp_path.rglob("*"))
+    inputs = replace(ready, scratch=scratch, destination=destination)
+    with pytest.raises(SealedWorldError, match=r"^REPRO_DESTINATION$"):
+        run_invented(inputs)
+    assert sorted(tmp_path.rglob("*")) == before
+
+
 def test_a_person_without_a_handed_home_stops_the_run_and_leaves_nothing(
     ready, tmp_path
 ):
@@ -490,4 +523,16 @@ def test_an_unfinished_register_runs_through_with_the_open_word(ready, tmp_path)
     bare = replace(first, activity_text=None, section=None)
     registers = replace(ready.registers, rows=(bare, *others))
     inputs = again(ready, tmp_path, registers=registers, interim_register=True)
-    assert run_invented(inputs).record["register"] == "interim"
+    run = run_invented(inputs)
+    assert run.record["register"] == "interim"
+    # A company without a section is held back from the register and can hold no
+    # job, so the pay is handed no employer for it and misses nobody.
+    assert bare.eligible
+    number, _legal = identifier_mapping(registers, SEED)[f"{bare.source}:{bare.key}"]
+    listed = rows(run.feeds["business_register.v1"], "establishment")
+    assert listed
+    assert number not in {row["establishment_id"] for row in listed}
+    jobs = rows(run.feeds["employment.v1"], "employment_spell")
+    assert jobs
+    assert number not in {row["establishment_id"] for row in jobs}
+    assert {name: count for name, count in run.linkage.unlinked if count} == {}
