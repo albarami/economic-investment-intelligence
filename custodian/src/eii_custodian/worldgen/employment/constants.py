@@ -22,6 +22,7 @@ AMOUNT_INTEGER_DIGITS = 18
 AMOUNT_FRACTION_DIGITS = 6
 # Document 03 section 6.4 residence_cell: a signed int64 has at most this many digits.
 CELL_TEXT_DIGITS = 19
+FIELD_PAIR = 2  # the name and the value of one further column
 # SHA-256 written as small hexadecimal digits.
 SHA256_HEX_LENGTH = 64
 # Declared further-table file names: one leading character plus this many more.

@@ -27,7 +27,8 @@ from eii_custodian.worldgen.sealed import canonical, sha256
 
 ADDRESS_STREAM = "homes.v1.address"
 ZONE_PREFIX, STREET_PREFIX, BUILDING_PREFIX = ADDRESS_TOKEN_PREFIXES
-RECEIPT_SOURCES = frozenset({"invented_homes_address"})
+RECEIPT_SOURCE = "invented_homes_address"
+RECEIPT_SOURCES = frozenset({RECEIPT_SOURCE})
 MATCHED = "matched"
 AMBIGUOUS = "ambiguous"
 UNRESOLVED = "unresolved"
@@ -83,6 +84,11 @@ class Resolved:
 
     def __repr__(self) -> str:
         return "Resolved()"
+
+    @property
+    def status(self) -> str:
+        """Contract status for this lookup, as on the generator path."""
+        return _status(self.outcome)
 
 
 @dataclass(frozen=True, repr=False)
@@ -395,9 +401,24 @@ def _map_indexes(
     return by_address, by_cell
 
 
+def resolve_homes(
+    homes: Iterable[RawHome], address_map: AddressMap
+) -> tuple[tuple[Resolved, ...], dict[str, object]]:
+    """Resolve a batch and bind its receipt to the same checked map snapshot."""
+    copied = _copy_map(address_map)
+    index, _ = _map_indexes(copied)
+    handed = _read(homes)
+    results = tuple(_lookup(raw, index) for raw in handed)
+    outcomes = tuple(result.outcome for result in results)
+    return results, _receipt(RECEIPT_SOURCE, copied, outcomes, len(handed), None)
+
+
 def resolve_home(raw: RawHome, address_map: AddressMap) -> Resolved:
     """Match one invented address. Ambiguous and unresolved stay unlocated."""
-    copied = _copy_map(address_map)
+    return _lookup(raw, _map_indexes(_copy_map(address_map))[0])
+
+
+def _lookup(raw: object, index: Mapping[tuple[str, str, str], set[int]]) -> Resolved:
     if type(raw) is not RawHome:
         raise WorldRefusal(ADDRESS_INPUT)
     zone, street, building = raw.zone, raw.street, raw.building
@@ -409,7 +430,7 @@ def resolve_home(raw: RawHome, address_map: AddressMap) -> Resolved:
         or not _part(building, BUILDING_PREFIX)
     ):
         return Resolved(None, UNRESOLVED)
-    cells = _map_indexes(copied)[0].get((zone, street, building), set())
+    cells = index.get((zone, street, building))
     if not cells:
         return Resolved(None, UNRESOLVED)
     if len(cells) > 1:
@@ -495,8 +516,17 @@ def address_receipt(
     extra: Mapping[str, object] | None = None,
 ) -> dict[str, object]:
     """Source, version, hash and the three counts. No other key is accepted."""
-    source_text = _text(source)
-    copied = _copy_map(address_map)
+    return _receipt(_text(source), _copy_map(address_map), outcomes, records, extra)
+
+
+def _receipt(
+    source_text: str,
+    copied: AddressMap,
+    outcomes: Sequence[str],
+    records: int,
+    extra: Mapping[str, object] | None,
+) -> dict[str, object]:
+    """Both callers supply the owned copy, never a second read of the input."""
     counted = _whole(records)
     names = [_text(outcome) for outcome in _read(outcomes)]
     if extra is not None:
