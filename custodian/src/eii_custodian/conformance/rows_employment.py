@@ -5,22 +5,24 @@ from typing import Self
 
 from eii_custodian.conformance.constants import (
     INTERNATIONAL_VISITORS,
-    OCCUPATION_NULL_MAXIMUM,
     SYNTHETIC_ADAPTER,
     TABLE_ORDINALS,
     Step,
 )
 from eii_custodian.conformance.identifiers import normalise
 from eii_custodian.conformance.key_log import KeyLogs, walk
-from eii_custodian.conformance.models import (
-    FeedDependencies,
-    GenderDeclaration,
-    NationalityList,
-    validate_declaration,
-)
-from eii_custodian.conformance.quality import share_exceeds
+from eii_custodian.conformance.models import FeedDependencies, NationalityList
 from eii_custodian.conformance.rules_employment import (
+    _gender_reason,
+    _gender_setup,
+    _nationality_refused,
     _occupation,
+    _occupation_end,
+    _occupation_gaps,
+    _register_reason,
+    _register_sets,
+    _sector_refused,
+    _spell_reversed,
     _spell_window,
     establishment_groups,
 )
@@ -54,19 +56,21 @@ class EmploymentRows:
         self._known, self._anywhere = _register_sets(dependencies)
         self._ask_nationality = nationality.refusal is None
         self._allowed = set(nationality.values or ())
-        self._ask_gender, self._gender_reason, self._declaration = _gender_setup(
-            dependencies
-        )
+        self._gender_refusal, self._declaration = _gender_setup(dependencies)
         self._logs = KeyLogs((TABLE,), work_folder, run_bytes)
         self._rows = 0
+        self._listed: frozenset[str] | None = None
         self._missing_occupation = 0
+        self._unlisted_titles = 0
         self._visitors = False
 
     def __enter__(self) -> Self:
         return self
 
-    def __exit__(self, kind: object, *raised: object) -> None:
-        self._logs.__exit__(kind, *raised)
+    def __exit__(
+        self, kind: object, problem: BaseException | None, trace: object
+    ) -> None:
+        self._logs.__exit__(kind, problem, trace)
 
     def row(self, tally: Tally, table: str, index: int, row: Row) -> None:
         """Say what this row tells alone, keep the counts, and write its key."""
@@ -83,12 +87,10 @@ class EmploymentRows:
         ordinal = TABLE_ORDINALS[TABLE]
         if self._adapter == SYNTHETIC_ADAPTER:
             tally.at(Step.EMPLOYMENT_SECTOR, ordinal)
-            if row.get("employer_sector", "") not in {"", "private"}:
+            if _sector_refused(row):
                 tally.hit("DAT-33", "EMPLOYER_SECTOR", TABLE, index)
-        start = row.get("spell_start", "")
-        end = row.get("spell_end", "")
         tally.at(Step.EMPLOYMENT_DATES, ordinal, REVERSED_PART)
-        if end and start and end < start:
+        if _spell_reversed(row):
             tally.hit("DAT-32", "SPELL_REVERSED", TABLE, index)
         tally.at(Step.EMPLOYMENT_DATES, ordinal, WINDOW_PART)
         _spell_window(tally, row, index)
@@ -101,16 +103,14 @@ class EmploymentRows:
             self._visitors = True
         if self._ask_nationality:
             tally.at(Step.EMPLOYMENT_NATIONALITY_ROWS, ordinal)
-            value = row.get("nationality_group", "")
-            if value and value not in self._allowed:
+            if _nationality_refused(row, self._allowed):
                 tally.hit("DAT-169", "NATIONALITY_NOT_IN_LIST", TABLE, index)
-        if (
-            row.get("occupation_text", "") == ""
-            and row.get("occupation_code", "") == ""
-        ):
-            self._missing_occupation += 1
-        if self._ask_gender:
-            self._gender_row(tally, index, row)
+        self._occupation_row(row)
+        if self._gender_refusal is None:
+            tally.at(Step.EMPLOYMENT_GENDER_ROWS, ordinal)
+            reason = _gender_reason(row, self._declaration)
+            if reason is not None:
+                tally.hit("DAT-170", reason, TABLE, index)
         self._rows += 1
 
     def forget(self, table: str) -> None:
@@ -120,6 +120,7 @@ class EmploymentRows:
             self._logs.renew(TABLE)
         self._rows = 0
         self._missing_occupation = 0
+        self._unlisted_titles = 0
         self._visitors = False
 
     def end(self, tally: Tally) -> None:
@@ -135,54 +136,50 @@ class EmploymentRows:
         """Remove every run file; a log that could not be closed is tried again."""
         self._logs.close()
 
+    def _occupation_row(self, row: Row) -> None:
+        """Count a row without a code: no title, or a title that no list holds."""
+        if self._listed is None:
+            # Only the set is kept here; end says what the handed list itself lacks.
+            self._listed = _occupation(Tally(), (), self._dependencies)
+        no_title, free_title = _occupation_gaps(row, self._listed)
+        self._missing_occupation += no_title
+        self._unlisted_titles += free_title
+
     def _register_row(
         self, tally: Tally, index: int, month: str, establishment: str
     ) -> None:
         if not self._dependencies.register_months:
             return
         tally.at(Step.EMPLOYMENT_REGISTER_ROWS, TABLE_ORDINALS[TABLE])
-        if establishment in self._known.get(month, ()):
-            return
-        if establishment in self._anywhere:
-            tally.hit("DAT-30", "WRONG_MONTH", TABLE, index)
-        else:
-            tally.hit("DAT-30", "ESTABLISHMENT_ABSENT", TABLE, index)
-
-    def _gender_row(self, tally: Tally, index: int, row: Row) -> None:
-        tally.at(Step.EMPLOYMENT_GENDER_ROWS, TABLE_ORDINALS[TABLE])
-        value = row.get("gender", "")
-        status = self._dependencies.gender_status
-        if (value == "") != (status == "not_drawn"):
-            tally.hit("DAT-170", "GENDER_COVERAGE_MISMATCH", TABLE, index)
-        elif self._declaration is not None and value not in self._declaration.codes:
-            tally.hit("DAT-170", "GENDER_CODE_UNCONFIRMED", TABLE, index)
+        reason = _register_reason(month, establishment, self._known, self._anywhere)
+        if reason is not None:
+            tally.hit("DAT-30", reason, TABLE, index)
 
     def _missing_group(self, tally: Tally) -> None:
+        """Say the first row without a group where a person has several employers.
+
+        Of one person and month it holds the first establishment, whether another
+        came, and the first row without a group, however many spells there are.
+        """
         if self._rows:
             tally.at(Step.EMPLOYMENT_REGISTER_CHECK, TABLE_ORDINALS[TABLE])
             if not self._dependencies.register_months:
                 tally.once("DAT-30", "MISSING_REGISTER_SNAPSHOT")
         tally.at(Step.EMPLOYMENT_DATES, TABLE_ORDINALS[TABLE], MISSING_GROUP_PART)
         current: tuple[str, ...] | None = None
-        establishments: set[str] = set()
-        members: list[tuple[int, str, str]] = []
-
-        def flush() -> None:
-            if current is None or len(establishments) < 2:
-                return
-            for index, row_month, establishment in members:
-                if (row_month, establishment) not in self._groups:
-                    tally.once("DAT-04", "MISSING_REGISTER_SNAPSHOT", index)
-
-        for key, index, rest in walk(self._logs[TABLE]):
+        first = ""
+        several = False
+        missing: int | None = None
+        for key, index, (establishment,) in walk(self._logs[TABLE]):
             if key != current:
-                flush()
-                current = key
-                establishments = set()
-                members = []
-            establishments.add(rest[0])
-            members.append((index, key[1], rest[0]))
-        flush()
+                if several and missing is not None:
+                    tally.once("DAT-04", "MISSING_REGISTER_SNAPSHOT", missing)
+                current, first, several, missing = key, establishment, False, None
+            several |= establishment != first
+            if missing is None and (key[1], establishment) not in self._groups:
+                missing = index
+        if several and missing is not None:
+            tally.once("DAT-04", "MISSING_REGISTER_SNAPSHOT", missing)
 
     def _nationality_end(self, tally: Tally) -> None:
         ordinal = TABLE_ORDINALS[TABLE]
@@ -194,38 +191,12 @@ class EmploymentRows:
             tally.once("DAT-169", self._nationality.refusal)
 
     def _quality_end(self, tally: Tally) -> None:
-        if not self._rows:
-            return
-        tally.at(Step.EMPLOYMENT_QUALITY_END, TABLE_ORDINALS[TABLE])
-        if share_exceeds(self._missing_occupation, self._rows, OCCUPATION_NULL_MAXIMUM):
-            tally.once("DAT-34", "QUALITY_SHARE_MISMATCH")
+        if self._rows:
+            _occupation_end(
+                tally, self._missing_occupation, self._unlisted_titles, self._rows
+            )
 
     def _gender_end(self, tally: Tally) -> None:
         tally.at(Step.EMPLOYMENT_GENDER_STATUS, TABLE_ORDINALS[TABLE])
-        if self._gender_reason is not None:
-            tally.once("DAT-170", self._gender_reason)
-
-
-def _register_sets(
-    dependencies: FeedDependencies,
-) -> tuple[dict[str, set[str]], set[str]]:
-    known = {
-        month.month: {normalise(item) for item in month.establishment_ids}
-        for month in dependencies.register_months
-    }
-    anywhere: set[str] = set().union(*known.values()) if known else set()
-    return known, anywhere
-
-
-def _gender_setup(
-    dependencies: FeedDependencies,
-) -> tuple[bool, str | None, GenderDeclaration | None]:
-    status = dependencies.gender_status
-    if status not in ("drawn", "not_drawn"):
-        return False, "GENDER_COVERAGE_MISMATCH", None
-    if status != "drawn":
-        return True, None, None
-    try:
-        return True, None, validate_declaration(dependencies.gender_declaration)
-    except ValueError as exc:
-        return False, str(exc), None
+        if self._gender_refusal is not None:
+            tally.once("DAT-170", self._gender_refusal)

@@ -3,16 +3,15 @@
 from pathlib import Path
 from typing import Self
 
-from eii_custodian.conformance.constants import (
-    RESIDENCE_RESOLVED_MINIMUM,
-    TABLE_ORDINALS,
-    UNKNOWN_HOUSING_MAXIMUM,
-    Step,
-)
+from eii_custodian.conformance.constants import TABLE_ORDINALS, Step
 from eii_custodian.conformance.identifiers import normalise
 from eii_custodian.conformance.key_log import KeyLogs, repeated
-from eii_custodian.conformance.quality import share_below, share_reaches
-from eii_custodian.conformance.rules_residence import _cell, _counts_as_resolved
+from eii_custodian.conformance.rules_residence import (
+    _cell,
+    _counts_as_resolved,
+    _housing_unknown,
+    _shares,
+)
 from eii_custodian.conformance.tally import Tally
 
 Row = dict[str, str]
@@ -42,8 +41,10 @@ class ResidenceRows:
     def __enter__(self) -> Self:
         return self
 
-    def __exit__(self, kind: object, *raised: object) -> None:
-        self._logs.__exit__(kind, *raised)
+    def __exit__(
+        self, kind: object, problem: BaseException | None, trace: object
+    ) -> None:
+        self._logs.__exit__(kind, problem, trace)
 
     def row(self, tally: Tally, table: str, index: int, row: Row) -> None:
         """Say what this row tells alone, keep the counts, and write its key."""
@@ -62,7 +63,7 @@ class ResidenceRows:
         self._rows += 1
         if _counts_as_resolved(row, self._catalogue):
             self._resolved += 1
-        if row.get("housing_class") == "unknown":
+        if _housing_unknown(row):
             self._unknown += 1
         key = (normalise(row.get("person_id", "")), row.get("as_of_date", ""))
         self._logs[TABLE].add(key, index)
@@ -82,14 +83,8 @@ class ResidenceRows:
             tally.at(Step.RESIDENCE_ROWS, TABLE_ORDINALS[TABLE], DUPLICATE_PART)
             for index in repeated(self._logs[TABLE]):
                 tally.hit("DAT-52", "DUPLICATE_PERSON_MONTH", TABLE, index)
-            if not self._rows:
-                return
-            tally.at(Step.RESIDENCE_RESOLVED_SHARE, TABLE_ORDINALS[TABLE])
-            if share_below(self._resolved, self._rows, RESIDENCE_RESOLVED_MINIMUM):
-                tally.once("DAT-54", "QUALITY_SHARE_MISMATCH")
-            tally.at(Step.RESIDENCE_UNKNOWN_SHARE, TABLE_ORDINALS[TABLE])
-            if share_reaches(self._unknown, self._rows, UNKNOWN_HOUSING_MAXIMUM):
-                tally.once("DAT-54", "QUALITY_SHARE_MISMATCH")
+            if self._rows:
+                _shares(tally, self._resolved, self._unknown, self._rows)
 
     def close(self) -> None:
         """Remove every run file; a log that could not be closed is tried again."""

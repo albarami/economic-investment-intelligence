@@ -17,8 +17,10 @@ from eii_custodian.conformance.constants import (
 from eii_custodian.conformance.identifiers import normalise
 from eii_custodian.conformance.models import (
     FeedDependencies,
+    GenderDeclaration,
     NationalityList,
     WageMonth,
+    validate_declaration,
 )
 from eii_custodian.conformance.quality import share_exceeds
 from eii_custodian.conformance.rules_register import _map_rows, _promotes
@@ -87,8 +89,12 @@ def check_employment(
 def _sector_and_attributes(tally: Tally, rows: tuple[Row, ...]) -> None:
     tally.at(Step.EMPLOYMENT_SECTOR, TABLE_ORDINALS["employment_spell"])
     for index, row in enumerate(rows):
-        if row.get("employer_sector", "") not in {"", "private"}:
+        if _sector_refused(row):
             tally.hit("DAT-33", "EMPLOYER_SECTOR", "employment_spell", index)
+
+
+def _sector_refused(row: Row) -> bool:
+    return row.get("employer_sector", "") not in {"", "private"}
 
 
 def _dates_and_duplicates(
@@ -100,9 +106,7 @@ def _dates_and_duplicates(
     several = _several_establishments(rows)
     tally.at(Step.EMPLOYMENT_DATES, TABLE_ORDINALS["employment_spell"])
     for index, row in enumerate(rows):
-        start = row.get("spell_start", "")
-        end = row.get("spell_end", "")
-        if end and start and end < start:
+        if _spell_reversed(row):
             tally.hit("DAT-32", "SPELL_REVERSED", "employment_spell", index)
         month = row.get("reference_month", "")
         person = normalise(row.get("person_id", ""))
@@ -134,6 +138,12 @@ def _real_date(value: str) -> dt.date | None:
         return None
 
 
+def _spell_reversed(row: Row) -> bool:
+    start = row.get("spell_start", "")
+    end = row.get("spell_end", "")
+    return bool(end and start and end < start)
+
+
 def _spell_window(tally: Tally, row: Row, index: int) -> None:
     """A spell is valid in its month: it must reach into that month (section 6.2)."""
     month = row.get("reference_month", "")
@@ -159,6 +169,20 @@ def _register_month(
     if not dependencies.register_months:
         tally.once("DAT-30", "MISSING_REGISTER_SNAPSHOT")
         return
+    known, anywhere = _register_sets(dependencies)
+    tally.at(Step.EMPLOYMENT_REGISTER_ROWS, TABLE_ORDINALS["employment_spell"])
+    for index, row in enumerate(rows):
+        month = row.get("reference_month", "")
+        establishment = normalise(row.get("establishment_id", ""))
+        reason = _register_reason(month, establishment, known, anywhere)
+        if reason is not None:
+            tally.hit("DAT-30", reason, "employment_spell", index)
+
+
+def _register_sets(
+    dependencies: FeedDependencies,
+) -> tuple[dict[str, set[str]], set[str]]:
+    """The establishments of each register month, and those of any month."""
     by_month = {
         month.month: month.establishment_ids for month in dependencies.register_months
     }
@@ -167,16 +191,16 @@ def _register_month(
         for month, establishments in by_month.items()
     }
     anywhere: set[str] = set().union(*known.values())
-    tally.at(Step.EMPLOYMENT_REGISTER_ROWS, TABLE_ORDINALS["employment_spell"])
-    for index, row in enumerate(rows):
-        month = row.get("reference_month", "")
-        establishment = normalise(row.get("establishment_id", ""))
-        if establishment in known.get(month, ()):
-            continue
-        if establishment in anywhere:
-            tally.hit("DAT-30", "WRONG_MONTH", "employment_spell", index)
-        else:
-            tally.hit("DAT-30", "ESTABLISHMENT_ABSENT", "employment_spell", index)
+    return known, anywhere
+
+
+def _register_reason(
+    month: str, establishment: str, known: dict[str, set[str]], anywhere: set[str]
+) -> str | None:
+    """Why this employer is not in the register of its month; None when it is."""
+    if establishment in known.get(month, ()):
+        return None
+    return "WRONG_MONTH" if establishment in anywhere else "ESTABLISHMENT_ABSENT"
 
 
 _MAJOR_GROUPS = frozenset("0123456789")
@@ -257,33 +281,45 @@ def _nationality(
     allowed = set(nationality.values or ())
     tally.at(Step.EMPLOYMENT_NATIONALITY_ROWS, TABLE_ORDINALS["employment_spell"])
     for index, row in enumerate(rows):
-        value = row.get("nationality_group", "")
-        if value and value not in allowed:
+        if _nationality_refused(row, allowed):
             tally.hit("DAT-169", "NATIONALITY_NOT_IN_LIST", "employment_spell", index)
+
+
+def _nationality_refused(row: Row, allowed: set[str]) -> bool:
+    value = row.get("nationality_group", "")
+    return bool(value) and value not in allowed
 
 
 def _occupation_quality(
     tally: Tally, rows: tuple[Row, ...], listed: frozenset[str]
 ) -> None:
-    """Count, in one walk, the rows without a code: no title, or a title not listed.
-
-    The first count is the share of DAT-34. The second is a note and no refusal:
-    a title of blanks alone is a title here, as it is for that share.
-    """
+    """Count, in one walk, the rows without a code: no title, or a title not listed."""
     if not rows:
         return
     tally.at(Step.EMPLOYMENT_QUALITY_ROWS, TABLE_ORDINALS["employment_spell"])
     missing = unlisted = 0
     for row in rows:
-        if row.get("occupation_code", "") != "":
-            continue
-        title = row.get("occupation_text", "")
-        if title == "":
-            missing += 1
-        elif title not in listed:
-            unlisted += 1
+        no_title, free_title = _occupation_gaps(row, listed)
+        missing += no_title
+        unlisted += free_title
+    _occupation_end(tally, missing, unlisted, len(rows))
+
+
+def _occupation_gaps(row: Row, listed: frozenset[str]) -> tuple[bool, bool]:
+    """Whether a row without a code has no title, or a title that is not listed.
+
+    A title of blanks alone is a title here.
+    """
+    if row.get("occupation_code", "") != "":
+        return False, False
+    title = row.get("occupation_text", "")
+    return title == "", title != "" and title not in listed
+
+
+def _occupation_end(tally: Tally, missing: int, unlisted: int, rows: int) -> None:
+    """The missing titles are the share of DAT-34; the free ones a note, no refusal."""
     tally.at(Step.EMPLOYMENT_QUALITY_END, TABLE_ORDINALS["employment_spell"])
-    if share_exceeds(missing, len(rows), OCCUPATION_NULL_MAXIMUM):
+    if share_exceeds(missing, rows, OCCUPATION_NULL_MAXIMUM):
         tally.once("DAT-34", "QUALITY_SHARE_MISMATCH")
     if unlisted:
         tally.note("DAT-31", TITLE_NOT_LISTED, unlisted)
@@ -292,24 +328,38 @@ def _occupation_quality(
 def _gender(
     tally: Tally, rows: tuple[Row, ...], dependencies: FeedDependencies
 ) -> None:
-    from eii_custodian.conformance.models import validate_declaration
-
     tally.at(Step.EMPLOYMENT_GENDER_STATUS, TABLE_ORDINALS["employment_spell"])
-    status = dependencies.gender_status
-    if status not in ("drawn", "not_drawn"):
-        tally.once("DAT-170", "GENDER_COVERAGE_MISMATCH")
+    refusal, declaration = _gender_setup(dependencies)
+    if refusal is not None:
+        tally.once("DAT-170", refusal)
         return
-    declaration = None
-    if status == "drawn":
-        try:
-            declaration = validate_declaration(dependencies.gender_declaration)
-        except ValueError as exc:
-            tally.once("DAT-170", str(exc))
-            return
     tally.at(Step.EMPLOYMENT_GENDER_ROWS, TABLE_ORDINALS["employment_spell"])
     for index, row in enumerate(rows):
-        value = row.get("gender", "")
-        if (value == "") != (status == "not_drawn"):
-            tally.hit("DAT-170", "GENDER_COVERAGE_MISMATCH", "employment_spell", index)
-        elif declaration is not None and value not in declaration.codes:
-            tally.hit("DAT-170", "GENDER_CODE_UNCONFIRMED", "employment_spell", index)
+        reason = _gender_reason(row, declaration)
+        if reason is not None:
+            tally.hit("DAT-170", reason, "employment_spell", index)
+
+
+def _gender_setup(
+    dependencies: FeedDependencies,
+) -> tuple[str | None, GenderDeclaration | None]:
+    """The refusal of the whole gender check, or the declaration of a drawn gender."""
+    status = dependencies.gender_status
+    if status not in ("drawn", "not_drawn"):
+        return "GENDER_COVERAGE_MISMATCH", None
+    if status == "not_drawn":
+        return None, None
+    try:
+        return None, validate_declaration(dependencies.gender_declaration)
+    except ValueError as exc:
+        return str(exc), None
+
+
+def _gender_reason(row: Row, declaration: GenderDeclaration | None) -> str | None:
+    """A row without a gender when one is drawn, or the reverse; or an unknown code."""
+    value = row.get("gender", "")
+    if (value == "") != (declaration is None):
+        return "GENDER_COVERAGE_MISMATCH"
+    if declaration is not None and value not in declaration.codes:
+        return "GENDER_CODE_UNCONFIRMED"
+    return None

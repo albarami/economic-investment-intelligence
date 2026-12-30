@@ -44,6 +44,8 @@ EMPLOYMENT_MEMORY_RUN = 350_000
 MEMORY_SMALL = 4_000
 MEMORY_LARGE = 12_000
 SHARE_LIMIT = 10
+ONE_KEY_RUN = 30  # bytes for each row: as many runs, each with a buffer, for any count
+ONE_KEY_BYTES = 16  # for each further row: less than one held number needs
 FEW_ROWS = 8
 LIST_REFUSALS = (
     "NATIONALITY_LIST_ABSENT",
@@ -250,6 +252,37 @@ def test_employment_memory_grows_less_than_a_tenth_of_the_old_rules(
     assert (new_large - new_small) * SHARE_LIMIT < (old_large - old_small)
 
 
+def _end_peak(rows: int, folder: Path) -> int:
+    """The most memory of the closing walk when all rows are of one person and month."""
+    deps = FeedDependencies(
+        register_months=(RegisterMonth("2026-01", frozenset({ESTABLISHMENT})),),
+        gender_status="not_drawn",
+    )
+    tally = Tally()
+    with EmploymentRows(
+        deps, NATIONALITY, "synthetic", work_folder=folder, run_bytes=ONE_KEY_RUN * rows
+    ) as checker:
+        for index in range(rows):
+            shop = f"invented-shop-{index}" if index else ESTABLISHMENT
+            checker.row(
+                tally,
+                "employment_spell",
+                index,
+                employment_row(establishment_id=shop),
+            )
+        assert _runs_written(folder) >= 3
+        peak = _peak(lambda: checker.end(tally))
+    assert ("DAT-04", "MISSING_REGISTER_SNAPSHOT", 1, "refuse") in _entries(tally)
+    return peak
+
+
+def test_employment_memory_does_not_grow_with_the_spells_of_one_person_and_month(
+    tmp_path: Path,
+) -> None:
+    growth = _end_peak(MEMORY_LARGE, tmp_path) - _end_peak(MEMORY_SMALL, tmp_path)
+    assert growth < ONE_KEY_BYTES * (MEMORY_LARGE - MEMORY_SMALL)
+
+
 # ---- T2: the old rules are the measure ----
 
 RESIDENCE_REASONS = frozenset(
@@ -286,7 +319,17 @@ EMPLOYMENT_REASONS = frozenset(
         "GENDER_DECLARATION_REQUIRED",
         "GENDER_DECLARATION_INVALID",
         "GENDER_CODE_UNCONFIRMED",
+        "TITLE_NOT_LISTED",
     }
+)
+# A title and a code. The map "good" lists the title "1111".
+OCCUPATIONS = (
+    ("stand in title", "1111"),
+    ("x", "9999"),
+    ("1111", ""),
+    ("stand in title", ""),
+    ("   ", ""),
+    ("", ""),
 )
 SETTINGS = (("each", 1), ("some", 400), ("memory", 20_000_000))
 
@@ -329,7 +372,6 @@ def _employment_feed(
     ends = ("", "2026-01-15", "2025-12-31", "2026-02-01")
     nationalities = (*GROUPS, "international_visitors", "absent", "")
     genders = ("", "male", "other")
-    occupations = (("stand in title", "1111"), ("", ""), ("x", "9999"))
     sectors = ("private", "public", "")
     adapters = ("synthetic", "other")
     month_sets = (
@@ -377,7 +419,7 @@ def _employment_feed(
     )
     map_choice = rng.choice(tuple(maps))
     status, declaration = rng.choice(gender_states)
-    occ = rng.choice(occupations)
+    titles = [rng.choice(OCCUPATIONS) for _ in range(rng.randint(0, 8))]
     rows = tuple(
         employment_row(
             person_id=rng.choice(people),
@@ -391,7 +433,7 @@ def _employment_feed(
             occupation_code=occ[1],
             employer_sector=rng.choice(sectors),
         )
-        for _ in range(rng.randint(0, 8))
+        for occ in titles
     )
     deps = FeedDependencies(
         register_months=rng.choice(month_sets),
@@ -704,6 +746,7 @@ def test_seeded_feeds_match_the_old_residence_and_employment_rules(
     seen_residence: Counter[str] = Counter()
     seen_employment: Counter[str] = Counter()
     refused_with_visitors: Counter[str] = Counter()
+    drawn_with_a_list: Counter[tuple[str, str]] = Counter()
     planted_r = _planted_residence()
     planted_e = _planted_employment(maps)
     for serial in range(FEED_COUNT):
@@ -715,6 +758,10 @@ def test_seeded_feeds_match_the_old_residence_and_employment_rules(
             e_rows, deps, nationality, adapter = planted_e[serial % 40]
         else:
             e_rows, deps, nationality, adapter = _employment_feed(rng, maps)
+        if deps.occupation_map == maps["good"]:
+            drawn_with_a_list.update(
+                (row["occupation_text"], row["occupation_code"]) for row in e_rows
+            )
         old_r = _view(_old_residence(r_rows, catalogue))
         old_e = _view(_old_employment(e_rows, deps, nationality, adapter))
         for reason in {item[1] for item in old_r[0]}:
@@ -747,6 +794,90 @@ def test_seeded_feeds_match_the_old_residence_and_employment_rules(
     assert missing_r == []
     assert missing_e == []
     assert set(refused_with_visitors) == set(LIST_REFUSALS)
+    assert all(drawn_with_a_list[occ] >= 20 for occ in OCCUPATIONS)
+
+
+# ---- the count of titles that no list holds ----
+
+# The rows of test_t4_with_no_list_every_title_without_a_code_counts.
+NO_LIST_ROWS = tuple(
+    employment_row(
+        person_id=ident("P", f"AA000{index}ZZ"),
+        occupation_text=title,
+        occupation_code=code,
+    )
+    for index, (title, code) in enumerate(
+        (
+            ("invented listed title", ""),
+            ("invented absent title", ""),
+            ("invented listed title", "1111"),
+        )
+    )
+)
+# One free title in another case and one of blanks; the rest is listed, coded or empty.
+LISTED_ROWS = tuple(
+    employment_row(
+        person_id=ident("P", f"AA{index:04d}ZZ"),
+        occupation_text=title,
+        occupation_code=code,
+    )
+    for index, (title, code) in enumerate(
+        (
+            ("invented listed title", ""),
+            ("INVENTED LISTED TITLE", ""),
+            ("   ", ""),
+            ("", ""),
+            *(("invented absent title", "1111") for _ in range(36)),
+        )
+    )
+)
+TWO_FREE = [Entry("DAT-31", "TITLE_NOT_LISTED", 2, "pass")]
+
+
+def _title_list(folder: Path) -> FeedDependencies:
+    titles = (("invented listed title", "1111", "mapped", "2026-01-01"),)
+    return FeedDependencies(
+        register_months=_known_employer().register_months,
+        occupation_map=occupation_map(folder / "titles.csv", titles),
+        gender_status="not_drawn",
+    )
+
+
+@pytest.mark.parametrize("name,run_bytes", SETTINGS)
+@pytest.mark.parametrize("listed", [False, True], ids=["no-list", "with-a-list"])
+def test_free_titles_are_counted_as_by_the_old_rules(
+    tmp_path: Path, name: str, run_bytes: int, listed: bool
+) -> None:
+    deps = _title_list(tmp_path) if listed else _known_employer()
+    rows = LISTED_ROWS if listed else NO_LIST_ROWS
+    assert _old_employment(rows, deps, NATIONALITY, "synthetic").entries() == TWO_FREE
+    work = tmp_path / "work"
+    work.mkdir()
+    folder = None if name == "memory" else work
+    got = _run_employment_rows(rows, deps, NATIONALITY, "synthetic", folder, run_bytes)
+    assert got.entries() == TWO_FREE
+    assert got.quarantine == set()
+
+
+@pytest.mark.parametrize("name,run_bytes", SETTINGS)
+@pytest.mark.parametrize("after", [(), NO_LIST_ROWS], ids=["nothing", "a-new-table"])
+def test_a_forgotten_table_leaves_no_count_of_titles(
+    tmp_path: Path, name: str, run_bytes: int, after: tuple[Row, ...]
+) -> None:
+    deps = _known_employer()
+    folder = None if name == "memory" else tmp_path
+    fresh = Tally()
+    with EmploymentRows(
+        deps, NATIONALITY, "synthetic", work_folder=folder, run_bytes=run_bytes
+    ) as checker:
+        for index, row in enumerate(NO_LIST_ROWS):
+            checker.row(Tally(), "employment_spell", index, row)
+        checker.forget("employment_spell")
+        for index, row in enumerate(after):
+            checker.row(fresh, "employment_spell", index, row)
+        checker.end(fresh)
+    assert fresh.entries() == (TWO_FREE if after else [])
+    assert _view(fresh) == _view(_old_employment(after, deps, NATIONALITY, "synthetic"))
 
 
 @pytest.mark.parametrize("refusal", LIST_REFUSALS)
