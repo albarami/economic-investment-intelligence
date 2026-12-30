@@ -187,7 +187,10 @@ def test_t2_nothing_is_left_alone_merged_or_refused(window, report):
 
 
 def test_t3_the_linked_tables_are_the_join_of_the_three_files(window, report):
-    """The same join made here from the files, compared as whole sets of rows."""
+    """The same join made here from the files: four fields of each table, by month.
+
+    Whole rows, with the person, stand in test_window_rows.py.
+    """
     assert unlinked(report) == {}
     pay = paid(window.root)
     homes = {
@@ -224,7 +227,7 @@ def test_t3_the_linked_tables_are_the_join_of_the_three_files(window, report):
     }
 
 
-def test_t3_each_token_stands_for_one_person_one_site_and_one_owner(window, report):
+def test_t3_there_are_as_many_tokens_as_people_sites_and_owners(window, report):
     assert unlinked(report) == {}
     linked_jobs = table(window.root / "linked/linked_job_month.csv")
     linked_homes = table(window.root / "linked/linked_resident_month.csv")
@@ -267,7 +270,7 @@ def _without_one(walk: SpellWalk) -> tuple[SpellWalk, int]:
     )
 
 
-def test_t5_a_person_without_pay_is_counted_in_each_month(tmp_path):
+def test_t5_a_person_without_pay_is_counted_as_often_as_it_worked(tmp_path):
     walk, companies = invented_walk()
     fewer, months = _without_one(walk)
     result = linked(generate(tmp_path / "w", walk, companies, pay_walk=fewer))
@@ -275,7 +278,7 @@ def test_t5_a_person_without_pay_is_counted_in_each_month(tmp_path):
     assert unlinked(result) == {"SPELL_WITHOUT_WAGE": months}
 
 
-def test_t5_a_home_and_a_pay_without_a_job_are_counted_in_each_month(tmp_path):
+def test_t5_a_home_and_a_pay_without_a_job_are_counted_as_often(tmp_path):
     walk, companies = invented_walk()
     fewer, months = _without_one(walk)
     result = linked(
