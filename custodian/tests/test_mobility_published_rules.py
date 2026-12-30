@@ -13,6 +13,7 @@ from hypothesis import strategies as st
 
 from eii_custodian.mobility import cube, models
 from eii_custodian.mobility import published_rules as rules
+from eii_custodian.mobility.home_zone import government_slots
 from eii_custodian.mobility.inputs import load_schedule
 from eii_custodian.mobility.models import MobilityRefusal
 
@@ -62,6 +63,16 @@ def test_t2_rail_service_day():
     for slot, answer in ((18, False), (19, True), (20, None)):
         assert rules.rail_service(FRIDAY, "ramadan", slot, hours, tram=False) is answer
     assert rules.rail_service(THURSDAY, "ramadan", 11, hours, tram=True) is None
+
+
+def test_t2_the_homes_step_keeps_the_published_government_hours():
+    """home_zone holds S22 and S27 as fixed hours; the settings file says the same."""
+    hours = rules.load_published_rules(MANIFEST)
+    for day, season, slot in product(
+        models.ORDINARY_DAYS, models.SEASONS, range(models.HALF_HOURS)
+    ):
+        fixed = slot in government_slots(day, season)
+        assert rules.government_working(day, season, slot, hours) is fixed
 
 
 def test_t2_work_and_arrival():
