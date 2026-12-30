@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import gc
 import random
+import traceback
 import tracemalloc
 from collections import Counter
 from collections.abc import Iterator, Mapping
@@ -921,12 +922,17 @@ def test_a_failed_removal_hides_no_error_and_is_tried_again(
         remove(folder)
 
     monkeypatch.setattr(key_log.shutil, "rmtree", fail_first)
-    with pytest.raises(ValueError, match=r"^the table is not of the contract$"):
+    with pytest.raises(
+        ValueError, match=r"^the table is not of the contract\n"
+    ) as caught:
         if call == "row":
             checker.row(Tally(), "extension", 1, _presence())
         else:
             checker.forget("extension")
     assert list(tmp_path.iterdir()) == [asked[0]]
+    assert str(caught.value) == "the table is not of the contract"
+    told = "".join(traceback.format_exception(caught.value))
+    assert told.count(key_log.HELD_NOTE) == 1  # the caller learns that files stayed
     checker.close()
     assert not list(tmp_path.iterdir())
 
