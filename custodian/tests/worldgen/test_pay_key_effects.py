@@ -1,4 +1,4 @@
-"""Each remaining ASSUMED pay key moves its own count over the document sweep."""
+"""The sweeps of the ASSUMED pay keys, the reason codes, one constant, a closed list."""
 
 from __future__ import annotations
 
@@ -60,7 +60,7 @@ REASON_CELL = re.compile(
 QAR_AMOUNT = re.compile(r"QAR ([\d,]+)")
 HOURS_CELL = re.compile(r"^(\d+) hours")
 PREMIUM_CELL = re.compile(r"^([\d.]+) times")
-MOVED_HERE = frozenset(
+CHECKED_HERE = frozenset(
     {
         "wage.overtime_incidence",
         "wage.overtime_share_of_basic",
@@ -239,7 +239,7 @@ def assumed_wage(text: str | None = None) -> dict[str, list[str]]:
 
 def check_closed(text: str | None = None) -> None:
     assumed = assumed_wage(text)
-    classified = MOVED_HERE | MOVED_REALISM | UNREAD
+    classified = CHECKED_HERE | MOVED_REALISM | UNREAD
     extra = sorted(set(assumed) - classified)
     missing = sorted(classified - set(assumed))
     assert not extra, f"unclassified {extra}"
