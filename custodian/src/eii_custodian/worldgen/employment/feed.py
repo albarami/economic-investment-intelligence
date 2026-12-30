@@ -95,21 +95,24 @@ def _month_start(month: int) -> date:
     return date(STOCK_YEAR - 1 + year_offset, month_offset + 1, 1)
 
 
+def spell_dates(spell: Spell) -> tuple[str, str]:
+    """First and last day of a spell; the last day is empty while it is open."""
+    if spell.last is None:
+        return _month_start(spell.first).isoformat(), ""
+    last = _month_start(spell.last)
+    day = calendar.monthrange(last.year, last.month)[1]
+    return _month_start(spell.first).isoformat(), last.replace(day=day).isoformat()
+
+
 def _row(spell: Spell, titles: Mapping[str, str], month: int) -> dict[str, str]:
     current = _month_start(month)
-    end = (
-        current.replace(
-            day=calendar.monthrange(current.year, current.month)[1]
-        ).isoformat()
-        if spell.last == month
-        else ""
-    )
+    start, end = spell_dates(spell)
     return {
         "reference_month": current.strftime("%Y-%m"),
         "person_id": spell.row["person_id"],
         "establishment_id": spell.row["establishment_id"],
-        "spell_start": _month_start(spell.first).isoformat(),
-        "spell_end": end,
+        "spell_start": start,
+        "spell_end": end if spell.last == month else "",
         "occupation_text": titles[spell.row["occupation_group"]],
         "occupation_code": "",
         "employer_sector": spell.row["employer_sector"],

@@ -124,3 +124,12 @@ stream `wages.b.v1.late` on the seed and the employer, against the rate that is
 handed in. A late employer has no file and no record in that month and uses up
 no identifier. Coverage names December 2025 `incomplete` in every run, also at
 rate zero, and does not give the number of missing files.
+
+The pay of the month walk: `walk.py` joins the pay to the real output of
+`derive_spells`. `walk_jobs` gives each spell once, with the first and last day
+that the employment feed gives it (`spell_dates` of `employment/feed.py`, one
+function for both). `last_staffed` gives a company without December staff its own
+last month with staff. `walk_pay` hands the months to `write_wage_feed` one after
+the other. It draws nothing and changes no pay. A spell outside the private
+sector, or register months that are not the 24 months in order, refuse before a
+file is opened. The homes, the reference and the rates are handed in.
