@@ -102,6 +102,13 @@ def test_the_names_are_those_of_the_record_and_of_the_roster() -> None:
     assert used <= set(names())
 
 
+def test_the_three_housing_entries_stand_and_no_value_of_the_record() -> None:
+    raw = loaded()
+    assert set(HOUSING) <= set(raw)
+    assert carried(raw) == []
+    check(raw=raw)
+
+
 def test_the_labels_without_a_dotted_name_are_read_from_the_record() -> None:
     assert labels() == ("fit wide level for every drawn share", "x1 minimum zones")
 
@@ -119,13 +126,6 @@ def test_a_label_of_the_record_inside_a_rule_is_seen(words: str) -> None:
     for key in HOUSING:
         row = {**raw[key], "rule": f"{raw[key]['rule']}; {words}"}
         assert carried({**raw, key: row}) == [key]
-
-
-def test_the_three_housing_entries_stand_and_no_value_of_the_record() -> None:
-    raw = loaded()
-    assert set(HOUSING) <= set(raw)
-    assert carried(raw) == []
-    check(raw=raw)
 
 
 @pytest.mark.parametrize("name", names())
