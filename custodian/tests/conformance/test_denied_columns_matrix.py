@@ -18,7 +18,6 @@ import pytest
 from builders import write_bundle, write_release
 from custodian.tests.test_dat141_schema_scan import DENIED_BY_NAME, DENIED_FIELDS
 
-from eii_custodian.conformance.constants import PERSON_CONTRACTS
 from eii_custodian.conformance.feed import check_feed
 from eii_custodian.conformance.locate import repository_root
 from eii_custodian.conformance.models import ReleaseDependencies
@@ -107,7 +106,7 @@ def test_a_feed_names_the_kind_of_the_column(
             continue
         sex = DENIED_BY_NAME[name] == "sex"
         due = "SEX_OR_GENDER_COLUMN" if sex else "NATIONALITY_COLUMN"
-        forms = (name, f"other_{name}") if contract in PERSON_CONTRACTS else (name,)
+        forms = (name,) if contract == "mobility.v1" else (name, f"other_{name}")
         for form in forms:
             assert due in feed_reasons(tmp_path / form, contract, table, form), form
 
