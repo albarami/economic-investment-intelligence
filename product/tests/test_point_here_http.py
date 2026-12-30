@@ -5,6 +5,7 @@ is invented. The second engine of the parity case is a stand-in, so nothing
 here is two-store evidence.
 """
 
+import copy
 import importlib
 import json
 import struct
@@ -27,7 +28,9 @@ from product.tests.test_point_context_http import (
     HOLE,
     ISLAND,
     LAYERS,
+    NO_ELECTRICITY,
     NORTH,
+    OUTLINES,
     OVERLAP,
     OWN_CORNER,
     UNCOVERED,
@@ -36,15 +39,28 @@ from product.tests.test_point_context_http import (
     area,
     ask,
     in_memory,
+    one,
+    outlined,
     point_parity,
     positions,
     released,
+    rewritten,
+    second_publisher,
     tables_with,
     unmounted,
+    without,
 )
 from product.tests.test_point_context_http import FAR as AWAY
 from product.tests.test_tools_http import CardStore
-from public_release_fixture import SOURCE_ID, ZONE_SOURCE, typed_empty_geometry
+from public_release_fixture import (
+    POINT_OUT,
+    POINT_ST_N,
+    POINT_ST_S,
+    POINT_TIE_N,
+    SOURCE_ID,
+    ZONE_SOURCE,
+    typed_empty_geometry,
+)
 from shapely.geometry import MultiPolygon, Polygon, box
 
 from eii_core.calc.point_reads import SourceRef, ZoneFeature, multipart_zone_of_point
@@ -532,20 +548,20 @@ def test_h1_district_price_is_the_fact_of_the_layer(client, wide):
     } == shown
 
 
+def _prices_of_one_year(tables):
+    return tuple(
+        _rows(table, [row for row in table.rows if row["period"] == "2025"])
+        if table.name == "pub_land_price"
+        else table
+        for table in widen(tables)
+    )
+
+
 def test_h1_the_map_and_the_spot_say_the_same_price(tmp_path):
     """One district, use and year: the same value, unit, words and source chain
     in the land layer and in the answer of a press, for the price per square
     metre and for the published one; and a range is in neither as one price."""
-
-    def change(tables):
-        return tuple(
-            _rows(table, [row for row in table.rows if row["period"] == "2025"])
-            if table.name == "pub_land_price"
-            else table
-            for table in widen(tables)
-        )
-
-    with world(tmp_path, change=change) as held:
+    with world(tmp_path, change=_prices_of_one_year) as held:
         visitor = Client(held[0])
         layer = answered(visitor.get(LAND))
         here, facts = here_of(visitor, SPOT)
@@ -1194,13 +1210,13 @@ def test_h7_a_release_without_either_census_table_has_no_residents(tmp_path):
         assert held["residents"]["geography"] is None
 
 
+def _no_parcels_and_no_zoning(tables):
+    return widen(tables, leave_out=("pub_parcel", "pub_zoning"))
+
+
 def test_h7_a_mounted_release_without_the_two_tables_has_no_coverage(tmp_path):
     """Its index has nothing to make, and its two slots do not say preparing."""
-
-    def change(tables):
-        return widen(tables, leave_out=("pub_parcel", "pub_zoning"))
-
-    with world(tmp_path, change=change) as held:
+    with world(tmp_path, change=_no_parcels_and_no_zoning) as held:
         here, _facts = here_of(Client(held[0]), SPOT)
     for key in ("plot", "zoning"):
         assert (here[key]["state"], here[key]["reason"]) == (
@@ -1233,38 +1249,38 @@ def _price_parity(held, *points):
     return answers
 
 
+def _published_ranges(tables):
+    return tuple(
+        _rows(
+            table,
+            [
+                {
+                    **row,
+                    "guide_price": None,
+                    "guide_price_low": Decimal("40"),
+                    "guide_price_high": Decimal("60"),
+                }
+                if row["district_key"] == "INVENTED-district-b"
+                or row["use_category"] == "invented_commercial"
+                else row
+                for row in table.rows
+            ]
+            + [
+                {**row, "period": "2023"}
+                for row in table.rows
+                if row["district_key"] == "INVENTED-district-b"
+            ],
+        )
+        if table.name == "pub_land_price"
+        else table
+        for table in widen(tables)
+    )
+
+
 def test_h7_a_published_range_is_never_shown_as_one_price(tmp_path):
     """Decision 0239: a range has two bounds and no single price. The press
     answers, names no price for that use and invents none."""
-
-    def change(tables):
-        return tuple(
-            _rows(
-                table,
-                [
-                    {
-                        **row,
-                        "guide_price": None,
-                        "guide_price_low": Decimal("40"),
-                        "guide_price_high": Decimal("60"),
-                    }
-                    if row["district_key"] == "INVENTED-district-b"
-                    or row["use_category"] == "invented_commercial"
-                    else row
-                    for row in table.rows
-                ]
-                + [
-                    {**row, "period": "2023"}
-                    for row in table.rows
-                    if row["district_key"] == "INVENTED-district-b"
-                ],
-            )
-            if table.name == "pub_land_price"
-            else table
-            for table in widen(tables)
-        )
-
-    with world(tmp_path, change=change) as held:
+    with world(tmp_path, change=_published_ranges) as held:
         mixed, facts = here_of(Client(held[0]), SPOT)
         ranged, _facts = here_of(Client(held[0]), NEIGHBOUR)
     assert len(mixed["district"]["areas"]) == 1
@@ -1279,28 +1295,28 @@ def test_h7_a_published_range_is_never_shown_as_one_price(tmp_path):
     }
 
 
+def _price_of_an_unknown_basis(tables):
+    return tuple(
+        _rows(
+            table,
+            [
+                {**row, "price_basis": "INVENTED-basis"}
+                if row["district_key"] == "INVENTED-district-b"
+                or row["use_category"] == "invented_commercial"
+                else row
+                for row in table.rows
+            ],
+        )
+        if table.name == "pub_land_price"
+        else table
+        for table in widen(tables)
+    )
+
+
 def test_h7_a_price_of_an_unknown_basis_is_withheld_and_the_good_one_stays(tmp_path):
     """As on the land layer: the row is named as withheld, never refused with
     the whole press and never shown under a guessed unit."""
-
-    def change(tables):
-        return tuple(
-            _rows(
-                table,
-                [
-                    {**row, "price_basis": "INVENTED-basis"}
-                    if row["district_key"] == "INVENTED-district-b"
-                    or row["use_category"] == "invented_commercial"
-                    else row
-                    for row in table.rows
-                ],
-            )
-            if table.name == "pub_land_price"
-            else table
-            for table in widen(tables)
-        )
-
-    with world(tmp_path, change=change) as held:
+    with world(tmp_path, change=_price_of_an_unknown_basis) as held:
         mixed, facts = here_of(Client(held[0]), SPOT)
         alone, _facts = here_of(Client(held[0]), NEIGHBOUR)
     assert len(mixed["district"]["areas"]) == 1
@@ -2324,51 +2340,188 @@ def _copied(changed, behind):
     return change
 
 
-def _refused_beside_its_control(held, monkeypatch, kind, change, foreign=True):
-    """The honest answer of SPOT in a seat of its own. Then the same question
-    with one change of its Facts alone, in a seat that holds chains already: no
-    answer, no ledger line, and no chain that the seat did not hold before."""
+def _slots(payload, pin):
+    """Each slot of an answer that names an identifier, as its holder, its key
+    there and what its figure must be: the metric, the table of its source
+    line, the geography and the qualifiers, written by hand from the methods."""
+    centres, sales, found = "pub_health_centre", "pub_property_sale", []
+
+    def put(holder, key, metric, table, code, **qualifiers):
+        at = {"kind": "public", "public_code": code} if code else {"kind": "area_shape"}
+        at = at if code else {**at, "area_id": pin}
+        if holder.get(key) is not None:
+            found.append((holder, key, (metric, table, at, qualifiers)))
+
+    here = payload.get("here") or {}
+    for item in here["plot"]["items"] if here else []:
+        code = "feature:" + item["key"].removeprefix("parcels:")
+        put(item, "area_fact_id", "parcel_area", "pub_parcel", code)
+        for field in ("start", "end"):
+            named = {"field": field + "_date"}
+            put(item, field + "_fact_id", "parcel_date", "pub_parcel", code, **named)
+    for item in here["zoning"]["items"] if here else []:
+        code = "feature:" + item["key"].removeprefix("zoning:")
+        put(item, "fact_id", "permitted_use", "pub_zoning", code)
+    for item in here["places"]["counts"] if here else []:
+        named = {"source_table": item["table"]}
+        put(item, "fact_id", "places_in_reach", item["table"], None, **named)
+    for item in here["places"]["items"] if here else []:
+        named = {"source_table": item["table"], "feature_key": item["key"]}
+        named["feature_key"] = named["feature_key"].split(":", 1)[1]
+        metric = "place_straight_distance"
+        put(item, "distance_fact_id", metric, item["table"], None, **named)
+    for item in here["land_price"]["items"] if here else []:
+        code, table = here["land_price"]["key"], "pub_land_price"
+        named = {key: item[key] for key in ("use_category", "price_basis")}
+        put(item, "fact_id", "guide_price_class", table, code, **named)
+        put(item, "published_fact_id", "guide_price_published", table, code, **named)
+    for district in here["district"]["areas"] if here else []:
+        for item in district["sales"]["items"]:
+            named = {"use_category": item["property_type"], "source_table": sales}
+            put(
+                item, "median_fact_id", "district_sale", sales, district["key"], **named
+            )
+            metric = "district_sale_count"
+            put(item, "count_fact_id", metric, sales, district["key"], **named)
+        for item in district["residents"]["items"]:
+            table, named = "pub_census_" + item["key"].split(":")[0], "residents"
+            put(
+                item, "fact_id", "census_residents", table, item["key"], indicator=named
+            )
+    for town in here["municipality"]["areas"] if here else []:
+        code, table = town["key"], "pub_licence_active"
+        put(town["licences"], "fact_id", "municipality_licences_active", table, code)
+        for item in town["permits"]["items"]:
+            named = {"category": item["document_type"]}
+            named["breakdown_key"], table = item["permit_type"], "pub_building_permits"
+            put(item, "fact_id", "municipality_permit_documents", table, code, **named)
+        table, named = "pub_population_municipality", {"indicator": "residents"}
+        put(
+            town["residents"], "fact_id", "municipality_residents", table, code, **named
+        )
+    for part, metric, table in (
+        ("nearest", "centre_distance", centres),
+        ("station", "station_distance", "pub_rail_plan"),
+    ):
+        ids = payload[part]["fact_ids"]
+        for at, key in enumerate(payload[part].get("keys", [])[: len(ids)]):
+            place = {"kind": "area_shape", "area_id": pin}
+            found.append((ids, at, (metric, table, place, {"feature_key": key})))
+    within = payload.get("within") or {}
+    put(within, "count_fact_id", "centres_in_radius", centres, None)
+    for item in within.get("items", []):
+        put(item, "fact_id", "centre_distance", centres, None, feature_key=item["key"])
+    for row in payload["multiple"]:
+        named = {"utility": "electricity", "base_period": str(row["year_before"])}
+        put(
+            row, "fact_id", "ranked_ratio", "pub_zone_utility", row["zone_key"], **named
+        )
+    return found
+
+
+def _misnamed(body, pin, mount):
+    """The slots of an answer whose Fact is not the figure that they mean: it
+    is not among the Facts, its source line is of another table, or it is not
+    the identifier made again from what the slot asks for."""
+    release = mount.store.release_id
+    tables = {r["lineage_id"]: r["table_name"] for r in mount.rows["fact_lineage"]}
+    facts = {fact["fact_id"]: fact for fact in body["facts"]}
+    wrong = []
+    for holder, key, (metric, table, at, named) in _slots(body["payload"], pin):
+        fact = facts.get(holder[key])
+        if fact is None:
+            wrong.append((metric, "no fact", holder[key]))
+        elif tables.get(fact["lineage_ref"]) != table:
+            wrong.append((metric, "table", tables.get(fact["lineage_ref"]), table))
+        elif holder[key] != fact_id(
+            release_id=release,
+            metric_key=metric,
+            geography=at,
+            period=fact["period"],
+            qualifiers=named,
+        ):
+            wrong.append((metric, "identity", at, named, fact["period"]))
+    return wrong
+
+
+def _asked_altered(held, monkeypatch, alter, point=SPOT, other=NEIGHBOUR, watch=None):
+    """The honest answer of one spot in a seat of its own, each slot of it
+    naming its own figure. Then the same question with one alteration of the
+    answer, of its payload or of its Facts, in a seat that holds chains
+    already: no answer, no ledger line, and the chains of the seat as before.
+    It gives back the honest answer, the payload that was refused, and what
+    each watched chain answered before."""
     app, _store, ledger, _rows = held
     mount = app.state.release_mount
     routes = importlib.import_module("eii_product.api.tools")
     real = routes.point_context
     control, visitor, stranger = Client(app), Client(app), Client(app)
-    pin = area(control, SPOT)
+    pin = area(control, point)
     lines = ledger.row_count()
     honest = answered(ask(control, pin))
     assert honest["status"] == "OK" and ledger.row_count() == lines + 1
     assert _unnamed(honest) == ([], [])
+    assert _misnamed(honest, pin, mount) == []
     for fact in honest["facts"]:
         assert _chain(control, fact["fact_id"])[0] == 200
-    elsewhere = area(stranger, NEIGHBOUR)
-    other = answered(ask(stranger, elsewhere))
-    own = {fact["fact_id"] for fact in honest["facts"]}
-    added = _KINDS[kind](other if foreign else honest)
-    # The true Fact of another place, or the identifier of a true one of this.
-    assert added is not None and (added in own) is not foreign
+    elsewhere = area(stranger, other)
+    far = answered(ask(stranger, elsewhere))
+    watched = [] if watch is None else watch(honest, far)
     seats = set(mount.kept)
-    assert answered(ask(visitor, area(visitor, SPOT)))["facts"] == honest["facts"]
+    assert answered(ask(visitor, area(visitor, point)))["facts"] == honest["facts"]
     (seat,) = set(mount.kept) - seats
-    kept, before = dict(mount.kept[seat]), _chain(visitor, added)
+    kept = dict(mount.kept[seat])
+    own = [fact["fact_id"] for fact in honest["facts"]]
+    before = {key: _chain(visitor, key) for key in (*own, *watched)}
     lines = ledger.row_count()
-    payloads = []
+    payloads, failed = [], []
 
     def planted(store, area_id, context, **part):
         result = real(store, area_id, context, **part)
-        far = real(store, elsewhere, context, **part).facts
-        payloads.append(json.loads(json.dumps(jsonable_encoder(result.payload))))
-        return replace(result, facts=tuple(change(list(result.facts), far, added)))
+        there = real(store, elsewhere, context, **part)
+        payload = copy.deepcopy(result.payload)
+        try:
+            facts = alter(payload, list(result.facts), there, (pin, elsewhere))
+        except Exception as error:
+            failed.append(error)
+            raise
+        payloads.append(json.loads(json.dumps(jsonable_encoder(payload))))
+        return replace(result, payload=payload, facts=tuple(facts))
 
     monkeypatch.setattr(routes, "point_context", planted)
     response = ask(visitor, pin)
+    assert failed == []
     assert response.status_code == 500
     assert response.json()["error"]["message_key"] == "chain_refused"
     assert ledger.row_count() == lines
-    # The payload is the honest one: the Facts alone were changed.
-    assert payloads == [honest["payload"]]
-    assert _chain(visitor, added) == before
+    # The chains of the seat: the same ones, and each opens as it did before.
     assert mount.kept[seat] == kept
-    return before
+    assert {key: _chain(visitor, key) for key in before} == before
+    (payload,) = payloads
+    return honest, payload, before
+
+
+def _refused_beside_its_control(held, monkeypatch, kind, change, foreign=True):
+    """The honest answer of SPOT in a seat of its own. Then the same question
+    with one change of its Facts alone, in a seat that holds chains already: no
+    answer, no ledger line, and no chain that the seat did not hold before."""
+    found = []
+
+    def watch(honest, other):
+        own = {fact["fact_id"] for fact in honest["facts"]}
+        added = _KINDS[kind](other if foreign else honest)
+        # The true Fact of another place, or the identifier of a true one of this.
+        assert added is not None and (added in own) is not foreign
+        found.append(added)
+        return found
+
+    def alter(_payload, facts, there, _pins):
+        return change(facts, there.facts, found[0])
+
+    honest, payload, before = _asked_altered(held, monkeypatch, alter, watch=watch)
+    # The payload is the honest one: the Facts alone were changed.
+    assert payload == honest["payload"]
+    return before[found[0]]
 
 
 def test_a_price_of_another_district_behind_the_facts_is_refused(wide, monkeypatch):
@@ -2404,6 +2557,298 @@ def test_a_ratio_of_another_zone_is_refused(wide, monkeypatch):
     _refused_beside_its_control(wide, monkeypatch, "ratio", _behind)
 
 
+# --- Each slot names the figure that it means, or there is no answer ------------
+
+
+def _pick(metric, nth=0, **where):
+    """The place of one slot of an answer: the nth of that metric and of those
+    qualifiers, as its holder and its key there."""
+
+    def find(payload, pin):
+        found = [
+            (holder, key)
+            for holder, key, meant in _slots(payload, pin)
+            if meant[0] == metric and where.items() <= meant[3].items()
+        ]
+        assert len(found) > nth, (metric, where, len(found))
+        return found[nth]
+
+    return find
+
+
+def _exchanged(first, second):
+    """Two slots take the reference of each other; the Facts stay as they are."""
+
+    def alter(payload, facts, _there, pins):
+        (a, i), (b, j) = first(payload, pins[0]), second(payload, pins[0])
+        assert a[i] != b[j]
+        a[i], b[j] = b[j], a[i]
+        return facts
+
+    return alter
+
+
+def _two_property_types(payload, facts, _there, _pins):
+    """The medians of two property types of one district, each for the other."""
+    sales = payload["here"]["district"]["areas"][0]["sales"]["items"]
+    assert len({item["property_type"] for item in sales[:2]}) == 2
+    one_type, other = sales[0], sales[1]
+    one_type["median_fact_id"], other["median_fact_id"] = (
+        other["median_fact_id"],
+        one_type["median_fact_id"],
+    )
+    return facts
+
+
+def _two_dates(payload, facts, _there, _pins):
+    """The start and the end of one parcel that has both, each for the other."""
+    plots = payload["here"]["plot"]["items"]
+    both = [plot for plot in plots if plot["start_fact_id"] and plot["end_fact_id"]]
+    assert both != []
+    plot = both[0]
+    plot["start_fact_id"], plot["end_fact_id"] = (
+        plot["end_fact_id"],
+        plot["start_fact_id"],
+    )
+    return facts
+
+
+def _ratio_names_the_count(payload, facts, _there, _pins):
+    """One reference alone: the slot of the ratio names the count, no ratio."""
+    row, count = payload["multiple"][0], payload["within"]["count_fact_id"]
+    gone, row["fact_id"] = row["fact_id"], count
+    assert count is not None and gone != count
+    return [fact for fact in facts if fact.fact_id != gone]
+
+
+def _count_under_the_ratio(payload, facts, _there, _pins):
+    """The content of the count under the identifier of the ratio."""
+    ratio, count = payload["multiple"][0]["fact_id"], payload["within"]["count_fact_id"]
+    (held,) = [fact for fact in facts if fact.fact_id == count]
+    assert ratio in {fact.fact_id for fact in facts}
+    return [
+        held.model_copy(update={"fact_id": ratio}) if fact.fact_id == ratio else fact
+        for fact in facts
+    ]
+
+
+def _of_another_table(metric, other):
+    """A true figure under its true identifier, with the source line of the
+    table of another figure of the same answer."""
+
+    def alter(payload, facts, _there, pins):
+        (a, i), (b, j) = _pick(metric)(payload, pins[0]), _pick(other)(payload, pins[0])
+        lines = {fact.fact_id: fact.lineage_ref for fact in facts}
+        assert lines[a[i]] != lines[b[j]]
+        return [
+            fact.model_copy(update={"lineage_ref": lines[b[j]]})
+            if fact.fact_id == a[i]
+            else fact
+            for fact in facts
+        ]
+
+    return alter
+
+
+def _names_too(metric, other):
+    """Two slots, one Fact: the slot of one metric names the Fact of another
+    slot too, and its own Fact is gone."""
+
+    def alter(payload, facts, _there, pins):
+        (a, i), (b, j) = _pick(metric)(payload, pins[0]), _pick(other)(payload, pins[0])
+        gone, a[i] = a[i], b[j]
+        assert gone != b[j]
+        return [fact for fact in facts if fact.fact_id != gone]
+
+    return alter
+
+
+def _type_that_is_no_text(payload, facts, _there, _pins):
+    """A slot whose own qualifier is no text: no identifier is made of it."""
+    payload["here"]["district"]["areas"][0]["sales"]["items"][0]["property_type"] = 7
+    return facts
+
+
+def _without_the_fact_of(metric):
+    """A slot goes on naming its Fact, and the Fact is not among the Facts."""
+
+    def alter(payload, facts, _there, pins):
+        holder, key = _pick(metric)(payload, pins[0])
+        left = [fact for fact in facts if fact.fact_id != holder[key]]
+        assert len(left) == len(facts) - 1
+        return left
+
+    return alter
+
+
+def _under_another_zone(payload, facts, there, _pins):
+    """The ratio of the holding zone under the key of a zone elsewhere."""
+    row, other = payload["multiple"][0], there.payload["multiple"][0]["zone_key"]
+    assert row["zone_key"] != other
+    row["zone_key"] = other
+    return facts
+
+
+def _renamed(node, old, new):
+    """Each reference to one identifier in a payload, changed where it stands."""
+    for key, value in node.items() if isinstance(node, dict) else enumerate(node):
+        if value == old:
+            node[key] = new
+        elif isinstance(value, dict | list):
+            _renamed(value, old, new)
+
+
+def _of_another_place(metric):
+    """The Fact of one metric and of the same qualifiers at another pressed
+    place, in the place of the true one: each reference to it, and the Fact."""
+
+    def alter(payload, facts, there, pins):
+        theirs = {
+            json.dumps(meant[3], sort_keys=True): holder[key]
+            for holder, key, meant in _slots(there.payload, pins[1])
+            if meant[0] == metric
+        }
+        shared = [
+            (holder[key], theirs[json.dumps(meant[3], sort_keys=True)])
+            for holder, key, meant in _slots(payload, pins[0])
+            if meant[0] == metric and json.dumps(meant[3], sort_keys=True) in theirs
+        ]
+        assert shared != [], metric
+        true, foreign = shared[0]
+        assert true != foreign
+        _renamed(payload, true, foreign)
+        (fact,) = [fact for fact in there.facts if fact.fact_id == foreign]
+        return [fact if own.fact_id == true else own for own in facts]
+
+    return alter
+
+
+# What is changed in an answer, and the spot where it is asked when it is not SPOT.
+_ALTERED = {
+    "sales and residents of the district exchange": (
+        _exchanged(_pick("district_sale_count"), _pick("census_residents")),
+    ),
+    "the ratio's slot names the count, the ratio is gone": (_ratio_names_the_count,),
+    "the count's content under the ratio's identifier": (_count_under_the_ratio,),
+    "median and number of one sale exchange": (
+        _exchanged(_pick("district_sale"), _pick("district_sale_count")),
+    ),
+    "medians of two property types exchange": (_two_property_types,),
+    "start and end of one parcel exchange": (_two_dates,),
+    "a sale's number with the source line of the census": (
+        _of_another_table("district_sale_count", "census_residents"),
+    ),
+    "the ratio with the source line of the centres": (
+        _of_another_table("ranked_ratio", "centres_in_radius"),
+    ),
+    "the residents' slot names the number of sales too": (
+        _names_too("census_residents", "district_sale_count"),
+    ),
+    "the slot of a sale's number names the residents too": (
+        _names_too("district_sale_count", "census_residents"),
+    ),
+    "a property type that is no text": (_type_that_is_no_text,),
+    "no fact of a sale's number": (_without_the_fact_of("district_sale_count"),),
+    "no fact of the count": (_without_the_fact_of("centres_in_radius"),),
+    "no fact of the ratio": (_without_the_fact_of("ranked_ratio"),),
+    "no fact of a centre": (_without_the_fact_of("centre_distance"),),
+    "residents of district and municipality exchange": (
+        _exchanged(_pick("census_residents"), _pick("municipality_residents")),
+    ),
+    "the ratio under the key of another zone": (_under_another_zone,),
+    "the ratios of two zones exchange": (
+        _exchanged(_pick("ranked_ratio"), _pick("ranked_ratio", 1)),
+        OVERLAP,
+    ),
+    "the count of another pressed place": (
+        _of_another_place("centres_in_radius"),
+        SPOT,
+        NOTCH,
+    ),
+    "a listed place's distance of another pressed place": (
+        _of_another_place("place_straight_distance"),
+        SPOT,
+        NOTCH,
+    ),
+    "a centre's distance of another pressed place": (
+        _of_another_place("centre_distance"),
+        SPOT,
+        NOTCH,
+    ),
+}
+
+
+@pytest.mark.parametrize("name", _ALTERED)
+def test_a_slot_that_names_another_figure_is_refused(wide, monkeypatch, name):
+    """No figure leaves under the name of another: beside its honest control,
+    each alteration leaves no answer, no ledger line and no new chain."""
+    alter, *spots = _ALTERED[name]
+    honest, payload, _before = _asked_altered(wide, monkeypatch, alter, *spots)
+    # The alteration is one of the answer itself, or of its Facts alone.
+    facts_alone = name.startswith(("no fact", "the count's content")) or (
+        "source line" in name
+    )
+    assert (payload == honest["payload"]) is facts_alone
+
+
+# Every kind of figure that a slot of a point answer can name.
+_METRICS = {
+    *("parcel_area", "parcel_date", "permitted_use", "places_in_reach"),
+    *("place_straight_distance", "guide_price_class", "guide_price_published"),
+    *("district_sale", "district_sale_count", "census_residents"),
+    *("municipality_licences_active", "municipality_permit_documents"),
+    *("municipality_residents", "centre_distance", "station_distance"),
+    *("centres_in_radius", "ranked_ratio"),
+}
+
+
+def test_no_slot_takes_the_reference_of_another_meaning(wide, monkeypatch):
+    """Every kind of slot at least once: each naming slot of the widest honest
+    answer in turn names the Fact of the slot that is most like it and means
+    something else, and its own Fact is gone with its last name. None leaves."""
+    app, _store, ledger, _rows = wide
+    mount = app.state.release_mount
+    routes = importlib.import_module("eii_product.api.tools")
+    real = routes.point_context
+    visitor = Client(app)
+    pin, seats = area(visitor, SPOT), set(mount.kept)
+    honest = answered(ask(visitor, pin))
+    assert honest["status"] == "OK" and _misnamed(honest, pin, mount) == []
+    (seat,) = set(mount.kept) - seats
+    slots = _slots(honest["payload"], pin)
+    assert {meant[0] for _holder, _key, meant in slots} == _METRICS
+    kept, lines, turn = dict(mount.kept[seat]), ledger.row_count(), []
+
+    def planted(store, area_id, context, **part):
+        result = real(store, area_id, context, **part)
+        payload = copy.deepcopy(result.payload)
+        found = _slots(payload, area_id)
+        holder, key, meant = found[turn[-1]]
+        others = [
+            (sum(a == b for a, b in zip(m, meant, strict=True)), h[k])
+            for h, k, m in found
+            if m != meant and h[k] != holder[key]
+        ]
+        assert others != []
+        holder[key] = max(others, key=lambda other: other[0])[1]
+        named = {h[k] for h, k, _meant in found}
+        facts = tuple(fact for fact in result.facts if fact.fact_id in named)
+        return replace(result, payload=payload, facts=facts)
+
+    monkeypatch.setattr(routes, "point_context", planted)
+    left = []
+    for at, (_holder, _key, meant) in enumerate(slots):
+        turn.append(at)
+        response = ask(visitor, pin)
+        refused = response.status_code == 500 and (
+            response.json()["error"]["message_key"] == "chain_refused"
+        )
+        if not refused:
+            left.append((at, meant[0], meant[3], response.status_code))
+    assert left == []
+    assert ledger.row_count() == lines and mount.kept[seat] == kept
+
+
 @contextmanager
 def _emptied(folder):
     with (
@@ -2413,16 +2858,74 @@ def _emptied(folder):
         yield held
 
 
+def _changed(changes):
+    """A release of the other file: its own rows with these changes of tables."""
+    return lambda folder: released(folder, tables_with(changes))
+
+
+def _rows_changed(rows):
+    return one(rows, 0, value=rows[0]["value"] + 1)
+
+
+def _zones_changed(rows):
+    rows = rewritten("zone_code", "INVENTED-zone-a", source_id=SOURCE_ID)(rows)
+    return without("zone_code", "INVENTED-zone-b")(rows)
+
+
+def _centres_changed(rows):
+    rows = rewritten("feature_key", POINT_TIE_N, source_id=ZONE_SOURCE)(rows)
+    return without("feature_key", POINT_OUT)(rows)
+
+
 # Each invented release that an honest answer of the two files is asked of,
-# beside the two that this file keeps for all its cases (``wide``, ``homes``).
-_RELEASES = {
+# beside the two that this file keeps for all its cases (``wide``, ``homes``):
+# first the ones with all the land of the other file, then the widened ones.
+_WHOLE_LAND = {
     "unchanged": released,
     "empty tables": _emptied,
-    "tables left out": lambda folder: released(
-        folder, tables_with(dict.fromkeys(LAYERS))
+    "tables left out": _changed(dict.fromkeys(LAYERS)),
+    "the four tables left out": _changed(dict.fromkeys([*LAYERS, "pub_zone_utility"])),
+    **{
+        "no electricity, " + name: _changed({"pub_zone_utility": change})
+        for name, change in NO_ELECTRICITY.items()
+    },
+    "two publishers of stations": _changed(
+        {
+            "pub_health_centre": lambda rows: [
+                {**row, "source_id": SOURCE_ID} for row in rows
+            ],
+            "pub_rail_plan": rewritten(
+                "feature_key", POINT_ST_S, source_id=ZONE_SOURCE
+            ),
+        }
     ),
+    "changed rows": _changed(
+        {
+            "zone": _zones_changed,
+            "pub_health_centre": _centres_changed,
+            "pub_rail_plan": without("feature_key", POINT_ST_N),
+            "pub_zone_utility": _rows_changed,
+        }
+    ),
+    "second line of the utility chain": _changed({"fact_lineage": second_publisher}),
+    **{
+        name + " of " + str(count): _changed(outlined(name, count))
+        for name in OUTLINES
+        for count in (1, 2)
+    },
+}
+_RELEASES = {
+    **_WHOLE_LAND,
     "unreviewed shop": lambda folder: world(folder, change=unreviewed_shop),
     "no outlines of buildings": lambda folder: world(folder, building=False),
+    "no parcels and no zoning": lambda folder: world(
+        folder, change=_no_parcels_and_no_zoning
+    ),
+    "prices of one year": lambda folder: world(folder, change=_prices_of_one_year),
+    "published ranges": lambda folder: world(folder, change=_published_ranges),
+    "price of an unknown basis": lambda folder: world(
+        folder, change=_price_of_an_unknown_basis
+    ),
 }
 # The spots of this file that every release here answers; and its spot at the
 # top of the land with those of the other file, which a widened release, with
@@ -2435,11 +2938,11 @@ _THEIRS = (
     *(FRINGE, HOLE, ISLAND, EDGE, CORNER, OVERLAP),
     *(OWN_CORNER, UNCOVERED, NORTH, AWAY, APART),
 )
-_PLAIN = ("unchanged", "empty tables", "tables left out")
+_PLAIN = tuple(_WHOLE_LAND)
 
 
 def _pressed(client, point, mode="distance", cutoff=500):
-    """The answer at one spot; None at a spot that is off the land."""
+    """The pin and the answer at one spot; None at a spot that is off the land."""
     spot = {"latitude": point[0], "longitude": point[1]}
     made = answered(
         client.post(
@@ -2449,27 +2952,42 @@ def _pressed(client, point, mode="distance", cutoff=500):
     if made["status"] == "OUT_OF_SCOPE":
         return None
     assert made["status"] == "OK"
-    return answered(ask(client, made["payload"]["area_id"]))
+    pin = made["payload"]["area_id"]
+    return pin, answered(ask(client, pin))
 
 
 @pytest.mark.parametrize("name", ["wide", "homes", *_RELEASES])
 def test_every_fact_of_an_honest_answer_is_named_by_a_slot(request, tmp_path, name):
-    """The counter-case: an honest answer holds no Fact that no slot names, and
-    no identifier twice, at every spot of the two files and in both modes."""
+    """The counter-case: an honest answer holds no Fact that no slot names, no
+    identifier twice, and no slot that names another figure than its own, at
+    every spot of the two files and in both modes."""
     presses = [*((point, "distance", 500) for point in (*_OWN, *_THEIRS))]
-    presses.append((SPOT, "walk", 5))
+    presses += [(SPOT, "walk", 5), (AWAY, "walk", 5)]
     with (
         nullcontext(request.getfixturevalue(name))
         if name in ("wide", "homes")
         else _RELEASES[name](tmp_path / "release")
     ) as held:
-        visitor = Client(held[0])
+        visitor, mount = Client(held[0]), held[0].state.release_mount
         answers = [_pressed(visitor, *press) for press in presses]
-    off = [press[0] for press, body in zip(presses, answers, strict=True) if not body]
+        wrong = [_misnamed(got[1], got[0], mount) for got in answers if got]
+        # Two slots that have taken the Fact of each other: the check finds both.
+        pin, turned = copy.deepcopy(next(g for g in answers if g and g[1]["facts"]))
+        slots = _slots(turned["payload"], pin)
+        (a, i), (b, j) = next(
+            ((h, k), (g, n))
+            for h, k, m in slots
+            for g, n, w in slots
+            if m != w and h[k] != g[n]
+        )
+        a[i], b[j] = b[j], a[i]
+        found = _misnamed(turned, pin, mount)
+    off = [press[0] for press, got in zip(presses, answers, strict=True) if not got]
     assert set(off) <= (set() if name in _PLAIN else set(_THEIRS))
-    bodies = [body for body in answers if body]
+    bodies = [got[1] for got in answers if got]
     assert [body["status"] for body in bodies] == ["OK"] * len(bodies)
     assert [_unnamed(body) for body in bodies] == [([], [])] * len(bodies)
+    assert wrong == [[]] * len(bodies)
     # The check itself finds a Fact that no slot names, and one that stands twice.
     first = next(body for body in bodies if body["facts"])
     extra = {**first["facts"][0], "fact_id": "f_" + "0" * 32}
@@ -2477,6 +2995,7 @@ def test_every_fact_of_an_honest_answer_is_named_by_a_slot(request, tmp_path, na
         [extra["fact_id"]] * 2,
         [extra["fact_id"]],
     )
+    assert len(found) == 2
 
 
 # In no zone, and in two zones that overlap.

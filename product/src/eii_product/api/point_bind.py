@@ -279,77 +279,150 @@ def _national(rows: Sequence[Mapping[str, Any]]) -> list[dict[str, Any]]:
     ]
 
 
-def point_metric(fact: Fact, payload: Mapping[str, Any]) -> str:
-    """The point metric of the slot that names this Fact: the count, the
-    centres, the station, or ranked_ratio for a reused C9 Fact that a row of
-    `multiple` names (`series` holds zone keys and names no Fact). A Fact that
-    no slot names has no metric, and the whole answer is refused."""
-    within = payload.get("within") or {}
-    if within.get("count_fact_id") == fact.fact_id:
-        return "centres_in_radius"
-    nearest = payload.get("nearest") or {}
-    if fact.fact_id in nearest.get("fact_ids", []):
-        return "centre_distance"
-    station = payload.get("station") or {}
-    if fact.fact_id in station.get("fact_ids", []):
-        return "station_distance"
-    if any(item.get("fact_id") == fact.fact_id for item in within.get("items") or []):
-        return "centre_distance"
-    if any(row.get("fact_id") == fact.fact_id for row in payload.get("multiple") or []):
-        return "ranked_ratio"
-    raise ValueError("chain_refused")
+@dataclass(frozen=True)
+class Named:
+    """What one slot of a point answer asks of the Fact that it names: the
+    metric, the table of its source line, and the geography and the qualifiers
+    of its identity. None of it is read from the Fact that is checked."""
+
+    fact_id: str
+    metric: str
+    table: str
+    geography: Mapping[str, str]
+    qualifiers: Mapping[str, str]
 
 
-def feature_of(fact_id: str, payload: Mapping[str, Any], metric: str) -> str:
-    """The feature key bound to this distance Fact."""
-    if metric == "station_distance":
-        slot = payload.get("station") or {}
-        keys, ids = slot.get("keys", []), slot.get("fact_ids", [])
-        return str(keys[ids.index(fact_id)])
-    nearest = payload.get("nearest") or {}
-    if fact_id in nearest.get("fact_ids", []):
-        keys, ids = nearest.get("keys", []), nearest.get("fact_ids", [])
-        return str(keys[ids.index(fact_id)])
-    within = payload.get("within") or {}
-    for item in within.get("items") or []:
-        if item.get("fact_id") == fact_id:
-            return str(item["key"])
-    raise ValueError("chain_refused")
+# The tables of the figures that the point read calculates, and of the sales.
+_CENTRES, _STATIONS = _LAYERS["layer_health_centres"], _LAYERS["layer_rail_plan"]
+_SALES = "pub_property_sale"
 
 
-def here_metrics(here: Mapping[str, Any] | None) -> dict[str, str]:
-    """The metric of each Fact that the part ``here`` names, by its place there."""
-    if here is None:
-        return {}
-    found: dict[str, str] = {}
+def _public(code: Any) -> dict[str, str]:
+    """The geography of a published figure: the key of its own slot."""
+    return {"kind": "public", "public_code": code}
 
-    def put(metric: str, *fact_ids: str | None) -> None:
-        found.update({key: metric for key in fact_ids if key is not None})
 
+def _named(
+    metric: str,
+    table: str,
+    geography: Mapping[str, str],
+    qualifiers: Mapping[str, str],
+    *fact_ids: str | None,
+) -> list[Named]:
+    return [
+        Named(key, metric, table, geography, qualifiers)
+        for key in fact_ids
+        if key is not None
+    ]
+
+
+def here_slots(here: Mapping[str, Any], place: Mapping[str, str]) -> list[Named]:
+    """What each slot of the part ``here`` asks of its Fact, by its place there.
+
+    A published figure stands on the key of its own slot: its parcel, its
+    zoning, its district, zone or municipality. A count or a distance of the
+    listed places stands on the pressed place. The qualifiers are the slot's
+    own field, table, place, use, basis, property type or document type."""
+    found: list[Named] = []
     for item in here["plot"]["items"]:
-        put("parcel_area", item["area_fact_id"])
-        put("parcel_date", item["start_fact_id"], item["end_fact_id"])
-    put("permitted_use", *(item["fact_id"] for item in here["zoning"]["items"]))
-    put("places_in_reach", *(item["fact_id"] for item in here["places"]["counts"]))
-    put(
-        "place_straight_distance",
-        *(item["distance_fact_id"] for item in here["places"]["items"]),
-    )
-    prices = here["land_price"]["items"]
-    put("guide_price_class", *(i["fact_id"] for i in prices))
-    put("guide_price_published", *(i["published_fact_id"] for i in prices))
+        at, table = (
+            _public("feature:" + str(item["key"]).removeprefix("parcels:")),
+            "pub_parcel",
+        )
+        found += _named("parcel_area", table, at, {}, item["area_fact_id"])
+        for field in ("start", "end"):
+            asked = {"field": field + "_date"}
+            found += _named("parcel_date", table, at, asked, item[field + "_fact_id"])
+    for item in here["zoning"]["items"]:
+        at = _public("feature:" + str(item["key"]).removeprefix("zoning:"))
+        found += _named("permitted_use", "pub_zoning", at, {}, item["fact_id"])
+    for item in here["places"]["counts"]:
+        table, asked = item["table"], {"source_table": item["table"]}
+        found += _named("places_in_reach", table, place, asked, item["fact_id"])
+    for item in here["places"]["items"]:
+        table, key = item["table"], str(item["key"]).partition(":")[2]
+        asked = {"source_table": table, "feature_key": key}
+        found += _named(
+            "place_straight_distance", table, place, asked, item["distance_fact_id"]
+        )
+    prices = here["land_price"]
+    for item in prices["items"]:
+        at, table = _public(prices["key"]), "pub_land_price"
+        asked = {key: item[key] for key in ("use_category", "price_basis")}
+        found += _named("guide_price_class", table, at, asked, item["fact_id"])
+        found += _named(
+            "guide_price_published", table, at, asked, item["published_fact_id"]
+        )
     for area in here["district"]["areas"]:
-        put("district_sale", *(i["median_fact_id"] for i in area["sales"]["items"]))
-        put(
-            "district_sale_count",
-            *(i["count_fact_id"] for i in area["sales"]["items"]),
-        )
-        put("census_residents", *(i["fact_id"] for i in area["residents"]["items"]))
+        at = _public(area["key"])
+        for item in area["sales"]["items"]:
+            asked = {"use_category": item["property_type"], "source_table": _SALES}
+            found += _named("district_sale", _SALES, at, asked, item["median_fact_id"])
+            found += _named(
+                "district_sale_count", _SALES, at, asked, item["count_fact_id"]
+            )
+        for item in area["residents"]["items"]:
+            table = "pub_census_" + str(item["key"]).partition(":")[0]
+            asked = {"indicator": "residents"}
+            found += _named(
+                "census_residents", table, _public(item["key"]), asked, item["fact_id"]
+            )
     for area in here["municipality"]["areas"]:
-        put("municipality_licences_active", area["licences"]["fact_id"])
-        put(
-            "municipality_permit_documents",
-            *(item["fact_id"] for item in area["permits"]["items"]),
+        at, table = _public(area["key"]), "pub_licence_active"
+        found += _named(
+            "municipality_licences_active", table, at, {}, area["licences"]["fact_id"]
         )
-        put("municipality_residents", area["residents"]["fact_id"])
+        for item in area["permits"]["items"]:
+            asked = {
+                "category": item["document_type"],
+                "breakdown_key": item["permit_type"],
+            }
+            found += _named(
+                "municipality_permit_documents",
+                "pub_building_permits",
+                at,
+                asked,
+                item["fact_id"],
+            )
+        found += _named(
+            "municipality_residents",
+            "pub_population_municipality",
+            at,
+            {"indicator": "residents"},
+            area["residents"]["fact_id"],
+        )
+    return found
+
+
+def named_slots(payload: Mapping[str, Any], area_id: str) -> list[Named]:
+    """Each slot of a point answer that names a Fact, with what its figure must
+    be: the part ``here``, the centres, the station, the count, and the ratio
+    of each holding zone (``series`` holds zone keys and names no Fact).
+
+    The count and each distance stand on the pressed place, a distance under
+    the key of its feature; a ratio stands on the zone of its own row, under
+    the fixed utility of the method and the first year of that row. The
+    period alone is left to the Fact."""
+    place = {"kind": "area_shape", "area_id": area_id}
+    here = payload.get("here")
+    found = here_slots(here, place) if here else []
+    for part, metric, table in (
+        ("nearest", "centre_distance", _CENTRES),
+        ("station", "station_distance", _STATIONS),
+    ):
+        slot = payload.get(part) or {}
+        pairs = zip(slot.get("keys", []), slot.get("fact_ids", []), strict=False)
+        for key, named in pairs:
+            found += _named(metric, table, place, {"feature_key": str(key)}, named)
+    within = payload.get("within") or {}
+    found += _named(
+        "centres_in_radius", _CENTRES, place, {}, within.get("count_fact_id")
+    )
+    for item in within.get("items") or []:
+        asked = {"feature_key": str(item["key"])}
+        found += _named("centre_distance", _CENTRES, place, asked, item.get("fact_id"))
+    for row in payload.get("multiple") or []:
+        asked = {"utility": "electricity", "base_period": str(row.get("year_before"))}
+        at = _public(row.get("zone_key"))
+        found += _named("ranked_ratio", UTILITY_TABLE, at, asked, row.get("fact_id"))
     return found

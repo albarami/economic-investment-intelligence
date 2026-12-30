@@ -36,11 +36,10 @@ from eii_product.api.building_heights import _landing_page, heights_from_release
 from eii_product.api.playbooks import PlaybookRoute, in_worker_thread, refusal
 from eii_product.api.point_bind import (
     POINT_TABLES,
+    Named,
     PointReads,
     StoreRead,
-    feature_of,
-    here_metrics,
-    point_metric,
+    named_slots,
     refuse_other_rows,
     verify_price,
 )
@@ -1274,27 +1273,46 @@ class MountedRelease:
             raise ValueError("chain_refused")
         if here:
             verify_price(self.store, area_id, self.rows, here, result.facts)
-        placed = here_metrics(here or None)
+        meant: dict[str, Named] = {}
+        for slot in named_slots(payload, area_id):
+            if meant.setdefault(slot.fact_id, slot) != slot:
+                # One Fact has one meaning. Two slots may name it when they ask
+                # for the same metric, table, geography and qualifiers, as the
+                # centre that is among the nearest and inside the reach does.
+                raise ValueError("chain_refused")
+        if not meant.keys() <= set(identifiers):
+            # A slot names a Fact that is not among the Facts.
+            raise ValueError("chain_refused")
         facts: list[tuple[Fact, Binding]] = []
         for fact in result.facts:
-            metric = placed.get(fact.fact_id) or point_metric(fact, payload)
-            if fact.fact_id in placed:
-                # A published figure of the spot, or a count or a distance of
-                # its listed places: the chain of its own table, as a layer's.
-                facts.append((fact, Binding(metricKey=metric, qualifiers={})))
-            elif metric in {"centre_distance", "station_distance", "centres_in_radius"}:
-                key = ""
-                if metric != "centres_in_radius":
-                    key = feature_of(fact.fact_id, payload, metric)
-                source_id, retrieved = self._row_source(metric, key)
+            asked = meant.get(fact.fact_id)
+            if asked is None:
+                # A Fact that no slot names has no meaning in this answer.
+                raise ValueError("chain_refused")
+            # The identifier is made again from what the slot asks for and
+            # from the pressed place. The Fact gives its period, nothing else.
+            try:
+                made = fact_id(
+                    release_id=self.store.release_id,
+                    metric_key=asked.metric,
+                    geography=asked.geography,
+                    period=fact.period,
+                    qualifiers=asked.qualifiers,
+                )
+            except ValueError:
+                raise ValueError("chain_refused") from None
+            if made != fact.fact_id:
+                # A figure under the name of another: no part of it leaves.
+                raise ValueError("chain_refused")
+            if asked.metric in POINT_ROWS:
+                key = asked.qualifiers.get("feature_key", "")
+                source_id, retrieved = self._row_source(asked.metric, key)
                 facts.append(
                     (
                         fact,
                         PointBinding(
-                            metricKey=metric,
-                            qualifiers={}
-                            if metric == "centres_in_radius"
-                            else {"feature_key": key},
+                            metricKey=asked.metric,
+                            qualifiers=dict(asked.qualifiers),
                             calculation="MTH-127",
                             calculationVersion="MTH-127-v1",
                             rowSourceId=source_id,
@@ -1303,15 +1321,14 @@ class MountedRelease:
                     )
                 )
             else:
-                facts.append(
-                    (
-                        fact,
-                        Binding(
-                            metricKey="ranked_ratio",
-                            qualifiers={"utility": "electricity"},
-                        ),
-                    )
+                # A published figure of the spot, a count or a distance of its
+                # listed places, or the ratio of a holding zone: the chain of
+                # the table of its slot, compared as a card's table is. The
+                # page is shown the qualifiers that it was shown before.
+                shown = (
+                    {"utility": "electricity"} if asked.metric == "ranked_ratio" else {}
                 )
+                facts.append((fact, card_binding(asked.metric, shown, asked.table)))
         prepared = self.checked(facts, whole=True) if facts else {}
         kept = {
             key: _KeptChain(fact.lineage_ref, binding)
