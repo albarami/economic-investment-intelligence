@@ -82,8 +82,8 @@ class _Descriptors:
 
     def open(self, name: str, flags: int, folder: int | None) -> int:
         """Open a file of the folder and keep it, in one step."""
-        opener = partial(os.open, mode=0o600, dir_fd=folder)
-        self._held.extend(map(opener, (name,), (flags,)))
+        opener = partial(os.open, name, mode=0o600, dir_fd=folder)
+        self._held.extend(map(opener, (flags,)))
         return self._held[-1]
 
     def close(self) -> None:
