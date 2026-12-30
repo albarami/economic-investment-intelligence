@@ -177,6 +177,15 @@ def test_the_recount_sees_a_planted_fault(fault, code):
     assert caught.value.args == (code,)
 
 
+def test_an_opened_site_may_not_share_a_number_with_december():
+    # Nobody's former home is the first site here, so only the numbers show it.
+    pairs = {"SYN-m3": (D, A)}
+    opened = Site(FIRST.number, Z2, 201, (("SYN-m3", D),))
+    with pytest.raises(WorldRefusal, match=r"^homes_former_site$"):
+        checked(FormerHomes({"SYN-m3": opened}, (opened,)), pairs)
+    checked(former_homes(pairs, DECEMBER, {Z2: 1}, CELLS, RULES, SEED), pairs)
+
+
 def test_the_december_margins_are_counted_again_after_the_assignment():
     result = hand()
     # Before: three in Z1 and two in Z2. With m3 stale: two and three.
