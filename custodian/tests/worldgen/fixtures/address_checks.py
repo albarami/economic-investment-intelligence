@@ -527,6 +527,7 @@ PARENT_TEXTS = {
     *("plant", "version", "row_cell", "border_cell"),
 }
 PARENT_ANSWER = "return EXITS.get(number, Code.UNEXPECTED)"
+PARENT_FIRST = 'assert _said(tmp_path, "t1") is Code.HELD'
 # Each change of the test process brings a value of the child back, or could.
 PARENT_PLANTS = (
     ("import signal\n", "import signal\nimport address_build\n"),
@@ -553,6 +554,17 @@ PARENT_PLANTS = (
     ('"LANG": "C"', '"LANG": b"C"'),
     ("one answer.", f"one answer. {UNKNOWN[0]}"),
     ("import signal\n", f"import signal  # {UNKNOWN[0][TOKEN_PREFIX:]}\n"),
+    # An address that no line of the source shows, but the text that Python reads does.
+    ('one answer."""', f'one answer.""" " {UNKNOWN[0][:7]}" "{UNKNOWN[0][7:]}"'),
+    ("one answer.", f"one answer. {UNKNOWN[0].replace('Q', chr(92) + 'x51')}"),
+    (PARENT_FIRST, f'b"{UNKNOWN[0][:7]}" b"{UNKNOWN[0][7:]}"\n    {PARENT_FIRST}'),
+    (PARENT_FIRST, f'f"{UNKNOWN[0][:7]}" "{UNKNOWN[0][7:]}"\n    {PARENT_FIRST}'),
+    # One more thing with the name of the child: an import, a test, an error, a pattern.
+    ("LIMIT = 1800\n", "LIMIT = 1800\nfrom sys import executable as CHILD\n"),
+    ("import sys\n", "import sys\nimport sys as FIXTURES\n"),
+    ("def test_t1_two_clean_builds_match(", "def CHILD("),
+    ("TimeoutExpired:", "TimeoutExpired as CHILD:"),
+    ("LIMIT = 1800\n", "LIMIT = 1800\nmatch {}:\n    case {**CHILD}:\n        pass\n"),
 )
 
 
@@ -564,6 +576,13 @@ def _is_a_blind_test(test: ast.FunctionDef) -> bool:
     text = ast.unparse(body[0])
     asked = re.fullmatch(r"assert _said\(tmp_path, ([^()]+)\) is Code\.HELD", text)
     return asked is not None
+
+
+def _binds(node: ast.AST) -> set[object]:
+    """The names that an import, a function, a class, an error or a pattern sets."""
+    if isinstance(node, ast.alias):
+        return {node.asname or node.name.partition(".")[0]}
+    return {getattr(node, "name", None), getattr(node, "rest", None)}
 
 
 def _starts_the_child_alone(nodes: list[ast.AST]) -> bool:
@@ -590,6 +609,7 @@ def _starts_the_child_alone(nodes: list[ast.AST]) -> bool:
             and isinstance(node.ctx, ast.Store)
             and node.id in named
         )
+        or not named.isdisjoint(_binds(node))
     ]
     return (
         starts == PARENT_STARTS
@@ -613,7 +633,18 @@ def _holds_known_texts(source: str, nodes: list[ast.AST]) -> bool:
         and isinstance(node.value, str | bytes)
         and id(node) not in notes
     }
-    return texts <= PARENT_TEXTS and not _holds(source.encode(), _needles())
+    # As Python reads them, notes too: neighbours are one text, an escape is a letter.
+    decoded = [
+        value if isinstance(value, bytes) else value.encode("utf-8", "replace")
+        for node in nodes
+        if isinstance(node, ast.Constant)
+        and isinstance(value := node.value, str | bytes)
+    ]
+    return (
+        texts <= PARENT_TEXTS
+        and not _holds(source.encode(), _needles())
+        and not any(_holds(text, _needles()) for text in decoded)
+    )
 
 
 def _is_blind(source: str) -> bool:
