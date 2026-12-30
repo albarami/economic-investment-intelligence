@@ -95,11 +95,10 @@ def test_every_person_of_the_window_has_the_pinned_form(window: Window) -> None:
         judge(values, register - {""})
 
 
-def test_who_comes_later_gets_a_new_number(window: Window) -> None:
-    december = {
-        spell.row["person_id"] for spell in window.walk.spells if spell.last is None
-    }
-    everyone = {spell.row["person_id"] for spell in window.walk.spells}
+def test_who_comes_later_gets_a_new_number() -> None:
+    walk, _companies = invented_walk()
+    december = {spell.row["person_id"] for spell in walk.spells if spell.last is None}
+    everyone = {spell.row["person_id"] for spell in walk.spells}
     later = everyone - december
     assert later
     sequence = IdentifierSequence(SEED, "P")
