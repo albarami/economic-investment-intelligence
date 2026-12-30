@@ -8,26 +8,26 @@ const stub = new URL('./fixtures/opening-timeout-stub.mjs', import.meta.url);
 const playwrightCli = fileURLToPath(
   new URL('../../node_modules/playwright/cli.js', import.meta.url),
 );
-const run = spawnSync(
-  process.execPath,
-  [
-    '--test',
-    '--test-reporter=tap',
-    '--import',
-    stub.href,
-    'scripts/tests/opening-browser.node-test.mjs',
-  ],
-  {
-    cwd: webRoot,
-    encoding: 'utf8',
-    // Do not inherit Node's parent test-runner context into the TAP child.
-    env: { PATH: process.env.PATH ?? '', LANG: 'C' },
-  },
-);
+const stubRun = (file) =>
+  spawnSync(
+    process.execPath,
+    ['--test', '--test-reporter=tap', '--import', stub.href, file],
+    {
+      cwd: webRoot,
+      encoding: 'utf8',
+      // Do not inherit Node's parent test-runner context into the TAP child.
+      env: { PATH: process.env.PATH ?? '', LANG: 'C' },
+    },
+  );
+const runs = [
+  stubRun('scripts/tests/opening-browser.node-test.mjs'),
+  stubRun('scripts/tests/answer-width-browser.node-test.mjs'),
+];
 
-function stubLaunches() {
+function stubLaunches(from = runs) {
+  const output = from.map((run) => run.stdout).join('');
   // Node's TAP reporter doubles every backslash in a comment line.
-  return [...run.stdout.matchAll(/^# launch (.+)$/gm)].map((match) =>
+  return [...output.matchAll(/^# launch (.+)$/gm)].map((match) =>
     JSON.parse(match[1].replaceAll('\\\\', '\\')),
   );
 }
@@ -59,9 +59,16 @@ function listCases(args) {
 }
 
 test('opening proofs launch separately in order with their own 600 s limits', () => {
-  assert.ifError(run.error);
-  assert.equal(run.status, 1, run.stdout + run.stderr);
-  assert.match(run.stdout, /code: 'ERR_ASSERTION'/);
+  for (const run of runs) {
+    assert.ifError(run.error);
+    assert.equal(run.status, 1, run.stdout + run.stderr);
+    assert.match(run.stdout, /code: 'ERR_ASSERTION'/);
+  }
+  // Four runs stand in the opening file, one in the file of the answer width.
+  assert.deepEqual(
+    runs.map((run) => stubLaunches([run]).length),
+    [4, 1],
+  );
   const launches = stubLaunches();
   assert.deepEqual(launches, [
     [
@@ -99,18 +106,34 @@ test('opening proofs launch separately in order with their own 600 s limits', ()
       ['test', '--config', 'playwright.opening.config.ts', 'e2e/press.spec.ts'],
       600_000,
     ],
+    [
+      [
+        'test',
+        '--config',
+        'playwright.opening.config.ts',
+        'audit/sideways.spec.ts',
+        // Playwright empties its output folder at each start. This run can
+        // stand beside an opening run, so it never shares that folder.
+        '--output',
+        '../.overnight/tmp/S3-T39-answer-width-results',
+      ],
+      600_000,
+    ],
   ]);
 });
 
 test('opening proofs report a distinct exact timeout reason for each spec', () => {
-  const messages = [
-    ...run.stdout.matchAll(/opening_\w*timeout: no result within \d+ ms/g),
-  ].map((match) => match[0]);
+  const messages = runs.flatMap((run) =>
+    [
+      ...run.stdout.matchAll(/opening_\w*timeout: no result within \d+ ms/g),
+    ].map((match) => match[0]),
+  );
   assert.deepEqual(messages, [
     'opening_audit_en_proof_timeout: no result within 600000 ms',
     'opening_audit_rest_proof_timeout: no result within 600000 ms',
     'opening_e2e_proof_timeout: no result within 600000 ms',
     'opening_press_proof_timeout: no result within 600000 ms',
+    'opening_sideways_proof_timeout: no result within 600000 ms',
   ]);
 });
 

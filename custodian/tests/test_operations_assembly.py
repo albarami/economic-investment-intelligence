@@ -44,7 +44,7 @@ def envelope(cache):
     )
     audit_path = assembly / "final_audit.json"
     audit_path.write_text(json.dumps(audit))
-    tables = fixture.fixture_tables()
+    tables = fixture.release_ready(fixture.fixture_tables())
     document = dict(
         version=1,
         scalars=dict(fixture._scalars(), code_version="cd" * 20),

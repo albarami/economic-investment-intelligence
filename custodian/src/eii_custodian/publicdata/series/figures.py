@@ -8,7 +8,7 @@ from __future__ import annotations
 
 import json
 import re
-from collections.abc import Mapping, Sequence
+from collections.abc import Iterable, Mapping, Sequence
 from datetime import datetime
 from decimal import Decimal, InvalidOperation
 from pathlib import Path
@@ -231,6 +231,46 @@ def _zone_utility(
     }
 
 
+class CancellationPeriodRefused(ValueError):
+    """A dated cancellation lies outside the fixed calendar of card C2."""
+
+    def __init__(self, period: str) -> None:
+        super().__init__("lic_cancelled period outside the C2 calendar: " + period)
+
+
+def _cancellations(
+    rows: Sequence[Mapping[str, object]],
+) -> list[tuple[str | None, object]]:
+    return [
+        (
+            source_period("lic_cancelled", row["year"], row["month"]),
+            row["number_of_canceled_certificates"],
+        )
+        for row in rows
+    ]
+
+
+def monthly_cancellations(
+    counts: Iterable[tuple[str | None, object]],
+) -> tuple[dict[str, Decimal], Decimal]:
+    """National dated cancellations per month, and the undated remainder.
+
+    ``counts`` holds every row of the country, before any split by municipality
+    or activity. A period of null or ``UNDATED`` enters no month (card C2).
+    """
+    months: dict[str, Decimal] = {}
+    undated = ZERO
+    for period, count in counts:
+        value = Decimal(str(count))
+        if period is None or period == "UNDATED":
+            undated += value
+            continue
+        if period not in C2_CALENDAR:
+            raise CancellationPeriodRefused(period)
+        months[period] = months.get(period, ZERO) + value
+    return months, undated
+
+
 def contract_rows(
     source: str,
     rows: Sequence[dict[str, object]],
@@ -241,6 +281,10 @@ def contract_rows(
     output: list[dict[str, object]] = []
     countries = country_crosswalk()
     names = municipality_names(municipalities)
+    bulk: tuple[str, ...] = ()
+    if source == "lic_cancelled":
+        # Decision 0078: a bulk month is a property of the country's month.
+        bulk = bulk_months(monthly_cancellations(_cancellations(rows))[0])
     for row in rows:
         if source == "util_elec":
             output.append(_zone_utility(row, "electricity", "kWh"))
@@ -400,6 +444,8 @@ def contract_rows(
             }
             if source == "lic_active":
                 converted["activity_name_ar"] = row["lnsht_ltjry"]
+            if source == "lic_cancelled":
+                converted["bulk_month"] = period in bulk
             if source == "lic_issued":
                 converted["caveat_keys"] = ["openings_incomplete"]
             output.append(converted)
@@ -746,18 +792,9 @@ def compute_checks(
             "net_formation_built": "false",
         }
     if "lic_cancelled" in data:
-        cancellations: dict[str, Decimal] = {}
-        for row in data["lic_cancelled"]:
-            year, month = row["year"], row["month"]
-            period = source_period("lic_cancelled", year, month) or "UNDATED"
-            if period != "UNDATED" and period not in C2_CALENDAR:
-                raise ValueError(
-                    "lic_cancelled period outside the C2 calendar: " + period
-                )
-            cancellations[period] = cancellations.get(period, ZERO) + Decimal(
-                str(row["number_of_canceled_certificates"])
-            )
-        undated = cancellations.pop("UNDATED", ZERO)
+        cancellations, undated = monthly_cancellations(
+            _cancellations(data["lic_cancelled"])
+        )
         dated = sum(cancellations.values(), ZERO)
         flags = bulk_months(cancellations)
         months = {
@@ -946,7 +983,12 @@ def build_series(
             coverage["cus_imp_2019.hs8_lengths"] = lengths
             _write(root / "internal" / "coverage.json", coverage)
         table = next(iter(FIELD_MAP[source].values()))[0]
-        converted = contract_rows(source, rows, municipalities=municipalities)
+        try:
+            converted = contract_rows(source, rows, municipalities=municipalities)
+        except CancellationPeriodRefused:
+            # No row of this source is published. The PUB-68 check below meets
+            # the same period and records the named blocker of this build.
+            continue
         if source.startswith("cus_imp_"):
             coverage[source + ".code_not_stated"] = sum(
                 r["tariff_code"] is None for r in converted

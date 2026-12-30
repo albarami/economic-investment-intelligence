@@ -76,7 +76,7 @@ def _row(tables: Sequence[TableWrite], table_name: str, **changes: object) -> di
 
 def invented_layers() -> tuple[TableWrite, ...]:
     """Six layer projections; each quantity below is a refusal-event count."""
-    tables = fixture._cards_tables()
+    tables = fixture.release_ready(fixture._cards_tables())
     replacements = {
         "pub_poi_comm": [
             _row(

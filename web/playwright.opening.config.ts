@@ -9,6 +9,7 @@ export default defineConfig({
     'e2e/press.spec.ts',
     'audit/opening.spec.ts',
     'audit/map-size.spec.ts',
+    'audit/sideways.spec.ts',
   ],
   fullyParallel: false,
   workers: 1,

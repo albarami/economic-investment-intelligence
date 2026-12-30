@@ -4,7 +4,7 @@ const config = 'playwright.opening.config.ts';
 // Titles that hold the word en; the rest run inverts this same pattern.
 const AUDIT_EN_WORD = '\\ben\\b';
 
-// Keep the four synchronous proofs in one file so --test-concurrency cannot overlap them.
+// Keep the synchronous proofs in one file so --test-concurrency cannot overlap them.
 browserSuite(
   'S3-T10 built opening audit en',
   [config, 'audit/opening.spec.ts', '--grep', AUDIT_EN_WORD],
