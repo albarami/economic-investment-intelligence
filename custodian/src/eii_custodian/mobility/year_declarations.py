@@ -9,7 +9,6 @@ from eii_custodian.mobility.visitors import (
     VisitorLevels,
     _year_text,
 )
-from eii_custodian.worldgen.employment.constants import FIT_MIN_SHAPE_ROWS
 
 MUSEUM_SOURCE_ID = (
     "visits_museum/visitors-of-museums-and-exhibition-by-month-and-museum"
@@ -262,7 +261,7 @@ def declare_health_presence(
     )
 
 
-def visitor_month_outcome(declaration: object) -> str:
+def visitor_month_outcome(declaration: object, *, minimum_years: int) -> str:
     """Validate the written F19 handoff; its numerical tolerance remains open."""
     if type(declaration) is not VisitorMonthDeclaration:
         return "MISSING_DECLARATIONS"
@@ -295,7 +294,7 @@ def visitor_month_outcome(declaration: object) -> str:
         or declaration.population_rule != DECLARED_GRAIN
     ):
         return "FIT_SPEC_MISSING"
-    if len(declaration.years) < FIT_MIN_SHAPE_ROWS:
+    if len(declaration.years) < minimum_years:
         return "UNSUPPORTED_COVERAGE"
     return "MISSING_TOLERANCE"
 

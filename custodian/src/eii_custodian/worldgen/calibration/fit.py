@@ -1622,7 +1622,11 @@ def evaluate_fit(
                 )
             ]
         if inputs.visitor_months is not None:
-            results["F19"] = [visitor_month_outcome(inputs.visitor_months)]
+            results["F19"] = [
+                visitor_month_outcome(
+                    inputs.visitor_months, minimum_years=FIT_MIN_SHAPE_ROWS
+                )
+            ]
         if inputs.health_presence is not None:
             results["X1"] = [health_presence_outcome(inputs.health_presence)]
         if inputs.visitor_municipal_shares is not None:

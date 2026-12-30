@@ -48,6 +48,7 @@ from eii_custodian.mobility.year_declarations import (
     visitor_month_outcome,
 )
 from eii_custodian.worldgen.calibration import fit
+from eii_custodian.worldgen.employment.constants import FIT_MIN_SHAPE_ROWS
 
 YEARS = (2031, 2032, 2033)
 SIMULATED_YEAR = 2025
@@ -148,6 +149,11 @@ def health_input() -> tuple[HealthZones, SourceChain]:
     return health_visits_by_zone(rows, chain, mapping), chain
 
 
+def _visitor_outcome(declaration: object) -> str:
+    """The outcome with the smallest number of years that the fit itself holds."""
+    return visitor_month_outcome(declaration, minimum_years=FIT_MIN_SHAPE_ROWS)
+
+
 def _roster(check_id: str) -> dict:
     path = (
         repository_root(Path(__file__))
@@ -188,7 +194,7 @@ def test_visitor_declaration_words_and_lineage(visitor_input) -> None:
         "public visits of the complete years, each year a row of twelve shares; "
         "simulated visitor presence by month of the simulated year"
     )
-    assert visitor_month_outcome(declaration) == "MISSING_TOLERANCE"
+    assert _visitor_outcome(declaration) == "MISSING_TOLERANCE"
     with pytest.raises(FrozenInstanceError):
         declaration.year = 2030
 
@@ -234,7 +240,7 @@ def test_each_visitor_field_is_required(visitor_input, name: str) -> None:
     value = getattr(declaration, name)
     empty = () if isinstance(value, tuple) else 0 if isinstance(value, int) else ""
     assert (
-        visitor_month_outcome(replace(declaration, **{name: empty}))
+        _visitor_outcome(replace(declaration, **{name: empty}))
         == "MISSING_DECLARATIONS"
     )
 
@@ -252,14 +258,14 @@ def test_each_health_field_is_required(health_input, name: str) -> None:
 
 @pytest.mark.parametrize("value", [None, {}, "", object()])
 def test_wrong_outcome_types_are_missing(value) -> None:
-    assert visitor_month_outcome(value) == "MISSING_DECLARATIONS"
+    assert _visitor_outcome(value) == "MISSING_DECLARATIONS"
     assert health_presence_outcome(value) == "MISSING_DECLARATIONS"
 
 
 def test_other_declaration_type_is_missing(visitor_input, health_input) -> None:
     visitor = declare_visitor_month_shape(*visitor_input, YEARS, SIMULATED_YEAR)
     health = declare_health_presence(*health_input)
-    assert visitor_month_outcome(health) == "MISSING_DECLARATIONS"
+    assert _visitor_outcome(health) == "MISSING_DECLARATIONS"
     assert health_presence_outcome(visitor) == "MISSING_DECLARATIONS"
 
 
@@ -267,8 +273,7 @@ def test_other_declaration_type_is_missing(visitor_input, health_input) -> None:
 def test_wrong_visitor_identity_is_spec_missing(visitor_input, name: str) -> None:
     declaration = declare_visitor_month_shape(*visitor_input, YEARS, SIMULATED_YEAR)
     assert (
-        visitor_month_outcome(replace(declaration, **{name: "wrong"}))
-        == "FIT_SPEC_MISSING"
+        _visitor_outcome(replace(declaration, **{name: "wrong"})) == "FIT_SPEC_MISSING"
     )
 
 
@@ -290,7 +295,7 @@ def test_wrong_health_identity_is_spec_missing(health_input, name: str) -> None:
 )
 def test_year_coverage_never_passes(visitor_input, years, expected: str) -> None:
     declaration = declare_visitor_month_shape(*visitor_input, years, SIMULATED_YEAR)
-    assert visitor_month_outcome(declaration) == expected
+    assert _visitor_outcome(declaration) == expected
 
 
 def test_single_health_zone_has_no_invented_minimum(health_input) -> None:
@@ -410,7 +415,7 @@ def test_impostor_declarations_are_missing(visitor_input, health_input) -> None:
     for declaration, outcome in (
         (
             declare_visitor_month_shape(*visitor_input, YEARS, SIMULATED_YEAR),
-            visitor_month_outcome,
+            _visitor_outcome,
         ),
         (declare_health_presence(*health_input), health_presence_outcome),
     ):
@@ -449,7 +454,7 @@ def test_generated_years_preserve_identity_and_never_pass(visitor_input, years) 
     years = tuple(sorted(years))
     declaration = declare_visitor_month_shape(*visitor_input, years, SIMULATED_YEAR)
     assert declaration.years == years
-    assert visitor_month_outcome(declaration) in {
+    assert _visitor_outcome(declaration) in {
         "UNSUPPORTED_COVERAGE",
         "MISSING_TOLERANCE",
     }
@@ -821,7 +826,7 @@ def test_the_two_words_of_the_roster_are_not_taken_for_each_other(
     assert visitor.population_rule == municipal.population_rule
     assert visitor.population_rule != health.population_rule
     swapped = (
-        visitor_month_outcome(replace(visitor, population_rule=health.population_rule)),
+        _visitor_outcome(replace(visitor, population_rule=health.population_rule)),
         municipal_share_outcome(
             replace(municipal, population_rule=health.population_rule)
         ),
