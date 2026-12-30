@@ -103,20 +103,27 @@ class HostedBudget(unittest.TestCase):
         assert_budgets(table["modules"], *committed_estimates())
 
     def test_measured_parts_are_refused_and_name_second_part(self) -> None:
-        hosted, local = committed_estimates()
-        safe = dict.fromkeys(hosted, Fraction())
-        for machine, path, first, second in (
-            ("hosted", HOSTED, hosted, safe),
-            ("local", LOCAL, safe, local),
+        """The runs that led to six parts (decision 0300) stay refused.
+
+        Part two took 486.7 seconds on the hosted runner and 490.4 on the build
+        machine. The numbers stand here, since the committed files follow the
+        newest green run and a healthy run is below the bound.
+        """
+        module = f"{FOLDER}/test_invented.py"
+        safe = {module: Fraction()}
+        over_hosted = {module: Fraction("486.7")}
+        over_local = {module: Fraction("490.4")}
+        for machine, hosted, local in (
+            ("hosted", over_hosted, safe),
+            ("local", safe, over_local),
         ):
-            modules = json.loads(path.read_text())["modules"]
             with (
                 self.subTest(machine=machine),
                 self.assertRaisesRegex(
                     AssertionError, f"{machine} python-product-2.*four fifths"
                 ),
             ):
-                assert_budgets(modules, first, second)
+                assert_budgets({module: 2}, hosted, local)
 
     def test_exact_boundary_passes_and_excess_fails_for_each_suite(self) -> None:
         modules = {name: part for part, name in enumerate(PART_NAMES, 1)}
