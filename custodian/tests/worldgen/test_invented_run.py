@@ -536,3 +536,14 @@ def test_an_unfinished_register_runs_through_with_the_open_word(ready, tmp_path)
     assert jobs
     assert number not in {row["establishment_id"] for row in jobs}
     assert {name: count for name, count in run.linkage.unlinked if count} == {}
+
+
+def test_a_company_that_can_hold_no_job_is_no_employer_for_the_pay(ready):
+    first, *others = ready.registers.rows
+    assert first.eligible and first.section
+    names = identifier_mapping(ready.registers, SEED)
+    handed = invented_run._employers(ready.registers, names)
+    for shut in (replace(first, eligible=False), replace(first, section=None)):
+        registers = replace(ready.registers, rows=(shut, *others))
+        left = invented_run._employers(registers, names)
+        assert left == handed[1:]
