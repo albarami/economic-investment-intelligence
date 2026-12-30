@@ -474,6 +474,41 @@ class VerifiedPublicCache:
         raise MobilityRefusal("cache_identity_mismatch")
 
 
+@dataclass(frozen=True)
+class SeasonalProfiles:
+    """Typical local hourly temperatures by season. No calendar date survives."""
+
+    regular: tuple[Decimal, ...]
+    summer: tuple[Decimal, ...]
+
+    def for_season(self, season: str) -> tuple[Decimal, ...]:
+        """Ramadan and the event days take the regular profile."""
+        if season == "summer":
+            return self.summer
+        return self.regular
+
+
+@dataclass(frozen=True)
+class WeatherConstants:
+    """The two manifest weather constants, ranges and declared sweeps."""
+
+    heat_threshold: Decimal
+    threshold_range: tuple[Decimal, Decimal]
+    threshold_sweep: tuple[Decimal, ...]
+    heat_reduction: Decimal
+    reduction_range: tuple[Decimal, Decimal]
+    reduction_sweep: tuple[Decimal, ...]
+
+
+@dataclass(frozen=True)
+class WeatherInput:
+    """The cube's weather input: profiles and the two manifest constants."""
+
+    profiles: SeasonalProfiles
+    heat_threshold: Decimal
+    heat_reduction: Decimal
+
+
 class BoundShapes(tuple[ShapeWeight, ...]):
     """Hourly rows and their replay inputs, held independently of row ordering."""
 
@@ -783,41 +818,6 @@ class WeatherHistoryRule:
 
     years: tuple[int, ...] | None
     location: tuple[Decimal, Decimal] | None
-
-
-@dataclass(frozen=True)
-class SeasonalProfiles:
-    """Typical local hourly temperatures by season. No calendar date survives."""
-
-    regular: tuple[Decimal, ...]
-    summer: tuple[Decimal, ...]
-
-    def for_season(self, season: str) -> tuple[Decimal, ...]:
-        """Ramadan and the event days take the regular profile."""
-        if season == "summer":
-            return self.summer
-        return self.regular
-
-
-@dataclass(frozen=True)
-class WeatherConstants:
-    """The two manifest weather constants, ranges and declared sweeps."""
-
-    heat_threshold: Decimal
-    threshold_range: tuple[Decimal, Decimal]
-    threshold_sweep: tuple[Decimal, ...]
-    heat_reduction: Decimal
-    reduction_range: tuple[Decimal, Decimal]
-    reduction_sweep: tuple[Decimal, ...]
-
-
-@dataclass(frozen=True)
-class WeatherInput:
-    """The cube's weather input: profiles and the two manifest constants."""
-
-    profiles: SeasonalProfiles
-    heat_threshold: Decimal
-    heat_reduction: Decimal
 
 
 @dataclass(frozen=True)
