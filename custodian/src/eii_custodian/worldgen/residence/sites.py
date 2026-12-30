@@ -17,7 +17,7 @@ CELL_STREAM = "homes.v1.site_cell:"
 class Site:
     number: int
     zone: str
-    cell: str
+    cell: int
     persons: tuple[tuple[str, str], ...]
 
     def __repr__(self) -> str:
@@ -71,6 +71,12 @@ def _limits(parameters: HomesParameters) -> tuple[int, int]:
     )
 
 
+def employer_limit(parameters: HomesParameters) -> int:
+    """The most employer groups that one site may hold (SYN-31, F14)."""
+    limit, _size = _limits(parameters)
+    return limit
+
+
 def _total(value: object) -> int:
     parsed = _whole(value)
     if parsed is None or parsed < 0:
@@ -91,14 +97,17 @@ def _zone_totals(totals: Mapping[str, object]) -> dict[str, int]:
     return {zone: _total(totals[zone]) for zone in totals}
 
 
-def _cells_of(land_cells: Mapping[str, Sequence[str]], zone: str) -> tuple[str, ...]:
+def _cells_of(land_cells: Mapping[str, Sequence[int]], zone: str) -> tuple[int, ...]:
     if zone not in land_cells:
         return ()
-    return tuple(land_cells[zone])
+    cells = tuple(land_cells[zone])
+    if any(type(cell) is not int for cell in cells):
+        _refuse("homes_site_cell")
+    return cells
 
 
 def _need_cells(
-    zone_totals: Mapping[str, int], land_cells: Mapping[str, Sequence[str]]
+    zone_totals: Mapping[str, int], land_cells: Mapping[str, Sequence[int]]
 ) -> None:
     for zone, total in zone_totals.items():
         if total > 0 and not _cells_of(land_cells, zone):
@@ -119,7 +128,7 @@ def _sequence(handed: Mapping[str, str], seed: str) -> list[tuple[str, str]]:
 def _fill(
     rows: Sequence[tuple[str, str]],
     zone_totals: Mapping[str, int],
-    land_cells: Mapping[str, Sequence[str]],
+    land_cells: Mapping[str, Sequence[int]],
     limit: int,
     size: int,
     seed: str,
@@ -155,7 +164,7 @@ def check_sites(
     sites: Iterable[Site],
     labour: Iterable[tuple[str, str]],
     totals: Mapping[str, object],
-    land_cells: Mapping[str, Sequence[str]],
+    land_cells: Mapping[str, Sequence[int]],
     parameters: HomesParameters,
     seed: str,
 ) -> None:
@@ -193,7 +202,7 @@ def check_sites(
 def place_sites(
     labour: Iterable[tuple[str, str]],
     totals: Mapping[str, object],
-    land_cells: Mapping[str, Sequence[str]],
+    land_cells: Mapping[str, Sequence[int]],
     parameters: HomesParameters,
     seed: str,
 ) -> tuple[Site, ...]:

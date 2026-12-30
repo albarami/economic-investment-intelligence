@@ -29,9 +29,8 @@ SEED = "SYN-worked-7"
 Z1 = "SYN-invented-Z1"
 Z2 = "SYN-invented-Z2"
 Z0 = "SYN-invented-Z0"
-CELL_Z1A = "SYN-invented-cell-Z1a"
-CELL_Z1B = "SYN-invented-cell-Z1b"
-CELL_Z2A = "SYN-invented-cell-Z2a"
+# Whole numbers, as the eligible cells, the family homes and the feed hold them.
+CELL_Z1A, CELL_Z1B, CELL_Z2A = 101, 102, 201
 EMP = {
     "A": "SYN-invented-emp-A",
     "B": "SYN-invented-emp-B",
@@ -439,7 +438,7 @@ def test_no_value_in_text():
         assert employer not in shown
     for group in cells.values():
         for cell in group:
-            assert cell not in shown
+            assert str(cell) not in shown
     with pytest.raises(WorldRefusal, match=r"^homes_site_parameter$") as error:
         place_sites(labour, totals, cells, _parameters(limit="x"), seed)
     text = str(error.value)
@@ -450,4 +449,15 @@ def test_no_value_in_text():
         assert employer not in text
     for group in cells.values():
         for cell in group:
-            assert cell not in text
+            assert str(cell) not in text
+
+
+@pytest.mark.parametrize("cell", ["101", True, 101.0, None])
+def test_a_cell_that_is_no_whole_number_is_refused(cell):
+    labour, totals, cells, parameters, seed = _world()
+    placed = place_sites(labour, totals, cells, parameters, seed)
+    cells = {**cells, Z2: (cell,)}
+    with pytest.raises(WorldRefusal, match=r"^homes_site_cell$"):
+        place_sites(labour, totals, cells, parameters, seed)
+    with pytest.raises(WorldRefusal, match=r"^homes_site_cell$"):
+        check_sites(placed, labour, totals, cells, parameters, seed)
