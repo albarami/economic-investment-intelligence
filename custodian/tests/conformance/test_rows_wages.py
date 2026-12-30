@@ -486,6 +486,40 @@ def test_t1_bounded_memory(tmp_path: Path) -> None:
     assert not list(tmp_path.iterdir())
 
 
+@pytest.mark.parametrize("filed", [True, False], ids=["filed", "orphans"])
+def test_t1_memory_does_not_grow_with_one_file_identifier(
+    tmp_path: Path, filed: bool
+) -> None:
+    def end_peak(count: int) -> int:
+        tally = Tally()
+        # As many runs for both counts: each open run has a buffer of its own.
+        with _class()(
+            DEPENDENCIES, COVERAGE, work_folder=tmp_path, run_bytes=120 * count
+        ) as judge:
+            for index in range(count):
+                if filed:
+                    judge.row(tally, "salary_file", index, _file())
+                judge.row(tally, "salary_record", index, _record())
+            assert sum(path.is_file() for path in tmp_path.rglob("*")) >= 6
+            gc.collect()
+            tracemalloc.start()
+            try:
+                judge.end(tally)
+                peak = tracemalloc.get_traced_memory()[1]
+            finally:
+                tracemalloc.stop()
+        said = {entry.reason: entry.count for entry in tally.entries()}
+        if filed:
+            assert said["RECORD_COUNT"] == said["WAGE_TOTAL"] == count
+        else:
+            assert said["ORPHAN_RECORD"] == count
+        return peak
+
+    growth = end_peak(12000) - end_peak(4000)
+    # Less than one held number for each further row.
+    assert growth < 16 * 8000, growth
+
+
 @pytest.mark.parametrize("files,records,entries,marks", HAND_CASES)
 def test_reference_countercases(
     files: tuple[Row, ...],

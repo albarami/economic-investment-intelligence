@@ -72,15 +72,19 @@ def _files(tally: Tally, files: tuple[Row, ...], records: tuple[Row, ...]) -> No
     tally.at(Step.WAGES_FILE_TOTALS, TABLE_ORDINALS["salary_file"])
     for index, row in enumerate(files):
         file_id = normalise(row.get("file_id", ""))
-        stated = (
-            int(row["record_count"]) if row.get("record_count", "").isdigit() else -1
-        )
-        if stated != counted.get(file_id, 0):
-            tally.hit("DAT-41", "RECORD_COUNT", "salary_file", index)
-        if row.get("total_salaries", ""):
-            gap = abs(Decimal(row["total_salaries"]) - nets.get(file_id, Decimal("0")))
-            if gap > WAGE_TOTAL_TOLERANCE:
-                tally.hit("DAT-47", "WAGE_TOTAL", "salary_file", index)
+        count, net = counted.get(file_id, 0), nets.get(file_id, Decimal("0"))
+        _file_totals(tally, row, index, count, net)
+
+
+def _file_totals(tally: Tally, row: Row, index: int, count: int, net: Decimal) -> None:
+    """Hold what one pay file states against the count and net sum of its records."""
+    stated = int(row["record_count"]) if row.get("record_count", "").isdigit() else -1
+    if stated != count:
+        tally.hit("DAT-41", "RECORD_COUNT", "salary_file", index)
+    if row.get("total_salaries", ""):
+        gap = abs(Decimal(row["total_salaries"]) - net)
+        if gap > WAGE_TOTAL_TOLERANCE:
+            tally.hit("DAT-47", "WAGE_TOTAL", "salary_file", index)
 
 
 def _records(tally: Tally, records: tuple[Row, ...]) -> None:
@@ -103,14 +107,20 @@ def _records(tally: Tally, records: tuple[Row, ...]) -> None:
             and row.get("deduction_reason_code", "") == ""
         ):
             tally.hit("DAT-43", "DEDUCTION_REASON", "salary_record", index)
-        days = row.get("working_days", "")
-        if days.isdigit() and int(days) >= FULL_MONTH_DAYS and basic:
+        if _full_month(row):
             full += 1
             if basic_below_floor(basic):
                 below += 1
     tally.at(Step.WAGES_RECORD_SHARE, TABLE_ORDINALS["salary_record"])
     if full and share_reaches(below, full, BASIC_BELOW_FLOOR_MAXIMUM):
         tally.once("DAT-47", "QUALITY_SHARE_MISMATCH")
+
+
+def _full_month(row: Row) -> bool:
+    """Whether the basic wage of this record counts in the share of DAT-47."""
+    days = row.get("working_days", "")
+    basic = row.get("basic_salary", "")
+    return days.isdigit() and int(days) >= FULL_MONTH_DAYS and basic != ""
 
 
 def _bands(tally: Tally, files: tuple[Row, ...], records: tuple[Row, ...]) -> None:

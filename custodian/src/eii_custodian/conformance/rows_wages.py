@@ -9,9 +9,7 @@ from typing import Self
 from eii_custodian.conformance.constants import (
     BASIC_BELOW_FLOOR_MAXIMUM,
     CONTRACT_TABLES,
-    FULL_MONTH_DAYS,
     TABLE_ORDINALS,
-    WAGE_TOTAL_TOLERANCE,
     Step,
 )
 from eii_custodian.conformance.identifiers import normalise
@@ -23,6 +21,8 @@ from eii_custodian.conformance.rules_wages import (
     Row,
     _bands,
     _covered,
+    _file_totals,
+    _full_month,
     _normalisation,
     _records,
     _window,
@@ -66,13 +66,18 @@ class _AtRow(Tally):
 
 
 RECORD_LOGS = ("nets", "sequences", "people")  # the logs of salary_record
+# In one file identifier the walk meets that files exist, then the records, then what
+# the files state: each line is judged as it comes, and no group is held.
+FILE_SEEN = "0"
+RECORD_SEEN = "1"
+FILE_STATED = "2"
 
 
 class WageRows:
     """Judge each row, retaining only log lines and feed-wide share counters.
 
-    With a work folder, KeyLog spills sorted runs. The end walk holds only one
-    file-identifier group; amounts within that group are added in feed order.
+    With a work folder, KeyLog spills sorted runs. The end walk holds one line and
+    the count and sum of one file identifier; its amounts are added in feed order.
     The caller discards a refused table's tally draft before calling forget.
     """
 
@@ -97,8 +102,10 @@ class WageRows:
     def __enter__(self) -> Self:
         return self
 
-    def __exit__(self, kind: object, *raised: object) -> None:
-        self._logs.__exit__(kind, *raised)
+    def __exit__(
+        self, kind: object, problem: BaseException | None, trace: object
+    ) -> None:
+        self._logs.__exit__(kind, problem, trace)
 
     def row(self, tally: Tally, table: str, index: int, row: Row) -> None:
         """Say single-row reasons now, and log the keys needed at the end."""
@@ -115,10 +122,11 @@ class WageRows:
             raise ValueError("unknown wage table")
 
     def _file(self, tally: Tally, index: int, row: Row) -> None:
+        file_id = normalise(row.get("file_id", ""))
+        self._logs["files"].add((file_id, FILE_SEEN), index)
         self._logs["files"].add(
-            (normalise(row.get("file_id", "")),),
+            (file_id, FILE_STATED),
             index,
-            "file",
             row.get("record_count", ""),
             row.get("total_salaries", ""),
         )
@@ -133,12 +141,12 @@ class WageRows:
 
     def _record(self, tally: Tally, index: int, row: Row) -> None:
         _records(_AtRow(tally, index), (row,))
-        basic, days = row.get("basic_salary", ""), row.get("working_days", "")
-        if basic and days.isdigit() and int(days) >= FULL_MONTH_DAYS:
+        if _full_month(row):
             self._full += 1
-            self._below += basic_below_floor(basic)
+            self._below += basic_below_floor(row["basic_salary"])
         file_id = normalise(row.get("file_id", ""))
-        self._logs["nets"].add((file_id,), index, "record", row.get("net_salary", ""))
+        net = row.get("net_salary", "")
+        self._logs["nets"].add((file_id, RECORD_SEEN), index, net)
         text = row.get("record_sequence", "")
         numeric = INTEGER_FORM.fullmatch(text) is not None
         sequence = str(int(text)) if numeric else text
@@ -179,40 +187,28 @@ class WageRows:
 
     def _join(self, tally: Tally) -> None:
         with closing(walk(self._logs["files"], self._logs["nets"])) as lines:
-            for _key, group in groupby(lines, key=lambda line: line[0]):
-                files: list[tuple[int, str, str]] = []
-                records: list[int] = []
+            for _file_id, group in groupby(lines, key=lambda line: line[0][0]):
+                files = records = 0
                 net = Decimal(0)  # same currency units as total_salaries, unrounded
-                for _file_id, index, rest in group:
-                    if rest[0] == "file":
-                        files.append((index, rest[1], rest[2]))
+                for (_file_id, seen), index, rest in group:
+                    if seen == FILE_SEEN:
+                        files += 1
+                    elif seen == RECORD_SEEN:
+                        records += 1
+                        if rest[0]:
+                            net += Decimal(rest[0])
+                        if not files:
+                            tally.at(
+                                Step.WAGES_FILE_RECORDS, TABLE_ORDINALS["salary_record"]
+                            )
+                            tally.hit("DAT-41", "ORPHAN_RECORD", "salary_record", index)
                     else:
-                        records.append(index)
-                        if rest[1]:
-                            net += Decimal(rest[1])
-                if len(files) > 1:
+                        stated = {"record_count": rest[0], "total_salaries": rest[1]}
+                        tally.at(Step.WAGES_FILE_TOTALS, TABLE_ORDINALS["salary_file"])
+                        _file_totals(tally, stated, index, records, net)
+                if files > 1:
                     tally.at(Step.WAGES_FILE_DUPLICATES, TABLE_ORDINALS["salary_file"])
                     tally.once("DAT-41", "DUPLICATE_FILE")
-                if not files:
-                    tally.at(Step.WAGES_FILE_RECORDS, TABLE_ORDINALS["salary_record"])
-                    for index in records:
-                        tally.hit("DAT-41", "ORPHAN_RECORD", "salary_record", index)
-                self._totals(tally, files, len(records), net)
-
-    @staticmethod
-    def _totals(
-        tally: Tally,
-        files: list[tuple[int, str, str]],
-        count: int,
-        net: Decimal,
-    ) -> None:
-        tally.at(Step.WAGES_FILE_TOTALS, TABLE_ORDINALS["salary_file"])
-        for index, count_text, total in files:
-            stated = int(count_text) if count_text.isdigit() else -1
-            if stated != count:
-                tally.hit("DAT-41", "RECORD_COUNT", "salary_file", index)
-            if total and abs(Decimal(total) - net) > WAGE_TOTAL_TOLERANCE:
-                tally.hit("DAT-47", "WAGE_TOTAL", "salary_file", index)
 
     def close(self) -> None:
         """Remove every run file; a log that could not be closed is tried again."""
