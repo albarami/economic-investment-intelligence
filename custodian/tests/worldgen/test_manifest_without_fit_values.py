@@ -1,14 +1,17 @@
 """S4-T03 with decisions 0062 and 0219: the manifest holds no value of 0062.
 
-The names are read from the record itself, so a value that is added to it later
-is covered too. Two values have no dotted name; for them the words of their label
-in the record stand. A bare number, or a value under other words, cannot be told
-from another text: that no meaning of the record is there needs a reader.
+The table of values of the record is read row by row, and each part of each label
+is looked for in the manifest: a dotted name, a label of several words, a code word
+in capitals, the number of a check. The words that name a method of the record are
+looked for too. One part is not: the word "years" of row 8, an ordinary word, where
+the record itself says that no years apply. A bare number, or a value under other
+words, cannot be told from another text: that needs a reader.
 """
 
 from __future__ import annotations
 
 import re
+from dataclasses import dataclass
 from functools import cache
 from pathlib import Path
 
@@ -30,6 +33,25 @@ WORDS = re.compile(
     re.IGNORECASE,
 )
 NAMES_OF_THE_RECORD = 33
+ROWS_OF_THE_RECORD = 21
+# A code word of a label, or the number of a check: SPREAD, MOVEMENT_AGE, F19, X1.
+CODE = re.compile(r"\b(?:[A-Z][A-Z_]{3,}|[FX]\d+)\b")
+# The methods that the record settles, each by the words with which it names them.
+METHODS = (
+    "Rule B",
+    "Rule H",
+    "Rule W",
+    "Rule A",
+    "Bonferroni",
+    "Hyndman",
+    "Spearman",
+    "mid-ranks",
+    "type-7",
+    "extra allowance",
+    "leave-one-out",
+    "Exact tails",
+    "district medians",
+)
 HOUSING = ("pop.housing_split", "pop.housing_split_drift", "pop.municipal_total")
 
 
@@ -42,18 +64,52 @@ def plain(text: str) -> str:
     return " ".join(re.sub(r"[^a-z0-9]+", " ", text.casefold()).split())
 
 
+@dataclass(frozen=True)
+class Value:
+    """One row of the table of the record: how each part of its label is known."""
+
+    row: str
+    names: frozenset[str]
+    labels: frozenset[str]
+    codes: frozenset[str]
+    ordinary: frozenset[str]
+
+
+def value(row: str, label: str) -> Value:
+    bare = re.sub(r"`[^`]*`", "", label)
+    parts = {" ".join(part.split()) for part in bare.split(",")} - {""}
+    parts = {part for part in parts if not part.startswith("part of")}
+    codes = {word for part in parts for word in CODE.findall(part)}
+    labels = {plain(part) for part in parts if len(plain(part).split()) > 1}
+    return Value(
+        row,
+        frozenset(NAME.findall(label)),
+        frozenset(labels),
+        frozenset(codes),
+        frozenset(p for p in parts if plain(p) not in labels and not CODE.search(p)),
+    )
+
+
 @cache
-def labels() -> tuple[str, ...]:
-    """The labels of three words or more in the table of values of the record."""
-    found = set()
-    for row in re.findall(
-        r"^\| \d+[a-c]? \| ([^|]+) \|", RECORD.read_text("utf-8"), re.MULTILINE
-    ):
-        for part in re.sub(r"`[^`]*`", "", row).split(","):
-            words = plain(part)
-            if len(words.split()) > 2 and not words.startswith("part of"):
-                found.add(words)
-    return tuple(sorted(found))
+def values() -> tuple[Value, ...]:
+    """Every row of the table of values of the record."""
+    rows = re.findall(
+        r"^\| (\d+[a-c]?) \| ([^|]+) \|", RECORD.read_text("utf-8"), re.MULTILINE
+    )
+    return tuple(value(row, label) for row, label in rows)
+
+
+def told(text: str) -> bool:
+    """Whether a text tells a value of the record, by any of its marks."""
+    flat = f" {plain(text)} "
+    return bool(
+        WORDS.search(text)
+        or any(name in text for name in names())
+        or any(f" {plain(word)} " in flat for word in METHODS)
+        or any(f" {label} " in flat for row in values() for label in row.labels)
+        or set(re.findall(r"[A-Za-z0-9_]+", text))
+        & {c for v in values() for c in v.codes}
+    )
 
 
 def texts(value: object):
@@ -71,14 +127,7 @@ def texts(value: object):
 def carried(raw: dict) -> list[str]:
     """The entries that carry a name or a word of the record, in any place."""
     return sorted(
-        key
-        for key, row in raw.items()
-        if any(
-            WORDS.search(text)
-            or any(name in text for name in names())
-            or any(label in plain(text) for label in labels())
-            for text in texts({key: row})
-        )
+        key for key, row in raw.items() if any(told(text) for text in texts({key: row}))
     )
 
 
@@ -109,23 +158,44 @@ def test_the_three_housing_entries_stand_and_no_value_of_the_record() -> None:
     check(raw=raw)
 
 
-def test_the_labels_without_a_dotted_name_are_read_from_the_record() -> None:
-    assert labels() == ("fit wide level for every drawn share", "x1 minimum zones")
+def test_every_row_of_the_record_is_known_by_a_mark() -> None:
+    rows = values()
+    assert len(rows) == ROWS_OF_THE_RECORD
+    headings = re.findall(
+        r"^### (\d+)\. [A-Z]", RECORD.read_text("utf-8"), re.MULTILINE
+    )
+    assert {re.sub(r"\D", "", row.row) for row in rows} == {"0", *headings}
+    assert [row.row for row in rows if not row.names | row.labels | row.codes] == []
+    assert {name for row in rows for name in row.names} <= set(names())
+    assert {(row.row, word) for row in rows for word in row.ordinary} == {
+        ("8", "years")
+    }
+    without = {row.row: row.labels | row.codes for row in rows if not row.names}
+    assert without == {
+        "0": {"fit wide level for every drawn share"},
+        "6": {"f15 estimator", "tie rule", "district rule", "F15"},
+        "16b": {"x1 minimum zones", "X1"},
+    }
 
 
-@pytest.mark.parametrize(
-    "words",
-    [
-        "Fit-wide level for every drawn share: 95%",
-        "the fit wide level\n  for every drawn share",
-        "X1 minimum zones, 54",
-    ],
-)
-def test_a_label_of_the_record_inside_a_rule_is_seen(words: str) -> None:
+def test_the_methods_are_named_in_the_record_with_these_words() -> None:
+    text = f" {plain(RECORD.read_text('utf-8'))} "
+    assert [word for word in METHODS if f" {plain(word)} " not in text] == []
+
+
+@pytest.mark.parametrize("row", values(), ids=lambda row: row.row)
+def test_each_part_of_each_label_is_seen_in_each_housing_entry(row: Value) -> None:
     raw = loaded()
-    for key in HOUSING:
-        row = {**raw[key], "rule": f"{raw[key]['rule']}; {words}"}
-        assert carried({**raw, key: row}) == [key]
+    for mark in sorted(row.names | row.labels | row.codes):
+        for key in HOUSING:
+            more = {**raw[key], "rule": f"{raw[key]['rule']}; {mark}: 0.10"}
+            assert carried({**raw, key: more}) == [key], (key, mark)
+
+
+@pytest.mark.parametrize("word", [*METHODS, "the tie\n  rule", "X1 MINIMUM ZONES, 54"])
+def test_the_words_of_a_method_are_seen(word: str) -> None:
+    row = loaded()["pop.housing_split"]
+    assert carried({"pop.housing_split": {**row, "rule": f"see {word}, 0.10"}})
 
 
 @pytest.mark.parametrize("name", names())
