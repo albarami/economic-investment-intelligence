@@ -1623,7 +1623,7 @@ CONTROL_DIGESTS = MappingProxyType(
         "custodian/src/eii_custodian/worldgen/wages/reference.py": "05d4ff6e2acc3c6e5a06044dc7674e75382fcbe5faad37d95553245d9a9b59ee",
         "custodian/src/eii_custodian/mobility/finalize.py": "d69dd0f3d74730d70e4009cebaf41301faf28ff0b10b8d14c2b35e1663d21a40",
         "custodian/src/eii_custodian/mobility/panel.py": "28431764294a61a92bbd57d6027a799c71df89fb9441397b4e56e097f8f69d88",
-        "custodian/src/eii_custodian/mobility/visitors.py": "07f0bdb6c88cfebfaa5e9d5bf458e0a5fecfdaf4de1f802578d7e6b893e390a8",
+        "custodian/src/eii_custodian/mobility/visitors.py": "9289c93a985c3e750ce3c619518e9e3b16f2c9db93a44a779c017170a185f9f7",
         "custodian/src/eii_custodian/mobility/declarations.py": "66f9361332df905a0c062add468d5c362bc1adb2de496b0fac3f8b2a165cd5e9",
         "custodian/src/eii_custodian/mobility/cache_admission.py": "402a0855dca7c0533f2bc0bac558804ac9bdb5370e8140977ffbdc66237b4919",
     }

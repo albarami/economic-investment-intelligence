@@ -179,3 +179,7 @@ RUN_KIB_BYTES = 1024
 
 # After its exact VmHWM label, the process-status line has an integer and a unit.
 RUN_MEMORY_FIELDS = 2
+
+# Handed fixed-home keys contain zone, housing kind and cell; census reference year.
+RESIDENT_HOME_PARTS = 3
+HOLDOUT_CENSUS_YEAR = 2020
