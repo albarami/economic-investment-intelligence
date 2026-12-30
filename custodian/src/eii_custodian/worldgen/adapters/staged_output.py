@@ -24,7 +24,7 @@ def _directory(path: Path, owned: Owned) -> None:
         return
     if not path.parent.is_dir():
         _directory(path.parent, owned)
-    path.mkdir(mode=0o700)
+    path.mkdir(mode=stat.S_IRWXU)
     owned[path] = path.lstat()
 
 

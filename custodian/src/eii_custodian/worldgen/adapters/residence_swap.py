@@ -45,6 +45,7 @@ from eii_custodian.worldgen.adapters.staged_output import staged_output
 from eii_custodian.worldgen.employment.constants import (
     BARE_EIGHT_LENGTH,
     BARE_ELEVEN_LENGTH,
+    CELL_TEXT_DIGITS,
     STOCK_PERIOD,
 )
 
@@ -308,7 +309,7 @@ def _compose(raw: RawResidence, housing: str) -> dict[str, str]:
     # text before the shared schema checker converts it to a signed int64.
     if not (
         type(raw.region) is str
-        and 1 <= len(raw.region) <= 19
+        and 1 <= len(raw.region) <= CELL_TEXT_DIGITS
         and raw.region[0] in "123456789"
         and value_matches(cell, raw.region)
     ):
