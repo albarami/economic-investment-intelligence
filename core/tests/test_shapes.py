@@ -11,6 +11,7 @@ import pytest
 from eii_core.shapes import (
     GEOMETRY_REFUSED,
     GeometryTextError,
+    PreparedLand,
     canonical_ring,
     decode_geometry,
     exact_point,
@@ -375,3 +376,94 @@ def _ieee_fraction(raw: bytes) -> Fraction:
     if shift >= 0:
         return Fraction(sign * mantissa * (1 << shift), 1)
     return Fraction(sign * mantissa, 1 << -shift)
+
+
+def _wkb_polygon(rings: tuple[tuple[tuple[float, float], ...], ...]) -> str:
+    chunks = [struct.pack("<BI", 1, 3), struct.pack("<I", len(rings))]
+    for ring in rings:
+        chunks.append(struct.pack("<I", len(ring)))
+        for longitude, latitude in ring:
+            chunks.append(struct.pack("<dd", longitude, latitude))
+    return b"".join(chunks).hex().upper()
+
+
+def _wkb_multi(
+    polygons: tuple[tuple[tuple[tuple[float, float], ...], ...], ...],
+) -> str:
+    chunks = [struct.pack("<BI", 1, 6), struct.pack("<I", len(polygons))]
+    for rings in polygons:
+        body = bytes.fromhex(_wkb_polygon(rings))
+        chunks.append(body)
+    return b"".join(chunks).hex().upper()
+
+
+def test_decoded_row_repeats_do_not_hold_every_point() -> None:
+    """T7: a doubled corner is the clean outline; too few corners refuse."""
+    square = ((0.0, 0.0), (4.0, 0.0), (4.0, 4.0), (0.0, 4.0), (0.0, 0.0))
+    doubled = ((0.0, 0.0), (4.0, 0.0), (4.0, 0.0), (4.0, 4.0), (0.0, 4.0), (0.0, 0.0))
+    hole = ((1.0, 1.0), (1.0, 3.0), (3.0, 3.0), (3.0, 1.0), (1.0, 1.0))
+    hole_doubled = (
+        (1.0, 1.0),
+        (1.0, 3.0),
+        (1.0, 3.0),
+        (3.0, 3.0),
+        (3.0, 1.0),
+        (1.0, 1.0),
+    )
+    far = exact_point(40, 40)
+    in_hole = exact_point(2, 2)
+    on_hole = exact_point(2, 1)
+    around = exact_point(0.5, 0.5)
+    for text in (
+        _wkb_polygon((doubled,)),
+        _wkb_polygon((square, hole_doubled)),
+        _wkb_multi(((doubled,),)),
+        _wkb_multi(((square, hole_doubled),)),
+    ):
+        land = PreparedLand(decode_geometry(text))
+        assert land.holds(far) is False
+    holed = PreparedLand(decode_geometry(_wkb_polygon((square, hole_doubled))))
+    assert holed.holds(in_hole) is False
+    assert holed.holds(on_hole) is True
+    assert holed.holds(around) is True
+    two = ((0.0, 0.0), (2.0, 2.0), (0.0, 0.0), (2.0, 2.0), (0.0, 0.0))
+    with pytest.raises(GeometryTextError, match=GEOMETRY_REFUSED) as refused:
+        decode_geometry(_wkb_polygon((two,)))
+    assert str(refused.value) == GEOMETRY_REFUSED
+    clean = decode_geometry(_wkb_polygon((square, hole)))
+    assert clean[0][0] == tuple(exact_point(lat, lon) for lon, lat in square)
+    assert clean[0][1] == tuple(exact_point(lat, lon) for lon, lat in hole)
+    revisit = (
+        (0.0, 0.0),
+        (4.0, 0.0),
+        (4.0, 4.0),
+        (2.0, 4.0),
+        (4.0, 4.0),
+        (0.0, 4.0),
+        (0.0, 0.0),
+    )
+    decoded = decode_geometry(_wkb_polygon((revisit,)))
+    assert decoded[0][0] == tuple(exact_point(lat, lon) for lon, lat in revisit)
+
+
+def test_a_decoded_corner_three_times_counts_once() -> None:
+    """Three equal corners in a row, in the outer ring and in a hole."""
+    square = ((0.0, 0.0), (4.0, 0.0), (4.0, 4.0), (0.0, 4.0), (0.0, 0.0))
+    hole = ((1.0, 1.0), (1.0, 3.0), (3.0, 3.0), (3.0, 1.0), (1.0, 1.0))
+    square_thrice = (*square[:2], square[1], *square[1:])
+    hole_thrice = (*hole[:2], hole[1], *hole[1:])
+    clean = decode_geometry(_wkb_polygon((square, hole)))
+    assert decode_geometry(_wkb_polygon((square_thrice, hole_thrice))) == clean
+    assert decode_geometry(_wkb_multi(((square_thrice, hole_thrice),))) == clean
+
+
+def test_a_decoded_hole_with_two_corners_refuses() -> None:
+    """A hole of two different corners refuses, repeated in a row or in turn."""
+    square = ((0.0, 0.0), (4.0, 0.0), (4.0, 4.0), (0.0, 4.0), (0.0, 0.0))
+    in_a_row = ((1.0, 1.0), (1.0, 1.0), (3.0, 3.0), (1.0, 1.0))
+    in_turn = ((1.0, 1.0), (3.0, 3.0), (1.0, 1.0), (3.0, 3.0), (1.0, 1.0))
+    for hole in (in_a_row, in_turn):
+        for text in (_wkb_polygon((square, hole)), _wkb_multi(((square, hole),))):
+            with pytest.raises(GeometryTextError) as refused:
+                decode_geometry(text)
+            assert str(refused.value) == GEOMETRY_REFUSED

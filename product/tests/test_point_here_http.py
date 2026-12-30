@@ -7,6 +7,7 @@ here is two-store evidence.
 
 import importlib
 import json
+import struct
 import threading
 from contextlib import contextmanager
 from dataclasses import replace
@@ -2005,3 +2006,121 @@ def test_a_changed_price_is_refused_in_every_order(homes, monkeypatch, order, fa
     response = ask(visitor, pin)
     assert response.status_code == 500
     assert response.json()["error"]["message_key"] == "chain_refused"
+
+
+def _wkb_ring(ring):
+    chunks = [
+        struct.pack("<BI", 1, 3),
+        struct.pack("<I", 1),
+        struct.pack("<I", len(ring)),
+    ]
+    for longitude, latitude in ring:
+        chunks.append(struct.pack("<dd", longitude, latitude))
+    return b"".join(chunks)
+
+
+# Invented neighbouring municipalities. Longitude, latitude.
+_MUNI_A_CLEAN = (
+    (0.0, 0.0),
+    (2.0, 0.0),
+    (2.0, 0.8),
+    (1.5, 0.8),
+    (1.5, 1.2),
+    (2.0, 1.2),
+    (2.0, 2.0),
+    (0.0, 2.0),
+    (0.0, 0.0),
+)
+_MUNI_A_DOUBLED = (
+    (0.0, 0.0),
+    (2.0, 0.0),
+    (2.0, 0.0),
+    (2.0, 0.8),
+    (1.5, 0.8),
+    (1.5, 1.2),
+    (2.0, 1.2),
+    (2.0, 2.0),
+    (0.0, 2.0),
+    (0.0, 0.0),
+)
+_MUNI_B = ((1.5, 0.8), (2.0, 0.8), (2.0, 1.2), (1.5, 1.2), (1.5, 0.8))
+_IN_B = (1.0, 1.75)
+_IN_A = (1.0, 0.5)
+_OTHER = "2"
+_LICENCE_B = 7
+
+
+def _two_municipalities(first):
+    def change(tables):
+        widened = widen(tables)
+        changed = []
+        for table in widened:
+            rows = list(table.rows)
+            if table.name == "municipality":
+                first_row = {**rows[0], "geometry": _wkb_ring(first)}
+                second = {
+                    **rows[0],
+                    "municipality_code": _OTHER,
+                    "geometry": _wkb_ring(_MUNI_B),
+                }
+                rows = [first_row, second]
+            elif table.name == "pub_licence_active":
+                rows = [
+                    *rows,
+                    {
+                        **rows[0],
+                        "municipality_code": _OTHER,
+                        "activity_code": "invented-act-a",
+                        "period": "2025-05",
+                        "active_count": _LICENCE_B,
+                    },
+                ]
+            elif table.name == "pub_population_municipality":
+                rows = [
+                    *rows,
+                    {**rows[0], "municipality_code": _OTHER},
+                ]
+            elif table.name == "pub_building_permits":
+                rows = [
+                    *rows,
+                    {**rows[0], "municipality_code": _OTHER},
+                ]
+            changed.append(_rows(table, rows))
+        return tuple(changed)
+
+    return change
+
+
+def _municipality_licences(here, facts, code):
+    slot = here["municipality"]
+    held = [area for area in slot["areas"] if area["key"] == "municipality:" + code]
+    assert len(held) == 1
+    return value_of(facts, held[0]["licences"]["fact_id"])[0]
+
+
+def test_t8_a_doubled_corner_does_not_name_the_neighbour(tmp_path):
+    """T8: the notch point names only the second municipality."""
+    with world(tmp_path, change=_two_municipalities(_MUNI_A_DOUBLED)) as held:
+        client = Client(held[0])
+        here, facts = here_of(client, _IN_B)
+        slot = here["municipality"]
+        assert slot["keys"] == ["municipality:" + _OTHER]
+        assert "municipality:" + MUNI not in slot["keys"]
+        assert _municipality_licences(here, facts, _OTHER) == _LICENCE_B
+        here_a, facts_a = here_of(client, _IN_A)
+        assert here_a["municipality"]["keys"] == ["municipality:" + MUNI]
+        assert _municipality_licences(here_a, facts_a, MUNI) == 42
+
+
+def test_t8_clean_neighbouring_municipalities(tmp_path):
+    """T8 clean outlines: green on the base."""
+    with world(tmp_path, change=_two_municipalities(_MUNI_A_CLEAN)) as held:
+        client = Client(held[0])
+        here, facts = here_of(client, _IN_B)
+        slot = here["municipality"]
+        assert slot["keys"] == ["municipality:" + _OTHER]
+        assert "municipality:" + MUNI not in slot["keys"]
+        assert _municipality_licences(here, facts, _OTHER) == _LICENCE_B
+        here_a, facts_a = here_of(client, _IN_A)
+        assert here_a["municipality"]["keys"] == ["municipality:" + MUNI]
+        assert _municipality_licences(here_a, facts_a, MUNI) == 42
