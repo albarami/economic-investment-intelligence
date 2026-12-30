@@ -78227,3 +78227,23 @@ The commit that holds this entry has no read of its own, for this reason: it cha
 | The other red cases of that run | 215 cases of `custodian/tests/conformance/test_set_aside.py`: the run was started with umask 0002, so its folders were open to the group, and the step refused them with `PLACE_OPEN_TO_OTHERS`, as it must. Shown on the same head: below a folder with mode 755 all 235 pass, below one with mode 775 the same 215 fail. The next run sets umask 0022 (OI-598). Nine web checks: the clone had no installed web packages. |
 | Read | Owed at this entry: a reader of another maker reads the changed lines. |
 | Not claimed | No box, no gate and no release. |
+
+## The writer's one form of the geometry footer leaves train eighteen (2026-12-30)
+
+This corrects the entry "Slice four, train eighteen without its movement step, and eight pieces behind it". Its rows "One form of the column digest and of the geometry footer" and `945fa1f9678d` no longer hold for the head of the train.
+
+| Field | Value |
+|---|---|
+| What was found | The hosted suite `python-product-3` of request 561 was red on `6d912da7cdb1`: four cases of `product/tests/test_release_off_the_loop.py`, which pin the answer of an invented release. |
+| Cause | `945fa1f9678d` (S4-T01, DAT-82). It writes GeoParquet 1.1 into the footer of each table with a geometry, where main writes 1.0. The bytes of these tables change, and with them the identity of the release. |
+| Proof | The same file of 14 cases, twice at the same time in two clones of `6d912da7cdb1`. With the piece: 4 failed, 10 passed, exit 1; the four are `test_plain_page_answers_while_store_is_held`, `test_good_answers_and_refusals_keep_their_bytes`, `test_release_keeps_a_place_when_stories_and_tools_are_held` and `test_a_chain_opened_beside_a_register_is_one_right_answer`. That run also shows one error while `test_a_cancelled_request_keeps_its_place_until_work_ends` was put away: DuckDB would not close a connection that was still busy. Its cause was not looked into. With the four files of the piece as on main: 14 passed, exit 0. |
+| Decision | Lead 1: the piece leaves the train and comes back after release fifteen, with its own pins of the product tests and a new read. Release fifteen is built from merged main, and its tables must stay the ones that were compared. |
+| What was done | `c817e2d6358f`. Five files are again byte for byte those of main `b7517a3ba3a2`: `conformance/release_bind.py`, `conformance/release_tables.py`, `release/public_only.py`, `test_release_public_only.py` and `conformance/test_nine_kinds_of_value.py`. The fifth had been fitted to the new form by `28bcf2322005`. The two test files `test_release_one_form.py` and `test_release_one_form_geometry.py` are gone. The rest of `28bcf2322005`, the named lengths in the pay months, stays. |
+| Nothing else rests on it | A search of the whole tree finds no caller of `_copy_table`. The folder `custodian/src/eii_custodian/release` and the trees `product/` and `core/` are those of main. The linter for the pinned target, the formatter and the type check: clean. |
+| The table of the test parts | Unchanged. It is bound to the reports of the runs it was made from and keeps the rows of the two files that left, part 7 with 0.038 seconds and part 4 with 6.3 seconds. A row without its file moves no other file, as with `test_movement.py` (OI-596). |
+| Boxes | None of the six ticks rests on the piece, and no box of S4-T01 was ticked by it. |
+| Why nobody saw it before | The checks of the piece before its read, and the whole-tree list, held no product test that builds a release. Yet the fixtures of the product tests use the release writer. The whole custodian folder was green because no pin of a release stands there. |
+| Rule from now on | Whoever changes `custodian/src/eii_custodian/release` or `custodian/src/eii_custodian/conformance` also runs `product/tests/test_release_off_the_loop.py` before a read is packed. |
+| Not run before this entry | The whole-tree list, `product/tests` and `custodian/tests/conformance` whole on this head, the whole test and the hosted checks. The whole test begun on `6d912da7cdb1` was stopped by lead 1 and counts for nothing. The pull request records the results. |
+| Read | None at this entry. The commit only gives files back to the bytes of main; `git diff` against main shows it. |
+| Not claimed | No box, no gate and no release. |

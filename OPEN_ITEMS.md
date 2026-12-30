@@ -11028,6 +11028,19 @@ Disagreement D2 of the same December set, the digits of the Atlas finished measu
 - CLOSES: when each is mended the next time its file is touched.
 - OWNER: lead 3.
 
+## OI-599 — The release writer's one form of the geometry footer waits behind release fifteen
+
+- ID: OI-599
+- TYPE: OPEN (an approved piece that is not on main)
+- RAISED BY: lead 1, 2026-12-30, after the hosted suite `python-product-3` of request 561 was red
+- CONCERNS: `945fa1f9678d` (S4-T01, DAT-82), read as `7e1d08135909` by S4L3-RELSHAPERD.rv5 (Google, APPROVED), and the part of `28bcf2322005` that fits `test_nine_kinds_of_value.py` and `test_release_one_form.py` to it
+- WHAT IT DOES: the release writer names GeoParquet 1.1 in the footer, as document 03 asks, and the check of a release hashes the columns in the same form as the writer.
+- WHY IT WAITS: it changes the bytes of each table with a geometry, so each release gets another identity. Release fifteen is built from main, and its tables must stay the ones that were compared.
+- MEANWHILE ON MAIN: the writer names GeoParquet 1.0 and the check hashes another form of the columns than the writer. Two cases of `test_nine_kinds_of_value.py` hold both as they are.
+- NEEDED: after release fifteen, the piece on its own, with new pins in `product/tests/test_release_off_the_loop.py`, `product/tests` whole, and a read by another maker of these pins and of the change in the bytes of every map table.
+- CLOSES: when that is on main.
+- OWNER: lead 3.
+
 ## OI-416 — Licence basis of `gis_address` is not confirmed
 
 - ID: OI-416
