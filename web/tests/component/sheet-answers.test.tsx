@@ -585,7 +585,8 @@ const broken: ChangeReply = (response) => ({
     throw new TypeError('broken_body');
   },
 });
-const faults: [string, string, (p: Population) => void, ChangeReply?][] = [
+type Fault = [string, string, (p: Population) => void, ChangeReply?];
+const faults: Fault[] = [
   ['server refusal', 'transport', () => {}, refused],
   [
     'foreign release',
@@ -632,20 +633,6 @@ const faults: [string, string, (p: Population) => void, ChangeReply?][] = [
     },
   ],
   [
-    'another method',
-    'lineage_conflict',
-    (p) => {
-      p.chains[0]!.lineage.method = 'invented.other';
-    },
-  ],
-  [
-    'another digest',
-    'source_conflict',
-    (p) => {
-      p.chains[0]!.sources[0]!.sha256 = '5'.repeat(64);
-    },
-  ],
-  [
     'edition changed',
     'edition_changed',
     () => {},
@@ -662,6 +649,31 @@ const faults: [string, string, (p: Population) => void, ChangeReply?][] = [
       first.sources.push(first.sources[0]!);
     },
   ],
+  ['broken body', 'broken_body', () => {}, broken],
+  [
+    'partial HTTP response',
+    'transport',
+    () => {},
+    (r) => ({ ...r, status: 206 }),
+  ],
+];
+// One chain alone cannot show these: nothing in the answer states the method or
+// the source record. Two chains that disagree do.
+const conflicts: Fault[] = [
+  [
+    'another method',
+    'lineage_conflict',
+    (p) => {
+      p.chains[0]!.lineage.method = 'invented.other';
+    },
+  ],
+  [
+    'another digest',
+    'source_conflict',
+    (p) => {
+      p.chains[0]!.sources[0]!.sha256 = '5'.repeat(64);
+    },
+  ],
   [
     'another version',
     'lineage_conflict',
@@ -675,13 +687,6 @@ const faults: [string, string, (p: Population) => void, ChangeReply?][] = [
     (p) => {
       p.chains[0]!.sources[0]!.publisher = 'SYN-other';
     },
-  ],
-  ['broken body', 'broken_body', () => {}, broken],
-  [
-    'partial HTTP response',
-    'transport',
-    () => {},
-    (r) => ({ ...r, status: 206 }),
   ],
 ];
 
@@ -706,7 +711,7 @@ function expectEmpty() {
 }
 
 for (const position of ['first', 'last']) {
-  it.each(faults)(
+  it.each(position === 'last' ? [...faults, ...conflicts] : faults)(
     'G5 refuses ' + position + ' %s as %s',
     async (_, reason, damage, change) => {
       const sample = population('plain');
@@ -723,12 +728,35 @@ for (const position of ['first', 'last']) {
         expect(panelFiles('en')).toEqual([count[2]]);
       }
       await target.answer(change);
+      expectEmpty();
       await drain();
       expect(await result).toBe(reason);
       expectEmpty();
     },
   );
 }
+
+it.each(conflicts)(
+  'G5 draws one chain with %s and refuses the next as %s',
+  async (_, reason, damage) => {
+    const sample = population('plain');
+    damage(sample);
+    const reader = vi.spyOn(sheets, 'loadResidents');
+    const { waiting, drain } = hold(sample);
+    await draw('plain');
+    const result = outcome(reader);
+    const [changed, next] = waiting;
+    await changed!.answer();
+    expect(all(ready).map((chip) => chip.dataset.factId)).toEqual([
+      changed!.id,
+    ]);
+    await next!.answer();
+    expectEmpty();
+    await drain();
+    expect(await result).toBe(reason);
+    expectEmpty();
+  },
+);
 
 it('G5 checks the order of the named source records', async () => {
   const sample = population('split');
