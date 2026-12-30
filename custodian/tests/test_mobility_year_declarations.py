@@ -502,8 +502,27 @@ def _summary(plan, **handed):
 def test_the_fit_reads_both_declarations_and_passes_neither(declared) -> None:
     summary = _summary(fit.prepare_fit(fit.load_roster(), **declared), **declared)
     gaps = {row.check_id: row.gap_reason for row in summary.gaps}
-    assert {gaps[check] for check in ROWS.values()} == {"MISSING_TOLERANCE"}
+    assert {check: gaps.get(check) for check in ROWS.values()} == {
+        check: "MISSING_TOLERANCE" for check in ROWS.values()
+    }
     assert not {row.check_id for row in summary.checks} & set(ROWS.values())
+
+
+@pytest.mark.parametrize(
+    ("years", "expected"),
+    [(YEARS[:2], "UNSUPPORTED_COVERAGE"), (YEARS, "MISSING_TOLERANCE")],
+)
+def test_the_fit_asks_for_its_own_smallest_number_of_years(
+    visitor_input, years, expected
+) -> None:
+    handed = {
+        "visitor_months": declare_visitor_month_shape(
+            *visitor_input, years, SIMULATED_YEAR
+        )
+    }
+    summary = _summary(fit.prepare_fit(fit.load_roster(), **handed), **handed)
+    gaps = {row.check_id: row.gap_reason for row in summary.gaps}
+    assert gaps.get("F19") == expected
 
 
 @pytest.mark.parametrize("name", ROWS)
@@ -513,7 +532,7 @@ def test_the_fit_names_a_declaration_with_an_empty_word(declared, name, word) ->
     short = {**declared, name: replace(declared[name], **{word: ""})}
     summary = _summary(fit.prepare_fit(fit.load_roster(), **short), **short)
     gaps = {row.check_id: row.gap_reason for row in summary.gaps}
-    assert {check: gaps[check] for check in ROWS.values()} == {
+    assert {check: gaps.get(check) for check in ROWS.values()} == {
         check: "MISSING_DECLARATIONS" if key == name else "MISSING_TOLERANCE"
         for key, check in ROWS.items()
     }
