@@ -78264,3 +78264,20 @@ This corrects the entry "Slice four, train eighteen without its movement step, a
 | Not run before this entry | The whole test, the hosted checks and the longer list on this commit. The pull request records the results. |
 | Read | None at this entry; the pull request names it. |
 | Not claimed | No box, no gate and no release. |
+
+## The drawn working days of the trip tests end while a bus may still run (2026-12-30)
+
+| Field | Value |
+|---|---|
+| What was found | The hosted suite `python-custodian-3` of request 561 was red on `1601e94a6894`: 2 failed, 6,599 passed. The cases are `test_t3_as_many_people_go_as_come_back` and `test_t4_trips_and_presence_agree` of `custodian/tests/test_mobility_trips.py`, both with the refusal `invalid_window` of `employer_bus_slots`. Both drawn cases were made again from their printed lines on `bd41ad86265f`: 2 failed, the same reason, the same place. |
+| Cause | The draw, not the program. Work drawn from 20:30 lasts six hours in Ramadan and ends after midnight. No half hour is then left in which the bus may run back, and the program refuses. `ccd8b6f7478c` brought the refusal and one closed window from 23:30 to 24:00 for these tests, with the sentence that it lies behind every drawn end of work. In Ramadan that was not so. The tests draw five cases each, so earlier runs did not meet it. |
+| Why the refusal is right | Section 12.5 of document 05 lets such a bus run back only outside the closed windows, and the day of the model ends with its last half hour. The document names no working day that goes on after midnight. The windows' own tests already ask for this refusal. |
+| What a real setting can hold | Over the ranges of the settings file work begins between 06:30 and 08:00 and ends at 15:00 at the latest; the bus back is found at 15:00 every time. Under the published windows the first Ramadan start on a half hour that is refused is 18:00. |
+| What was done | The tests draw from a written list of working days: every four rising clocks whose first is 17:00 at the latest. That leaves out 715 of 194,580 days (0.37 percent), each of them refused in Ramadan and in no other season. No example fewer, no filter, no second try, and no program changed. |
+| Tests | One test asks the program about every working day of the day's 48 half hours in all three seasons: the list is exactly what it does not refuse. One test holds both hosted towns: work from 20:30 and from 17:30 is refused with `invalid_window`, work from 17:00 is built. |
+| Proof | The whole file: 34 passed. Both drawn tests with 500 cases under each of four seeds, 2,000 cases each: all passed. Plants, one at a time in a copy, each red at an assertion: the list ends one mark later; one mark earlier; the old draw; the program takes the last half hour in place of a refusal; the program names another reason. The copy without a plant is green before and after. |
+| Finder | Lead 1 read the hosted red. Lane two, a model of Anthropic, counted all days and named the first mark. The count was made again here with a plain sum of its own. |
+| Boxes | None is ticked or taken back. |
+| Not run before this entry | The whole test and the hosted checks on this commit. The pull request records the results. |
+| Read | None at this entry; the pull request names it. |
+| Not claimed | No box, no gate and no release. |
