@@ -712,6 +712,54 @@ def test_t5_a_verdict_that_is_not_pass_leaves_no_destination(tmp_path: Path) -> 
     assert "SYN-" not in repr(result) + result.report.text()
 
 
+def registers_of_a(first: str, last: str) -> tuple[RegisterMonth, ...]:
+    """The registers of the window: company A stands in them from FIRST to LAST."""
+    others = frozenset({EMP_B, EMP_C})
+    return tuple(
+        RegisterMonth(month, others | {EMP_A} if first <= month <= last else others)
+        for month in WINDOW
+    )
+
+
+def months_with_a_only(first: str, last: str) -> list[tuple[MonthRecord, ...]]:
+    """The small world, without the pay of company A outside FIRST to LAST."""
+    return [
+        tuple(
+            record
+            for record in records
+            if record.establishment_id != EMP_A or first <= month <= last
+        )
+        for month, records in zip(WINDOW, small_world(), strict=True)
+    ]
+
+
+def assert_one_wrong_month(root: Path, first: str, last: str, planted: str) -> None:
+    """The feed passes; with the pay of A in one month more it is refused."""
+    registers = registers_of_a(first, last)
+    months = months_with_a_only(first, last)
+    assert write(root / "clean", months, registers=registers).report.verdict == "pass"
+    index = WINDOW.index(planted)
+    months[index] = small_month(planted)
+    result = write(root / "planted", months, registers=registers)
+    assert result.report.verdict == "refuse"
+    # One wrong file of this small world is above the share that may be set aside.
+    assert refused(result.report) == {
+        ("DAT-46", "WRONG_MONTH"),
+        ("DAT-10", "QUARANTINE_THRESHOLD"),
+    }
+    assert not (root / "planted" / "feed").exists()
+
+
+def test_t5_pay_before_the_registration_month_refuses_the_feed(tmp_path: Path) -> None:
+    """SYN-72, DAT-46: company A is registered in June 2024 and paid in May."""
+    assert_one_wrong_month(tmp_path, "2024-06", "2025-12", "2024-05")
+
+
+def test_t5_pay_after_the_cancellation_month_refuses_the_feed(tmp_path: Path) -> None:
+    """SYN-72, DAT-46: company A is cancelled in June 2025 and paid in July."""
+    assert_one_wrong_month(tmp_path, "2024-01", "2025-06", "2025-07")
+
+
 def test_t5_a_fault_in_the_middle_leaves_no_destination(tmp_path: Path) -> None:
     def failing() -> Iterator[tuple[MonthRecord, ...]]:
         for index, month in enumerate(WINDOW):
