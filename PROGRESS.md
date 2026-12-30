@@ -77983,3 +77983,66 @@ A statement of ours that was wrong:
 | S3L2-ARABICSIGNAI.rv1 | The planned maker was Anthropic, not Google. The read never started; that stays as recorded. |
 | S3L2-PAGETWORD.rv1 | The planned maker was Moonshot, not Google. The read never started; that stays as recorded. |
 | Found by | S3L1-RECDAY30RD.rv1, OpenAI, APPROVED, two remarks that do not block; both are met here. |
+
+## Four more boxes of slice four, held against their whole words (2026-12-30)
+
+| Field | Value |
+|---|---|
+| What this entry does | It ticks 4 boxes in TASKS.md: two of S4-T04, one of S4-T09 and one of S4-T12. It names eight boxes that were read as well and stay open, with the reason of each. Documents alone; no code and no test changes. |
+| When the ticks count | Only from the merge of this change, which stands on the change of decision 0315. |
+| The four split boxes | None of the four is a box that decision 0315 splits. |
+| Where the tests ran | On `ff81395ab2dd`, the commit under this change, 30 December, by a helper of the lead. This change alters no code and no test. |
+| The named tests | 18 tests with 24 cases, some of them named for two boxes: all passed, none skipped, exit 0, before the planted faults and once more after them. |
+| Planted faults | One fault for each of three boxes, one at a time, in a copy of the code, with the same 18 tests. The box on workers, residents and visitors has none. (1) S4-T04, event days: in `custodian/src/eii_custodian/mobility/events.py` National Day is taken out of the days with an event; 1 failed, 23 passed; `custodian/tests/test_mobility_first_half.py:101`, the assertion that fewer residents stay in their own zone at the hour of the event fails, 24 is not less than 24. (2) S4-T09, weather: in `custodian/worldgen/calibration_manifest.yaml` the last point of the sweep of the threshold is taken out; 1 failed, 23 passed; `custodian/tests/test_mobility_hourly.py:454`, the assertion on the three points of the sweep fails. (3) S4-T12, tolerances: in `custodian/src/eii_custodian/privacy/rules.toml` the first `round_movement` goes from 50 to 5; 7 failed, 17 passed; `test_reviewed_control_digests_match_stock_bytes`, called at `custodian/tests/test_calibration_fit_controls.py:12`, refused with `FIT_CONTROL_CHANGED` at `custodian/src/eii_custodian/worldgen/calibration/fit.py:669`; the other six are tests of movement, refused with `gate_altered` at `custodian/src/eii_custodian/mobility/inputs.py:302`. |
+| How a box was judged | The words of a box, clause by clause, against what the tests assert: first by the reader, then again by the writer of this entry, then by the reader of the first form. Where the readers differ, the stricter word holds. A clause without proof means no tick. |
+| Who was left out as a reader | Anthropic, OpenAI and xAI for the first read of the boxes; that reader is Google. Anthropic alone for the read of this change; that reader is OpenAI. |
+| Read of this change | A first form with eight ticks, `5f9a9664ba01`, was read by OpenAI and REJECTED (below). This form follows it. Its own read is not done at this entry; the pull request records it. |
+| Evidence | The returns, the log of the run and the planted faults lie in the run folder of the lead, not in the repository. |
+| Personas | A senior auditor of acceptance records; a strict reviewer who holds every clause against what the tests assert. |
+| Skills used for this entry | None was loaded by the writer of these rows. |
+| Not claimed | No gate, no finished task and no release; other boxes of all these tasks stay open. All inputs are invented, no real record was read, no world was built, and `./eii build-world` still exits 1. |
+
+Each box, with its tests by file and full name, and what they do not show; every test passed, and a number says how many cases it has:
+
+| Task | Box, first words | Tests | Limit |
+|---|---|---|---|
+| S4-T04 | hourly presence exists for every dial situation, the summer switch and | `custodian/tests/test_mobility_presence.py`: `test_one_zone_build_keeps_exact_panel_devices`, `test_event_days_cover_every_segment_and_slot_and_differ`; `custodian/tests/test_mobility_first_half.py`: `test_event_move_sends_residents_and_visitors_into_the_event_cells`; `custodian/tests/test_mobility_second_half.py`: `test_summer_switch_changes_nothing_on_the_three_event_days`; `custodian/tests/test_mobility_home_zone.py`: `test_t3_every_half_hour_adds_up` | Invented worlds of a few zones; no whole world was built. That an event day has a profile of its own is compared at single half hours against the ordinary day. The situation at iftar has no summer form and the switch is off on the three event days, both by design. |
+| S4-T04 | presence is split into workers, residents and visitors | `custodian/tests/test_mobility_presence.py`: `test_one_zone_build_keeps_exact_panel_devices`, `test_event_days_cover_every_segment_and_slot_and_differ`; `custodian/tests/test_mobility_second_half.py`: `test_written_bundle_passes_check_feed` | The same invented small worlds. No fault was planted for this box. |
+| S4-T09 | the constants of the weather modulation are calibration manifest entries | `custodian/tests/test_mobility_hourly.py`: `test_weather_constants_come_from_the_manifest`, `test_weather_sweep_values_change_the_factors`, `test_manifest_lists_the_hourly_and_weather_anchors`, `test_weighted_normalization_preserves_the_daily_total`; `custodian/tests/test_mobility_hourly_guards.py`: `test_missing_weather_manifest_entries_refuse`, `test_an_out_of_range_declared_weather_value_refuses` | The two constants, the threshold and the reduction, are both assumed, each with range and sweep. The third entry, the typical profile, is anchored and is no constant, so it has neither. That nothing counts twice is a sentence of document 05 section 12.9, as the box asks; the tests show only that the total of the day stays. |
+| S4-T12 | exact checks and privacy tolerances are unchanged | `custodian/tests/test_calibration_fit_controls.py`: `test_reviewed_control_digests_match_stock_bytes`, `test_control_weakening_plant_is_detected_even_if_candidate_is_rehashed` (4 cases), `test_unchanged_fixed_boundary_checks`, `test_exact_guard_cannot_choose_a_nonzero_violation_target` (4 cases), `test_control_inventory_has_no_in_place_refresh`; `custodian/tests/worldgen/test_fidelity_guards.py`: `test_exact_checks_match_section_nine` | The digests are those of the files as they stand now. The privacy rules were last changed on 18 November 2026, before decision 0062 was accepted. Other files of the list were changed since by approved work, and their digests with them. |
+
+The reads of the boxes. Each of these eight returns begins with APPROVED, and every cited place exists. "Citations" counts each mention of a file with its lines, "different places" counts each place once. The return file is the one the reader's tool wrote; the sum is that of the whole file:
+
+| Read | Maker | Returned | Head read | Citations | Different places | Return file | First twelve signs of its SHA-256 | Its word |
+|---|---|---|---|---|---|---|---|---|
+| S4L3-NOWBOXFRD.rv1 | Google | 17:13 | `0350f28af420` | 15 | 14 | `S4L3-NOWBOXFRD.rv1.json` | `bd4c2a24e1d0` | S4-T02 TICK, not followed |
+| S4L3-NOWBOXBRD.rv2 | Google | 17:07 | `0350f28af420` | 11 | 4 | `S4L3-NOWBOXBRD.rv2.json` | `7ea3f51e684f` | S4-T04, two boxes TICK |
+| S4L3-NOWBOXCRD.rv2 | Google | 17:07 | `0350f28af420` | 7 | 6 | `S4L3-NOWBOXCRD.rv2.json` | `a12798d4d9b0` | S4-T08 TICK, not followed; one box of S4-T04 OPEN |
+| S4L3-NOWBOXDRD.rv2 | Google | 17:07 | `0350f28af420` | 17 | 16 | `S4L3-NOWBOXDRD.rv2.json` | `aacda6ff8475` | S4-T04 TICK, not followed; S4-T09 TICK; one box of S4-T03 OPEN |
+| S4L3-NOWBOXERD.rv3 | Google | 17:14 | `0350f28af420` | 15 | 10 | `S4L3-NOWBOXERD.rv3.json` | `3106af75c880` | S4-T09 TICK, not followed; S4-T12 TICK; one box of S4-T10 OPEN |
+| S4L2-PUBFIRSTRDA.rv2 | Google | 17:08 | `0350f28af420` | 11 | 9 | `S4L2-PUBFIRSTRDA.rv2.json` | `05273e82b44c` | S4-T11, clauses B to E shown |
+| S4L2-PUBFIRSTRDB.rv2 | OpenAI | 16:46 | `0350f28af420` | 19 | 15 | `S4L2-PUBFIRSTRDB.rv2.last.md` | `93f4fd536334` | S4-T11, clause A shown, clause F not yet |
+| S4L2-PUBSEXDRAW.rv1 | OpenAI | 16:58 | `0350f28af420` | 13 | 11 | `S4L2-PUBSEXDRAW.rv1.last.md` | `16a35de7175f` | S4-T11, clause F shown |
+
+The read of the first form of this change:
+
+| Read | Maker | Returned | Head read | Citations | Different places | Return file | First twelve signs of its SHA-256 | Its word |
+|---|---|---|---|---|---|---|---|---|
+| S4L3-EIGHTRD.rv1 | OpenAI | 18:24 | `5f9a9664ba01` | 112 | 98 | `S4L3-EIGHTRD.rv1.last.md` | `edb9dccc43e3` | REJECTED |
+
+It is REJECTED for one blocking point: the first form gave two wrong numbers in the column "different places", 14 for S4L3-NOWBOXERD.rv3 and 10 for S4L2-PUBFIRSTRDA.rv2. A program that counts each place once gives 10 and 9, as the reader says; the table above holds these. The old program had taken words before a place for a part of it. The reader confirms the four ticks of this entry and marks four other boxes open, which the first read had marked as shown; they stay open. It also asked for the place and reason of each failure; they stand above.
+
+One range that S4L3-NOWBOXERD.rv3 cites has 61 lines, one more than its paper asked for; it was opened whole and the return counts.
+
+Boxes that were read and stay open:
+
+| Task | Box, first words | Why it is not ticked |
+|---|---|---|
+| S4-T02 | establishment, legal-entity, employer-group and person identifiers | The named tests check a person identifier that the test itself supplies. Missing: a named test that the person identifiers which the generator makes pass the pinned form; `custodian/tests/test_worldgen_seam.py`, `test_identifier_forms_and_continuation`, is near it. |
+| S4-T04 | presence and flow use the parameters fixed at the slice S1 gate (PRV-59) | The named tests show that a changed gate record and a protected total are refused, not what the two outputs do. Missing: a test on both output paths, presence and flow, that the committed bases are used and that no sum over protected rows changes a row. |
+| S4-T08 | origin geography is no finer than document 06 allows | The named tests check the resolution of the feed. Missing: the release test of the origin cut at the border of a municipality, with a parent cell that lies across the border. |
+| S4-T09 | no venue's own level or shape enters a generator | The named tests hand the level of the day in themselves. Missing: a test at the generator that the level comes from the calibration of the category while the levels of the venues vary. |
+| S4-T11 | Select compatible public Qatari share by activity | The three reads show the choice of the public figure, the private gender draw, both planted failures and the kept periods. One clause has no whole proof: "private inputs cross-check these". For the share of Qataris the private share is kept apart for the comparison. For mean pay the selection drops the private mean where a public one leads; `matched_outcome` can compare the two, but only its tests hand it the pair, and no read was given them. For the size classes no comparison exists: the same function answers `MISSING_DECLARATIONS`, and `test_calibration_fit_guards.py` holds it to that answer. |
+| S4-T04 | the age and gender shares are anchored only on | No test refuses another role than `visitor_arrivals` for the share of international visitors. |
+| S4-T03 | it writes the manifest entries `pop.housing_split` | No test holds the manifest against the whole of decision 0062. |
+| S4-T10 | the generator reads `worldpop_qat_agesex` only collapsed | No test shows that no worker, residence or company record has sex or age, nor that no generator reads the grid by sex or age. |
