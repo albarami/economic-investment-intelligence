@@ -219,9 +219,12 @@
   border-block-end: var(--eii-edge) solid var(--eii-line-strong);
   border-radius: 0;
   padding: var(--eii-thread) 0;
-  font-size: var(--row-size);
   font-weight: 600;
   line-height: 1.65;
+}
+
+.public-opening :is(nav, .opening-links, .opening-response) button {
+  font-size: var(--row-size);
 }
 
 .public-opening :is([data-choice], [data-topic])::after {
@@ -623,7 +626,7 @@
   /* The two ways in share a row in reading order. Close needs less space
      than the address label. The fields and the answer keep the full width. */
   .public-opening .address-search:has(.address-toggle) {
-    grid-template-columns: minmax(0, 1fr) fit-content(40%);
+    grid-template-columns: minmax(0, 1fr) fit-content(var(--toggle-max, 40%));
   }
 
   .public-opening .name-search + .address-toggle {
@@ -639,6 +642,33 @@
 
   .public-opening .address-search .address-fields {
     row-gap: var(--eii-space-2);
+  }
+}
+
+@media (max-height: 400px) and (orientation: landscape) {
+  /* The Arabic hint wraps inside the field. Give it more of the shared
+     row without widening the paper over the map controls. */
+  .brief-column:lang(ar):has(.opening-body:not([hidden]) > nav):has(
+      .name-search + .address-toggle[aria-expanded='false']
+    ) {
+    --toggle-max: 34%;
+    padding-block: 0;
+
+    & .opening-body {
+      gap: 0;
+    }
+
+    & :is(h1, nav button, .address-toggle) {
+      padding-block: 0;
+    }
+
+    & :is(.address-search, .name-search) {
+      column-gap: var(--eii-space-1);
+    }
+
+    & .search-hint {
+      padding-inline: var(--eii-space-1);
+    }
   }
 }
 
@@ -675,6 +705,13 @@
   }
   .public-opening {
     --space: clamp(8px, 1.45dvh, 14px);
+  }
+}
+@media (min-width: 1200px) and (min-height: 501px) and (max-height: 800px) {
+  .opening-body:lang(ar):has(.address-toggle[aria-expanded='false'])
+    > nav
+    button {
+    padding-block: var(--eii-space-1);
   }
 }
 @media (max-width: 1199px) and (min-width: 768px) and (min-height: 501px) {
