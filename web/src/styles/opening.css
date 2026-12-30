@@ -503,10 +503,11 @@
 .public-opening nav [data-icon='arrow'] {
   color: var(--atlas-muted);
   inline-size: 1em;
-  rotate: -40deg;
 }
-.public-opening nav [data-icon='arrow']:dir(rtl) {
-  rotate: 40deg;
+/* Turn the stroke inside its box. The SVG already mirrors in RTL. */
+.public-opening nav [data-icon='arrow'] path {
+  transform-origin: center;
+  rotate: -40deg;
 }
 .public-opening .opening-links button {
   border: 0;
@@ -639,7 +640,20 @@
   .public-opening .address-search .address-fields {
     row-gap: var(--eii-space-2);
   }
+}
 
+@media (max-height: 740px) and (orientation: portrait) {
+  /* The camera row sits one gap above the credits. Leave another above it. */
+  .mounted-opening[data-opening-scene='opening']
+    .answer-sheet:has(.address-fields) {
+    max-block-size: calc(
+      100% - var(--card-top) - var(--eii-target-min) - 2 * var(--eii-space-2)
+    );
+  }
+}
+
+@media (max-width: 767px) and (max-height: 400px),
+  (max-height: 740px) and (orientation: portrait) {
   /* The paper scrolls over each shadow at that end of the column. */
   .mounted-opening[data-opening-scene='opening']
     .brief-column:has(.address-fields) {

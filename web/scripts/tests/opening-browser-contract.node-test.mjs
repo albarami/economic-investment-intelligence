@@ -178,7 +178,7 @@ test('the two audit launches partition every opening audit case by title', () =>
   assert.deepEqual(shared, [], `cases in both runs: ${shared.join(' | ')}`);
   assert.deepEqual([...first, ...second].sort(), [...whole].sort());
   // A case that is dropped must be a decision, so the whole list is pinned.
-  const OPENING_AUDIT_CASE_COUNT = 144;
+  const OPENING_AUDIT_CASE_COUNT = 148;
   assert.equal(whole.length, OPENING_AUDIT_CASE_COUNT);
 });
 

@@ -534,6 +534,41 @@ for (const [width, height] of [
       await page.screenshot({
         path: path.join(EVIDENCE, `address-${width}x${height}-${lang}.png`),
       });
+      const name = page.locator('.atlas-brand .wordmark');
+      const display = page.locator('.topbar .display-toggle');
+      await expect(name).toBeVisible();
+      await checkControl(display, 44);
+      await checkControl(page.locator('.topbar [data-control="language"]'), 44);
+      await checkControl(page.locator('.topbar [data-control="reset"]'), 44);
+      const word = (await name.boundingBox())!;
+      const button = (await display.boundingBox())!;
+      const gap =
+        lang === 'ar'
+          ? word.x - (button.x + button.width)
+          : button.x - (word.x + word.width);
+      expect(gap, 'site name clear of display').toBeGreaterThanOrEqual(0);
+
+      const links = opening.locator('.opening-links > button');
+      await expect(links).toHaveCount(3);
+      for (const link of await links.all()) {
+        await link.scrollIntoViewIfNeeded();
+        await checkControl(link, 44);
+      }
+
+      if (width === 360) {
+        // A map button can cover the lower edge and still miss the centre.
+        const camera = (await page.locator('.opening-camera').boundingBox())!;
+        const row = (await links.last().boundingBox())!;
+        expect(row.y + row.height, 'links above map tools').toBeLessThanOrEqual(
+          camera.y,
+        );
+      } else {
+        await settled(page, 1440, 900);
+        await checkWidth();
+        await toggle.click();
+        await expect(toggle).toHaveAttribute('aria-expanded', 'false');
+        await checkWidth();
+      }
     });
 
 for (const [width, height] of SIZES)
