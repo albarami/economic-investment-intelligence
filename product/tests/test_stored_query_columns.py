@@ -8,10 +8,12 @@ the release writer writes every other table with the columns of document 03.
 from __future__ import annotations
 
 import shutil
+from dataclasses import replace
 from pathlib import Path
 
 import duckdb
 import pytest
+import sqlglot
 from licence_release_fixture import SERIES_TABLES, build_licence_release
 from public_release_fixture import build_fixture
 
@@ -52,6 +54,32 @@ def sweep(connection: duckdb.DuckDBPyConnection) -> tuple[set[str], dict[str, st
     return absent, faults
 
 
+def undeclared(queries) -> dict[str, list[tuple[str, str]]]:
+    """Columns a query reads that its own contract does not name (document 08)."""
+    found: dict[str, list[tuple[str, str]]] = {}
+    for spec in queries:
+        tree = sqlglot.parse_one(spec.text, read="postgres")
+        steps = {step.alias for step in tree.find_all(sqlglot.exp.CTE)}
+        read = {
+            table.alias_or_name: table.name
+            for table in tree.find_all(sqlglot.exp.Table)
+            if table.name not in steps
+        }
+        named = {
+            (table.name, column.name)
+            for table in spec.tables
+            for column in table.columns
+        }
+        used = {
+            (read[column.table], column.name)
+            for column in tree.find_all(sqlglot.exp.Column)
+            if column.table in read
+        }
+        if used - named:
+            found[spec.name] = sorted(used - named)
+    return found
+
+
 @pytest.fixture(scope="module")
 def reader(tmp_path_factory):
     whole = tmp_path_factory.mktemp("whole-release")
@@ -90,6 +118,21 @@ def test_every_stored_query_finds_its_columns_in_a_built_release(reader) -> None
         absent, faults = sweep(connection)
     assert faults == {}
     assert absent == set()
+
+
+def test_every_contract_names_the_columns_its_query_reads() -> None:
+    assert undeclared(PACKAGED.queries) == {}
+
+
+@pytest.mark.parametrize("name", ["residents_reads_age", "residents_reads_age_sex"])
+def test_a_column_left_out_of_a_contract_is_found(name) -> None:
+    spec = next(query for query in PACKAGED.queries if query.name == name)
+    table = spec.tables[0]
+    short = replace(
+        table, columns=tuple(c for c in table.columns if c.name != "source_id")
+    )
+    planted = replace(spec, tables=(short, *spec.tables[1:]))
+    assert undeclared([planted]) == {name: [(table.name, "source_id")]}
 
 
 @pytest.mark.parametrize(
