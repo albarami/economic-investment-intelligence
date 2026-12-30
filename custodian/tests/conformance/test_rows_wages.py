@@ -7,6 +7,7 @@ import gc
 import importlib
 import importlib.util
 import random
+import traceback
 import tracemalloc
 from collections import Counter
 from collections.abc import Iterator
@@ -423,9 +424,12 @@ def test_a_failed_removal_hides_no_error_and_is_tried_again(
 
     monkeypatch.setattr(key_log.shutil, "rmtree", fail_first)
     # The first error stays the one that is told, not the failed removal.
-    with pytest.raises(ValueError, match=r"^unknown wage table$"):
+    with pytest.raises(ValueError, match=r"^unknown wage table\n") as caught:
         checker.forget("extension")
     assert list(tmp_path.iterdir()) == [asked[0]]
+    assert str(caught.value) == "unknown wage table"
+    told = "".join(traceback.format_exception(caught.value))
+    assert told.count(key_log.HELD_NOTE) == 1  # the caller learns that files stayed
     checker.close()
     assert not list(tmp_path.iterdir())
 
