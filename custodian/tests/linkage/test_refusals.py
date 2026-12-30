@@ -2,6 +2,7 @@
 
 import hashlib
 import json
+from collections.abc import Callable
 from pathlib import Path
 
 import pytest
@@ -71,14 +72,20 @@ def test_dat01_tst31_ambiguous_registration_writes_no_table(tmp_path: Path) -> N
         ({E_C}, "establishment_id", "N/A"),
     ],
 )
+@pytest.mark.parametrize("spelling", [str, str.lower, " {} ".format])
 def test_dat01_a_rejected_member_still_makes_the_entity_ambiguous(
-    tmp_path: Path, lost: set[str], column: str, value: str
+    tmp_path: Path,
+    lost: set[str],
+    column: str,
+    value: str,
+    spelling: Callable[[str], str],
 ) -> None:
     """DAT-01: a member that intake rejects does not leave an entity of one."""
     legal, sites, activities = register_rows(("2026-01",))
     for row in sites:
         if row["establishment_id"] in lost:
             row[column] = value
+            row["legal_entity_id"] = spelling(row["legal_entity_id"])
     bundles = write_feeds(
         tmp_path / "in",
         legal=legal,
