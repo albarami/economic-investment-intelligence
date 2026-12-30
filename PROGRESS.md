@@ -78281,3 +78281,17 @@ This corrects the entry "Slice four, train eighteen without its movement step, a
 | Not run before this entry | The whole test and the hosted checks on this commit. The pull request records the results. |
 | Read | None at this entry; the pull request names it. |
 | Not claimed | No box, no gate and no release. |
+
+## Train eighteen of slice four is merged (2026-12-31)
+
+| Field | Value |
+|---|---|
+| Merge | Pull request 561, `27f4b1d17240`, tree `89d5613e6c4f`, the tree of its head `57ee8f98c6a9`. It went in before release fifteen, on main as merged by request 560, without a move. |
+| Boxes of slice four | 62 of 170 ticked before, 68 after: S4-T02 five to six, S4-T03 nine to ten, S4-T04 two to four, S4-T09 none to one, S4-T16 two to three. In all of TASKS.md 714 before, 720 after. |
+| Whole test on the merge result | WT-TRAIND, seed 3756240306, 30 December, 22:24 to 23:29, on the head, whose tree is the merge result: 21 of 21 parts, exit 0 each, 63,343 cases passed, none failed, 1 skipped in python-product-5. The longest custodian part took 3,026 of 3,600 seconds on the build machine, 84.1 per cent. |
+| Hosted checks | 28 of 28 green at the merge, one of them on a repeat. In the first run `web-checks-3` ended red, 3 passed and 1 failed: its page audit was cut at its own limit of 600 seconds. That part alone was repeated once and was green. The red run stays in the record as OI-606. |
+| Confirmation | S4L1-CONFIRMTRAINRD.rv1, Google, APPROVED on `1601e94a6894`. After it two commits of two test files and the record came; S4L1-TWOFIXESRD.rv1, Moonshot AI, APPROVED them on the final head `57ee8f98c6a9`, with one remark on a sentence of the record: "why nobody saw it before" names one file, and the hand-made list lacked 17. |
+| Record 0314 | Read by Google, S4L1-MUSEUMYEARSGRD.rv2: APPROVED. The record stands as proposed; no year was run. |
+| Release fifteen beside it | The two trees were joined once in a scratch copy, tree `8d0fe5117dde`, five test files: 263 passed, 5 failed, exit 1. The five are cases of `scripts/tests/test_audience_origin.py` that read the built page; that copy had no `web/dist`. They stay red in this record. For train eighteen alone the whole test covers them: green in part `python-guards-2`, after the web build. For both together they are owed on the moved head of release fifteen, after its locked web build. |
+| Left out | The movement step (OI-596) and the one form of the geometry footer (OI-599). |
+| Not claimed | No task finished, no gate and no release. No real record was read, no world was built. |

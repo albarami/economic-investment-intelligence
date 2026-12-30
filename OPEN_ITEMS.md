@@ -10892,6 +10892,7 @@ Disagreement D2 of the same December set, the digits of the Atlas finished measu
 - CLOSES: when that table is on main and two hosted runs show no custodian part above 80 per cent of the limit.
 - OWNER: lead 3, with train eighteen.
 - UPDATE 2026-12-30, evening: the new table is on train eighteen, `c3ecebff69ed`, made by the script from measured times. The item stays OPEN until two hosted runs show no custodian part above 80 per cent of the limit. The estimate before them puts part 1 at 1,956 seconds in the slow case, 81.5 per cent.
+- UPDATE 2026-12-31, request 561: the table of parts is on main. The seconds of the hosted custodian parts are not entered here, and one hosted run is not two, so the item stays OPEN. On the build machine part five was the longest, 3,026 of 3,600 seconds, 84.1 per cent.
 
 ## OI-588 — The last check of a pressed place lets a foreign figure and exchanged references through
 
@@ -10921,6 +10922,7 @@ Disagreement D2 of the same December set, the digits of the Atlas finished measu
 - OWNER: lead 1.
 - UPDATE 2026-12-30: the repair is written and approved and is not on main, so the item stays OPEN. `09ca2a8ab9e9` changes two test files alone, this one and `test_registers_intake.py`: each stand-in now ends before the clean-up. Before it the two tests gave two passed and two errors with the option, exit 1; after it both files are green with the option and without it, 240 passed each time. Planted openings inside the block still turn the tests red. Read: S4L1-PINCLEANRD.rv1, OpenAI, APPROVED at 15:51, no finding. It goes with a later train of slice four.
 - UPDATE 2026-12-30, evening: the repair goes with train eighteen as `6ee7ca9686cf`, the same patch as the approved `09ca2a8ab9e9`.
+- CLOSED 2026-12-31: merged with request 561, `27f4b1d17240`. Run again on that commit: `test_release_pinned.py` and `test_registers_intake.py` gave 240 passed without the option and 240 passed with it, exit 0 each time.
 
 ## OI-590 — The timing case of the places reader is never run
 
@@ -11004,6 +11006,7 @@ Disagreement D2 of the same December set, the digits of the Atlas finished measu
 - OWNER: lane 3.
 - UPDATE 2026-12-30: the repair is `4dd6cd3eb37b` on `9eea18659e1a`, APPROVED by S4L3-ADDRSHAPERD.rv2 (OpenAI, 33 citations, no finding), not on main. Optional wish of that reader, left for later: two more planted faults, an import without "as" and a class named CHILD.
 - UPDATE 2026-12-30, evening: the repair goes with train eighteen as `ba2b33d958ef` and `4bf07371ce4e`, the same patches as the approved ones. The optional wish stays a wish.
+- CLOSED 2026-12-31: merged with request 561, `27f4b1d17240`. Run again on that commit: the ten cases of `test_address_twice.py` passed, exit 0. Its sixth case plants a changed start of the child and a planted text into the source and demands that each is refused.
 
 ## OI-596 — The movement step of the world build rides later than train eighteen
 
@@ -11040,6 +11043,18 @@ Disagreement D2 of the same December set, the digits of the Atlas finished measu
 - NEEDED: after release fifteen, the piece on its own, with new pins in `product/tests/test_release_off_the_loop.py`, `product/tests` whole, and a read by another maker of these pins and of the change in the bytes of every map table.
 - CLOSES: when that is on main.
 - OWNER: lead 3.
+
+## OI-606 — The page audit of the opening runs close to its own limit of 600 seconds on slow hosted machines
+
+- ID: OI-606
+- TYPE: OPEN (chance failure by time, project rule 39; test only)
+- RAISED BY: lead 1, 2026-12-30
+- CONCERNS: the hosted suite `web-checks-3` and its wrapper `web/scripts/browser-suite.mjs`, the time branch "no result within 600,000 ms"
+- EVIDENCE: request 561, head `57ee8f98c6a9`, first hosted run of 30 December: 3 passed, 1 failed after 1,706.5 seconds. The shown part of the log ends after audit test 67; every test shown had passed and no assertion of a test had failed. The train changes no file under `web/`. The same part was green in the earlier hosted runs of requests 555 to 560, in 1,262.6 to 1,622.8 seconds, in the whole test of this head on the build machine, in 1,395.4 seconds, and in the one hosted repeat.
+- LIMIT: the log does not show how many tests of the audit had not run. The green repeat does not close this item.
+- NEEDED: the audit file is split into two parts, each under its own limit, with every test kept. The limit is not made longer and no test is left out.
+- CLOSES: when that split is on main and its hosted runs are green.
+- OWNER: lead 1.
 
 ## OI-416 — Licence basis of `gis_address` is not confirmed
 
