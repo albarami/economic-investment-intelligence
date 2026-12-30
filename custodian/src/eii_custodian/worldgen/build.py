@@ -165,6 +165,16 @@ def build_sealed_world(inputs: WorldInputs | None = None) -> NoReturn:
 _LABELS = "custodian/worldgen/employment/labels.json"
 _MANIFEST = "custodian/worldgen/calibration_manifest.yaml"
 _ROSTER = "custodian/worldgen/calibration_fit_roster.yaml"
+# The registry keys that slice two handed over to the world build (decision 0098 items
+# 4 and 5): the pages of the financial centre's register (S4-T05), the first event
+# calendar (S4-T08) and the hours of the weather (S4-T09).
+HANDED_OVER = frozenset(
+    {
+        "fc_register",
+        "events_visit_qatar",
+        "weather_openmeteo/2024-2025/point",
+    }
+)
 
 
 def _start_files(inputs: WorldInputs) -> list[FileDigest]:
@@ -262,11 +272,11 @@ class _Admission:
             or type(inputs.source_files) is not tuple
         ):
             refuse()
-        # S2-T36 is required even if the caller drops it from both lists.
+        # These are required even if the caller drops one from both lists.
         require_start(
             replace(
                 inputs.start,
-                required_sources=inputs.start.required_sources | {"fc_register"},
+                required_sources=inputs.start.required_sources | HANDED_OVER,
             )
         )
         self.files = _start_files(inputs)

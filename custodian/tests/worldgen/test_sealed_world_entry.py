@@ -42,6 +42,14 @@ MANIFEST = "custodian/worldgen/calibration_manifest.yaml"
 ROSTER = "custodian/worldgen/calibration_fit_roster.yaml"
 SCORECARD = "custodian/mobility/scorecard.yaml"
 
+# What slice two handed over to slice four (decision 0098 items 4 and 5): the register
+# of the financial centre, the first event calendar and the hours of the weather.
+HANDED_OVER = (
+    "fc_register",
+    "events_visit_qatar",
+    "weather_openmeteo/2024-2025/point",
+)
+
 
 def anchored_cache():
     source = anchor()
@@ -126,15 +134,16 @@ def request(
             COMMITMENT_PATH: commitments(body),
         },
     )
-    copy = starts._copy(tmp_path / "incoming", "fc_register")
+    copies = tuple(starts._copy(tmp_path / "incoming", key) for key in HANDED_OVER)
     start = replace(
-        starts._world(tmp_path, copies=(copy,)), required_sources=frozenset({copy.key})
+        starts._world(tmp_path, copies=copies), required_sources=frozenset(HANDED_OVER)
     )
     return WorldInputs(
         start=start,
         decision_files=tuple(sorted(start.decisions.iterdir())),
-        source_files=(
-            (starts._index(copy), starts._receipt(copy), starts._body(copy)),
+        source_files=tuple(
+            (starts._index(copy), starts._receipt(copy), starts._body(copy))
+            for copy in copies
         ),
         destinations=(tmp_path / "left", tmp_path / "right"),
         repository=root,
