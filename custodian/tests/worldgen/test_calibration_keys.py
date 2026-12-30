@@ -155,7 +155,6 @@ BROUGHT = {
     "emp.financial_centre_jobs": _PART_A,
     "emp.pooled_spread": _PART_A,
     "emp.input_activity_mix": _PART_A,
-    "s4_t04": "eii_custodian.mobility.inputs:load_split_rule",
 }
 BORROWED = frozenset(NOT_CARRIED) | frozenset(UNWRITTEN)
 
@@ -313,7 +312,7 @@ def test_t4_a_named_function_that_does_not_exist_refuses(
     with refusal(f"{message} {place}"):
         check(waiting={**WAITING, key: WAITING[key]._replace(place=place)})
     with refusal(f"{message} {place}"):
-        check(brought={**BROUGHT, "s4_t04": place})
+        check(brought={**BROUGHT, "emp.financial_centre_jobs": place})
 
 
 @pytest.mark.parametrize(
@@ -333,7 +332,7 @@ def test_t4_a_named_record_that_does_not_exist_refuses(
     with refusal(f"{message} {place}"):
         check(waiting={**WAITING, key: WAITING[key]._replace(place=place)})
     with refusal(f"{message} {place}"):
-        check(brought={**BROUGHT, "s4_t04": place})
+        check(brought={**BROUGHT, "emp.financial_centre_jobs": place})
 
 
 @pytest.mark.parametrize(
@@ -389,8 +388,8 @@ def test_t4_a_reason_without_words_and_a_task_as_bringer_refuse() -> None:
     key = "name.min_edit_distance"
     with refusal(f"{key}: no reason"):
         check(waiting={**WAITING, key: WAITING[key]._replace(why=" ")})
-    with refusal("s4_t04: not brought by S4-T04"):
-        check(brought={**BROUGHT, "s4_t04": "S4-T04"})
+    with refusal("emp.financial_centre_jobs: not brought by S4-T04"):
+        check(brought={**BROUGHT, "emp.financial_centre_jobs": "S4-T04"})
 
 
 def test_t5_an_entry_without_a_row_refuses() -> None:

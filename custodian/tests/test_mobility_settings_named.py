@@ -25,11 +25,18 @@ UNWRITTEN = {
     "mob.guests_per_occupied_room": "fixed at slice S1",
     "mob.hourly_shape_min_venues": "range and sweep fixed at slice S1",
     "mob.movement_age_bands": "fixed at slice S1",
-    "mob.split_nationality_from_simulated": (
-        "fixed by the task that builds the movement generator (slice S4)"
-    ),
     "mob.range_multiple": "fixed at slice S1, before any simulated row is read",
 }
+SPLIT_KEY = "mob.split_nationality_from_simulated"
+SPLIT_VALUE = "simulated_people"
+SPLIT_ENTRY = (
+    f'"{SPLIT_KEY}":\n'
+    "  status: ASSUMED\n"
+    f"  value: {SPLIT_VALUE}\n"
+    f"  range: [{SPLIT_VALUE}]\n"
+    f"  sweep: [{SPLIT_VALUE}]\n"
+    "  rule: invented split rule for a test\n"
+)
 
 
 @dataclass(frozen=True)
@@ -216,7 +223,9 @@ def test_t2_sourced_and_pinned(key: str, manifest: dict) -> None:
 def test_t3_closed_unwritten_list(manifest: dict) -> None:
     check_coverage(ROWS, manifest)
     appended = [key for key in manifest if key in ROWS and key not in BASE_KEYS]
-    assert appended == [key for key in ROWS if key in appended], (
+    ordered = [key for key in appended if key != SPLIT_KEY]
+    assert SPLIT_KEY in appended
+    assert ordered == [key for key in ROWS if key in ordered], (
         "added entries: table order"
     )
 
@@ -333,7 +342,7 @@ def test_t7_s1_guard_unchanged(key: str, tmp_path: Path) -> None:
 
 
 def test_readers_keep_existing_answers() -> None:
-    assert load_split_rule(MANIFEST).startswith("Nationality-group counts")
+    assert load_split_rule(MANIFEST) == SPLIT_VALUE
     assert visitor_entry_keys(MANIFEST) == (
         "mob.hotel_occupancy",
         "mob.visitor_month_shape",
@@ -342,6 +351,91 @@ def test_readers_keep_existing_answers() -> None:
         "sched.summer_start",
     )
     assert read_summer_window(MANIFEST) == ((6, 1), (9, 15))
+
+
+def test_split_rule_is_one_assumed_choice(manifest: dict) -> None:
+    """The nationality split is one enumerated ASSUMED choice, named in the document."""
+    assert SPLIT_KEY not in UNWRITTEN
+    entry = manifest[SPLIT_KEY]
+    assert entry["status"] == "ASSUMED"
+    assert entry["value"] == SPLIT_VALUE
+    assert entry["range"] == [SPLIT_VALUE]
+    assert entry["sweep"] == [SPLIT_VALUE]
+    row = ROWS[SPLIT_KEY]
+    assert SPLIT_VALUE in row.value
+    assert "only choice" in row.value
+    assert "fixed by the task that builds the movement generator" not in row.value
+    assert "SYN-89" in row.source
+    assert "decision 0023 item 16" in row.source
+    assert load_split_rule(MANIFEST) == SPLIT_VALUE
+    assert load_split_rule(MANIFEST) != entry["rule"]
+
+
+def _write_split(path: Path, body: str) -> Path:
+    path.write_text(body, encoding="utf-8")
+    return path
+
+
+@pytest.mark.parametrize(
+    ("body", "reason", "shown"),
+    (
+        (
+            f"{SPLIT_KEY}: leftover text of the old block\n",
+            "missing_calibration",
+            "leftover",
+        ),
+        (
+            f'"{SPLIT_KEY}":\n  status: ASSUMED\n  range: [{SPLIT_VALUE}]\n'
+            f"  sweep: [{SPLIT_VALUE}]\n",
+            "missing_calibration",
+            SPLIT_VALUE,
+        ),
+        (
+            SPLIT_ENTRY.replace(f"value: {SPLIT_VALUE}", 'value: ""'),
+            "missing_calibration",
+            SPLIT_VALUE,
+        ),
+        (
+            SPLIT_ENTRY.replace(f"value: {SPLIT_VALUE}", "value: other_choice"),
+            "missing_calibration",
+            "other_choice",
+        ),
+        (
+            SPLIT_ENTRY.replace(f"value: {SPLIT_VALUE}", f"value: [{SPLIT_VALUE}]"),
+            "missing_calibration",
+            SPLIT_VALUE,
+        ),
+        (
+            "left:\n  " + SPLIT_ENTRY.replace("\n", "\n  ").rstrip() + "\n"
+            "right:\n  " + SPLIT_ENTRY.replace("\n", "\n  "),
+            "repeated_row",
+            SPLIT_VALUE,
+        ),
+        (
+            "s4_t04:\n  "
+            + f"{SPLIT_KEY}: leftover text of the old block\n"
+            + SPLIT_ENTRY,
+            "repeated_row",
+            "leftover",
+        ),
+    ),
+)
+def test_split_rule_refuses_every_other_form(
+    tmp_path: Path, body: str, reason: str, shown: str
+) -> None:
+    good = _write_split(tmp_path / "good.yaml", SPLIT_ENTRY)
+    assert load_split_rule(good) == SPLIT_VALUE
+    path = _write_split(tmp_path / "manifest.yaml", body)
+    with pytest.raises(MobilityRefusal, match=reason) as caught:
+        load_split_rule(path)
+    assert caught.value.reason == reason
+    assert shown not in str(caught.value)
+    assert shown not in caught.value.reason
+
+
+def test_split_rule_reads_the_one_choice_of_an_invented_entry(tmp_path: Path) -> None:
+    path = _write_split(tmp_path / "manifest.yaml", SPLIT_ENTRY)
+    assert load_split_rule(path) == SPLIT_VALUE
 
 
 @given(st.integers(min_value=1, max_value=99))

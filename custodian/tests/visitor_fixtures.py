@@ -220,7 +220,12 @@ def write_build_manifest(path: Path, *, years: tuple[int, ...]) -> None:
     )
     with path.open("a", encoding="utf-8") as handle:
         handle.write(
-            "mob.split_nationality_from_simulated: invented split rule for a test\n"
+            '"mob.split_nationality_from_simulated":\n'
+            "  status: ASSUMED\n"
+            "  value: simulated_people\n"
+            "  range: [simulated_people]\n"
+            "  sweep: [simulated_people]\n"
+            "  rule: invented split rule for a test\n"
             '"sched.block_morning_start":\n  value: "07:30"\n'
             '"sched.block_afternoon_start":\n  value: "14:15"\n'
             '"sched.block_evening_start":\n  value: "19:30"\n'

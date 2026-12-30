@@ -121,7 +121,7 @@ BASE = {
             "presence_hourly.csv": "546982a2150e05e5f0ff9e2eb9409d76212d278bdd1d4901932c9e47aa793757",
             "presence_split_hourly.csv": "a29cd060269dfb0089ca6cedac87b1e4f815e4e89fd4ffa9a46be6e1c4370b2b",
         },
-        "bd2427d80a744dd5c6a81911d5c171cfef6e84fab01ec7a7a46e270727b1ee40",
+        "61172616e5eb262968f9cf75d0ba0eb347f56a0ca15d38df9b27313fb513de8e",
     ),
     ("A", "SYN-next-seed"): (
         {
@@ -132,7 +132,7 @@ BASE = {
             "presence_hourly.csv": "a869e1373b416340b2b3112a482d051f1ddf72f97dd8f792c4ac4e1619c554e8",
             "presence_split_hourly.csv": "53cec57bc15c39a6c967529a37f7f28d22ebb030ad850ac3b9e70af202428723",
         },
-        "5ddc97da2a7c3df698b673c9f96eafecc22a62466a8e81f6e7ed270da2667362",
+        "cad9c0bf5bccdabdc2973b2fc3eba4149f0d35c66710bd19449c51c663953a3a",
     ),
     ("B", "fixture-seed"): (
         {
@@ -143,7 +143,7 @@ BASE = {
             "presence_hourly.csv": "546982a2150e05e5f0ff9e2eb9409d76212d278bdd1d4901932c9e47aa793757",
             "presence_split_hourly.csv": "a29cd060269dfb0089ca6cedac87b1e4f815e4e89fd4ffa9a46be6e1c4370b2b",
         },
-        "da30bd1c5711d695a5f2efeceb24fd9abb47e6391461204845dc988b25cb07e7",
+        "2bd98e846556d42dcab18ec5b7500b334eb73b226dfada1904bb6dbfc3870b5f",
     ),
     ("B", "SYN-next-seed"): (
         {
@@ -154,7 +154,7 @@ BASE = {
             "presence_hourly.csv": "a869e1373b416340b2b3112a482d051f1ddf72f97dd8f792c4ac4e1619c554e8",
             "presence_split_hourly.csv": "53cec57bc15c39a6c967529a37f7f28d22ebb030ad850ac3b9e70af202428723",
         },
-        "a8022f3a8855c4108f8c8ffb8eb1d70b50e8c876b2df15a7491d4a8287f03051",
+        "8ac332ae9f1e0dfcd9965b8dae40a9b88afeafe64e1eab52c552f275a2872de5",
     ),
 }
 

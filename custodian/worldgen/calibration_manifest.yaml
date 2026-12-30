@@ -83,8 +83,12 @@
   source_ids: [S10]
 # S4-T04. Values that section 3.1 marks "fixed at slice S1" are not written.
 # Sibling tasks own visitor level, pooled shape, weather and population weights.
-s4_t04:
-  mob.split_nationality_from_simulated: >-
+"mob.split_nationality_from_simulated":
+  status: ASSUMED
+  value: simulated_people
+  range: [simulated_people]
+  sweep: [simulated_people]
+  rule: >-
     Nationality-group counts other than international_visitors come from a
     typed aggregate of counts by nationality group and zone. No public anchor.
     No person-level row and no joining key.

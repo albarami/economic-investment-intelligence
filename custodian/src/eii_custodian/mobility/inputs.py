@@ -76,6 +76,7 @@ from eii_custodian.privacy.rules_config import (
 )
 
 SPLIT_KEY = "mob.split_nationality_from_simulated"
+SPLIT_VALUE = "simulated_people"
 ANCHOR_ROLE = "mob.split_anchor.population_age_sex"
 ARRIVALS_ROLE = "mob.split_anchor.visitor_arrivals"
 ANCHOR_SOURCE_IDS = frozenset({"pop_muni_age_sex", "invented_pop_muni_age_sex"})
@@ -328,15 +329,18 @@ def _document_after_guard(path: Path, blocked: frozenset[str]) -> object:
 
 
 def load_split_rule(path: Path) -> str:
-    """Read this task's manifest key. A slice S1 key or an event key is refused."""
+    """Read the nationality-split choice. A slice S1 key or an event key is refused."""
     document = _yaml_document(path)
     for key, _value in _entries(document):
         if key in S1_UNWRITTEN or key.startswith("event."):
             raise MobilityRefusal("s1_value_written")
-    value = _lookup(document, SPLIT_KEY)
-    if not isinstance(value, str) or value.strip() == "":
+    found = _lookup(document, SPLIT_KEY)
+    if not isinstance(found, Mapping):
         raise MobilityRefusal("missing_calibration")
-    return value
+    value = found.get("value")
+    if value != SPLIT_VALUE:
+        raise MobilityRefusal("missing_calibration")
+    return SPLIT_VALUE
 
 
 def _visitor_seasons(
