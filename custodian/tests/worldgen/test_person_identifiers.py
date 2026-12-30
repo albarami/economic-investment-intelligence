@@ -3,8 +3,9 @@
 The December stock numbers its workers and the walk through the months numbers
 those who come later. Each number in each file that they, the homes and the pay
 write has the pinned form, and none is a number of the register: of a company, an
-establishment, a legal entity or a group. The register and the walk are invented;
-its companies have no group yet, so that column is there and empty.
+establishment or a legal entity. The register and the walk are invented. Its
+column of groups is there and empty, as in the register program, so nothing is
+shown about the numbers of groups. A case turns red when this window gets one.
 """
 
 from __future__ import annotations
@@ -111,8 +112,13 @@ def test_every_person_of_the_window_has_the_pinned_form(window: Window) -> None:
     ]
     register: set[str] = set()
     for name in OF_THE_REGISTER:
-        for values in column(window.root, name).values():
+        found = column(window.root, name)
+        assert found, name
+        for values in found.values():
             register |= values
+    groups = column(window.root / "register", "group_id")
+    assert groups
+    assert set().union(*groups.values()) == {""}
     for values in written.values():
         judge(values, register - {""})
 
