@@ -154,12 +154,17 @@ def run(walk, homes, previous, share: str = "1", seed: str = SEED) -> MonthlyHom
 
 
 def code(operation) -> str:
-    with pytest.raises(WorldRefusal) as caught:
+    caught: Exception | None = None
+    try:
         operation()
-    assert caught.value.args == (str(caught.value),)
-    assert caught.value.__cause__ is None
-    assert caught.value.__context__ is None or caught.value.__suppress_context__
-    return str(caught.value)
+    except Exception as error:
+        caught = error
+    # Another error is a failed test with its name, not an error of the test.
+    assert isinstance(caught, WorldRefusal), type(caught).__name__
+    assert caught.args == (str(caught),)
+    assert caught.__cause__ is None
+    assert caught.__context__ is None or caught.__suppress_context__
+    return str(caught)
 
 
 @pytest.mark.parametrize(
@@ -496,6 +501,24 @@ def _status(cell: int | None) -> str:
     return UNRESOLVED if cell is None else RESOLVED
 
 
+@pytest.mark.parametrize(
+    "spans,pair",
+    [
+        (((E1, 1, 4), (E2, 5, 8), (E2, 9, None)), (E1, E2)),
+        (((E1, 1, 4), (E2, 5, 8), (E1, 9, None)), (E2, E1)),
+        (((E1, 1, 3), (E2, 6, 8), (E2, 12, None)), (E1, E2)),
+        (((E1, 1, 3), (E2, 6, 8), (E1, 12, None)), (E2, E1)),
+        (((E1, 1, 5), (E2, 5, 9), (E2, 9, None)), (E1, E2)),
+        (((E1, 1, 5), (E2, 5, 9), (E1, 9, None)), (E2, E1)),
+    ],
+    ids=["abb", "aba", "abb_gap", "aba_gap", "abb_same_month", "aba_same_month"],
+)
+def test_the_pair_is_the_last_employer_and_the_nearest_other_one(spans, pair):
+    walk = walk_of(*(spell(MOVER, *span) for span in spans))
+    homes = [DecemberHome(MOVER, CELL_A, RESOLVED, LABOUR)]
+    assert movers(walk, homes) == {MOVER: pair}
+
+
 @settings(deadline=None)
 @example(people=[], share="1", seed=SEED)
 @given(
@@ -511,6 +534,7 @@ def test_drawn_walks_show_one_home_in_the_open_months_and_in_no_other(
     open_months: dict[str, set[int]] = {}
     shown: dict[str, tuple[int | None, str, str]] = {}
     before: dict[str, int | None] = {}
+    pairs: dict[str, tuple[str, str]] = {}
     for spans, housing, cell, earlier in people:
         person = ids.next()
         open_months[person] = set()
@@ -524,8 +548,15 @@ def test_drawn_walks_show_one_home_in_the_open_months_and_in_no_other(
         if housing == LABOUR and len({employer for _, _, employer, _ in spans}) > 1:
             previous.append(PreviousHome(person, earlier, _status(earlier)))
             before[person] = earlier
+            # Latest start, then latest end, then the name: found without sorting.
+            dated = [
+                (min(one, other), 24 if still_open else max(one, other), employer)
+                for one, other, employer, still_open in spans
+            ]
+            last = max(dated)[2]
+            pairs[person] = (max(d for d in dated if d[2] != last)[2], last)
     walk = walk_of(*spells)
-    assert set(movers(walk, homes)) == set(before)
+    assert movers(walk, homes) == pairs
     result = run(walk, homes, previous, share, seed)
     # An independent decimal oracle; the producer uses exact rational arithmetic.
     count = int(
