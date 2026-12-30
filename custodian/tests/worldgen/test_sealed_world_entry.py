@@ -116,6 +116,34 @@ def request(
     if anchored:
         manifest += SOURCE
     public_cache, anchors = anchored_cache()
+    copies = tuple(starts._copy(tmp_path / "incoming", key) for key in HANDED_OVER)
+    start = replace(
+        starts._world(tmp_path, copies=copies), required_sources=frozenset(HANDED_OVER)
+    )
+    source_files = tuple(
+        (starts._index(copy), starts._receipt(copy), starts._body(copy))
+        for copy in copies
+    )
+    bodies = dict(public_cache.contents)
+    for copy, paths in zip(copies, source_files, strict=True):
+        bodies.update(
+            (
+                f"cache/{copy.key}/{path.relative_to(copy.folder).as_posix()}",
+                path.read_bytes(),
+            )
+            for path in paths
+        )
+    members = tuple(
+        CacheEntry(name, digest(body))
+        for name, body in sorted(bodies.items())
+        if name.startswith("cache/")
+    )
+    public_cache = VerifiedPublicCache(
+        members,
+        public_cache.dependencies,
+        public_cache_identity((*members, *public_cache.dependencies)),
+        tuple(bodies.items()),
+    )
     grid, districts, landmarks, buildings = outlines()
     document = document or scenario()
     document["public_cache_sha256"] = public_cache.public_cache_identity
@@ -135,17 +163,10 @@ def request(
             COMMITMENT_PATH: commitments(body),
         },
     )
-    copies = tuple(starts._copy(tmp_path / "incoming", key) for key in HANDED_OVER)
-    start = replace(
-        starts._world(tmp_path, copies=copies), required_sources=frozenset(HANDED_OVER)
-    )
     return WorldInputs(
         start=start,
         decision_files=tuple(sorted(start.decisions.iterdir())),
-        source_files=tuple(
-            (starts._index(copy), starts._receipt(copy), starts._body(copy))
-            for copy in copies
-        ),
+        source_files=source_files,
         destinations=(tmp_path / "left", tmp_path / "right"),
         repository=root,
         run_commit=head,
@@ -169,6 +190,7 @@ def request(
             frozenset({"public", "world", "scenario"}),
         ),
         command=("bwrap", "--ro-bind", "/world", "/world"),
+        busyness="off",
     )
 
 

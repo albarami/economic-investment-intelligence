@@ -591,6 +591,9 @@ def admit_inputs(request: object) -> CheckedInputs:
     _margins(request.stocks, request.labour, request.frame)
     home_zone = _home_zone(request.home_zone, request.stocks)
     shapes = _shapes(request.calibration)
+    from eii_custodian.mobility.cache_admission import require_hourly_binding
+
+    require_hourly_binding(request)
     attraction = _attraction(request.calibration, request.frame)
     _category_levels(request.calibration)
     costs = _costs(request.costs, request.stocks, request.frame, event_cells)

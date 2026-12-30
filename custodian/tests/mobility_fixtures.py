@@ -6,7 +6,9 @@ import json
 from dataclasses import replace
 from decimal import Decimal
 from fractions import Fraction
+from functools import cache
 from pathlib import Path
+from tempfile import TemporaryDirectory
 
 from custodian.tests.visitor_fixtures import bound_month_shape
 
@@ -16,6 +18,7 @@ from eii_custodian.mobility.inputs import CheckedInputs
 from eii_custodian.mobility.models import (
     AgeCount,
     BoundSeasons,
+    BoundShapes,
     BuildMetadata,
     Calibration,
     CategoryLevel,
@@ -238,12 +241,62 @@ def costs(zones: tuple[str, ...]) -> tuple[TravelCost, ...]:
 
 
 def shapes(categories: tuple[str, ...]) -> tuple[ShapeWeight, ...]:
-    rows: list[ShapeWeight] = []
-    for category in categories:
-        for day in ("weekday", "friday", "saturday"):
-            for hour in range(24):
-                rows.append(ShapeWeight(category, day, hour, Decimal(1)))
-    return tuple(rows)
+    return tuple(bound_shapes(categories))
+
+
+@cache
+def bound_shapes(
+    categories: tuple[str, ...],
+    hours: tuple[int, ...] = (1,) * 24,
+    days: tuple[tuple[tuple[str, str], tuple[int, ...]], ...] = (),
+) -> BoundShapes:
+    """One invented, verified cache per relative day, made once in this test run."""
+    from custodian.tests.cache_admission_fixtures import busyness_cache
+
+    from eii_custodian.mobility.cache_admission import (
+        _admitted,
+        bind_hourly_calibration,
+    )
+
+    with TemporaryDirectory(prefix="invented-hourly-") as folder:
+        root = Path(folder)
+        spec = busyness_cache(
+            root, categories=categories, hours=dict(days) if days else hours
+        )
+        cache = _admitted(root / "cache", root / "repo", spec, None)
+    return bind_hourly_calibration(cache, spec, "off")
+
+
+def with_shapes(
+    request: PresenceRequest, rows: tuple[ShapeWeight, ...]
+) -> PresenceRequest:
+    """Put an admissible relative day through the same cache reader and pooling."""
+    from dataclasses import replace
+
+    categories = tuple(sorted({row.category for row in rows}))
+    known = {(row.category, row.day_type, row.hour): row.weight for row in rows}
+    days = tuple(
+        (
+            (category, source_day),
+            tuple(
+                int(known.get((category, day, hour), Decimal(1))) for hour in range(24)
+            ),
+        )
+        for category in categories
+        for day, source_day in (
+            ("weekday", "monday"),
+            ("friday", "friday"),
+            ("saturday", "saturday"),
+        )
+    )
+    binding = bound_shapes(categories, days=days)
+    return replace(
+        request,
+        public_cache=binding.cache,
+        calibration=replace(
+            request.calibration, shapes=tuple(binding), shape_binding=binding
+        ),
+    )
 
 
 def calibration(
@@ -282,6 +335,7 @@ def calibration(
         category_levels=tuple(
             CategoryLevel(category, Decimal(1)) for category in categories
         ),
+        shape_binding=bound_shapes(categories),
     )
 
 
@@ -411,6 +465,9 @@ def request_for(
         protected_total=protected_total,
         schedule_parts=schedule_parts,
         visitor_seasons=bound_seasons(),
+        public_cache=bound_shapes(
+            tuple(sorted({category for _, category, _ in attraction}))
+        ).cache,
     )
 
 

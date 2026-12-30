@@ -78281,3 +78281,113 @@ This corrects the entry "Slice four, train eighteen without its movement step, a
 | Not run before this entry | The whole test and the hosted checks on this commit. The pull request records the results. |
 | Read | None at this entry; the pull request names it. |
 | Not claimed | No box, no gate and no release. |
+
+## Train eighteen of slice four is merged (2026-12-31)
+
+| Field | Value |
+|---|---|
+| Merge | Pull request 561, `27f4b1d17240`, tree `89d5613e6c4f`, the tree of its head `57ee8f98c6a9`. It went in before release fifteen, on main as merged by request 560, without a move. |
+| Boxes of slice four | 62 of 170 ticked before, 68 after: S4-T02 five to six, S4-T03 nine to ten, S4-T04 two to four, S4-T09 none to one, S4-T16 two to three. In all of TASKS.md 714 before, 720 after. |
+| Whole test on the merge result | WT-TRAIND, seed 3756240306, 30 December, 22:24 to 23:29, on the head, whose tree is the merge result: 21 of 21 parts, exit 0 each, 63,343 cases passed, none failed, 1 skipped in python-product-5. The longest custodian part took 3,026 of 3,600 seconds on the build machine, 84.1 per cent. |
+| Hosted checks | 28 of 28 green at the merge, one of them on a repeat. In the first run `web-checks-3` ended red, 3 passed and 1 failed: its page audit was cut at its own limit of 600 seconds. That part alone was repeated once and was green. The red run stays in the record as OI-606. |
+| Confirmation | S4L1-CONFIRMTRAINRD.rv1, Google, APPROVED on `1601e94a6894`. After it two commits of two test files and the record came; S4L1-TWOFIXESRD.rv1, Moonshot AI, APPROVED them on the final head `57ee8f98c6a9`, with one remark on a sentence of the record: "why nobody saw it before" names one file, and the hand-made list lacked 17. |
+| Record 0314 | Read by Google, S4L1-MUSEUMYEARSGRD.rv2: APPROVED. The record stands as proposed; no year was run. |
+| Release fifteen beside it | The two trees were joined once in a scratch copy, tree `8d0fe5117dde`, five test files: 263 passed, 5 failed, exit 1. The five are cases of `scripts/tests/test_audience_origin.py` that read the built page; that copy had no `web/dist`. They stay red in this record. For train eighteen alone the whole test covers them: green in part `python-guards-2`, after the web build. For both together they are owed on the moved head of release fifteen, after its locked web build. |
+| Left out | The movement step (OI-596) and the one form of the geometry footer (OI-599). |
+| Not claimed | No task finished, no gate and no release. No real record was read, no world was built. |
+
+## Train nineteen of slice four: 37 commits (2026-12-31)
+
+Nothing here is shown to a visitor. No world is built and no real record is read.
+
+| Field | Value |
+|---|---|
+| Base | main as merged by request 561, `27f4b1d17240bcfb46fb92ab97b62a0c4c940a21` |
+| Head of the pieces | `c0f62cdae1b2da4b36572f31a0b81444cf9e18e9`, 37 commits. Each holds the same patch as the commit that was read. |
+| Boxes of slice four | 68 of 170 ticked before, 79 after; in all of TASKS.md 720 before, 731 after. |
+| Checks on the head | They run on the head that holds this entry; their results stand in the text of the request. |
+| Not claimed | No task finished, no gate and no release. |
+
+Each commit and its reads. The program that made this table read the verdict, the maker and the commit from the result files:
+
+| Commit read | On this train | What | Reads |
+|---|---|---|---|
+| `96817a591f71` | `c6dcd8cc3975` | test(s4): presence shows its own hours for all nine pairs of day and season (S4-T04) | S4L2-PRESRD.rv2 (OpenAI, APPROVED); S4L2-TRAINDIFFRD.rv2 (Google, APPROVED) |
+| `4b85d47c268b` | `37d3c298611c` | feat(s4): visitor levels come from the staged places through one reader and counter (S4-T07, S4-T08) | S4L2-MOVEFLOWRD.rv4 (Google, APPROVED); S4L2-TRAINDIFFRD.rv2 (Google, APPROVED) |
+| `c371fe711054` | `e5f2b929f128` | feat(s4): the simulated movement takes its hourly weights from the one sealed public cache (S4-T09) | S4L2-BINDRD.rv1 (Google, APPROVED); S4L2-TRAINDIFFRD.rv2 (Google, APPROVED) |
+| `21ab5965ae1c` | `ef23bfe03b24` | feat(s4): three reviewed public words for the register's status fields (S4-T02) | S4L2-WORDCOMRD.rv1 (Google, APPROVED) |
+| `a5fb283bc380` | `e20eec1f2a6e` | test(s4): a Public mean of pay moves its own group alone, and every median stays (S4-T03) | S4L2-GRAINRD.rv3 (Google, APPROVED) |
+| `2a325334d7cd` | `e000f0ed2d03` | feat(s4): a calendar date of a chosen event leads to that day's simulated trips (S4-T08) | S4L2-DATEDRD.rv1 (Google, APPROVED) |
+| `67497c0021c7` | `7ee465021bd5` | test(s4): the judge of final pay passes a fitting spread and fails one that does not (S4-T03) | S4L2-JUDGERD.rv1 (Google, APPROVED) |
+| `32063caeb23c` | `0e5ce32c2063` | test(s4): the gate's parameters reach every movement feed, and no withheld row is made up for (S4-T04) | S4L2-GATERD.rv1 (Google, APPROVED) |
+| `076d158dad5f` | `47b53ba1bda3` | test(s4): the number of companies without a date reaches the report of the register month (S4-T02) | S4L2-REGREAD.rv3 (Google, APPROVED) |
+| `c5ffc4d09b45` | `22469416d170` | test(s4): the order of the nine occupation means passes when identical, and the restaurant band holds on both  | S4L3-BOXPAIRRD.rv1 (Google, APPROVED) |
+| `6c2bc774b98c` | `61badaae6662` | test(s4): the public means hold their band on both sides (S4-T12, decision 0062) | S4L3-BOXPAIRRD.rv1 (Google, APPROVED) |
+| `37c8349dbebb` | `ee40a1d67eb5` | test(s4): an exact check of the fit takes no near figure (S4-T12, SYN-35) | S4L3-BOXPAIRRD.rv1 (Google, APPROVED) |
+| `a99c55f82a7b` | `4bc21858e655` | test(s4): a declaration of the pay fit with another population or period is refused (S4-T12, decision 0051) | S4L3-BOXPAIRRD.rv1 (Google, APPROVED) |
+| `6741eb42b925` | `96615a9be03d` | feat(s4): the register of companies for each month of the window, each company from its registration on (S4-T0 | S4L3-REGCHECKRD.rv2 (OpenAI, APPROVED); S4L3-REGLINESRD.rv1 (Google, APPROVED) |
+| `88ae4f79565d` | `92cc8f0ec640` | fix(s4): the register by month says which fields of the one file it carries, and its tests hold each of them i | S4L3-REGCHECKRD.rv2 (OpenAI, APPROVED); S4L3-REGLINESRD.rv1 (Google, APPROVED) |
+| `b3425db9ea67` | `e281606bf609` | test(s4): the calibration manifest holds no value of decision 0062, by the names of the record (S4-T03, decisi | S4L3-MANIFESTRD.rv2 (Google, APPROVED); S4L3-ROWSIXRD.rv3 (OpenAI, APPROVED) |
+| `4feaf490f6c0` | `832392c14390` | test(s4): the two values of decision 0062 without a dotted name are found by their label (S4-T03) | S4L3-MANIFESTRD.rv2 (Google, APPROVED); S4L3-ROWSIXRD.rv3 (OpenAI, APPROVED) |
+| `e3b7ae6cf73e` | `914dfdd27b04` | test(s4): the housing entries are judged first, so that a missing one fails on its assertion (S4-T03) | S4L3-MANIFESTRD.rv2 (Google, APPROVED); S4L3-ROWSIXRD.rv3 (OpenAI, APPROVED) |
+| `2011e75e15bb` | `02dcf7edf269` | test(s4): every row of the table of decision 0062 is known by a mark that the manifest must not hold (S4-T03) | S4L3-MANIFESTRD.rv2 (Google, APPROVED); S4L3-ROWSIXRD.rv3 (OpenAI, APPROVED) |
+| `e6820336e2a9` | `9f6fe315a0ed` | test(s4): a label is seen in capitals and over a line break by itself, with no other mark beside it (S4-T03, d | S4L3-MANIFESTRD.rv2 (Google, APPROVED); S4L3-ROWSIXRD.rv3 (OpenAI, APPROVED) |
+| `64a0627c0717` | `dcf43a205321` | feat(s4): the private mean pay stays beside the public one as an unjudged check, and the size classes say that | S4L3-CROSSCHECKRD.rv1 (OpenAI, APPROVED); S4L3-UNPUBRD.rv1 (Google, APPROVED) |
+| `8949031dede8` | `935a70fe2a3b` | test(s4): two public means on one private activity keep a pair each, and the words claim no comparison (S4-T11 | S4L3-UNPUBRD.rv1 (Google, APPROVED) |
+| `01456c6f666b` | `55033fe666ee` | fix(s4): a private mean stands in only where both public pay tables were read whole and leave it out (S4-T11,  | S4L3-UNPUBRD.rv1 (Google, APPROVED) |
+| `4c028b5298e6` | `058ae9b96b49` | test(s4): the listed value classes hold the unjudged pair, and partial public coverage proves nothing about th | S4L3-UNPUBRD.rv1 (Google, APPROVED) |
+| `44bf5ab45f54` | `0f7eca0afe99` | test(s4): each table of the feeds and of the release refuses each personal column at its gate (S4-T10, TST-208 | S4L3-MATRIXRD.rv1 (OpenAI, APPROVED) |
+| `6aea2848fa40` | `58f3304da0ed` | test(s4): the matrix names the feeds of persons itself (S4-T10, TST-208) | S4L3-MATRIXRD.rv1 (OpenAI, APPROVED) |
+| `9e2f33f67efb` | `d84521c62452` | style(s4): eight type names of the movement models are written without quotes (S4-T09) | its read, by another maker than the writer, is named with its word in the text of the request |
+| `b92c4ecb8f79` | `0770d522295b` | test(s4): no byte of the generated world follows the gender of a worker but its one field (S4-T02, decision 00 | S4L3-GENDERTWORD.rv1 (Google, APPROVED) |
+| `458a74071022` | `a49581eddea8` | test(s4): the places of a gender are a closed list by whole path, in the contracts, the generators and the rel | S4L3-GENDERTWORD.rv1 (Google, APPROVED) |
+| `6814c5e4075d` | `d2589a8e2817` | test(s4): the persons that the generators number have the pinned form, and the level of a venue reaches no sim | S4L3-THREETESTSRD.rv2 (Google, APPROVED) |
+| `0d23ab61a834` | `9e1c38311630` | test(s4): the case of the later persons makes its own walk (S4-T02) | S4L3-THREETESTSRD.rv2 (Google, APPROVED) |
+| `63913d1ed974` | `7135ab185882` | test(s4): the rules of a person number are held by the test and not asked of the program (S4-T02, SYN-15) | S4L3-TWOBOXESRD.rv3 (OpenAI, APPROVED) |
+| `728a122c3c22` | `fbe4937981c1` | test(s4): the proof on the level of a venue goes through the checked cache file (S4-T09, SYN-86) | S4L3-VENUEBOXRD.rv1 (Google, APPROVED) |
+| `d005b0d0a5d2` | `6cffa1d1fa71` | test(s4): the prefixed form of an allowed name is asked at the gate too, and the words say what the matrix cov | S4L3-THREETESTSRD.rv2 (Google, APPROVED) |
+| `f539623d0c57` | `e143b4c27f27` | test(s4): the matrix of denied columns plants a name of age too, and its head says what one case writes (S4-T1 | S4L3-MATRIXTWORD.rv3 (OpenAI, APPROVED) |
+| `5bf2fed84bd8` | `62b008c3639f` | test(s4): the persons of December are taken from what was handed in, groups are asked too (S4-T02, S4-T09) | S4L3-PERSONGROUPRD.rv1 (OpenAI, APPROVED) |
+| `2b2055428642` | `c0f62cdae1b2` | test(s4): the empty column of groups is asked for by name and stays a named limit (S4-T02) | S4L3-PERSONGROUPRD.rv1 (OpenAI, APPROVED) |
+
+**Eleven boxes are ticked.**
+
+| Task | Box | First words | Reads | What the proof does not show |
+|---|---|---|---|---|
+| S4-T02 | 11 | no opening or closure month is generated | S4L2-REGREAD.rv3 and, for the address type, S4L2-FEEDREAD.rv1, both Google | no register of today shows a branch link or a cancellation date; OI-142 asks for these fields |
+| S4-T03 | 7 | Part A2 constructs December basic/net | S4L2-GRAINRD.rv3, Google, the Public means; S4L1-EIGHTEENRDB.rv1, OpenAI, which found no other clause missing | a mean at the grain of an activity is tried by older tests alone; the net mean does not survive the repair of the median |
+| S4-T03 | 9 | S4-T12 judges spread and mean fit | S4L3-BOXPAIRRD.rv1, Google; S4L2-JUDGERD.rv1, Google | how the judge decides, not what a finished world gives |
+| S4-T03 | 12 | it writes the manifest entries | S4L3-MANIFESTRD.rv2, Google, and S4L3-ROWSIXRD.rv3, OpenAI | joined words can hide a mark, a limit that the test names |
+| S4-T04 | 2 | hourly presence exists for every dial situation | S4L2-PRESRD.rv2, OpenAI; S4L2-TRAINDIFFRD.rv2, Google | an invented world of two zones |
+| S4-T04 | 4 | presence and flow use the parameters | S4L2-GATERD.rv1, Google | the feed is not rounded to the base; that belongs to the release, S5-T09 |
+| S4-T08 | 1 | flows exist hour by hour | S4L2-MOVEFLOWRD.rv4 and S4L2-TRAINDIFFRD.rv2, Google | small invented worlds |
+| S4-T08 | 5 | no flow reads a protected row | S4L2-MOVEFLOWRD.rv4 and S4L2-TRAINDIFFRD.rv2, Google | a file opened by compiled code of a library is not seen; the list of modules is the guard for that |
+| S4-T08 | 8 | the dated event snapshots of S2-T29 | S4L2-DATEDRD.rv1, Google | the calendar gives the date alone: no attendance, hour or place; no page calls the lookup |
+| S4-T09 | 7 | the busyness and weather inputs reach | S4L2-BINDRD.rv1 and S4L2-TRAINDIFFRD.rv2, Google; S4L1-EIGHTEENRDB.rv1, OpenAI, the scenario hash | the weather is bound and still moves no number (box 5, SYN-87); no program compares the start with a request |
+| S4-T12 | 4 | exact checks and privacy tolerances | S4L3-BOXPAIRRD.rv1, Google | the world is not built, so no exact check has judged one |
+
+**One box stays open that the plan had in this train.** S4-T07, box 9, "one tested reader gives the number": the reader exists and is tested, but the box also says that the generator takes its counts from nowhere else, and no world build calls the reader yet. S4-T10, box 1, stays open too: no world build calls the reader of the population grid yet, and the test for that box is not in this train.
+
+**An objection to two lines of the matrix of refused columns.** The two commits `44bf5ab45f54` and `6aea2848fa40` were approved by S4L3-MATRIXRD.rv1 (OpenAI). Another read, S4L3-THREETESTSRD.rv1 (Google, REJECTED), read later commits of the same file and objected to two lines that these two commits brought: the expected columns of a feed come from its loaded schema, and those of a release table from the list of the program under test. The reader asks for lists written out in the test. That is not done here, and no box rests on this test. S4L3-THREETESTSRD.rv2 (Google) later approved the same file and did not raise the point again.
+
+**Earlier reads of the group of S4L3-GENDERTWORD.rv1** that did not approve: S4L3-GENDERGRIDRD.rv3, S4L3-PROOFSFIXRD.rv1, S4L3-TWOPROOFSRD.rv1. The commits stand on the read named in the table.
+
+**Earlier reads of the group of S4L3-THREETESTSRD.rv2** that did not approve: S4L3-MATRIXTWORD.rv1, S4L3-THREETESTSRD.rv1, S4L3-TWOBOXESRD.rv2. The commits stand on the read named in the table.
+
+S4L3-THREETESTSRD.rv2 (Google) approved with three points not met, none of them blocking: two lines of the tests lay outside the papers it was given, so it could not judge them by reading; OpenAI had read them in S4L3-PERSONGROUPRD.rv1 and S4L3-MATRIXTWORD.rv3. It also names faults that were not planted, among them five of the words that stand for sex or nationality. Lane three plants them in later work.
+
+**Left out, though built.** A rejected return gives no approval to a part of what it read.
+
+| Commit | What | Reads so far, and why it waits |
+|---|---|---|
+| `984b30dede1c` | feat(s4): call the finished producers in their order on invented inputs (S4-T05) | S4L3-WORLDRUNRD.rv1 (OpenAI, REJECTED); S4L3-WORLDRUNRD.rv2 (Google, REJECTED); S4L3-WORLDRUNRD.rv4 (Google, REJECTED). S4L3-WORLDRUNRD.rv4 says REJECTED |
+| `909097709032` | test(s4): the invented run shows that pay reads the housing class of each person (S4-T05) | S4L3-WORLDRUNRD.rv1 (OpenAI, REJECTED); S4L3-WORLDRUNRD.rv2 (Google, REJECTED); S4L3-WORLDRUNRD.rv4 (Google, REJECTED). S4L3-WORLDRUNRD.rv4 says REJECTED |
+| `4d33a34f1025` | fix(s4): the seed of the invented run is a short number and can carry no text (S4-T05) | S4L3-WORLDRUNRD.rv2 (Google, REJECTED); S4L3-WORLDRUNRD.rv4 (Google, REJECTED). S4L3-WORLDRUNRD.rv4 says REJECTED |
+| `f71543af2d3d` | fix(s4): the invented run names the gender of its walk and pays by the checked homes (S4-T03, SYN-33) | S4L3-WORLDRUNRD.rv3 (OpenAI, APPROVED). Approved itself, but stands on commits that wait for S4L3-WORLDRUNRD.rv4 |
+| `01165a754011` | test(s4): the closed list of modules that name a gender knows the invented run (S4-T02, decision 0037) | S4L3-GENDERGRIDRD.rv3 (Google, REJECTED); S4L3-GENDERTWORD.rv1 (Google, APPROVED). The read approved it, but it names the module of the invented run, whose read S4L3-WORLDRUNRD.rv4 says REJECTED |
+| `e188b0ce0390` | test(s4): no generator reads the population grid by age or sex, over every module of both folders (S4-T10, SYN | S4L3-GRIDPROOFRD.rv1 (OpenAI, APPROVED). The first form of the grid test, approved with two points that fail; no box rests on it and a better form follows |
+| `1df2c6e90125` | test(s4): each other way to load or use the grid package counts as a load of the grid (S4-T10) | S4L3-PROOFSFIXRD.rv1 (Google, REJECTED). The later lines of the grid test; not in this train by order |
+
+Also not here: `35128afc12fc` (S4-T08, the ends of released flows), which has one of its two reads; `3ff998e4caae` (S4-T03, the homes), whose assumption waits for its confirmation.
+
+The fifth failure of `product/tests/test_release_off_the_loop.py`, a cancelled request, is recorded under OI-601 with the whole failure texts.

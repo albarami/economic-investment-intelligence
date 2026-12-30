@@ -197,7 +197,7 @@ def test_unconfirmed_size_relation_does_not_select(tmp_path: Path) -> None:
     assert "invented_band" not in result.public_status()
 
 
-def test_uncovered_private_mean_survives_partial_public_coverage(
+def test_partial_public_coverage_is_no_proof_that_the_rest_is_unpublished(
     tmp_path: Path,
 ) -> None:
     further = _further(
@@ -229,7 +229,10 @@ def test_uncovered_private_mean_survives_partial_public_coverage(
         for item in result.anchors
     )
     assert not any(item.value == Decimal(99) for item in result.anchors)
-    assert any(item.value == Decimal(88) for item in result.anchors)
+    assert not any(item.value == Decimal(88) for item in result.anchors)
+    assert ("salary_spread", "unsupported_coverage") in {
+        (gap.table, gap.reason) for gap in result.gaps
+    }
 
 
 def test_mismatched_source_ids_are_not_selected(tmp_path: Path) -> None:
