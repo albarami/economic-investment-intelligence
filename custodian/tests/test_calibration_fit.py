@@ -622,6 +622,18 @@ def test_actual_part_b_constructor_is_used_by_fit(kind, flow):
         )
         == "MISSING_METHOD"
     )
+    # Box of S4-T09: method, denominator and population are there and are asked for.
+    for missing in (
+        "method",
+        "version",
+        "numerator",
+        "denominator",
+        "target_population",
+    ):
+        assert (
+            fit.movement_outcome(replace(d, **{missing: ""}), d.expected())
+            == "MISSING_DECLARATIONS"
+        ), missing
 
 
 def test_the_hourly_check_declares_method_denominator_and_population(tmp_path):
