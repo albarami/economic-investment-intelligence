@@ -139,18 +139,40 @@ function useListRoom() {
     const element = list.current!;
     const field = element.closest('form')!.querySelector('input')!;
     const viewport = window.visualViewport;
-    function fit() {
-      const bottom = viewport
-        ? viewport.offsetTop + viewport.height
-        : window.innerHeight;
-      // Keep the field and at least one target reachable even below a long card.
-      const column = element.closest('.brief-column');
-      const limit = Math.min(
-        bottom,
-        column?.getBoundingClientRect().bottom ?? bottom,
-      );
-      if (element.getBoundingClientRect().top + 96 > limit)
-        field.scrollIntoView?.({ block: 'start' });
+    const column = element.closest('.brief-column');
+    function fit(event?: Event) {
+      const top = viewport?.offsetTop ?? 0;
+      const bottom = top + (viewport?.height ?? window.innerHeight);
+      const paper = column?.getBoundingClientRect();
+      const limit = Math.min(bottom, paper?.bottom ?? bottom);
+
+      // A pan changes the available room, but only opening or resizing
+      // should move the search. The keyboard walk owns the active option.
+      if (event?.type !== 'scroll') {
+        const start = Math.max(top, paper?.top ?? top);
+        const option = element.querySelector('[role=option]');
+        if (
+          element.scrollTop &&
+          !field.hasAttribute('aria-activedescendant') &&
+          option &&
+          option.getBoundingClientRect().top <
+            element.getBoundingClientRect().top
+        )
+          element.scrollTop = 0;
+
+        // Reserve the old allowance only until the first row has a size.
+        const first = option?.getBoundingClientRect();
+        const end = first?.height
+          ? first.bottom
+          : element.getBoundingClientRect().top + 96;
+        if (field.getBoundingClientRect().top < start || end > limit) {
+          field.scrollIntoView?.({ block: 'start' });
+          // The visible viewport can start inside the scrolled paper.
+          const hidden =
+            (viewport?.offsetTop ?? 0) - field.getBoundingClientRect().top;
+          if (column && hidden > 0) column.scrollTop -= Math.ceil(hidden);
+        }
+      }
       const room = limit - element.getBoundingClientRect().top;
       element.style.setProperty(
         '--name-room',

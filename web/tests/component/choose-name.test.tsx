@@ -729,6 +729,167 @@ it.each(languages)(
   },
 );
 
+// Model the paper scroll separately from panning the visual viewport. Native
+// block-start alignment leaves the paper's scroll padding above the field.
+async function phoneSearch(language: Language = 'en', height = 640) {
+  const viewport = Object.assign(new EventTarget(), { height, offsetTop: 0 });
+  vi.stubGlobal('visualViewport', viewport);
+  const { field } = await page(language);
+  const column = field.closest<HTMLElement>('.brief-column')!;
+  const button = field.form!.querySelector('button[type=submit]')!;
+  const paper = new DOMRect(0, 220, 360, 172);
+  column.scrollTop = 70;
+  const top = () => 300 - column.scrollTop;
+  field.scrollIntoView = vi.fn(() => {
+    column.scrollTop += top() - paper.top - 8;
+  });
+  const bounds = HTMLElement.prototype.getBoundingClientRect;
+  vi.spyOn(HTMLElement.prototype, 'getBoundingClientRect').mockImplementation(
+    function (this: HTMLElement) {
+      if (this === column) return paper;
+      if (this === field || this === button)
+        return new DOMRect(0, top(), 48, 44);
+      const listed = this.hasAttribute('data-candidate');
+      if (this.role === 'listbox') {
+        const gap = this.querySelector('[data-candidate]') ? 88 : 48;
+        const room = parseFloat(this.style.getPropertyValue('--name-room'));
+        return new DOMRect(0, top() + gap, 320, Math.min(96, room || 96));
+      }
+      if (this.role === 'option') {
+        const list = this.closest('[role=listbox]')!;
+        const y = list.getBoundingClientRect().top - list.scrollTop;
+        return new DOMRect(0, y + (listed ? 1 : 32), 320, 44);
+      }
+      return bounds.call(this);
+    },
+  );
+  function inView() {
+    const list = screen.getByRole('listbox');
+    const first = within(list).getAllByRole('option')[0]!;
+    for (const target of [field, button, first]) {
+      const rect = target.getBoundingClientRect();
+      expect(rect.top).toBeGreaterThanOrEqual(paper.top);
+      expect(rect.top).toBeGreaterThanOrEqual(viewport.offsetTop);
+      expect(rect.bottom).toBeLessThanOrEqual(paper.bottom);
+      expect(rect.bottom).toBeLessThanOrEqual(
+        viewport.offsetTop + viewport.height,
+      );
+    }
+    const box = list.getBoundingClientRect();
+    expect(first.getBoundingClientRect().top).toBeGreaterThanOrEqual(box.top);
+    expect(first.getBoundingClientRect().bottom).toBeLessThanOrEqual(
+      box.bottom,
+    );
+    expect(document.activeElement).toBe(field);
+  }
+  return { column, field, viewport, inView };
+}
+
+it('V1 recovers a field above the paper even with ample list room', async () => {
+  const { column, field, viewport, inView } = await phoneSearch();
+  typeInto(field, 'inv');
+  column.scrollTop = 140;
+  viewport.height = 410;
+  fireEvent(window, new Event('resize'));
+  inView();
+});
+
+it('V2 respects the top of a panned visual viewport inside the paper', async () => {
+  const { field, viewport, inView } = await phoneSearch();
+  typeInto(field, 'inv');
+  viewport.offsetTop = 250;
+  viewport.height = 160;
+  viewport.dispatchEvent(new Event('resize'));
+  inView();
+});
+
+it.each([
+  [410, 12],
+  [354, 0],
+])('V3 leaves visible targets still at height %i', async (height, scroll) => {
+  const { column, field, viewport, inView } = await phoneSearch();
+  typeInto(field, 'inv');
+  const list = screen.getByRole('listbox');
+  list.scrollTop = scroll;
+  viewport.height = height;
+  viewport.dispatchEvent(new Event('resize'));
+  expect(field.scrollIntoView).not.toHaveBeenCalled();
+  expect(column.scrollTop).toBe(70);
+  expect(list.scrollTop).toBe(scroll);
+  inView();
+});
+
+it('V4 leaves hand scrolling alone until the next resize', async () => {
+  const { column, field, viewport, inView } = await phoneSearch();
+  typeInto(field, 'inv');
+  const list = screen.getByRole('listbox');
+  column.scrollTop = 140;
+  fireEvent.scroll(column);
+  expect(column.scrollTop).toBe(140);
+  list.scrollTop = 12;
+  fireEvent.scroll(list);
+  expect(list.scrollTop).toBe(12);
+  viewport.offsetTop = 20;
+  viewport.dispatchEvent(new Event('scroll'));
+  expect(column.scrollTop).toBe(140);
+  expect(field.scrollIntoView).not.toHaveBeenCalled();
+  viewport.height = 390;
+  viewport.dispatchEvent(new Event('resize'));
+  inView();
+});
+
+it('V4 a hand pan can cover a name until resize but still updates its room', async () => {
+  const { column, field, viewport, inView } = await phoneSearch('en', 350);
+  viewport.offsetTop = 30;
+  typeInto(field, 'inv');
+  expect(column.scrollTop).toBe(70);
+  const list = screen.getByRole('listbox');
+  viewport.offsetTop = 0;
+  viewport.dispatchEvent(new Event('scroll'));
+  expect(column.scrollTop).toBe(70);
+  expect(list.style.getPropertyValue('--name-room')).toBe('72px');
+  viewport.height = 353;
+  viewport.dispatchEvent(new Event('resize'));
+  inView();
+});
+
+it('V4 resize recovers a first name scrolled out of the list', async () => {
+  const { field, viewport, inView } = await phoneSearch();
+  typeInto(field, 'inv');
+  const list = screen.getByRole('listbox');
+  list.scrollTop = 52;
+  fireEvent.scroll(list);
+  expect(list.scrollTop).toBe(52);
+  viewport.height = 410;
+  viewport.dispatchEvent(new Event('resize'));
+  inView();
+});
+
+it('V4 leaves the list with the lit name during the keyboard walk', async () => {
+  const { field, viewport } = await phoneSearch();
+  typeInto(field, 'inv');
+  const list = screen.getByRole('listbox');
+  key(field, 'ArrowUp');
+  expect(active(field)).toBe('INVENTED-Halt');
+  list.scrollTop = 52;
+  viewport.height = 410;
+  viewport.dispatchEvent(new Event('resize'));
+  expect(list.scrollTop).toBe(52);
+});
+
+it.each(languages)(
+  'V5 %s shows a listed name first offered in a low window',
+  async (language) => {
+    const { column, field, inView } = await phoneSearch(language, 410);
+    typeInto(field, typed[language]);
+    column.scrollTop = 140;
+    enter(field);
+    await flush();
+    expect(options()).toEqual([listed[language]]);
+    inView();
+  },
+);
+
 it('T4 keeps the preview inside the form and dismisses it when Tab leaves the form', async () => {
   const handle = mapBoot.startMap();
   vi.spyOn(mapBoot, 'startMap').mockReturnValue(handle);
