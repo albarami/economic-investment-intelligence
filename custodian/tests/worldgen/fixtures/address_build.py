@@ -1,14 +1,18 @@
 """One invented address build in a process of its own. Prints nothing.
 
-Three plants belong to the control of the reports: a loud one, a quiet one, a leaky one.
+It gets one root folder and stays in it: `input` for what it reads, `output` for what
+it publishes, `work`, `temp` and `home` for all else. A refusal that a test asks for is
+said by an exit number alone. The leaks near the end belong to the control of the search.
 """
 
 from __future__ import annotations
 
 import json
 import sys
+from collections.abc import Callable
 from dataclasses import replace
 from pathlib import Path
+from tempfile import NamedTemporaryFile
 
 from builders import person, write_catalogue
 from residence_swap_fixture import AS_OF, SEED, base_request
@@ -17,6 +21,7 @@ import h3
 from eii_custodian.publicdata.frame.grid import point_cell
 from eii_custodian.worldgen.adapters.residence_swap import (
     RawAddressResidence,
+    SwapRefusal,
     inject_residence_swap,
 )
 from eii_custodian.worldgen.residence.address import (
@@ -52,6 +57,11 @@ LOUD = "loud"
 # A build that ends without a word, by an exit that no other failure has.
 QUIET = "quiet"
 QUIET_EXIT = 7
+# The same, with a raw token left in one of its folders.
+QUIET_LEAKS = {f"quiet_{name}": name for name in ("input", "work", "output")}
+# The door refused version and hash of its table.
+RECEIPT_EXIT = 8
+RECEIPT_REASON = "address_receipt_keys"
 # A build that ends well and holds a raw token in the version of its receipt alone.
 LEAKY = "leaky"
 
@@ -286,25 +296,62 @@ def _order_rows(built: AddressMap, reverse: bool) -> AddressMap:
     return AddressMap(built.version, built.sha256, rows)
 
 
+def _write(path: Path, text: str) -> None:
+    path.write_text(text, encoding="utf-8")
+
+
+def _leak_temp(_root: Path) -> None:
+    with NamedTemporaryFile("w", delete=False) as handle:
+        handle.write(UNKNOWN[0])
+
+
+def _leak_version(root: Path) -> None:
+    manifest = root / "output" / "swap" / "adapter_manifest.json"
+    text = manifest.read_text(encoding="utf-8")
+    _write(manifest, text.replace(OTHER_VERSION, UNKNOWN[0]))
+
+
+# One way out of a build each; the build ends well, so nothing but a search finds it.
+LEAKS: dict[str, Callable[[Path], None]] = {
+    "stdout": lambda _: print(UNKNOWN[0]),
+    "stderr": lambda _: print(UNKNOWN[0], file=sys.stderr),
+    "input": lambda root: _write(root / "input" / "note.txt", UNKNOWN[0]),
+    "work": lambda _: _write(Path("note.txt"), UNKNOWN[0]),
+    "output": lambda root: _write(root / "output" / "note.txt", UNKNOWN[0]),
+    "temp": _leak_temp,
+    "home": lambda _: _write(Path.home() / ".note", UNKNOWN[0]),
+    "file_name": lambda root: _write(root / "input" / UNKNOWN[0], ""),
+    "folder_name": lambda _: Path(UNKNOWN[0]).mkdir(),
+    "link_target": lambda root: (root / "output" / "to").symlink_to(UNKNOWN[0]),
+    LEAKY: _leak_version,
+    # Without a raw value: what a build may not do at all.
+    "link": lambda _: Path("link").symlink_to("nowhere"),
+    "beside": lambda root: _write(root.parent / "note.txt", ""),
+    "word": lambda _: print("word"),
+}
+
+
 def run(settings: dict[str, object]) -> None:
-    dest = Path(str(settings["dest"]))
-    inputs = Path(str(settings["inputs"]))
-    reverse_points = bool(settings["reverse_points"])
-    reverse_people = bool(settings["reverse_people"])
-    reverse_rows = bool(settings["reverse_rows"])
+    root = Path(str(settings["root"]))
+    reverse = bool(settings["reverse"])
     plant = str(settings["plant"])
-    dest.mkdir(parents=True, exist_ok=True)
-    inputs.mkdir(parents=True, exist_ok=True)
+    dest = root / "output"
+    inputs = root / "input"
+    dest.mkdir()
+    inputs.mkdir()
     cells, stored, borders, _points, _built, border_rows, chosen, table = (
-        combined_tables(reverse_points)
+        combined_tables(reverse)
     )
-    if plant == QUIET:
+    if plant in QUIET_LEAKS:
+        LEAKS[QUIET_LEAKS[plant]](root)
+    if plant == QUIET or plant in QUIET_LEAKS:
         raise SystemExit(QUIET_EXIT)
     if plant == LOUD:
         raise ValueError(f"{UNKNOWN[0]} {chosen[0].street} {borders[0]}")
-    people = _people(border_rows, chosen, reverse_people)
-    planted = _plant_map(table, border_rows, borders, plant, stored)
-    held = _order_rows(_ambiguous_map(planted, chosen[-1], stored), reverse_rows)
+    changed = "" if plant in LEAKS and plant != LEAKY else plant
+    people = _people(border_rows, chosen, reverse)
+    planted = _plant_map(table, border_rows, borders, changed, stored)
+    held = _order_rows(_ambiguous_map(planted, chosen[-1], stored), reverse)
     request = base_request(inputs)
     write_catalogue(
         request.cell_catalogue,
@@ -313,21 +360,24 @@ def run(settings: dict[str, object]) -> None:
             for cell in cells
         ),
     )
-    inject_residence_swap(
-        replace(
-            request,
-            raw_rows=people,
-            address_map=held,
-            volume_envelope=VOLUME,
-            output_dir=dest / "swap",
-            link_output=dest / "link",
-            seed=SEED,
+    try:
+        inject_residence_swap(
+            replace(
+                request,
+                raw_rows=people,
+                address_map=held,
+                volume_envelope=VOLUME,
+                output_dir=dest / "swap",
+                link_output=dest / "link",
+                seed=SEED,
+            )
         )
-    )
-    if plant == LEAKY:
-        manifest = dest / "swap" / "adapter_manifest.json"
-        text = manifest.read_text(encoding="utf-8")
-        manifest.write_text(text.replace(OTHER_VERSION, UNKNOWN[0]), encoding="utf-8")
+    except SwapRefusal as refusal:
+        if refusal.reason != RECEIPT_REASON:
+            raise
+        raise SystemExit(RECEIPT_EXIT) from None
+    if plant in LEAKS:
+        LEAKS[plant](root)
 
 
 def main(argv: list[str]) -> None:

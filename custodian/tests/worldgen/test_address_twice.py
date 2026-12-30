@@ -1,32 +1,35 @@
 """S4-T05: the same invented addresses in two processes give the same files.
 
-Nothing raw may reach a report. Each build is searched, prints, file names and files,
-before the next one starts. Every test ends through one door, `_closed`: a failure of
-any kind leaves it as a closed code, without a value, a message or a traceback.
+Nothing raw may reach a report. Each build gets one root folder, and `_build` alone
+starts it: the whole root and both streams are searched before its exit is judged and
+before the next build starts. Every test ends through one door, `closed_door.closed`:
+what leaves it is a member of one closed list, and nothing else.
 """
 
 from __future__ import annotations
 
+import ast
 import csv
-import io
 import json
-import logging
 import os
 import re
 import subprocess
 import sys
-import traceback
-import warnings
 from collections import Counter
-from collections.abc import Callable
-from contextlib import redirect_stderr, redirect_stdout
-from functools import cache, wraps
+from collections.abc import Iterator
+from functools import cache
 from pathlib import Path
-from typing import NoReturn
 
 import pytest
-from address_build import QUIET_EXIT, UNKNOWN, combined_tables, door_label
+from address_build import (
+    QUIET_EXIT,
+    RECEIPT_EXIT,
+    UNKNOWN,
+    combined_tables,
+    door_label,
+)
 from builders import person
+from closed_door import CLOSED_TESTS, Code, closed, demand, refuse, shielded
 
 import h3
 from eii_custodian.publicdata.frame.grid import atoms, point_cell
@@ -79,14 +82,9 @@ SIDES = 6
 HALVES = 2
 TOKEN_PREFIX = 5
 LETTER_PLACES = (5, 6, 7)
-WHOLE_TOKEN_KIND = "whole-token"
-LETTERS_KIND = "six-letters"
-LONGITUDE_KIND = "longitude-six"
-UNKNOWN_KIND = "unknown-token"
-UNKNOWN_LETTERS_KIND = "unknown-letters"
-# A closed code of the program: letters with an underscore. No address and no
-# coordinate has this form, nor has the six-letter body of a token.
-CLOSED_WORD = re.compile(r"[A-Za-z]+(?:_[A-Za-z]+)+")
+BORDER_CODES = tuple(Code[f"T2_BORDER_{n:02d}"] for n in range(1, BORDER_PEOPLE + 1))
+# The exits of a build that have a code of their own; any other exit is FAILED.
+KNOWN_EXITS = {QUIET_EXIT: "QUIET", RECEIPT_EXIT: "RECEIPT_REFUSED"}
 
 type Tables = tuple[
     tuple[int, ...],
@@ -100,337 +98,433 @@ type Tables = tuple[
 ]
 
 
+# Run by a real pytest inside T7. `door` puts a test behind the closed door, or leaves
+# it open to show that the plant would speak. Each open way has a token of its own.
 INNER_TESTS = """
 import logging
+import os
+import sys
+import threading
 import warnings
 
+import closed_door
 import pytest
-
-pytest.register_assert_rewrite("test_address_twice")
-
 import test_address_twice as outer
-from address_build import LEAKY, LOUD, QUIET
+from address_build import LEAKS, LEAKY, LOUD, QUIET, QUIET_LEAKS
+from closed_door import Code
 
-RAW = str(outer.UNKNOWN)
+RAW = outer.UNKNOWN[0]
+TOKENS = outer._way_tokens()
 MANIFEST = ("swap/adapter_manifest.json",)
 
 
+def door(test):
+    return closed_door.closed(test) if os.environ["INNER_DOOR"] == "shut" else test
+
+
+# The ways out of a build. A failed left build must keep the right one from starting.
+LEFT = [*sorted(LEAKS), LOUD, QUIET, *QUIET_LEAKS]
+
+
+@pytest.mark.parametrize("plant", LEFT)
+@door
+def test_left_build(tmp_path, plant):
+    outer._clean_pair(tmp_path, left_plant=plant)
+
+
+RIGHT = ["input", "work", LEAKY, LOUD, QUIET, *QUIET_LEAKS]
+
+
+@pytest.mark.parametrize("plant", RIGHT)
+@door
+def test_right_build(tmp_path, plant):
+    outer._clean_pair(tmp_path, plant=plant)
+
+
+# The ways out of pytest.
+def fail_with(value):
+    raise ValueError("no value in this text")
+
+
+class Dropped:
+    def __init__(self, value):
+        self.value = value
+
+    def __del__(self):
+        raise ValueError(self.value)
+
+
+@door
+def test_way_assertion():
+    assert TOKENS["assertion"] == ""
+
+
+@door
+def test_way_error_text():
+    raise ValueError(TOKENS["error_text"])
+
+
+@door
+def test_way_error_note():
+    error = ValueError("no value in this text")
+    error.add_note(TOKENS["error_note"])
+    raise error
+
+
+@door
+def test_way_error_cause():
+    raise ValueError("no value in this text") from KeyError(TOKENS["error_cause"])
+
+
+@door
+def test_way_error_class():
+    raise type(TOKENS["error_class"], (Exception,), {})()
+
+
+@door
+def test_way_file_name():
+    exec(compile("raise ValueError", TOKENS["file_name"] + ".py", "exec"))
+
+
+@door
+def test_way_argument():
+    fail_with(TOKENS["argument"])
+
+
+@door
+def test_way_fail_traced():
+    pytest.fail(TOKENS["fail_traced"], pytrace=True)
+
+
+@door
+def test_way_fail_untraced():
+    pytest.fail(TOKENS["fail_untraced"], pytrace=False)
+
+
+@door
+def test_way_fail_traced_empty():
+    pytest.fail("", pytrace=True)
+
+
+@door
+def test_way_fail_untraced_empty():
+    pytest.fail("", pytrace=False)
+
+
+@door
+def test_way_skip():
+    pytest.skip(TOKENS["skip"])
+
+
+@door
+def test_way_xfail():
+    pytest.xfail(TOKENS["xfail"])
+
+
+@door
+def test_way_system_exit():
+    raise SystemExit(TOKENS["system_exit"])
+
+
+@door
+def test_way_warning():
+    warnings.warn(TOKENS["warning"])
+
+
+@door
+def test_way_warning_nested():
+    with warnings.catch_warnings():
+        warnings.simplefilter("always")
+        warnings.warn(TOKENS["warning_nested"])
+
+
+@door
+def test_way_warning_like_a_code():
+    # Letters with an underscore: the form that a pattern once took for a code.
+    warnings.simplefilter("error")
+    warnings.warn("bad_" + TOKENS["warning_like_a_code"][outer.TOKEN_PREFIX :])
+
+
+@door
+def test_way_print():
+    print(TOKENS["print"])
+
+
+@door
+def test_way_print_error():
+    print(TOKENS["print_error"], file=sys.stderr)
+
+
+@door
+def test_way_print_held_back():
+    sys.__stdout__.write(TOKENS["print_held_back"])
+
+
+@door
+def test_way_descriptor():
+    os.write(1, TOKENS["descriptor"].encode())
+
+
+@door
+def test_way_log():
+    logging.getLogger("inner").error(TOKENS["log"])
+    raise ValueError("no value in this text")
+
+
+@door
+def test_way_dropped_object():
+    Dropped(TOKENS["dropped_object"])
+
+
+@door
+def test_way_thread():
+    thread = threading.Thread(target=fail_with, args=(1,), name=TOKENS["thread"])
+    thread.start()
+    thread.join()
+
+
+# What the door takes for a refusal of its own.
+@closed_door.closed
+def test_refusal_with_a_text():
+    raise closed_door._Refusal(RAW)
+
+
+@closed_door.closed
+def test_refusal_with_an_equal_text():
+    raise closed_door._Refusal(Code.T4_ROW_COUNT.value)
+
+
+@closed_door.closed
+def test_nothing_wrong():
+    pass
+
+
+# The makers of raw values, called after the search list is held.
 def broken(*_args):
     raise ValueError(RAW)
 
 
-def loud_rows(_root):
-    print(RAW)
-    logging.getLogger("inner").error(RAW)
-    return [{"person_id": RAW}]
-
-
-def warned_rows(_root):
-    warnings.warn(RAW)
-    return []
-
-
-def swap_first_plant(monkeypatch, plant):
-    real = outer._run
-
-    def run(dest, *args, **kwargs):
-        if dest.name == "left":
-            kwargs["plant"] = plant
-        return real(dest, *args, **kwargs)
-
-    monkeypatch.setattr(outer, "_run", run)
-
-
-def test_right_prints(tmp_path):
-    outer._clean_pair(tmp_path, plant=LOUD)
-
-
-def test_right_fails(tmp_path):
-    outer._clean_pair(tmp_path, plant=QUIET)
-
-
-def test_left_prints(tmp_path, monkeypatch):
-    swap_first_plant(monkeypatch, LOUD)
-    outer._clean_pair(tmp_path)
-
-
-def test_left_fails(tmp_path, monkeypatch):
-    swap_first_plant(monkeypatch, QUIET)
-    outer._clean_pair(tmp_path, plant=LOUD)
-
-
-def test_file_leaks(tmp_path):
-    outer.test_t3_planted_mismatch(tmp_path, LEAKY, MANIFEST)
-
-
-def test_name_leaks(tmp_path):
-    (tmp_path / outer.UNKNOWN[0]).mkdir()
-    outer._search_files("left", tmp_path)
-
-
-def test_receipt_leaks(tmp_path, monkeypatch):
-    monkeypatch.setattr(outer, "_search_files", lambda *_: None, raising=False)
-    outer.test_t3_planted_mismatch(tmp_path, LEAKY, MANIFEST)
-
-
-def test_border():
-    point = outer._borders(outer._inner(outer._cells()))[0]
-    outer._finer_cell("border point 1", *point, frozenset())
-
-
-def test_needles(monkeypatch):
+def test_needles(tmp_path, monkeypatch):
     monkeypatch.setattr(outer, "combined_tables", broken)
     outer._needles.cache_clear()
-    outer._needles()
+    outer.test_t5_no_address_or_coordinate_leaves(tmp_path)
 
 
-def test_tables_after_needles(monkeypatch):
+def test_tables(monkeypatch):
     outer._needles()
     monkeypatch.setattr(outer, "combined_tables", broken)
     outer.test_t2_the_large_table_follows_the_finer_grid()
 
 
-def test_proofs_after_needles(tmp_path, monkeypatch):
+def test_proofs(tmp_path, monkeypatch):
     outer._needles()
     monkeypatch.setattr(outer, "combined_tables", broken)
     outer.test_t5_no_address_or_coordinate_leaves(tmp_path)
 
 
-def test_label_after_needles(tmp_path, monkeypatch):
-    outer._needles()
+def test_label(tmp_path, monkeypatch):
     monkeypatch.setattr(outer, "door_label", broken)
     outer.test_t3_planted_mismatch(tmp_path, "version", MANIFEST)
 
 
-def test_raw_assertion(tmp_path, monkeypatch):
-    monkeypatch.setattr(outer, "_residence", loud_rows)
-    outer.test_t4_unplaced_homes_stay_unlocated(tmp_path)
-
-
-def test_raw_warning(tmp_path, monkeypatch):
-    monkeypatch.setattr(outer, "_residence", warned_rows)
-    outer.test_t4_unplaced_homes_stay_unlocated(tmp_path)
-
-
-def test_raw_print(monkeypatch):
-    real = outer.combined_tables
-
-    def loud(reverse):
-        print(RAW)
-        return real(reverse)
-
-    outer._needles()
-    monkeypatch.setattr(outer, "combined_tables", loud)
+def test_owner(monkeypatch):
+    monkeypatch.setattr(outer, "point_cell", broken)
     outer.test_t2_the_large_table_follows_the_finer_grid()
+
+
+def test_receipt(tmp_path, monkeypatch):
+    # With the search blinded, the receipt alone finds the leaky build.
+    monkeypatch.setattr(outer, "_holds", lambda *_: False)
+    outer.test_t3_planted_mismatch(tmp_path, LEAKY, MANIFEST)
+
+
+# Two neighbouring checks of T4: each is told from the other.
+def test_row_count(tmp_path, monkeypatch):
+    monkeypatch.setattr(outer, "_residence", lambda _: [{"person_id": RAW}])
+    outer.test_t4_unplaced_homes_stay_unlocated(tmp_path)
+
+
+def test_unresolved_count(tmp_path, monkeypatch):
+    rows = [{"person_id": RAW, "cell_status": "resolved"}] * outer.PEOPLE
+    monkeypatch.setattr(outer, "_residence", lambda _: rows)
+    outer.test_t4_unplaced_homes_stay_unlocated(tmp_path)
+
+
+@door
+def test_way_zz_session_exit():
+    # The last one, for with the door open it ends the run.
+    pytest.exit(TOKENS["zz_session_exit"])
 """
+# Every way of pytest that can show a value. The two empty failures show none.
+OPEN_WAYS = (
+    "assertion",
+    "error_text",
+    "error_note",
+    "error_cause",
+    "error_class",
+    "file_name",
+    "argument",
+    "fail_traced",
+    "fail_untraced",
+    "skip",
+    "xfail",
+    "system_exit",
+    "warning",
+    "warning_nested",
+    "warning_like_a_code",
+    "print",
+    "print_error",
+    "print_held_back",
+    "descriptor",
+    "log",
+    "dropped_object",
+    "thread",
+    "zz_session_exit",
+)
+# What the door makes of a way that ends the test well; of any other it makes one code.
+SOFT_WAYS = {
+    "warning": Code.WARNED,
+    "warning_nested": Code.WARNED,
+    "print": Code.PRINTED,
+    "print_error": Code.PRINTED,
+    "print_held_back": Code.PRINTED,
+    "descriptor": Code.PRINTED,
+    "dropped_object": Code.STRAY_ERROR,
+    "thread": Code.STRAY_ERROR,
+}
 # What the report of each inner test says, and nothing else.
 INNER_CODES = {
-    "test_right_prints": "right: child_printed_raw",
-    "test_right_fails": f"right: child_failed exit {QUIET_EXIT}",
-    "test_left_prints": "left: child_printed_raw",
-    "test_left_fails": f"left: child_failed exit {QUIET_EXIT}",
-    "test_file_leaks": "right: file_holds_raw",
-    "test_name_leaks": "left: file_holds_raw",
-    "test_receipt_leaks": "right: receipt_mismatch",
-    "test_border": "border point 1: border_owner",
-    "test_needles": "needle_tables",
-    "test_tables_after_needles": "combined_tables",
-    "test_proofs_after_needles": "combined_tables",
-    "test_label_after_needles": "door_label",
-    "test_raw_assertion": "AssertionError at test_address_twice.py",
-    "test_raw_warning": "UserWarning at test_address_twice.py from test_inner.py",
-    "test_raw_print": "test_printed",
+    "test_left_build[stdout]": Code.LEFT_PRINTED_RAW,
+    "test_left_build[stderr]": Code.LEFT_PRINTED_RAW,
+    "test_left_build[loud]": Code.LEFT_PRINTED_RAW,
+    "test_left_build[input]": Code.LEFT_HOLDS_RAW,
+    "test_left_build[work]": Code.LEFT_HOLDS_RAW,
+    "test_left_build[output]": Code.LEFT_HOLDS_RAW,
+    "test_left_build[temp]": Code.LEFT_HOLDS_RAW,
+    "test_left_build[home]": Code.LEFT_HOLDS_RAW,
+    "test_left_build[file_name]": Code.LEFT_HOLDS_RAW,
+    "test_left_build[folder_name]": Code.LEFT_HOLDS_RAW,
+    "test_left_build[link_target]": Code.LEFT_HOLDS_RAW,
+    "test_left_build[leaky]": Code.LEFT_HOLDS_RAW,
+    "test_left_build[quiet_input]": Code.LEFT_HOLDS_RAW,
+    "test_left_build[quiet_work]": Code.LEFT_HOLDS_RAW,
+    "test_left_build[quiet_output]": Code.LEFT_HOLDS_RAW,
+    "test_left_build[link]": Code.LEFT_ODD_ENTRY,
+    "test_left_build[beside]": Code.LEFT_OUTSIDE,
+    "test_left_build[quiet]": Code.LEFT_QUIET,
+    "test_left_build[word]": Code.LEFT_PRINTED,
+    "test_right_build[loud]": Code.RIGHT_PRINTED_RAW,
+    "test_right_build[input]": Code.RIGHT_HOLDS_RAW,
+    "test_right_build[work]": Code.RIGHT_HOLDS_RAW,
+    "test_right_build[leaky]": Code.RIGHT_HOLDS_RAW,
+    "test_right_build[quiet_input]": Code.RIGHT_HOLDS_RAW,
+    "test_right_build[quiet_work]": Code.RIGHT_HOLDS_RAW,
+    "test_right_build[quiet_output]": Code.RIGHT_HOLDS_RAW,
+    "test_right_build[quiet]": Code.RIGHT_QUIET,
+    **{f"test_way_{name}": SOFT_WAYS.get(name, Code.UNEXPECTED) for name in OPEN_WAYS},
+    "test_way_fail_traced_empty": Code.UNEXPECTED,
+    "test_way_fail_untraced_empty": Code.UNEXPECTED,
+    "test_refusal_with_a_text": Code.UNEXPECTED,
+    "test_refusal_with_an_equal_text": Code.UNEXPECTED,
+    "test_needles": Code.NEEDLES,
+    "test_tables": Code.TABLES,
+    "test_proofs": Code.TABLES,
+    "test_label": Code.LABEL,
+    "test_owner": Code["T2_TABLE_OWNER"],
+    "test_receipt": Code.RIGHT_RECEIPT,
+    "test_row_count": Code["T4_ROW_COUNT"],
+    "test_unresolved_count": Code["T4_UNRESOLVED_COUNT"],
 }
 
 
-def _settings(
-    dest: Path, inputs: Path, *, reverse: bool, plant: str
-) -> dict[str, object]:
-    return {
-        "dest": str(dest),
-        "inputs": str(inputs),
-        "reverse_points": reverse,
-        "reverse_people": reverse,
-        "reverse_rows": reverse,
-        "plant": plant,
-    }
+@cache
+def _way_tokens() -> dict[str, str]:
+    """A token of the table for each way out of pytest, no two alike."""
+    return dict(zip(OPEN_WAYS, _tokens(_tables()[-1].rows), strict=False))
 
 
-def _closed_env(hashseed: str, zone: str) -> dict[str, str]:
-    path = os.environ.get("PATH", "")
+def _environment(root: Path, hashseed: str, zone: str) -> dict[str, str]:
     return {
-        "PATH": path,
+        "PATH": os.environ.get("PATH", ""),
         "PYTHONPATH": PYTHONPATH,
         "PYTHONDONTWRITEBYTECODE": "1",
         "PYTHONHASHSEED": hashseed,
         "TZ": zone,
         "LANG": "C",
         "LC_ALL": "C",
+        "HOME": str(root / "home"),
+        "TMPDIR": str(root / "temp"),
     }
 
 
-def _run(
-    dest: Path,
-    inputs: Path,
-    cwd: Path,
-    *,
-    reverse: bool,
-    plant: str,
-    hashseed: str,
-    zone: str,
-) -> subprocess.CompletedProcess[str]:
-    cwd.mkdir(parents=True, exist_ok=True)
-    inputs.mkdir(parents=True, exist_ok=True)
-    return subprocess.run(
-        [
-            sys.executable,
-            "-P",
-            str(PROGRAM),
-            json.dumps(_settings(dest, inputs, reverse=reverse, plant=plant)),
-        ],
-        cwd=cwd,
-        env=_closed_env(hashseed, zone),
+def _entries(folder: Path) -> Iterator[os.DirEntry[str]]:
+    """Every entry below a folder. A folder that can not be read is an error."""
+    with os.scandir(folder) as found:
+        entries = sorted(found, key=lambda entry: entry.name)
+    for entry in entries:
+        yield entry
+        if entry.is_dir(follow_symlinks=False):
+            yield from _entries(Path(entry.path))
+
+
+def _judge(
+    side: str,
+    done: subprocess.CompletedProcess[bytes],
+    root: Path,
+    beside: frozenset[str],
+) -> None:
+    """Search all that a build printed and left; only then ask how it ended."""
+    needles = _needles()
+    for printed in (done.stdout, done.stderr):
+        demand(not _holds(printed, needles), Code[f"{side}_PRINTED_RAW"])
+    plain = True
+    # The folder that holds the root, so that nothing beside it is missed either.
+    for entry in _entries(root.parent):
+        blobs = [entry.name.encode("utf-8", "surrogateescape")]
+        if entry.is_symlink():
+            blobs.append(os.readlink(entry.path).encode("utf-8", "surrogateescape"))
+        elif entry.is_file(follow_symlinks=False):
+            blobs.append(Path(entry.path).read_bytes())
+        is_plain = entry.is_file(follow_symlinks=False) or entry.is_dir(
+            follow_symlinks=False
+        )
+        plain = plain and is_plain
+        for blob in blobs:
+            demand(not _holds(blob, needles), Code[f"{side}_HOLDS_RAW"])
+    demand(plain, Code[f"{side}_ODD_ENTRY"])
+    now = frozenset(path.name for path in root.parent.iterdir())
+    demand(now == beside, Code[f"{side}_OUTSIDE"])
+    if done.returncode != 0:
+        refuse(Code[f"{side}_{KNOWN_EXITS.get(done.returncode, 'FAILED')}"])
+    demand(done.stdout + done.stderr == b"", Code[f"{side}_PRINTED"])
+
+
+def _build(root: Path, *, reverse: bool, plant: str, hashseed: str, zone: str) -> Path:
+    """Start one build in a root of its own and judge it; give its output folder."""
+    for name in ("work", "temp", "home"):
+        (root / name).mkdir(parents=True)
+    beside = frozenset(path.name for path in root.parent.iterdir())
+    settings = {"root": str(root), "reverse": reverse, "plant": plant}
+    done = subprocess.run(
+        [sys.executable, "-P", str(PROGRAM), json.dumps(settings)],
+        cwd=root / "work",
+        env=_environment(root, hashseed, zone),
+        stdin=subprocess.DEVNULL,
         capture_output=True,
-        text=True,
-        errors="replace",
         check=False,
     )
+    _judge(root.name.upper(), done, root, beside)
+    return root / "output"
 
 
-def _refuse(code: str) -> NoReturn:
-    """End a test with a closed code alone: no traceback, so no argument is shown."""
-    pytest.fail(code, pytrace=False)
-
-
-def _demand(held: bool, code: str) -> None:
-    """A check whose failure names the case and never the two values."""
-    if not held:
-        _refuse(code)
-
-
-def _shielded[T](code: str, make: Callable[[], T]) -> T:
-    """Call a maker of raw values; its error ends here, outside the handler."""
-    made: list[T] = []
-    try:
-        made.append(make())
-    except (Exception, SystemExit):
-        made.clear()
-    if not made:
-        _refuse(code)
-    return made[0]
-
-
-def _described(error: BaseException) -> str:
-    """Kind, closed code and place of an error; its text and its arguments stay out."""
-    parts = [type(error).__name__]
-    if CLOSED_WORD.fullmatch(str(error)):
-        parts.append(str(error))
-    places = [
-        f"{Path(frame.f_code.co_filename).name}:{line}"
-        for frame, line in traceback.walk_tb(error.__traceback__)
-    ]
-    own = [place for place in places if place.startswith("test_address_twice.py:")]
-    parts.append("at " + own[-1])
-    if places[-1] != own[-1]:
-        parts.append("from " + places[-1])
-    return " ".join(parts)
-
-
-def _outcome(body: Callable[[], None]) -> str:
-    """Run a test with every way into a report shut; give a closed code or nothing."""
-    code = ""
-    printed = io.StringIO()
-    silenced = logging.root.manager.disable
-    logging.disable(logging.CRITICAL)
-    try:
-        with redirect_stdout(printed), redirect_stderr(printed):
-            with warnings.catch_warnings():
-                warnings.simplefilter("error")
-                body()
-    except pytest.fail.Exception as error:
-        code = str(error.msg) if not error.pytrace else _described(error)
-    except (Exception, SystemExit) as error:
-        code = _described(error)
-    finally:
-        logging.disable(silenced)
-    if not code and printed.getvalue():
-        code = "test_printed"
-    return code
-
-
-CLOSED_TESTS: set[str] = set()
-
-
-def _closed[**P](test: Callable[P, None]) -> Callable[P, None]:
-    """The one door of every test here: what fails inside leaves as a closed code."""
-
-    @wraps(test)
-    def shut(*args: P.args, **kwargs: P.kwargs) -> None:
-        code = _outcome(lambda: test(*args, **kwargs))
-        if code:
-            _refuse(code)
-
-    CLOSED_TESTS.add(test.__name__)
-    return shut
-
-
-def _why(done: subprocess.CompletedProcess[str]) -> str:
-    """Exit, closed code and place of a failed build, from output already searched."""
-    parts = [f"exit {done.returncode}"]
-    last = (done.stderr.strip().splitlines() or [""])[-1]
-    word = last.rpartition(": ")[2]
-    if CLOSED_WORD.fullmatch(word):
-        parts.append(word)
-    places = re.findall(r'File "[^"]*?(\w+\.py)", line (\d+)', done.stderr)
-    if places:
-        parts.append("at " + ":".join(places[-1]))
-    return " ".join(parts)
-
-
-def _search_files(side: str, root: Path) -> None:
-    """Search the name and the bytes of everything that a build left."""
-    needles = _needles()
-    for path in sorted(root.rglob("*")):
-        blob = path.relative_to(root).as_posix().encode() + b"\n"
-        if path.is_file():
-            blob += path.read_bytes()
-        _demand(not _holds(blob, needles), f"{side}: file_holds_raw")
-
-
-def _judge(side: str, done: subprocess.CompletedProcess[str], root: Path) -> None:
-    """Search all that a build printed and left, before anything else is asked of it."""
-    if _holds((done.stdout + done.stderr).encode(), _needles()):
-        _refuse(f"{side}: child_printed_raw")
-    _search_files(side, root)
-    if done.returncode != 0:
-        _refuse(f"{side}: child_failed {_why(done)}")
-
-
-def _clean_pair(root: Path, plant: str = "") -> tuple[Path, Path, str, str]:
-    left = root / "left"
-    right = root / "right"
+def _clean_pair(
+    folder: Path, plant: str = "", left_plant: str = ""
+) -> tuple[Path, Path]:
+    left, right = folder / "left", folder / "right"
     require_empty_destinations(left, right)
-    first = _run(
-        left,
-        root / "inputs-left",
-        root / "cwd-left",
-        reverse=False,
-        plant="",
-        hashseed=HASH_A,
-        zone=ZONE_A,
-    )
-    _judge("left", first, left)
-    second = _run(
-        right,
-        root / "inputs-right",
-        root / "cwd-right",
-        reverse=True,
-        plant=plant,
-        hashseed=HASH_B,
-        zone=ZONE_B,
-    )
-    _judge("right", second, right)
-    return left, right, first.stdout + first.stderr, second.stdout + second.stderr
+    first = _build(left, reverse=False, plant=left_plant, hashseed=HASH_A, zone=ZONE_A)
+    second = _build(right, reverse=True, plant=plant, hashseed=HASH_B, zone=ZONE_B)
+    return first, second
 
 
 def _names(root: Path) -> tuple[str, ...]:
@@ -470,7 +564,7 @@ def _borders(cell: int) -> tuple[tuple[float, float], ...]:
     return corners + tuple(middles)
 
 
-def _finer_cell(place: str, lon: float, lat: float, stored: frozenset[int]) -> int:
+def _finer_cell(code: Code, lon: float, lat: float, stored: frozenset[int]) -> int:
     """The finer-grid owner, from atoms and point_cell, not from address.py."""
 
     def owned() -> tuple[list[int], int | None]:
@@ -478,23 +572,22 @@ def _finer_cell(place: str, lon: float, lat: float, stored: frozenset[int]) -> i
         owners = [cell for cell in stored if fine in atoms(h3.int_to_str(cell))]
         return owners, point_cell(lon, lat, stored)
 
-    owners, found = _shielded(f"{place}: border_owner", owned)
+    owners, found = shielded(code, owned)
     if found is None or owners != [found]:
-        _refuse(f"{place}: border_owner")
+        refuse(code)
     return found
 
 
 def _tables() -> Tables:
     """The tables of the builds, made again in this process for a test."""
-    return _shielded("combined_tables", lambda: combined_tables(False))
+    return shielded(Code.TABLES, lambda: combined_tables(False))
 
 
-def _require_receipt(side: str, root: Path, plant: str) -> None:
+def _require_receipt(code: Code, output: Path, plant: str) -> None:
     """Version and hash in the receipt are those of the table that this side got."""
-    label = _shielded("door_label", lambda: door_label(plant))
-    receipt = _receipt(root)
-    held = (receipt["version"], receipt["sha256"]) == label
-    _demand(held, f"{side}: receipt_mismatch")
+    label = shielded(Code.LABEL, lambda: door_label(plant))
+    receipt = _receipt(output)
+    demand((receipt["version"], receipt["sha256"]) == label, code)
 
 
 def _residence(root: Path) -> list[dict[str, str]]:
@@ -548,8 +641,8 @@ def _needles() -> tuple[str, ...]:
             texts.extend((*_coord_forms(lon), *_coord_forms(lat)))
         return tuple(texts)
 
-    texts = _shielded("needle_tables", made)
-    _demand(bool(texts) and all(texts), "needle_tables")
+    texts = shielded(Code.NEEDLES, made)
+    demand(bool(texts) and all(texts), Code.NEEDLES)
     return texts
 
 
@@ -558,12 +651,8 @@ def _holds(blob: bytes, needles: tuple[str, ...]) -> bool:
     return any(needle in text for needle in needles)
 
 
-def _surfaces(
-    left: Path, right: Path, printed_a: str, printed_b: str, evidence: Path
-) -> dict[str, bytes]:
+def _surfaces(left: Path, right: Path, evidence: Path) -> dict[str, bytes]:
     surfaces: dict[str, bytes] = {
-        "printed-left": printed_a.encode(),
-        "printed-right": printed_b.encode(),
         "first.sha256": (evidence / "first.sha256").read_bytes(),
         "second.sha256": (evidence / "second.sha256").read_bytes(),
     }
@@ -574,25 +663,23 @@ def _surfaces(
     return surfaces
 
 
-@_closed
+@closed
 def test_t1_two_clean_builds_match(tmp_path: Path) -> None:
-    left, right, _out_a, _out_b = _clean_pair(tmp_path)
-    assert _names(left) == PUBLISHED
-    assert _names(right) == PUBLISHED
-    assert set(LINK_NAMES) == {name for name in PUBLISHED if name.startswith("link/")}
-    assert set(SWAP_NAMES) == {name for name in PUBLISHED if name.startswith("swap/")}
-    assert len(LINK_NAMES) == 3
-    assert len(SWAP_NAMES) == 4
-    hashes = compare_builds(left, right, tmp_path / "evidence")
-    assert tuple(row.name for row in hashes) == PUBLISHED
-    assert (tmp_path / "evidence" / "first.sha256").read_bytes() == (
-        tmp_path / "evidence" / "second.sha256"
-    ).read_bytes()
+    left, right = _clean_pair(tmp_path)
+    demand(_names(left) == PUBLISHED, Code.T1_LEFT_NAMES)
+    demand(_names(right) == PUBLISHED, Code.T1_RIGHT_NAMES)
+    demand(len(LINK_NAMES) == 3, Code.T1_LINK_COUNT)
+    demand(len(SWAP_NAMES) == 4, Code.T1_SWAP_COUNT)
+    evidence = tmp_path / "evidence"
+    hashes = shielded(Code.T1_COMPARISON, lambda: compare_builds(left, right, evidence))
+    demand(tuple(row.name for row in hashes) == PUBLISHED, Code.T1_HASHED_NAMES)
+    first, second = evidence / "first.sha256", evidence / "second.sha256"
+    demand(first.read_bytes() == second.read_bytes(), Code.T1_EVIDENCE)
 
 
-@_closed
+@closed
 def test_t2_border_cells_follow_the_finer_grid(tmp_path: Path) -> None:
-    left, right, _a, _b = _clean_pair(tmp_path)
+    left, right = _clean_pair(tmp_path)
     cells = _cells()
     stored = frozenset(cells)
     inner = _inner(cells)
@@ -601,31 +688,37 @@ def test_t2_border_cells_follow_the_finer_grid(tmp_path: Path) -> None:
         for item in h3.grid_disk(h3.int_to_str(inner), 1)
         if h3.str_to_int(item) != inner
     }
-    assert len(neighbours) == SIDES
-    assert neighbours <= stored
+    demand(len(neighbours) == SIDES, Code.T2_NEIGHBOUR_COUNT)
+    demand(neighbours <= stored, Code.T2_NEIGHBOUR_STORED)
     borders = _borders(inner)
-    _demand(len(borders) == BORDER_PEOPLE, "border points: count")
-    for root in (left, right):
-        rows = {row["person_id"]: row for row in _residence(root)}
+    demand(len(borders) == BORDER_PEOPLE, Code.T2_BORDER_COUNT)
+    for output in (left, right):
+        rows = {row["person_id"]: row for row in _residence(output)}
         for index, (lon, lat) in enumerate(borders, start=1):
-            ident = person(index)
-            expected = str(_finer_cell(f"border point {index}", lon, lat, stored))
-            row = rows[ident]
-            _demand(row["residence_cell"] == expected, f"border point {index}: cell")
-            _demand(row["cell_status"] == "resolved", f"border point {index}: status")
+            expected = str(_finer_cell(Code.T2_BORDER_OWNER, lon, lat, stored))
+            row = rows[person(index)]
+            demand(row["residence_cell"] == expected, BORDER_CODES[index - 1])
+            demand(row["cell_status"] == "resolved", Code.T2_BORDER_STATUS)
 
 
-@_closed
+@closed
 def test_t2_the_large_table_follows_the_finer_grid() -> None:
     """The cells of all 69 points, inner ones too: the table does not say which."""
     _cells_used, stored, _borders_used, points, built, _rows, _chosen, table = _tables()
-    _demand(len(points) == TABLE_POINTS, "large table: points")
-    _demand(len(table.rows) == TABLE_ROWS, "large table: rows")
+    demand(len(points) == TABLE_POINTS, Code.T2_TABLE_POINTS)
+    demand(len(table.rows) == TABLE_ROWS, Code.T2_TABLE_ROWS)
     expected = Counter(
-        _finer_cell(f"table point {index}", lon, lat, stored)
-        for index, (lon, lat) in enumerate(points, start=1)
+        _finer_cell(Code.T2_TABLE_OWNER, lon, lat, stored) for lon, lat in points
     )
-    _demand(Counter(row.cell for row in built.rows) == expected, "large table: cells")
+    demand(Counter(row.cell for row in built.rows) == expected, Code.T2_TABLE_CELLS)
+
+
+def _refused_as_unequal(left: Path, right: Path, evidence: Path) -> bool:
+    try:
+        compare_builds(left, right, evidence)
+    except SealedWorldError as error:
+        return str(error) == "REPRO_BYTES"
+    return False
 
 
 @pytest.mark.parametrize(
@@ -651,138 +744,146 @@ def test_t2_the_large_table_follows_the_finer_grid() -> None:
         ),
     ],
 )
-@_closed
+@closed
 def test_t3_planted_mismatch(
     tmp_path: Path, plant: str, expected: tuple[str, ...]
 ) -> None:
-    left, right, _a, _b = _clean_pair(tmp_path, plant=plant)
-    changed = _differs(left, right)
-    assert changed == expected
-    _require_receipt("left", left, "")
-    _require_receipt("right", right, plant)
-    with pytest.raises(SealedWorldError, match=r"^REPRO_BYTES$"):
-        compare_builds(left, right, tmp_path / "evidence")
-    assert (tmp_path / "evidence" / "first.sha256").is_file()
-    assert (tmp_path / "evidence" / "second.sha256").is_file()
+    left, right = _clean_pair(tmp_path, plant=plant)
+    demand(_differs(left, right) == expected, Code.T3_CHANGED_FILES)
+    _require_receipt(Code.LEFT_RECEIPT, left, "")
+    _require_receipt(Code.RIGHT_RECEIPT, right, plant)
+    evidence = tmp_path / "evidence"
+    demand(_refused_as_unequal(left, right, evidence), Code.T3_COMPARISON)
+    written = [
+        (evidence / name).is_file() for name in ("first.sha256", "second.sha256")
+    ]
+    demand(all(written), Code.T3_EVIDENCE)
 
 
-@_closed
+@closed
 def test_t4_unplaced_homes_stay_unlocated(tmp_path: Path) -> None:
-    left, right, _a, _b = _clean_pair(tmp_path)
-    unknown_id = person(UNKNOWN_PERSON)
-    ambiguous_id = person(AMBIGUOUS_PERSON)
-    for root in (left, right):
-        rows = _residence(root)
-        assert len(rows) == PEOPLE
+    left, right = _clean_pair(tmp_path)
+    unplaced = {person(UNKNOWN_PERSON), person(AMBIGUOUS_PERSON)}
+    for output in (left, right):
+        rows = _residence(output)
+        demand(len(rows) == PEOPLE, Code.T4_ROW_COUNT)
         by_id = {row["person_id"]: row for row in rows}
         unresolved = [row for row in rows if row["cell_status"] == "unresolved"]
-        resolved = [row for row in rows if row["cell_status"] == "resolved"]
-        assert len(unresolved) == 2
-        assert {row["person_id"] for row in unresolved} == {unknown_id, ambiguous_id}
-        assert by_id[unknown_id]["residence_cell"] == ""
-        assert by_id[ambiguous_id]["residence_cell"] == ""
-        assert all(row["residence_cell"] == "" for row in unresolved)
-        for ident, row in by_id.items():
-            if ident in {unknown_id, ambiguous_id}:
-                continue
-            assert row["cell_status"] == "resolved"
-            assert row["residence_cell"] != ""
-        assert len(resolved) / len(rows) > RESOLVED_MINIMUM
-        receipt = _receipt(root)
-        assert receipt["matched"] == PEOPLE - 2
-        assert receipt["ambiguous"] == 1
-        assert receipt["unresolved"] == 1
-        assert (
-            receipt["matched"] + receipt["ambiguous"] + receipt["unresolved"] == PEOPLE
+        demand(len(unresolved) == 2, Code.T4_UNRESOLVED_COUNT)
+        named = {row["person_id"] for row in unresolved}
+        demand(named == unplaced, Code.T4_UNRESOLVED_PEOPLE)
+        unknown, ambiguous = (
+            by_id[person(UNKNOWN_PERSON)],
+            by_id[person(AMBIGUOUS_PERSON)],
         )
-    compare_builds(left, right, tmp_path / "evidence")
-
-
-@_closed
-def test_t5_no_address_or_coordinate_leaves(tmp_path: Path) -> None:
-    left, right, printed_a, printed_b = _clean_pair(tmp_path)
-    compare_builds(left, right, tmp_path / "evidence")
-    needles = _needles()
-    surfaces = _surfaces(left, right, printed_a, printed_b, tmp_path / "evidence")
-    leaked = [name for name, data in surfaces.items() if _holds(data, needles)]
-    _demand(leaked == [], "surfaces: raw value")
-    sample = next(iter(surfaces))
-    (
-        _cells_used,
-        _stored,
-        _borders_used,
-        points,
-        _built,
-        _border_rows,
-        _chosen,
-        table,
-    ) = _tables()
-    token = table.rows[0].zone
-    letters = token[TOKEN_PREFIX:]
-    lon_six = format(points[0][0], ".6f")
-    proofs = (
-        (WHOLE_TOKEN_KIND, token.encode()),
-        (LETTERS_KIND, letters.encode()),
-        (LONGITUDE_KIND, lon_six.encode()),
-        *((f"{UNKNOWN_KIND}-{n}", t.encode()) for n, t in enumerate(UNKNOWN)),
-        *(
-            (f"{UNKNOWN_LETTERS_KIND}-{n}", t[TOKEN_PREFIX:].encode())
-            for n, t in enumerate(UNKNOWN)
-        ),
+        demand(unknown["residence_cell"] == "", Code.T4_UNKNOWN_CELL)
+        demand(ambiguous["residence_cell"] == "", Code.T4_AMBIGUOUS_CELL)
+        placed = [row for ident, row in by_id.items() if ident not in unplaced]
+        states = {row["cell_status"] for row in placed}
+        demand(states == {"resolved"}, Code.T4_RESOLVED_STATUS)
+        demand(all(row["residence_cell"] for row in placed), Code.T4_RESOLVED_CELL)
+        demand(len(placed) / len(rows) > RESOLVED_MINIMUM, Code.T4_RESOLVED_SHARE)
+        receipt = _receipt(output)
+        demand(receipt["matched"] == PEOPLE - 2, Code.T4_MATCHED)
+        demand(receipt["ambiguous"] == 1, Code.T4_AMBIGUOUS)
+        demand(receipt["unresolved"] == 1, Code.T4_UNRESOLVED)
+    shielded(
+        Code.T4_COMPARISON, lambda: compare_builds(left, right, tmp_path / "evidence")
     )
-    for kind, laid in proofs:
-        planted = dict(surfaces)
-        planted[sample] = planted[sample] + laid
+
+
+@closed
+def test_t5_no_address_or_coordinate_leaves(tmp_path: Path) -> None:
+    """The builds are searched by `_build`; here also the hash lists, and the search."""
+    left, right = _clean_pair(tmp_path)
+    evidence = tmp_path / "evidence"
+    shielded(Code.T5_COMPARISON, lambda: compare_builds(left, right, evidence))
+    needles = _needles()
+    surfaces = _surfaces(left, right, evidence)
+    leaked = [name for name, data in surfaces.items() if _holds(data, needles)]
+    demand(leaked == [], Code.T5_SURFACES)
+    sample = next(iter(surfaces))
+    _cells_used, _stored, _borders_used, points, _built, _rows, _chosen, table = (
+        _tables()
+    )
+    token = table.rows[0].zone
+
+    def found_alone(laid: str) -> bool:
+        planted = {**surfaces, sample: surfaces[sample] + laid.encode()}
         found = [name for name, data in planted.items() if _holds(data, needles)]
-        _demand(found == [sample], f"proof: {kind}")
+        return found == [sample]
+
+    demand(found_alone(token), Code.T5_PROOF_TOKEN)
+    demand(found_alone(token[TOKEN_PREFIX:]), Code.T5_PROOF_LETTERS)
+    demand(found_alone(format(points[0][0], ".6f")), Code.T5_PROOF_LONGITUDE)
+    for name in UNKNOWN:
+        demand(found_alone(name), Code.T5_PROOF_UNKNOWN)
+        demand(found_alone(name[TOKEN_PREFIX:]), Code.T5_PROOF_UNKNOWN_LETTERS)
 
 
-@_closed
-def test_t6_a_failure_names_no_address(tmp_path: Path) -> None:
-    """A real pytest reports each failure by its own closed code, in the longest form."""
+@closed
+def test_t6_each_check_has_a_code_of_its_own() -> None:
+    """Every test stands behind the door, and no check speaks by itself."""
     own = {name for name in globals() if name.startswith("test_")}
-    _demand(own == CLOSED_TESTS, "a test without the closed door")
-    (tmp_path / "test_inner.py").write_text(INNER_TESTS, encoding="utf-8")
-    (tmp_path / "inner.ini").write_text("[pytest]\n", encoding="utf-8")
-    env = _closed_env(HASH_A, ZONE_A)
-    env["PYTHONPATH"] = os.pathsep.join((str(Path(__file__).parent), PYTHONPATH))
-    env["COLUMNS"] = "300"
+    demand(own == CLOSED_TESTS, Code.T6_NO_DOOR)
+    tree = ast.parse(Path(__file__).read_text(encoding="utf-8"))
+    used: Counter[str] = Counter()
+    foreign = 0
+    for node in ast.walk(tree):
+        foreign += isinstance(node, ast.Assert)
+        if isinstance(node, ast.Attribute) and isinstance(node.value, ast.Name):
+            foreign += node.value.id == "pytest" and node.attr != "mark"
+            used[node.attr] += node.value.id == "Code"
+    demand(foreign == 0, Code.T6_OWN_CHECK)
+    single = {code.name for code in Code if re.match(r"T\d_", code.name)}
+    single -= {code.name for code in BORDER_CODES}
+    demand(all(used[name] == 1 for name in single), Code.T6_SHARED_CODE)
+
+
+def _inner_run(folder: Path, door: str, only: str) -> tuple[int, str]:
+    """Run the inner tests in a real pytest, in the longest form of report."""
+    folder.mkdir()
+    (folder / "test_inner.py").write_text(INNER_TESTS, encoding="utf-8")
+    (folder / "inner.ini").write_text("[pytest]\n", encoding="utf-8")
+    env = {
+        **_environment(folder, HASH_A, ZONE_A),
+        "PYTHONPATH": os.pathsep.join((str(Path(__file__).parent), PYTHONPATH)),
+        "TMPDIR": str(folder),
+        "COLUMNS": "300",
+        "INNER_DOOR": door,
+    }
+    options = "-c inner.ini --rootdir=. --basetemp=inner -p no:cacheprovider"
+    report = "--tb=long --showlocals -rA -k"
     done = subprocess.run(
         [
-            sys.executable,
-            "-P",
-            "-m",
-            "pytest",
-            "-c",
-            "inner.ini",
-            "--rootdir=.",
-            "--basetemp=inner",
-            "-p",
-            "no:cacheprovider",
-            "--tb=long",
-            "--showlocals",
-            "-rA",
-            "test_inner.py",
+            *(sys.executable, "-P", "-m", "pytest"),
+            *(*options.split(), *report.split(), only, "test_inner.py"),
         ],
-        cwd=tmp_path,
+        cwd=folder,
         env=env,
         capture_output=True,
-        text=True,
-        errors="replace",
         check=False,
     )
-    reported = done.stdout + done.stderr
-    _demand(not _holds(reported.encode(), _needles()), "inner report: raw value")
-    _demand(done.returncode == 1, "inner report: exit is not 1")
+    return done.returncode, (done.stdout + done.stderr).decode("utf-8", "replace")
+
+
+@closed
+def test_t7_every_way_out_is_shut(tmp_path: Path) -> None:
+    """One plant for each way out of a build and of pytest, in a real pytest run."""
+    ended, report = _inner_run(tmp_path / "shut", "shut", "test_")
+    demand(not _holds(report.encode(), _needles()), Code.T7_SHUT_RAW)
+    demand(ended == 1, Code.T7_SHUT_EXIT)
     said = dict(
-        re.findall(r"^FAILED test_inner\.py::(\w+) - Failed: (.+)$", reported, re.M)
+        re.findall(r"^FAILED test_inner\.py::(\S+) - Failed: (.+)$", report, re.M)
     )
-    for name, code in INNER_CODES.items():
-        found = re.sub(r"(\.py):\d+", r"\1", said.get(name, ""))
-        _demand(found == code, f"inner report: {name}")
-    _demand(len(said) == len(INNER_CODES), "inner report: another failure")
-    _demand(f" {len(said)} failed in " in reported, "inner report: another outcome")
-    started = sorted(
-        path.name for path in (tmp_path / "inner").glob("test_left_*0/cwd*")
-    )
-    _demand(started == ["cwd-left", "cwd-left"], "inner report: a second build ran")
+    asked = {name: code.value for name, code in INNER_CODES.items()}
+    demand(said == asked, Code.T7_SHUT_CODES)
+    count = f" {len(asked)} failed, 1 passed in "
+    demand(count in report, Code.T7_SHUT_COUNT)
+    roots = (tmp_path / "shut" / "inner").glob("test_left_*0/*")
+    demand({path.name for path in roots} == {"left", "note.txt"}, Code.T7_SECOND_BUILD)
+    # The same ways with the door taken off: each one shows the token it was given.
+    _ended, report = _inner_run(tmp_path / "open", "open", "test_way_")
+    tokens = _way_tokens()
+    shown = [name for name in OPEN_WAYS if tokens[name][TOKEN_PREFIX:] in report]
+    demand(tuple(shown) == OPEN_WAYS, Code.T7_OPEN_SILENT)
