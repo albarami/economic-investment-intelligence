@@ -512,6 +512,20 @@ PARENT_KEYWORDS = {
     "start_new_session": "True",
 }
 PARENT_NAMES = {"str", "__file__"}
+# The one form of the child's start, and the two places that say which file it runs.
+PARENT_STARTS = [["[sys.executable, '-P', str(CHILD), check, str(folder), *plants]"]]
+PARENT_PLACES = [
+    ("FIXTURES", "Path(__file__).resolve().parent / 'fixtures'"),
+    ("CHILD", "FIXTURES / 'address_child.py'"),
+]
+# Every text of the test process beside its notes on what a function does.
+PARENT_TEXTS = {
+    *("fixtures", "address_child.py", "custodian", "core", "src", "tests"),
+    *("conformance", "linkage", "PATH", "", "PYTHONPATH", "PYTHONDONTWRITEBYTECODE"),
+    *("1", "LANG", "C", "HOME", "TMPDIR", "child.out", "child.err", "xb", "-P"),
+    *("t1", "t2_borders", "t2_large_table", "t3", "t4", "t5", "t6", "t7"),
+    *("plant", "version", "row_cell", "border_cell"),
+}
 PARENT_ANSWER = "return EXITS.get(number, Code.UNEXPECTED)"
 # Each change of the test process brings a value of the child back, or could.
 PARENT_PLANTS = (
@@ -527,6 +541,18 @@ PARENT_PLANTS = (
     (PARENT_ANSWER, "return number"),
     ("is Code.HELD", "is Code.HELD, tmp_path"),
     ("is Code.HELD", "is not Code.HELD"),
+    # Another program, another order, one more argument: each from names that stand here.
+    ("str(CHILD), check", "str(FIXTURES), check"),
+    ("check, str(folder), *plants", "str(folder), check, *plants"),
+    ("*plants],", "*plants], LIMIT,"),
+    ('CHILD = FIXTURES / "address_child.py"', "CHILD = Path(__file__)"),
+    ("LIMIT = 1800\n", "LIMIT = 1800\nCHILD = FIXTURES\n"),
+    ("*plants: str)", "*plants: str, CHILD: Path = FIXTURES)"),
+    # A text that nobody expects, and an address in a text that is free otherwise.
+    ('"LANG": "C"', '"LANG": "en"'),
+    ('"LANG": "C"', '"LANG": b"C"'),
+    ("one answer.", f"one answer. {UNKNOWN[0]}"),
+    ("import signal\n", f"import signal  # {UNKNOWN[0][TOKEN_PREFIX:]}\n"),
 )
 
 
@@ -538,6 +564,56 @@ def _is_a_blind_test(test: ast.FunctionDef) -> bool:
     text = ast.unparse(body[0])
     asked = re.fullmatch(r"assert _said\(tmp_path, ([^()]+)\) is Code\.HELD", text)
     return asked is not None
+
+
+def _starts_the_child_alone(nodes: list[ast.AST]) -> bool:
+    """One program, in one form, and no second word on which file that is."""
+    starts = [
+        [ast.unparse(item) for item in node.args]
+        for node in nodes
+        if isinstance(node, ast.Call) and ast.unparse(node.func) == "subprocess.Popen"
+    ]
+    named = {name for name, _value in PARENT_PLACES}
+    places = [
+        (ast.unparse(target), ast.unparse(node.value))
+        for node in nodes
+        if isinstance(node, ast.Assign)
+        for target in node.targets
+        if ast.unparse(target) in named
+    ]
+    bound = [
+        node
+        for node in nodes
+        if (isinstance(node, ast.arg) and node.arg in named)
+        or (
+            isinstance(node, ast.Name)
+            and isinstance(node.ctx, ast.Store)
+            and node.id in named
+        )
+    ]
+    return (
+        starts == PARENT_STARTS
+        and places == PARENT_PLACES
+        and len(bound) == len(PARENT_PLACES)
+    )
+
+
+def _holds_known_texts(source: str, nodes: list[ast.AST]) -> bool:
+    """Each text is expected; a note may say anything, but nowhere stands an address."""
+    notes = {
+        id(node.body[0].value)
+        for node in nodes
+        if isinstance(node, ast.Module | ast.FunctionDef)
+        and isinstance(node.body[0], ast.Expr)
+    }
+    texts = {
+        node.value
+        for node in nodes
+        if isinstance(node, ast.Constant)
+        and isinstance(node.value, str | bytes)
+        and id(node) not in notes
+    }
+    return texts <= PARENT_TEXTS and not _holds(source.encode(), _needles())
 
 
 def _is_blind(source: str) -> bool:
@@ -582,6 +658,8 @@ def _is_blind(source: str) -> bool:
         and answers == [PARENT_ANSWER]
         and len(functions) == len(tests) + 1
         and all(map(_is_a_blind_test, tests))
+        and _starts_the_child_alone(nodes)
+        and _holds_known_texts(source, nodes)
     )
 
 
