@@ -239,6 +239,38 @@ def write_build_manifest(path: Path, *, years: tuple[int, ...]) -> None:
         )
 
 
+# The third section of every stand-in scorecard. The reader asks for all three.
+HOLD_OUT = (
+    "hold_out:\n"
+    "  - identifier: H1\n"
+    "    target: invented\n"
+    "    kind: hold_out\n"
+    "    source_anchors:\n"
+    "      - source_id: S6\n"
+    '        section: "## 16. Validation scorecard"\n'
+    '    tolerance: "4/5"\n'
+    "    tie_rule: average_ranks\n"
+    '    classification: "hold-out, not an anchor"\n'
+    "  - identifier: H2\n"
+    "    target: invented\n"
+    "    kind: hold_out\n"
+    "    source_anchors:\n"
+    "      - source_id: S33\n"
+    '        section: "## 16. Validation scorecard"\n'
+    '    tolerance: "3/5"\n'
+    "    tie_rule: average_ranks\n"
+    '    classification: "hold-out, not an anchor"\n'
+    "  - identifier: H3\n"
+    "    target: invented\n"
+    "    kind: hold_out\n"
+    "    source_anchors:\n"
+    "      - source_id: S15\n"
+    '        section: "## 16. Validation scorecard"\n'
+    '    tolerance: "3/10"\n'
+    '    classification: "hold-out, not an anchor"\n'
+)
+
+
 def write_scorecard(
     path: Path,
     *,
@@ -284,7 +316,7 @@ def write_scorecard(
         '        section: "Annual cross-check X1"\n'
         f"    tolerance: {_token(x1)}\n"
         f"    tie_rule: {tie_rule}\n"
-        '    classification: "annual cross-check, not a hold-out"\n',
+        '    classification: "annual cross-check, not a hold-out"\n' + HOLD_OUT,
         encoding="utf-8",
     )
 

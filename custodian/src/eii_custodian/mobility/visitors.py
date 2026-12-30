@@ -606,17 +606,11 @@ def load_scorecard(path: Path) -> Scorecard:
     document = _yaml_document(path)
     if not isinstance(document, dict):
         raise MobilityRefusal("missing_calibration")
-    # Retain the original closed format for existing calibration-only callers.
-    # The complete scorecard adds one separately checked hold-out section.
-    if set(document) not in (
-        set(SCORECARD_SECTIONS),
-        set(SCORECARD_SECTIONS) - {"hold_out"},
-    ):
+    if set(document) != set(SCORECARD_SECTIONS):
         raise MobilityRefusal("missing_calibration")
     rows = {
         section: _scorecard_rows(document[section], section)
         for section in SCORECARD_SECTIONS
-        if section in document
     }
     calibration = rows["calibration"]
     cross_check = rows["cross_check"]
@@ -624,12 +618,8 @@ def load_scorecard(path: Path) -> Scorecard:
         raise MobilityRefusal("unknown_enum")
     if tuple(row.identifier for row in cross_check) != ("X1",):
         raise MobilityRefusal("unknown_enum")
-    hold_out = rows.get("hold_out", ())
-    if "hold_out" in rows and tuple(row.identifier for row in hold_out) != (
-        "H1",
-        "H2",
-        "H3",
-    ):
+    hold_out = rows["hold_out"]
+    if tuple(row.identifier for row in hold_out) != ("H1", "H2", "H3"):
         raise MobilityRefusal("unknown_enum")
     return Scorecard(calibration, cross_check, hold_out)
 

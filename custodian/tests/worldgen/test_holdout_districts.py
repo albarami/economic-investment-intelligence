@@ -263,18 +263,11 @@ def test_t5_reader_keeps_sections_separate():
     assert scorecard_row(card, "H1") is card.hold_out[0]
 
 
-def test_t5_reader_preserves_original_format(tmp_path):
-    document = yaml.safe_load((ROOT / "custodian/mobility/scorecard.yaml").read_bytes())
-    del document["hold_out"]
-    path = tmp_path / "invented-original-scorecard.yaml"
-    path.write_text(yaml.safe_dump(document))
-    assert load_scorecard(path).hold_out == ()
-
-
 @pytest.mark.parametrize(
     "change,reason",
     [
-        ("missing", "missing_calibration"),
+        ("cross_check", "missing_calibration"),
+        ("hold_out", "missing_calibration"),
         ("unknown_section", "missing_calibration"),
         ("identifiers", "unknown_enum"),
         ("kind", "unknown_enum"),
@@ -284,8 +277,8 @@ def test_t5_reader_preserves_original_format(tmp_path):
 )
 def test_t5_reader_refusals(tmp_path, change, reason):
     document = yaml.safe_load((ROOT / "custodian/mobility/scorecard.yaml").read_bytes())
-    if change == "missing":
-        del document["cross_check"]
+    if change in ("cross_check", "hold_out"):
+        del document[change]
     elif change == "unknown_section":
         document["unknown"] = []
     elif change == "identifiers":

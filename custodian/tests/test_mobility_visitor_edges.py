@@ -14,6 +14,7 @@ from pathlib import Path
 
 import pytest
 from custodian.tests.visitor_fixtures import (
+    HOLD_OUT,
     HOTEL_SOURCE,
     chain_for,
     hotel_row,
@@ -346,6 +347,7 @@ def test_scorecard_refuses_a_swapped_pair_and_a_wrong_cross_check(
         + _row_yaml("F19", "calibration_fit", year=True)
         + "cross_check:\n"
         + _row_yaml("X1", "annual_cross_check", year=True)
+        + HOLD_OUT
     )
     _refused(
         "unknown_enum",
@@ -357,6 +359,7 @@ def test_scorecard_refuses_a_swapped_pair_and_a_wrong_cross_check(
         + _row_yaml("F20", "calibration_fit", year=False)
         + "cross_check:\n"
         + _row_yaml("F19", "annual_cross_check", year=True)
+        + HOLD_OUT
     )
     _refused(
         "unknown_enum",
