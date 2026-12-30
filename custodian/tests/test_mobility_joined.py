@@ -10,6 +10,7 @@ import pytest
 from custodian.tests.mobility_fixtures import (
     GROUPS,
     RULES,
+    clear_commute,
     feed_support,
     two_zone_request,
 )
@@ -27,7 +28,7 @@ from custodian.tests.test_mobility_finalizer import result_digest
 from hypothesis import given
 from hypothesis import strategies as st
 
-from eii_custodian.mobility import feed, finalize, swap
+from eii_custodian.mobility import cube, feed, finalize, swap
 from eii_custodian.mobility.cube import build_presence
 from eii_custodian.mobility.feed import write_feed
 from eii_custodian.mobility.models import HourlyAggregates, MobilityRefusal, TripStart
@@ -159,8 +160,31 @@ BASE = {
 }
 
 
+def fingerprint_case(directory, seed, parameter_set, published):
+    """A request and what it must give.
+
+    With windows clear of the ways to work the stored pins hold. With the
+    published ones the pins move, to what a timetable by hand gives: the bus
+    leaves at 05:30 and runs back at 15:00.
+    """
+    request = _request(directory, seed, parameter_set)
+    stored = BASE[parameter_set, seed]
+    if not published:
+        return clear_commute(request, directory), stored
+    by_hand = directory / "by-hand"
+    by_hand.mkdir()
+    with pytest.MonkeyPatch.context() as patch:
+        patch.setattr(cube, "employer_bus_slots", lambda windows, work: (11, 30))
+        expected = _fingerprints(request, by_hand)
+    assert expected[0] != stored[0] and expected[1] != stored[1]
+    return request, expected
+
+
+@pytest.mark.parametrize("published", [False, True])
 @pytest.mark.parametrize("parameter_set,seed", BASE)
-def test_joined_generator_files_and_cube(tmp_path, monkeypatch, parameter_set, seed):
+def test_joined_generator_files_and_cube(
+    tmp_path, monkeypatch, parameter_set, seed, published
+):
     calls = []
     real = finalize.finalize_aggregates
 
@@ -170,13 +194,13 @@ def test_joined_generator_files_and_cube(tmp_path, monkeypatch, parameter_set, s
         calls.append(result.parameter_set)
         return result
 
+    request, expected = fingerprint_case(tmp_path, seed, parameter_set, published)
     monkeypatch.setattr(finalize, "finalize_aggregates", record)
-    request = _request(tmp_path, seed, parameter_set)
-    files, cube = _fingerprints(request, tmp_path)
+    files, whole = _fingerprints(request, tmp_path)
     assert calls == [parameter_set]
-    expected_files, expected_cube = BASE[parameter_set, seed]
+    expected_files, expected_whole = expected
     assert files == expected_files
-    assert cube == expected_cube
+    assert whole == expected_whole
 
 
 def _small_cell(request, panel):

@@ -488,6 +488,8 @@ The attraction of a category group is `mob.category_attraction.<group>` in every
 | Ramadan 2026 rail: metro Saturday to Thursday 05:30 to 01:30, Friday from 09:30; tram Friday from 14:30 to 02:00 | Ramadan rail hours | The Peninsula, 17 Feb 2026 [S29] |
 | School day | student schedule `sched.school_day_start` (06:30) to `sched.school_day_end` (13:30) | ASSUMPTION (manifest entries); no public school-hours source was found [S16] |
 
+Every bus that brings workers from an accommodation counts as a bus of over 25 passengers without a permit, and the rule is applied on every working day and to every such bus, also where a part of the way lies outside Doha (ASSUMPTION). The workers wait at their work place from the arrival of the bus until it may run back. Buses and heavy vehicles are no class of their own: the model counts trips of people, turns them into vehicles by one ratio that the caller supplies, and simulates no lorry. The value of that ratio for a real run is open under Q7. School holidays are no day type: a weekday is a school day in every season.
+
 | ID | Requirement | Verified by |
 |---|---|---|
 | SYN-49 | Each rule above must be one named function with a unit test that shows its effect on a small fixture, and its source id and every number it states (hours, windows, dates) as an ANCHORED manifest entry. | unit tests |

@@ -12,6 +12,7 @@ from custodian.tests.mobility_fixtures import (
     ZONE_A,
     ZONE_B,
     ZONE_C,
+    clear_commute,
     frame_cell,
     sharp_request,
     stock,
@@ -268,7 +269,11 @@ def _drawn_town(directory, people, rates, places, busy, event):
 
 
 def _clocks(marks, school):
-    """Four rising clocks of the working day and the two of school, in minutes."""
+    """Four rising clocks of the working day and the two of school, in minutes.
+
+    The one closed window lies behind every drawn end of work, so that a bus
+    sets out when a car does. The published windows have tests of their own.
+    """
     morning, afternoon, evening, late = (30 * mark for mark in sorted(marks))
     first, last = (30 * mark for mark in sorted(school))
     return {
@@ -278,6 +283,7 @@ def _clocks(marks, school):
         "late_start": late,
         "school_start": first,
         "school_end": last,
+        "large_vehicle_windows": ((1410, 1440),),
     }
 
 
@@ -611,7 +617,8 @@ def _digest(records):
     return hashlib.sha256("\n".join(lines).encode()).hexdigest()
 
 
-# The free-time trips out of the three-zone world, taken before the job.
+# The free-time trips out of the three-zone world, taken before the job. They
+# hold while no closed window stands in the way of an employers' bus.
 OUT_RECORDS = 29388
 OUT_DIGEST = "0092532635c52340b75ff067e68b99638d55f08d82d26b37f699756359ce9be4"
 
@@ -626,13 +633,16 @@ def test_t6_each_free_time_trip_out_is_the_same_record_and_stands_once(tmp_path)
         return result
 
     (tmp_path / "sharp").mkdir()
-    with pytest.MonkeyPatch.context() as patch:
-        patch.setattr(cube, "_half_hours", placing)
-        checked, _, handed = _handed(sharp_request(tmp_path / "sharp"))
-    (placed,) = made
-    times = Counter(id(trip) for trip in handed)
-    assert placed
-    assert {times[id(trip)] for trip in placed} == {1}
+    published = sharp_request(tmp_path / "sharp")
+    for request in (published, clear_commute(published, tmp_path)):
+        made.clear()
+        with pytest.MonkeyPatch.context() as patch:
+            patch.setattr(cube, "_half_hours", placing)
+            checked, _, handed = _handed(request)
+        (placed,) = made
+        times = Counter(id(trip) for trip in handed)
+        assert placed
+        assert {times[id(trip)] for trip in placed} == {1}
     records = _free_time_out(checked)
     assert (len(records), _digest(records)) == (OUT_RECORDS, OUT_DIGEST)
 
@@ -753,8 +763,9 @@ def test_t10_every_group_that_travels_by_hand(tmp_path, one_flow_cell):
             # 6 x 0.15 = 0.9 trips a day.
             *_evening(A, B, "0.45"),
             # People of a labour accommodation in zone B who work in zone A.
-            (13, B, A, B, D(4), False),
-            (28, A, B, B, D(4), False),
+            # Their bus leaves at 05:30 and may run back from 15:00.
+            (11, B, A, B, D(4), False),
+            (30, A, B, B, D(4), False),
             # 4 x 0.15 = 0.6 trips a day.
             *_evening(B, B, "0.3"),
             # People without work in zone B: 5 x 0.6 = 3 trips a day.

@@ -377,6 +377,8 @@ class Schedule:
     outdoor_ban_start: int
     outdoor_ban_end: int
     ramadan_work_minutes: int
+    # Closed to large vehicles inside Doha, in the order of the day [S26].
+    large_vehicle_windows: tuple[tuple[int, int], ...]
 
 
 @dataclass(frozen=True)

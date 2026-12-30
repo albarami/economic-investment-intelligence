@@ -11,7 +11,7 @@ from datetime import MAXYEAR
 from itertools import pairwise
 from pathlib import Path
 
-from eii_custodian.mobility.cube import _in_window
+from eii_custodian.mobility.cube import _in_window, employer_bus_open, in_windows
 from eii_custodian.mobility.door import text, typed_mapping, whole
 from eii_custodian.mobility.inputs import (
     DAY_MINUTES,
@@ -102,6 +102,17 @@ def cube_hours(document: object) -> tuple[int, int, int]:
     return start, end, hours * HOUR_MINUTES
 
 
+def doha_windows(document: object) -> tuple[Window, ...]:
+    """The three S26 windows, once for the cube's buses and for the rules here."""
+    windows = tuple(
+        _window(document, key, "S26")
+        for key in ("doha_morning", "doha_midday", "doha_evening")
+    )
+    if any(first[1] > second[0] for first, second in pairwise(windows)):
+        raise MobilityRefusal("invalid_window")
+    return windows
+
+
 def _summer(document: object) -> tuple[MonthDay, MonthDay]:
     opening = _anchor(document, "summer_start", "S25")
     closing = _anchor(document, "summer_end", "S25")
@@ -127,12 +138,6 @@ def load_published_rules(path: Path) -> PublishedRules:
         entry = typed_mapping(_lookup(document, "sched." + name))
         if entry.get("status") != "ASSUMED" or entry.get("source_ids", []) != []:
             raise MobilityRefusal("missing_calibration")
-    bars = tuple(
-        _window(document, key, "S26")
-        for key in ("doha_morning", "doha_midday", "doha_evening")
-    )
-    if any(first[1] > second[0] for first, second in pairwise(bars)):
-        raise MobilityRefusal("invalid_window")
     year = _count(_anchor(document, "ramadan_work_year", "S27", "S28"), MAXYEAR)
     if _count(_anchor(document, "ramadan_rail_year", "S29"), MAXYEAR) != year:
         raise MobilityRefusal("invalid_year")
@@ -155,7 +160,7 @@ def load_published_rules(path: Path) -> PublishedRules:
         bus_passengers_over=_count(
             _anchor(document, "doha_bus_passengers_over", "S26")
         ),
-        doha_bars=bars,
+        doha_bars=schedule.large_vehicle_windows,
         ramadan_year=year,
         ramadan_government=_window(document, "ramadan_government", "S27"),
         ramadan_week_minutes=week_minutes,
@@ -228,11 +233,7 @@ def lorry_barred(
     slot: int, rules: PublishedRules, *, inside_doha: bool, permit: bool
 ) -> bool:
     """S26. All lorries are subject to the same three windows."""
-    return (
-        inside_doha
-        and not permit
-        and any(_in_window(slot, *window) for window in rules.doha_bars)
-    )
+    return inside_doha and not permit and in_windows(slot, rules.doha_bars)
 
 
 def bus_barred(
@@ -251,6 +252,4 @@ def bus_barred(
 
 def employer_bus_allowed(slot: int, rules: PublishedRules, *, returning: bool) -> bool:
     """S26. Large unpermitted bus in Doha, from or back to accommodation."""
-    if returning:
-        return not lorry_barred(slot, rules, inside_doha=True, permit=False)
-    return slot * SLOT_MINUTES < rules.doha_bars[0][0]
+    return employer_bus_open(slot, rules.doha_bars, returning=returning)

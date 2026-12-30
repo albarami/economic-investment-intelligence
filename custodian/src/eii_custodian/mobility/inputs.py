@@ -412,7 +412,7 @@ def load_schedule(path: Path) -> Schedule:
 
 
 def _schedule(document: object) -> Schedule:
-    from eii_custodian.mobility.published_rules import cube_hours
+    from eii_custodian.mobility.published_rules import cube_hours, doha_windows
 
     found: dict[str, int] = {}
     for key, field in SCHEDULE_FIELDS:
@@ -442,6 +442,7 @@ def _schedule(document: object) -> Schedule:
         outdoor_ban_start=ban_start,
         outdoor_ban_end=ban_end,
         ramadan_work_minutes=ramadan_minutes,
+        large_vehicle_windows=doha_windows(document),
     )
 
 

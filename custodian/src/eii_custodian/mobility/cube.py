@@ -5,6 +5,7 @@ from __future__ import annotations
 from collections import defaultdict
 from decimal import Context, Decimal, getcontext, localcontext
 from fractions import Fraction
+from functools import cache
 from typing import cast
 
 from eii_custodian.mobility.events import relocate_counted
@@ -196,6 +197,46 @@ def _in_window(slot: int, start: int, end: int) -> bool:
     return start <= begin < end
 
 
+def in_windows(slot: int, windows: tuple[tuple[int, int], ...]) -> bool:
+    """Whether a half hour begins in one of the windows, in minutes."""
+    return any(_in_window(slot, start, end) for start, end in windows)
+
+
+def employer_bus_open(
+    slot: int, windows: tuple[tuple[int, int], ...], *, returning: bool
+) -> bool:
+    """Section 12.5, S26. Out before the first window, back outside all of them."""
+    if returning:
+        return not in_windows(slot, windows)
+    return slot * SLOT_MINUTES < windows[0][0]
+
+
+@cache
+def employer_bus_slots(
+    windows: tuple[tuple[int, int], ...], work: tuple[int, int]
+) -> tuple[int, int]:
+    """The last half hour of the bus out and the first of the bus back.
+
+    ``work`` is in minutes. A bus out runs in a whole half hour before work, a
+    bus back in one that begins at or after its end. Work that begins with the
+    day has no half hour before it: nobody sets out in it, by car or by bus.
+    """
+    start, end = work
+    out = [
+        slot
+        for slot in range(start // SLOT_MINUTES)
+        if employer_bus_open(slot, windows, returning=False)
+    ]
+    back = [
+        slot
+        for slot in range(-(-end // SLOT_MINUTES), HALF_HOURS)
+        if employer_bus_open(slot, windows, returning=True)
+    ]
+    if (start > 0 and not out) or not back:
+        raise MobilityRefusal("invalid_window")
+    return out[-1] if out else -1, back[0]
+
+
 def work_window(
     activity: str, day: str, season: str, schedule: Schedule
 ) -> tuple[int, int] | None:
@@ -226,10 +267,23 @@ def work_window(
 
 
 def schedule_state(
-    activity: str, day: str, season: str, slot: int, schedule: Schedule
+    activity: str,
+    day: str,
+    season: str,
+    slot: int,
+    schedule: Schedule,
+    *,
+    by_bus: bool = False,
 ) -> str:
-    """Home, work or travel, before any free-time trip is placed."""
+    """Home, work or travel, before any free-time trip is placed.
+
+    People who come ``by_bus`` wait at work: they arrive before it begins and
+    stay until the bus may run. The outdoor ban holds for them as for others.
+    """
     window = work_window(activity, day, season, schedule)
+    if by_bus and window is not None:
+        out, back = employer_bus_slots(schedule.large_vehicle_windows, window)
+        window = (out + 1) * SLOT_MINUTES, back * SLOT_MINUTES
     if window is not None and _in_window(slot, window[0], window[1]):
         if activity == "outdoor_worker":
             place = outdoor_work_place(season, slot, "work", "home", schedule)
@@ -295,6 +349,7 @@ def discretionary_slots(
     *,
     apply_national: bool,
     closed: frozenset[int] = frozenset(),
+    by_bus: bool = False,
 ) -> tuple[Decimal, ...]:
     """Allocate daily person trips to home slots, then add evening Ramadan trips.
 
@@ -312,7 +367,8 @@ def discretionary_slots(
         (str(slot), Fraction(count) * _timing_attraction(inputs, day, slot))
         for slot in range(HALF_HOURS)
         if slot not in closed
-        and schedule_state(activity, day, season, slot, inputs.schedule) == "home"
+        and schedule_state(activity, day, season, slot, inputs.schedule, by_bus=by_bus)
+        == "home"
     )
     if not any(weight > 0 for _, weight in weights):
         raise MobilityRefusal("discretionary_no_eligible_slot")
@@ -471,6 +527,13 @@ def activities_without_people(inputs: CheckedInputs) -> frozenset[str]:
     return frozenset(ACTIVITY_SEGMENTS).difference(populated)
 
 
+def comes_by_bus(flow: GroupFlow) -> bool:
+    """Workers of an accommodation. Their employers' bus takes them (section 12.5)."""
+    return (
+        not flow.family and not flow.home_bound and flow.activity in WORKER_ACTIVITIES
+    )
+
+
 def flow_state(
     inputs: CheckedInputs, flow: GroupFlow, schedule_day: str, season: str, slot: int
 ) -> str:
@@ -479,7 +542,14 @@ def flow_state(
         from eii_custodian.mobility.home_zone import home_zone_state
 
         return home_zone_state(schedule_day, season, slot, inputs.schedule)
-    return schedule_state(flow.activity, schedule_day, season, slot, inputs.schedule)
+    return schedule_state(
+        flow.activity,
+        schedule_day,
+        season,
+        slot,
+        inputs.schedule,
+        by_bus=comes_by_bus(flow),
+    )
 
 
 def _half_hours(
@@ -512,6 +582,7 @@ def _half_hours(
                     if flow.home_bound
                     else frozenset()
                 ),
+                by_bus=comes_by_bus(flow),
             )
             for slot in range(HALF_HOURS):
                 state = flow_state(inputs, flow, schedule_day, season, slot)

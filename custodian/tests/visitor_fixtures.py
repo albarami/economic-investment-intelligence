@@ -235,7 +235,11 @@ def write_build_manifest(path: Path, *, years: tuple[int, ...]) -> None:
             '"sched.friday_prayer_start":\n  value: "11:45"\n'
             '"sched.friday_closure_minutes":\n  value: 80\n'
             'sched.outdoor_ban: {status: ANCHORED, value: "10:00 to 15:30", source_ids: [S25]}\n'
-            "sched.ramadan_private_daily_hours: {status: ANCHORED, value: 6, source_ids: [S28]}\n",
+            "sched.ramadan_private_daily_hours: {status: ANCHORED, value: 6, source_ids: [S28]}\n"
+            # Clear of both ways of a working day, as no visitor test asks for a bus.
+            'sched.doha_morning: {status: ANCHORED, value: "09:00 to 10:00", source_ids: [S26]}\n'
+            'sched.doha_midday: {status: ANCHORED, value: "11:00 to 12:00", source_ids: [S26]}\n'
+            'sched.doha_evening: {status: ANCHORED, value: "20:00 to 21:00", source_ids: [S26]}\n',
         )
 
 

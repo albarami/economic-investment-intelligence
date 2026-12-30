@@ -3,6 +3,7 @@
 import calendar
 import hashlib
 import json
+from dataclasses import replace
 from decimal import Decimal
 from fractions import Fraction
 from pathlib import Path
@@ -309,6 +310,28 @@ def nationality(zones: tuple[str, ...]) -> tuple[NationalityCount, ...]:
         rows.append(NationalityCount(zone, "group_alpha", Decimal("60")))
         rows.append(NationalityCount(zone, "group_beta", Decimal("40")))
     return tuple(rows)
+
+
+def clear_commute(request: PresenceRequest, directory: Path) -> PresenceRequest:
+    """The same request with invented windows, clear of every way to work and back.
+
+    An employers' bus then runs when a car does. The rest of the file stays.
+    """
+    source = request.manifest_path.read_text(encoding="utf-8")
+    for published, invented in (
+        ("06:00 to 08:00", "09:00 to 10:00"),
+        ("12:00 to 15:00", "11:00 to 12:00"),
+        ("17:00 to 20:00", "20:00 to 21:00"),
+    ):
+        entry = '  value: "{}"\n  source_ids: ["S26"]'
+        if source.count(entry.format(published)) != 1:
+            raise RuntimeError("closed hours")
+        source = source.replace(entry.format(published), entry.format(invented))
+    manifest = directory / "clear.yaml"
+    manifest.write_text(source, encoding="utf-8")
+    return replace(
+        request, manifest_path=manifest, visitor_seasons=bound_seasons(manifest)
+    )
 
 
 def bound_seasons(
