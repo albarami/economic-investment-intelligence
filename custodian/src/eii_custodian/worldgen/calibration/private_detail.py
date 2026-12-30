@@ -171,6 +171,9 @@ def _private_nationality(
     mapping: CategoryMap | None,
     gaps: list[CoverageGap],
     anchors: list[Anchor],
+    *,
+    qatari_group: str | None = None,
+    public_activities: frozenset[str] = frozenset(),
 ) -> None:
     if mapping is None or not mapping.confirmed:
         _gap(gaps, "nationality_mix", "unmapped_category")
@@ -207,6 +210,8 @@ def _private_nationality(
         return
     chain = _private_chain(table, period)
     for (activity, group), total in sorted(totals.items()):
+        if qatari_group and group == qatari_group and activity in public_activities:
+            continue
         anchors.append(
             _anchor(
                 consumer="employment.stock._groups",
