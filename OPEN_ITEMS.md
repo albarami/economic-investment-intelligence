@@ -10918,6 +10918,7 @@ Disagreement D2 of the same December set, the digits of the Atlas finished measu
 - NEEDED: the stand-in is set within `with monkeypatch.context()`, so that it ends before the clean-up; the read S4L3-RELSHAPERD.rv3 names the same repair. A planted opening inside the block must still turn the test red.
 - CLOSES: when the repair is on main and both files are green with the option and without it.
 - OWNER: lead 1.
+- UPDATE 2026-12-30: the repair is written and approved and is not on main, so the item stays OPEN. `09ca2a8ab9e9` changes two test files alone, this one and `test_registers_intake.py`: each stand-in now ends before the clean-up. Before it the two tests gave two passed and two errors with the option, exit 1; after it both files are green with the option and without it, 240 passed each time. Planted openings inside the block still turn the tests red. Read: S4L1-PINCLEANRD.rv1, OpenAI, APPROVED at 15:51, no finding. It goes with a later train of slice four.
 
 ## OI-590 — The timing case of the places reader is never run
 
@@ -10999,6 +11000,7 @@ Disagreement D2 of the same December set, the digits of the Atlas finished measu
 - NEEDED: `_is_blind` asks for the one expected form of the child's start and refuses a text constant that is not expected; a planted changed start and a planted text are each refused.
 - CLOSES: when that change is on main and both plants are red for that reason.
 - OWNER: lane 3.
+- UPDATE 2026-12-30: the repair is `4dd6cd3eb37b` on `9eea18659e1a`, APPROVED by S4L3-ADDRSHAPERD.rv2 (OpenAI, 33 citations, no finding), not on main. Optional wish of that reader, left for later: two more planted faults, an import without "as" and a class named CHILD.
 
 ## OI-416 — Licence basis of `gis_address` is not confirmed
 

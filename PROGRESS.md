@@ -77749,3 +77749,237 @@ The box of S4-T09 on the start check also stays open: the inputs of relative bus
 | `test_every_required_surface_is_extracted`, `web.dist.accessible` | `scripts/tests/test_audience_origin.py:770` | `AssertionError: 'absent' != 'ok'` |
 | `test_no_audience_origin_label_reaches_the_tree` | `scripts/tests/test_audience_origin.py:760` | `AssertionError: Lists differ`, two entries `surface-absent` for the same two surfaces |
 | `test_the_command_line_check_passes_on_the_tree` | `scripts/tests/test_audience_origin.py:890` | `AssertionError: 1 != 0`, `extraction: 2 finding(s)`, the same two surfaces |
+
+## The wage box of S4-T03, held against its whole words (2026-12-30)
+
+| Field | Value |
+|---|---|
+| What this entry does | It ticks one box of S4-T03 in TASKS.md: "wages are generated only for covered private-sector spells", with the further clauses of that box. It also brings OI-589 and OI-595 to the state of today; both stay open. Documents alone; no code and no test changes. |
+| When the tick counts | Only from the merge of this change. |
+| Why the box was open | The corrections to the entry "Seven more boxes of slice four that their tests prove" took its tick back: the tests named there left nobody out by the policy and did not show that a generated stock holds no worksite cell. The list below is new and holds tests for both. |
+| Where the tests ran | On `0350f28af420`, the merge of pull request 557, with no changed file. This change and the two commits before it add documents alone to it. |
+| The named tests | By lead 3 on 30 December, 15:53: the 28 tests below, 50 cases, all passed, none skipped, exit 0. |
+| Planted faults | Three, one at a time, in a copy of the code. Every private job counted as covered: `test_coverage_policy` and `test_wages_non_private_and_excluded_coverage` red by an assertion. A generated stock allowed to hold another column: `test_forbidden_stock_fields` red in eight cases that the log names, that of the worksite cell among them. The generator writes a worksite cell on every job: `test_complete_stock_exact_fixture` red through the refusal `stock_schema` of the generator itself. |
+| Read of the evidence | S4L3-BOX5RD.rv1, Google, 30 December, 15:59: APPROVED on `0350f28af420`, BOX 5: TICK, clauses A to G each SHOWN, no finding. All 71 reading marks came back. The reader ran nothing and took the runs from their logs. |
+| Who was left out as a reader | Anthropic, whose model chose the tests and whose models built the wage feed and the residence feed. OpenAI, whose models gave the earlier word on this box, built the employment feed and last changed `test_forbidden_stock_fields`. xAI, whose model wrote the wage month modules. |
+| A second read | Not required: this is evidence for a tick and no published number. |
+| Read of this change | Not done at this entry. The pull request records it. |
+| Evidence folder | `evidence/s4-t03-box5/` in the run folder of the lead, not in the repository: the log with its exit number, the report of the cases and the three planted faults. |
+| Personas | A senior auditor of acceptance records; a strict reviewer who holds every clause against what the tests assert. |
+| Skills used for this entry | None was loaded by the writer of these rows. |
+| Not claimed | No gate, no finished task and no release; other boxes of S4-T03 stay open. All inputs are invented, no real record was read, no world was built, and `./eii build-world` still exits 1. |
+
+Each clause of the box, with its tests by file and full name; a number says how many cases a test has:
+
+| Clause | In short | Tests | Limit |
+|---|---|---|---|
+| A | wages only for covered private-sector spells of the feed | `custodian/tests/worldgen/test_wage_month_rows.py`: `test_one_record_per_open_month`, `test_coverage_policy`; `custodian/tests/test_worldgen_wages_guards.py`: `test_wages_non_private_and_excluded_coverage`; `custodian/tests/worldgen/test_month_feed.py`: `test_t2_whole_handwritten_rows` | Leaving a job out is shown for the records of one month, December 2025, and for the class of a job. In the tests of the wage feed of the whole window the policy leaves nobody out; the generator calls the same function for each month. |
+| B | a planted wage record of another sector fails | `custodian/tests/worldgen/test_wage_month_rows.py`: `test_other_sector_fails` (2 cases); `custodian/tests/worldgen/test_wages_on_month_output.py`: `test_t7_a_job_outside_the_private_sector_is_never_paid` (4 cases) | The plant is a job of another sector whose wage is generated or checked. The word `other` stands in the first test; the second has government, domestic, a wrong capital and an empty text. |
+| C | each legal entity as the register shows it, never a generated one | `custodian/tests/worldgen/test_company_month_lists.py`: `test_an_entity_shows_the_members_of_that_month`, `test_no_group_is_made_up`, `test_the_linking_takes_the_members_of_each_month`; `custodian/tests/linkage/test_refusals.py`: `test_dat01_legal_entity_of_one_establishment_links`; `custodian/tests/worldgen/test_register_month.py`: `test_month_ids_follow_the_stock_order`, `test_legal_key_that_is_not_the_row_key_refuses` | In the invented register bundle every registration stands alone. An entity of more than one site is laid by hand in the tests. |
+| D | the ambiguous registration only in the register of the tests; an unshown link fails | `custodian/tests/linkage/test_refusals.py`: `test_dat01_tst31_ambiguous_registration_writes_no_table`, `test_amendment_clause3_unshown_legal_entity_is_refused` | No test proves the word "only" by itself. The reader takes it as shown by the first test together with `test_legal_key_that_is_not_the_row_key_refuses`, where the register of the world refuses such a link. |
+| E | no worksite cell, and a planted one fails | `custodian/tests/test_worldgen_stock.py`: `test_complete_stock_exact_fixture`, `test_forbidden_stock_fields` (19 cases); `custodian/tests/worldgen/test_month_feed.py`: `test_t1_pass_counts_and_contract_header`; `custodian/tests/linkage/test_clean.py`: `test_a1_clean_two_months_match_hand_counted_rows`; `custodian/tests/linkage/test_guard.py`: `test_prv97_worksite_cell_in_a_linked_table_fails_the_schema`; `custodian/tests/linkage/test_refusals.py`: `test_prv97_worksite_cell_on_an_employment_row_stops_before_rows` | The plant for the vault is a column on a linked table handed to the check of the output, not a file laid in a folder. |
+| F | wage and residence months within the time of the company | `custodian/tests/worldgen/test_wage_month_rows.py`: `test_wage_before_the_registration_month_fails`, `test_wage_after_the_cancellation_month_fails`; `custodian/tests/worldgen/test_wage_feed.py`: `test_t5_pay_before_the_registration_month_refuses_the_feed`, `test_t5_pay_after_the_cancellation_month_refuses_the_feed`; `custodian/tests/worldgen/test_residence_feed.py`: `test_t4_persons_and_months_are_those_of_the_employment_feed`; `custodian/tests/worldgen/test_company_month_lists.py`: `test_a_job_before_the_registration_month_is_refused`; `custodian/tests/worldgen/test_month_spells.py`: `test_t17_the_bounds_refuse` | A residence row names no company, so homes are shown in two steps: their months are those of the employment feed, and that feed refuses a month in which the register does not hold the company. No residence month was planted at the edge of a registration. |
+| G | a planted wage month outside a spell fails | `custodian/tests/worldgen/test_wage_month_rows.py`: `test_month_outside_spell_fails` | No limit known to the writer or the reader. |
+
+## Reads and runs of 30 December 2026 that were red, rejected, void, empty or never started (2026-12-30)
+
+| Field | Value |
+|---|---|
+| What this entry does | It names the runs of the day that gave no approval that counts whole, with the reason of each. Seven approvals stand apart below: three that decide boxes, two of repairs and two of parts of release fifteen. Documents alone; no code and no test changes. |
+| Where the words come from | The verdict word and the time are those of the run's own answer and status file, read by a program. "None" in the third column means that the run has no answer. Times are Qatar time. |
+| What it does not hold | Runs that ended or were sealed after 15:36, but for nine that lead 1 added by name: S4L3-SEVENTICKSRD.rv2, S4L3-ADDRSHAPERD.rv1 and S4L3-ADDRSHAPERD.rv2, S4L1-PINCLEANRD.rv1, S4L3-BOX5RD.rv1, S3L1-ADDRESSENDSRD.rv1, S5L1-TRAFFICTESTSRD.rv1, S3L1-R15OGOODS.rv1 and S3L1-R15OCHANGES.rv1. The runs of the next train of slice four come with the record of that train. Where our files and logs give no reason, the row says so. |
+| Who has looked | Lane two was away until 2 January 2027 when these rows were written and has not seen its own rows (names that begin with a slice and L2). Lead 3 looked at the rows of its lane on 30 December: it confirmed six reasons, knew none for three runs that say "not recorded", and did not open the others again. One commit id is printed with eleven signs, because its longer forms hold a run of eight digits. |
+| Personas | A senior keeper of release records; a strict reviewer of figures and their sources. |
+| Skills used for this entry | None was loaded by the writer of these rows. |
+| Not claimed | This entry itself ticks no box and claims no gate and no release. The one tick of the same change has an entry of its own, just above. |
+
+Reads by a second maker:
+
+| Run | Reader | Word in its answer | Ended | What stands | Reason, and what followed |
+|---|---|---|---|---|---|
+| S4L3-ADDRTWICERD.rv4 | OpenAI | REJECTED | 14:30 | rejected, `2fbca95f7b5b` | Two blocking points in the closed door of the address test: a warning that is kept can raise with a token after the door has opened, and a log record handed on directly reaches the captured log. The test was built anew on `d75bf211afe0`, where a child process gives its exit number alone. |
+| S4L3-ADDRTWICERD.rv5 | OpenAI, planned | none | - | never started | Sealed at 15:03 on `d75bf211afe0`. OpenAI had asked for some of the cases that it would have judged. S4L3-ADDRTWICERD.rv6, Google, took its place: APPROVED. |
+| S3L1-R15LISTS.rv1 | Google | REJECTED | 14:31 | rejected, `3910cbf343c9` | One blocking point: the key of `pub_dated_event` lets two events with one title and one start at different places fall together. Part 22 of release fifteen stays open. S3L1-R15LISTS.rv2, Google, approved the other two parts, 235 and 283. |
+| S3L1-DEVINREC4RD.rv1 | OpenAI | REJECTED | 14:27 | rejected | A tool of the build, no product code. One blocking point: a clean-up at the exit could delete a file that the runner had not made. S3L1-DEVINREC5RD.rv1, OpenAI, approved the next form. |
+| S3L2-PAGEATTRRD.rv1 | Google, planned | none | - | never sealed | The first of three packets on who wrote the page parts of release fifteen. At 14:26 the choice of the reader was refused for this kind of read, and no way round was taken. A read of another kind, the page gate below, was ordered under new names. |
+| S3L2-PAGEATTRRDB.rv1 | Google, planned | none | - | never sealed | The second of the three. It was not asked after the refusal of the first. |
+| S3L2-PAGEATTRRDC.rv1 | Google, planned | none | - | never sealed | The third of the three, as the second. |
+| S3L2-PAGEGATERD.rv1 | Google, planned | none | - | never started | Page gate, group A. The last check of the packet stopped it at one line of the builder's order that it quotes. The line was left out and named openly; S3L2-PAGEGATERD.rv2 took its place. |
+| S3L2-PAGEGATERDB.rv1 | Google | REJECTED | 14:51 | rejected, `0bcc11b8df61` | Page gate, group B. Unit 80 holds a filler digest that equals one of the older plans, which the builder had not been given; and one planted fault was missing in the list. S3L2-PAGEGATERDB.rv2, Google, APPROVED the repaired packet. |
+| S3L2-PAGEGATERDC.rv1 | Google, planned | none | - | never started | Page gate, group C. The seal hides a run of digits inside one name of unit 107, so the proof on the sealed papers failed. |
+| S3L2-PAGEGATERDC.rv2 | Google, planned | none | - | never started | The same group with that line named. At its start at 14:52 the reader's tool was not admitted. It was not tried again. |
+| S3L2-PAGEGATERDC.rv3 | Google | none | 15:15 | empty | The run ended with exit 0 and an answer of one byte, and used 445 credits. It gives no verdict. The group was cut into three smaller packets, S3L2-PAGEGATERDC1.rv1, S3L2-PAGEGATERDC2.rv1 and S3L2-PAGEGATERDC3.rv1, Google: all three APPROVED. |
+| S3L3-HERESPLITRD.rv1 | Google | APPROVED | 14:55 | void, `deac334c140d` | The answer cites two places that the reader had seen as search hits only and had not opened. The two fixtures were missing in the packet; that was our fault. |
+| S3L3-HERESPLITRD.rv2 | Google, planned | none | - | never started | Sealed at 14:58 with the fixtures printed. The reader's tool was not admitted at the seal. |
+| S3L3-HERESPLITRD.rv3 | Google, planned | none | - | never started | Sealed at 14:59 for another tool, which leaves no record of the files that a reader opens. S3L3-HERESPLITRD.rv4, Google, with marks in every paper that the reader must copy: APPROVED. |
+| S4L3-MOVEMAKERD.rv2 | Google, planned | none | - | never started | The check for addresses stopped the packet at four lines of a test, `8bb2be7ca28a`. They are decorators with lists of whole numbers and no address. The packet also had no reading marks. The new read of this piece is still owed, since S4L3-MOVEMAKERD.rv1 of 29 December cites lines behind the end of a file. |
+| S3L1-RECSEVENTEENRD.rv1 | OpenAI, planned | none | - | never started | Sealed with the start file of one tool and a brief that names another. The check at the seal saw it. |
+| S3L1-RECSEVENTEENRD.rv2 | OpenAI, planned | none | - | never started | One line of context in its papers cites a ruling that the packet did not hold. S3L1-RECSEVENTEENRD.rv3, OpenAI: APPROVED on `731ee9b65fee`. |
+| S3L1-FOURLINESRD.rv1 | OpenAI, planned | none | - | never started | A change of the address check for the four lines above; a tool of the build. OpenAI had prescribed the form of the change that it would have judged. |
+| S3L1-FOURLINESRD.rv2 | Google | APPROVED | 15:27 | approved, not installed | Two of its criteria carry FAIL as remarks that do not block. The change guards private addresses, so it needs a second independent read, which is owed. The old check stays in use. |
+| S3L1-ROUTEFORMRD.rv1 | Google, planned | none | - | never started | A change of three programs that start sealed packets by a timer; tools of the build. The papers held three lines that do not belong in an outside packet. |
+| S3L1-ROUTEFORMRD.rv2 | Google | REJECTED | 15:32 | void | The answer breaks off and returns none of the 12 reading marks, so it does not count. Its one blocking point was tried and is true: the comparison of the start line passes a start file that runs another model in a line before it, or in words after it. The change is not installed and is laid aside for another reason as well: it would have let none of the 19 reads of that day start by themselves. |
+| S4L3-ADDRSHAPERD.rv1 | OpenAI | REJECTED | 15:47 | rejected, `9eea18659e1a` | The repair of OI-595, the check that reads the text of the address test. One blocking point, which stands: two neighbouring texts in a docstring can make up an address that the search over the raw text never sees. Two remarks that do not block: import names that bind a guarded name are not counted, and the red evidence lacks the failing line and the exit code. All three are taken into the new commit `4dd6cd3eb37b`, which S4L3-ADDRSHAPERD.rv2, OpenAI, approved. The address test itself, `d75bf211afe0`, is not changed by this. |
+| S3L1-ADDRESSENDSRD.rv1 | Google | none | 15:58 | empty, `8bb2be7ca28a` | The second independent read of the address check of outgoing packets, a tool of the build. The reader ended with an answer of one byte and used 448 credits, so there is no read. It follows as smaller packets. |
+| S5L1-TRAFFICTESTSRD.rv1 | Anthropic, planned | none | - | never started | The read of the own tests for the traffic rules. At the start the gate named the same model through another client, and nobody overrode it. The tests stay unread; rv2 is made for the named client. |
+
+The other runs of the day, each with one short reason. "Void" means that the answer says APPROVED and does not count; "in part" means that only the named points count; `.b` marks a build and `.rv` a read. A row with several names has one cause for all of them.
+
+| Run | Ended | Maker | Word | Commit | Reason |
+|---|---|---|---|---|---|
+| S5L2-DEC0308RD.rv8 | 00:24 | Moonshot | REJECTED | `f3e28915f97d` | One box never promises the local answer once a source is held; rv9 approved. |
+| S3L2-RENTMEDIANSRD.rv1 | 00:41 | OpenAI | REJECTED | `0935e3f6ad78` | A hidden error text keeps input bytes; a wrong source passes; rv2 approved. |
+| S3L2-REL15BTOOLSRD.rv1 | 01:09 | OpenAI | REJECTED | `d9e71c456d0d` | A release without the required new column passed with exit 0; rv2 approved. |
+| S3L2-HEALTHAREARD.rv2 | 02:41 | OpenAI | REJECTED | `fe3cd3faab07` | One replaced receipt passes for both keys despite another terms date; rv3 approved. |
+| S3L2-RANGEPOINTRD.rv1 | 02:51 | OpenAI | REJECTED | `bbb449e5d07d` | An extra price fact outside the range is accepted; rv2 and rv3 approved. |
+| S4L3-TWOBOXRD.rv1 | 03:32 | OpenAI | REJECTED | `2105c7d90d02` | Linkage can turn an ambiguous entity into a single one; a true fault. |
+| S3L2-TREEPARTSRD.rv1 | 03:36 | OpenAI | REJECTED | `12f57b074f10` | The planner can omit changed tests and still return 0. |
+| S3L2-TREEPARTSRD.rv2 | 03:51 | OpenAI | REJECTED | `12f57b074f10` | A cut list of standing tests is accepted; the tool was given up. |
+| S3L2-LANDNUMBERSRD.rv1 | 04:22 | Moonshot | REJECTED | `41990d157b4d` | A name with only a superscript numeral shows as plain text; rv2 approved. |
+| S3L2-RANGEZONERD.rv1 | 04:22 | Moonshot | REJECTED | `2a5c7e38d364` | An older valid answer with empty lists is refused; repaired. |
+| S3L2-RANGEZONERD.rv2 | 05:38 | Moonshot | REJECTED | `ac2ab31a50e4` | Void by form, a range too long; its style finding was looked at; rv3 approved. |
+| S3L2-NAMEDFACTRD.rv2 | 07:06 | OpenAI | REJECTED | `daa20f57b37d` | The census geography shown is not checked; rv3 and rv4 followed. |
+| S5L2-KQ1.rv1 | 07:09 | Moonshot | REJECTED | `2b5431a5d33f` | Trial sheet: a very long digit string raises another error than the refusal. |
+| S5L2-KQ2.rv1 | 07:14 | Moonshot | REJECTED | `6a9fb9937809` | Trial sheet: a place missing in 2014 passes unseen. |
+| S5L2-KQ4.rv1 | 07:26 | Moonshot | REJECTED | `2b09b2878aec` | Trial sheet: a private share can stand beside a public one. |
+| S5L2-KQ5.rv1 | 07:35 | Moonshot | REJECTED | `809c8692444d` | Trial sheet: the working hours in Ramadan differ from the document. |
+| S5L2-REFILLRD.rv2 | 07:45 | Moonshot | REJECTED | `e3e6d349aec2` | Hard-linked files are accepted; one unreadable folder hides others; rv3 approved. |
+| S5L2-KQ7.rv1 | 08:04 | Moonshot | REJECTED | `caded6dd18ff` | Trial sheet: a repaired registration number is missing from the count. |
+| S4L3-SETASIDERD.rv4 | 08:40 | OpenAI | REJECTED | `edad3dd80282` | An empty replaced folder can be adopted and then removed. |
+| S4L2-ROWSPEOPLERD.rv3 | 08:45 | OpenAI | REJECTED | `8284739e86d1` | The employment check lost the count of unlisted occupation titles; rv4 approved. |
+| S4L2-ROWSMOVERD.rv2 | 08:48 | OpenAI | REJECTED | `105d04006baa` | The exit method hands on arguments of a wrong type; rv3 approved. |
+| S4L3-SETASIDERD.rv6 | 09:14 | OpenAI | REJECTED | `4010d008d206` | The clean-up removes an inner folder that the step refused to own. |
+| S4L3-PAYMONTHSRD.rv2 | 09:48 | Google | REJECTED | `0033d2f88a61` | A job with an end date passes in the December stock; rv3 approved. |
+| S4L3-SETASIDERD.rv7 | 09:57 | OpenAI | REJECTED | `de6c97c53192` | The key-log clean-up can remove another's folder; failed clean-ups go uncounted. |
+| S4L3-SETASIDERD.rv8 | 10:29 | OpenAI | REJECTED | `d7da6fe66e4c` | A run can follow an exchanged work folder outside; rv9 approved. |
+| S4L3-HANDPAIRRD.rv1 | 10:58 | Google | REJECTED | `7b9452d9234e` | The slot's working tree can change after the checks unseen. |
+| S3L2-DEVINREC3RD.rv2 | 11:02 | OpenAI | REJECTED | `e3e6d349aec2` | The planted-fault proof counted unrelated crashes as faults found. |
+| S3L2-REL15BCANDRD.rv4 | 11:07 | Google | REJECTED | `3910cbf343c9` | Two proofs name differences in unlike forms; the facts agree by our check. |
+| S4L3-HANDPAIRRD.rv2 | 11:11 | Google | REJECTED | `7b9452d9234e` | A changed link target goes unseen; rv3 approved. |
+| S4L3-SWAPPROOFRD.rv1 | 11:11 | OpenAI | REJECTED | `0b6da99f24bf` | The proof cannot see an ignored residence source; rv2 approved. |
+| S3L2-R15PARTGBRD.rv1 | 11:12 | Google | REJECTED | `3910cbf343c9` | Parts 380 and 381 lack a source column; other files, not shown, check the source. |
+| S3L2-R15PARTGCRD.rv1 | 11:15 | Google | REJECTED | `3910cbf343c9` | Void too: 18 of 65 cited places never opened; claims missing source columns. |
+| S6L1-CROSSNAMESRD.rv3 | 11:20 | Moonshot | REJECTED | `272140585fa0` | The draw leaves cells empty, so the claimed shares fail; rv4 approved. |
+| S3L2-R15PARTGBRD.rv2 | 11:29 | Google | REJECTED | `3910cbf343c9` | Same finding on both parts; the repair was moved to release sixteen. |
+| S4L3-HOMESWAPRD.rv2 | 11:31 | Google | REJECTED | `ec63bd62aad3` | The finding is false: the class it needs was missing in our papers. |
+| S4L3-CAPTURECOPYRD.rv2 | 11:49 | Moonshot | REJECTED | `cc7973932446` | An unknown argument prints a path; an unsearchable empty folder passes; rv3 approved. |
+| S4L3-SWEEPLISTRD.rv1 | 11:49 | OpenAI | REJECTED | `b1bd4e2cf2c8` | Ordinary quoted values are refused; a comment can be erased; rv2 approved. |
+| S4L3-SWAPLIMITSRD.rv1 | 11:58 | OpenAI | REJECTED | `2902a6b31ce9` | The new check follows a foreign link before its guard; rv2 approved. |
+| S3L2-R15PARTGWB.rv2 | 12:07 | Google | REJECTED | `3910cbf343c9` | Says dated events lack their source column; the question was asked again. |
+| S4L3-FITATTACHEDRD.rv1 | 12:15 | OpenAI | REJECTED | `6ceea9f91bdc` | Equal keys can overwrite a row; missing digest keys are skipped; rv2 approved. |
+| S3L2-R15PARTGD2.rv1 | 12:31 | Google | REJECTED | `3910cbf343c9` | Says part 234 crashes on a type; our reading of the code disagrees. |
+| S5L3-RULELINKSRD.rv2 | 12:31 | OpenAI | REJECTED | `821031e64120` | A rule named only inside a fenced example is counted. |
+| S4L3-ADDRTWICERD.rv1 | 12:32 | OpenAI | REJECTED | `9e012f663464` | Unknown tokens escape the search; a failing child prints unscreened. |
+| S5L3-PRVHOMESRD.rv2 | 12:32 | Google | REJECTED | `d7a08c1ef612` | Rule PRV-72 cannot be proved at its box; another home was proposed. |
+| S3L2-R15DISTG.rv1 | 12:47 | Google | REJECTED | `3910cbf343c9` | Says part 234 crashes on a type; our reading of the code disagrees. |
+| S3L2-R15PARTGF3.rv2 | 12:55 | Google | REJECTED | `3910cbf343c9` | Took the table's column type for the query's; ruled a review error. |
+| S4L3-ADDRTWICERD.rv2 | 12:56 | OpenAI | REJECTED | `e757b24bd7f7` | A refused left build skips the right output; helpers show unscreened errors. |
+| S3L2-R15SIX.rv1 | 13:33 | Google | REJECTED | `3910cbf343c9` | All four points false: our papers had left out the lines asked for. |
+| S3L2-DEVINREC3RD.rv5 | 13:34 | OpenAI | REJECTED | `e3e6d349aec2` | A member named like a list passes; the listing opens its target unsafely. |
+| S4L3-ADDRTWICERD.rv3 | 13:35 | OpenAI | REJECTED | `4f689463b9d3` | The child's working folders escape the search; token bodies pass in messages. |
+| S3L1-R15CANCELB.rv1 | 14:09 | Google | REJECTED | `3910cbf343c9` | Says a dropped row loses its reason; no row is dropped, our paper hid that. |
+| S3L1-R15HEIGHTB.rv1 | 14:15 | Google | REJECTED | `3910cbf343c9` | The early return omits the source link; asked again without credit, rv3 approved. |
+| S3L1-R15STORE.rv1 | 14:25 | Google | REJECTED | `3910cbf343c9` | Says plots have no source column; document 03 gives one, our paper lacked it. |
+| S3L3-REPAIRSRD.rv1 | 02:23 | Google | APPROVED, void | `72f215ceb5ff` | Two cited ranges leave their file. |
+| S3L2-ARABICSIGNAF.rv1 | 02:26 | OpenAI | APPROVED, in part | `ae34a6895ee6` | Counts for its nine independent rows only. |
+| S3L2-VISITSBACKMORERD.rv1 | 04:28 | OpenAI | APPROVED, void | `004f8e93741b` | Two cited ranges leave their file; rv2 approved. |
+| S3L3-REPAIRSMOVERD.rv1 | 05:07 | Google | APPROVED, void | `e8fbb7b5426f` | One citation runs past the end of its file. |
+| S3L3-REPAIRSMOVERD.rv2 | 05:14 | Google | APPROVED, void | `e8fbb7b5426f` | Counted first, then taken back: claims behaviour that no reading can show. |
+| S3L3-REPAIRSMOVERD.rv3 | 05:22 | Google | APPROVED, void | `e8fbb7b5426f` | 2 of 15 citations run past their file; rv4 counts. |
+| S3L2-OFFERFOCUSRD.rv1 | 07:22 | Moonshot | APPROVED, void | `25d299e528b8` | Counted first, then withdrawn: it missed its own form; rv2 followed. |
+| S3L2-NAMEDFACTRD.rv3 | 08:34 | Google | APPROVED, void | `df77616f1a91` | The record holds refused calls of another tool; rv4 counts. |
+| S4L3-RELSHAPERD.rv2 | 09:44 | Google | APPROVED, void | `7e1d0813590` | One refused call that the answer denies; rv5 counts. |
+| S4L3-ZONETIMESRD.rv2 | 09:44 | Google | APPROVED, void | `41ba84a770ce` | Two ranges run past the end of a file; rv3 followed. |
+| S4L3-RULEHOURSRD.rv2 | 09:45 | Google | APPROVED, void | `7b47ef2e150f` | Cites lines past the end of two files; rv3 followed. |
+| S3L2-REL15BCANDRD.rv1 | 10:28 | Google | APPROVED, void | `3910cbf343c9` | 32 of 97 cited places were never opened. |
+| S3L2-REL15BCANDRD.rv2 | 10:40 | Google | APPROVED, in part | `3910cbf343c9` | Counts in part: 8 of 63 cited places were not opened. |
+| S3L2-REL15BCANDRD.rv3 | 10:58 | Google | APPROVED, in part | `3910cbf343c9` | Counts in part: 45 of 50 cited places were opened. |
+| S5L2-RECEIPTTEXTRD.rv1 | 11:45 | Google | APPROVED, void | `0da4ce9ee6ed` | Cites line 626 of a file of 625 lines; rv2 counts. |
+| S3L2-R15PARTGWB.rv1 | 11:52 | Google | APPROVED, void | `3910cbf343c9` | Five of thirteen cited places were never opened. |
+| S3L2-R15PARTGWD.rv1 | 12:06 | Google | APPROVED, void | `3910cbf343c9` | Cited lines lie past the end of the paper. |
+| S3L2-R15PARTGWE.rv1 | 12:06 | Google | APPROVED, void | `3910cbf343c9` | Cited lines lie past the end of the paper. |
+| S3L2-R15PARTGWF.rv1 | 12:07 | Google | APPROVED, void | `3910cbf343c9` | 11 of 39 cited places were not opened. |
+| S3L2-AGESOURCERD.rv1 | 12:13 | Google | APPROVED, void | `ef568ef29340` | One paper part never opened; one cited range of 90 lines. |
+| S3L2-PRICEAPARTRDC.rv1 | 13:09 | Google | APPROVED, void | `113c60239afe` | Cites a paper to line 50 that ends at 43; rv2 approved. |
+| S3L2-PRICEAPARTRD.rv1 | 13:10 | Google | APPROVED, void | `113c60239afe` | Cites a paper to line 61 that ends at 58. |
+| S3L1-R15SIX.rv1 | 14:09 | Google | APPROVED, void | `3910cbf343c9` | One citation runs past the end of the paper. |
+| S5L3-RULELINKSFU.rv1 | 14:15 | Google | APPROVED, void | `07f1e355dac2` | Two ranges run past the end of the papers; rv2 approved. |
+| S5L3-PRVHOMESRD.rv3 | 14:16 | Google | APPROVED, void | `5e1800273166` | Cites ranges of the task list that were never shown; rv6 approved. |
+| S5L2-DEC0308RD.rv7 | 00:00 | Moonshot | no verdict | `f3e28915f97d` | Ended after one sentence without a verdict; rv8 followed. |
+| S5L2-COVERCHECK.b5 | 01:13 | Anthropic | no verdict | `b01f16c6403f` | The tool stopped before the work was finished. |
+| S3L2-VISITSBACK.b5 | 03:43 | Anthropic | no verdict | `d9e71c456d0d` | The tool's access ended after the work was whole; the work was used. |
+| S3L2-LANDNUMBERS.b4 | 03:55 | Anthropic | no verdict | `cdb89d2c03df` | The time ran out without an answer. |
+| S3L2-ARABICSIGNAH.rv1 | 04:45 | Anthropic | no verdict | `2a5c7e38d364` | The time ran out before any answer; rv3 approved. |
+| S6L1-CROSSNAMESRD.rv2 | 10:38 | Moonshot | no verdict | `06dbca88e6c5` | Not counted: the model that answered was not proved. |
+| S3L2-RENEWDEPRD.rv1 | 12:01 | Moonshot | no verdict | `6377c46f5aae` | Not counted: the model that answered was not proved. |
+| S3L1-CORNERFIXRD.rv1 | - | Google, planned | never started | `fcc86e6e57ca` | Retired; two equal blind packets took its place. |
+| S3L1-R15HEIGHTB.rv2, S3L1-R15STORE.rv2, S3L2-SEARCHSWITCHRD.rv2, S5L3-PRVHOMESRD.rv1, S6L1-CROSSNAMESRD.rv1 | - | Google and Moonshot, planned | never started | several | Reason not recorded; a later number was read. |
+| S3L2-ARABICSIGNAI.rv1 | - | Google, planned | never started | `25d299e528b8` | Reason not recorded. |
+| S3L2-CHOOSENAME.b2 | - | OpenAI, planned | never started | `3fc6248346af` | The start was refused, since another job had started 43 seconds before; b3 followed. |
+| S3L2-COMPAREPAIR.b3, .b4, .b5, .b6, S3L2-VISITSBACK.b1, .b2, .b3, .b4, S3L2-LANDNUMBERS.b1, .b2, .b3, S3L2-HEALTHLINE.b1, .b2, S3L2-NAMEDFACT.b1 | - | Anthropic, planned | never started | several | Waited for a free place; a later number was sealed and started. |
+| S3L2-SEARCHSWITCH.b2, .b3 | - | OpenAI, planned | never started | `3ec79ee19db9` | Waited for CHOOSENAME, which writes the same files; b4 followed. |
+| S3L2-DEVINREC3RD.rv1 | - | OpenAI, planned | never started | `e3e6d349aec2` | The paper check stopped the program's own text; rv2 took it whole. |
+| S3L2-DEVKIMI.t1 | - | Moonshot, planned | never started | `4a256eda6baf` | The trial was cancelled. |
+| S3L2-PAGETWORD.rv1 | - | Google, planned | never started | `9f102f6aa72d` | The digit mask hit the sums of four pictures; rv2 approved. |
+| S3L2-TABWORDSRD.rv1 | - | Moonshot, planned | never started | `dbcdf2694991` | Its papers had no line numbers; rv2 approved. |
+| S3L2-THINGAPS.rv1 | - | Moonshot, planned | never started | `19040b9aebcd` | Sealed before the lead's line was read; the row was closed. |
+| S3L3-FASTREAD.b1, S4L3-RULEENTRY.b1, S4L3-FITATTACHED.b2 | - | xAI, planned | never started | several | Reason not recorded; the next number was built. |
+| S3L3-LOADTESTS.b1 | - | xAI, planned | never started | `51f9a8b04943` | The start file was set aside as refused; reason not recorded. |
+| S4L3-EMPMONTHSRD.rv1, S4L3-WAGEGUARDRD.rv1, S4L3-PAYMONTHSRD.rv1, S4L3-RULEHOURSRD.rv1, S4L3-RELSHAPERD.rv1, S4L3-WORLDDECLARERD.rv4 | - | Google, planned | never started | several | The state step was older than a newer result; sealed again on the next step. |
+| S4L3-ENTITYSPELLRD.rv1 | - | OpenAI, planned | never started | `5d72027e43f9` | The gate refused that route; rv2 went by another and approved. |
+| S4L3-FCPROOFRD.rv1, .rv2 | - | Moonshot and OpenAI, planned | never started | `dd06f4b4470b` | The session's permission check paused the start; later held for the address check. |
+| S4L3-HOMESWAPRD.rv3, S4L3-RELSHAPERD.rv4 | - | Google, planned | never started | several | The start check found a newer answer of the same family; next number approved. |
+| S4L3-PAYROWSRD.rv1 | - | OpenAI, planned | never started | `17a4ef9481ce` | Sealed with a wrong table of planted faults; rv2 approved. |
+| S4L3-SETASIDERD.rv5 | - | OpenAI, planned | never started | `4010d008d206` | The state step had grown too old; rv6 took the same bytes. |
+| S4L3-SEVENTICKSRD.rv1 | - | Google, planned | never started | `0a820acc41df` | The start file was set aside as refused; reason not recorded. |
+| S4L3-WORLDDECLARERD.rv3 | - | Anthropic, planned | never started | `94bda47eec06` | The second check at the start refused that model for the day; rv5 approved. |
+| S5L2-COMPAREREADRD.rv3 | - | Moonshot, planned | never started | `9268a08b5cfc` | Rested until the differences of three sources were listed; then retired. |
+| S5L3-PRVHOMESRD.rv4, .rv5 | - | Google, planned | never started | `5e1800273166` | The start files were set aside as refused; reason not recorded; rv6 approved. |
+| S5L3-RULELINKSRD.rv3 | - | Google, planned | never started | `07f1e355dac2` | The start file was set aside as refused; reason not recorded. |
+| S6L1-CROSSNAMES.b2 | - | xAI, planned | never started | `06dbca88e6c5` | Reason not recorded; b3 was built. |
+
+Reads that approved, three for boxes, two for repairs and two for parts of release fifteen:
+
+| Run | Reader | Word in its answer | Ended | What stands | What it decides |
+|---|---|---|---|---|---|
+| S4L3-TICKSTARTRD.rv1 | Google | APPROVED | 15:33 | approved, `142ceb31699a` | Box 6 of S4-T05, the start check that refuses while a source handed over by slice S2 does not verify, with a planted missing source: TICK. The tick is recorded in the entry "Seven more boxes of slice four that their tests prove" and its corrections. |
+| S4L3-SEVENTICKSRD.rv2 | OpenAI | APPROVED | 15:44 | approved, `142ceb31699a` | The records of seven ticks. Three remarks that do not block; the first says that box 5 of S4-T03 lacks part of its named evidence. The box is open again there and one sentence is corrected in `a592c83dcab0`, so six ticks stand, not seven. The corrections are in the same entry. |
+| S4L1-PINCLEANRD.rv1 | OpenAI | APPROVED | 15:51 | approved, `09ca2a8ab9e9` | The repair of OI-589, two test files only: a replacement made for one test ends before the clean-up of its folder. No finding; one optional remark, four other places with the same pattern that make no error today. It goes with a later train of slice four and is not on main, so OI-589 stays open. |
+| S4L3-ADDRSHAPERD.rv2 | OpenAI | APPROVED | 16:06 | approved, `4dd6cd3eb37b` | The repair of OI-595 in its second form. No finding; one optional remark, two more planted faults for the tests. It goes with a later train of slice four and is not on main, so OI-595 stays open. |
+| S4L3-BOX5RD.rv1 | Google | APPROVED | 15:59 | approved, `0350f28af420` | Box 5 of S4-T03, on the full evidence: TICK. All 71 reading marks came back, so the papers were read whole. It used 292 credits. The tick stands in this change, with its evidence in the entry "The wage box of S4-T03, held against its whole words". |
+| S3L1-R15OGOODS.rv1 | OpenAI | APPROVED | 16:16 | approved, `3910cbf343c9` | Parts 15, 330 and 331 of release fifteen, the read of the customs imports and its unit. No finding; every reading mark came back. Two wishes for later stand below. |
+| S3L1-R15OCHANGES.rv1 | OpenAI | APPROVED | 16:18 | approved, `3910cbf343c9` | Parts 336 to 343 of release fifteen, the reads of cancelled and issued licences. No finding; every reading mark came back. Two wishes for later stand below. |
+
+Wishes of the two reads of release fifteen, a list for later. None blocks, none is an open item, and none is done by this change:
+
+| From | Place | Wish |
+|---|---|---|
+| S3L1-R15OGOODS.rv1 | `product/tests/market_reads_support.py:106-129` | The invented 2025 row adds to a tariff, origin and month that the complete year already holds. Give it a tariff code of its own under the same heading, keep the amounts and totals, and assert that the key of three columns is unique. |
+| S3L1-R15OGOODS.rv1 | `product/tests/test_market_reads_parity.py:47-72` | Add codes of twelve digits at the edges and inside, several origins and months, different amounts and sources, and compare the whole rows in their order. |
+| S3L1-R15OCHANGES.rv1 | `custodian/src/eii_custodian/release/spec_draft.py:92-106` | Where the release is built, write an absent cancellation period as `UNDATED`, ask for a key that is never null, and assert that form on a built release. Both forms are left out by these reads today. |
+| S3L1-R15OCHANGES.rv1 | `product/tests/test_licence_release_answers.py:53-88`, `product/tests/test_licence_changes.py:383-388` | Assert the exact ordered rows of the four queries, with an activity that was not asked for, two municipalities, an undated row and different sources; compare the values given out and the shared months. |
+
+Test runs:
+
+| Run | Head | Result | Reason, and what followed |
+|---|---|---|---|
+| Pictures of release sixteen | `37e5d026f8f3` | red: 35 of 39 cases passed, 4 failed | The four are the picture of the price range at 360 by 640 and at 390 by 844, in English and in Arabic, `points.spec.ts:341`. The picture program pressed the sea below the sheet of the phone and not land. With the step of `press.spec.ts` that first pulls the land down, all six range cases passed in a second run of their own on the same head. No file of the release was changed. The four reds stay in the record. |
+| Page tests of the join rehearsal of release fifteen | `32a44a2bcbea` | red: 1 failed, 6,331 passed of 6,332 | The first case of the new joint test of the residents card, `residents-http.test.tsx`. Its own test server told its port before it was listening, so a request could come too early. No fault of the product or of the join. Repaired in `7b9edb50a4e5` by one line. With a planted delay of one second the old form is red in 11 of 11 cases and the new form green in 11 of 11. On the new head `986826257bb5` the page tests are green, 6,332 of 6,332; the rest of the whole run still went on at 15:41 and its result is open. |
+| Recorded run for the second addendum on request 557 | `32a44a2bcbea` | green: 26 test files, 3,518 tests, 0 calls of the six files | A recorder counted every call of a function in the six changed files that the public assembly, the build and the load import. A control of 39 tests showed that it sees such calls. One file, `test_registers_intake.py`, was red first through our option that keeps failed folders alone, as in OI-589; without the option it is green, also under the recorder. The recorder does not see programs that a test starts as a process of its own. |
+
+A statement of ours that was wrong:
+
+| Field | Value |
+|---|---|
+| What was said | On 30 December at 15:13 lead 1 told both advisors that the record of the builder of units 284 to 291 of release fifteen shows no contact with an earlier finding of another maker. |
+| What is true | The names of the makers never reached the builder, but the content of the finding did. At 00:52 lead 1 had passed on a note that asks for the named refusal and not to swallow other errors, and the builder wrote the class 35 seconds later. Units 284, 287, 289 and 290, and unit 288 but for one line, were written before the note; units 285, 286 and 291, and line 269 in unit 288, after it. |
+| When it was corrected | At 15:26 on the same day, by lead 1, with a program over the builder's record. |
+| What follows | The eight units stay together and their packet stays unsealed. At 15:28 no further maker was admitted for them, so they have no second read. |
+
+## Corrections to the record of 30 December: two planned makers
+
+| Row | Correction |
+|---|---|
+| S3L2-ARABICSIGNAI.rv1 | The planned maker was Anthropic, not Google. The read never started; that stays as recorded. |
+| S3L2-PAGETWORD.rv1 | The planned maker was Moonshot, not Google. The read never started; that stays as recorded. |
+| Found by | S3L1-RECDAY30RD.rv1, OpenAI, APPROVED, two remarks that do not block; both are met here. |
