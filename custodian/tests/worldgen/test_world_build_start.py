@@ -39,6 +39,8 @@ from hypothesis import given, settings
 from hypothesis import strategies as st
 from shapely.geometry import box
 
+from eii_custodian.mobility.hourly import public_cache_identity
+from eii_custodian.mobility.models import CacheEntry, VerifiedPublicCache
 from eii_custodian.publicdata.fetch.registry import load_registry
 from eii_custodian.worldgen import build, history
 from eii_custodian.worldgen.employment.inputs import WorldRefusal
@@ -585,6 +587,70 @@ def test_t6_the_copy_of_another_source_does_not_stand_in(tmp_path, place):
         )
 
 
+def _with_copy(inputs, place, *, change=lambda bodies: bodies):
+    """The request whose cache also holds the files of one handed-over source."""
+    source = inputs.start.sources[place]
+    bodies = {
+        f"cache/{source.key}/{path.relative_to(source.folder).as_posix()}": (
+            path.read_bytes()
+        )
+        for path in inputs.source_files[place]
+    }
+    assert len(bodies) == 3
+    old = inputs.public_cache
+    files = dict(old.contents) | change(bodies)
+    members = tuple(
+        CacheEntry(name, digest(body))
+        for name, body in sorted(files.items())
+        if name.startswith("cache/")
+    )
+    changed = VerifiedPublicCache(
+        members,
+        old.dependencies,
+        public_cache_identity((*members, *old.dependencies)),
+        tuple(files.items()),
+    )
+    return replace(
+        inputs, public_cache=changed, public_cache_manifest=cache_manifest(changed)
+    )
+
+
+@pytest.mark.parametrize("place", range(3), ids=HANDED_OVER)
+def test_t6_the_cache_may_hold_the_very_copy_of_the_start(tmp_path, place):
+    inputs = request(tmp_path, anchored=False)
+    record(_with_copy(inputs, place))
+
+
+@pytest.mark.parametrize("place", range(3), ids=HANDED_OVER)
+@pytest.mark.parametrize("part", range(3), ids=["index", "receipt", "body"])
+@pytest.mark.parametrize("fault", ["byte", "name", "missing", "more"])
+def test_t6_the_cache_holds_no_other_copy_of_a_handed_over_source(
+    tmp_path, place, part, fault
+):
+    """The start would name one copy and the movement would read another."""
+
+    def change(bodies):
+        name = list(bodies)[part]
+        body = bodies[name]
+        if fault == "byte":
+            return bodies | {name: body + b" "}
+        if fault == "more":
+            return bodies | {name + ".other": body}
+        left = {key: value for key, value in bodies.items() if key != name}
+        return left if fault == "missing" else left | {name + ".other": body}
+
+    inputs = request(tmp_path, anchored=False)
+    with pytest.raises(SealedWorldError, match=r"^RECORD_BINDING$"):
+        build.prepare_world(_with_copy(inputs, place, change=change))
+
+
+@pytest.mark.parametrize("name", ["fc_register_file/index", "fc_register/file/index"])
+def test_t6_a_longer_key_is_another_source(tmp_path, name):
+    """Neither is a file of the source `fc_register`, though both begin like it."""
+    inputs = request(tmp_path, anchored=False)
+    record(_with_copy(inputs, 0, change=lambda _bodies: {"cache/" + name: b"invented"}))
+
+
 def test_t6_the_handed_over_keys_stand_in_the_registry():
     """A key that the registry does not hold could never be handed over."""
     keys = {
@@ -592,6 +658,10 @@ def test_t6_the_handed_over_keys_stand_in_the_registry():
     }
     assert keys.issuperset(HANDED_OVER)
     assert build.HANDED_OVER == frozenset(HANDED_OVER)
+    beneath = {
+        key for key in keys for above in HANDED_OVER if key.startswith(above + "/")
+    }
+    assert beneath == build.KEYS_BENEATH
 
 
 def assert_closed(error, word):

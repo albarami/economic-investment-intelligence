@@ -176,6 +176,9 @@ HANDED_OVER = frozenset(
     }
 )
 
+# Sources of their own whose registry key stands beneath a handed-over one.
+KEYS_BENEATH = frozenset({"fc_register/file"})
+
 
 def _start_files(inputs: WorldInputs) -> list[FileDigest]:
     """Bind only the handed files identified by the successful start check."""
@@ -258,6 +261,32 @@ def _cache_files(inputs: WorldInputs) -> list[FileDigest]:
     return [("cache_manifest", actual), *((e.name, e.sha256) for e in observed)]
 
 
+def _require_same_copies(inputs: WorldInputs, started: list[FileDigest]) -> None:
+    """The cache holds the very copy of a source that the start names, or none.
+
+    Otherwise the record would name one copy and a reader of the cache use another.
+    """
+    known = dict(started)
+    for source, paths in zip(inputs.start.sources, inputs.source_files, strict=True):
+        prefix = "cache/" + source.key + "/"
+        others = tuple(
+            "cache/" + key + "/" for key in KEYS_BENEATH if key != source.key
+        )
+        held = {
+            entry.name: entry.sha256
+            for entry in inputs.public_cache.members
+            if entry.name.startswith(prefix) and not entry.name.startswith(others)
+        }
+        named = {
+            prefix + path.relative_to(source.folder).as_posix(): known[
+                "start/" + source.key + "/" + part
+            ]
+            for part, path in zip(("index", "receipt", "body"), paths, strict=True)
+        }
+        if held and held != named:
+            refuse("RECORD_BINDING")
+
+
 class _Admission:
     """One run's intermediate values. Only the finished immutable result escapes."""
 
@@ -303,7 +332,9 @@ class _Admission:
             for entry, payload, receipt, registry in inputs.anchors
         )
         self.checked = validate_manifest(inputs.calibration_manifest, anchors)
-        self.files.extend(_cache_files(inputs))
+        cached = _cache_files(inputs)
+        _require_same_copies(inputs, self.files)
+        self.files.extend(cached)
         self.files.append(
             (
                 "public_anchors",
