@@ -11043,6 +11043,33 @@ Disagreement D2 of the same December set, the digits of the Atlas finished measu
 | `custodian/src/eii_custodian/release/producer.py` | `_DATED_EVENT_TRANSFORM` | S3L1-R15GEVEMIT.rv2, Google, 4563d02d562c | due |
 | `custodian/src/eii_custodian/release/producer.py` | `dated_event_transform` | S3L1-R15EVENTS.rv1, Google, 207b2a3aeb57 | due |
 
+## OI-602 — The list of code changes before a release build leaves out the reviewed name lists and the source list
+
+- ID: OI-602
+- TYPE: OPEN (a gap in a step of the release work outside the product; no released figure is touched)
+- RAISED BY: lane one, 2026-12-30, while release fifteen was repaired.
+- CONCERNS: the step that moves the build folder to the release commit. It lists changes under `custodian/src`, `core/src`, `uv.lock`, `scripts/commands` and `scripts/operations` alone. The assembly and the build also read `custodian/publicdata/review/*.csv` and `custodian/publicdata/sources.yaml`, and these are not in that list.
+- EVIDENCE: request 553 added four spellings to `municipality_names.csv` and changed one field of a source. The list of 19 files that was read for the compatibility test showed neither.
+- WHAT IT MEANS: a change of a name list or of the source list can reach a build unread. No effect on a released table was found for request 553. The comparison of two candidates that stand on one assembly cannot show a change in the code or the lists that make an assembly.
+- NEEDED: the step lists all of `custodian/publicdata/` too, with a planted change that must stop it.
+- UNTIL THEN: the complete list of changed files is read by hand before each build, and the next build does not start without it.
+- CLOSES: when the step refuses the planted change.
+- OWNER: lead 1.
+- BLOCKS: no merge.
+
+## OI-603 — The check of stored query columns still passes over five forms of a column
+
+- ID: OI-603
+- TYPE: OPEN (a weak place in a check of a test; no stored query is touched)
+- RAISED BY: lane one, 2026-12-30, with planted queries while release fifteen was repaired.
+- CONCERNS: `undeclared` in `product/tests/test_stored_query_columns.py`, on `e3f5f25e2a70`. That commit closed the form of a column written without its table; the five forms were green before it too.
+- EVIDENCE, first the form that no other check was found to meet: one alias for two tables, for example in the two halves of a `UNION ALL`. The function keeps the last table of an alias, so a column of the other table that its contract does not name is passed over. The walk of the lint passes the form, and the planning step cannot object, for the column exists.
+- EVIDENCE, four forms that another check meets today: `JOIN ... USING (x)`, `NATURAL JOIN` and a bare star are refused by the lint, `product/src/eii_product/store/lint.py`, whose test runs over every packaged query. An unknown name before the dot (`x.col`) passes the lint; the planning step in the same test file is there to refuse it, shown on a small invented table.
+- WHAT IT MEANS: a later query of the first form could read a column that its contract does not name, and the suite would stay green. Today none does: not one of the 103 stored queries has one of the five forms, counted on `e3f5f25e2a70`.
+- NEEDED, in the next train: the function names each of the five forms as a fault, each with a planted query that is red before the repair. The first plant is `SELECT p.source_id FROM pub_population_age AS p UNION ALL SELECT p.source_id FROM pub_population_age_sex AS p`, with `source_id` left out of the contract of `pub_population_age` alone; the answer must be that table and that column.
+- OWNER: lead 1.
+- BLOCKS: no merge.
+
 ## OI-416 — Licence basis of `gis_address` is not confirmed
 
 - ID: OI-416

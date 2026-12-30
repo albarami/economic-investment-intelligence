@@ -77983,3 +77983,48 @@ A statement of ours that was wrong:
 | S3L2-ARABICSIGNAI.rv1 | The planned maker was Anthropic, not Google. The read never started; that stays as recorded. |
 | S3L2-PAGETWORD.rv1 | The planned maker was Moonshot, not Google. The read never started; that stays as recorded. |
 | Found by | S3L1-RECDAY30RD.rv1, OpenAI, APPROVED, two remarks that do not block; both are met here. |
+
+## Release fifteen, repaired: its commits and their reads (2026-12-30)
+
+| Field | Value |
+|---|---|
+| Joined | 16 commits on `b7517a3ba3a2`, main after request 560, and this change of records on top of them. |
+| How the reads relate to these commits | Most reads were made on earlier ids of the same work. A program compared them: the patches are equal, or each file that was read has the same bytes here. One patch differs, `f3545cd683db`, because main had added other items at the same place of OPEN_ITEMS.md; both sides stand. |
+| The join | S3L1-R15JOINRD.rv1, OpenAI: APPROVED on `541c68c0c07e`, five of five points, two remarks that do not block; this entry answers both. The two commits after it are not in that read. |
+| What "Open" means here | The read did not exist at this entry. It is no pass and no refusal. An unapproved part does not ride: the request for this branch waits for the first reads. |
+| Personas | A senior release engineer; the readers are strict reviewers of other makers. |
+| Skills used for this entry | project-orientation, task-standards, sanad-provenance, verification-before-completion, muhasabah-gate, github-flow. |
+| Not claimed | No gate, no box, no finished task and no release. The event calendars are off, and nothing here speaks for switching them on. |
+
+| Commit | What it does | Built by | Reads |
+|---|---|---|---|
+| `07e166a60612` | corners of touching outlines are counted once | xAI | S3L1-CORNERFIXRDA.rv1, RDB.rv1, RDC.rv1 and S3L1-CORNERUNITSGRD.rv1, Google: APPROVED, for the parts that each names |
+| `7a4da7ef5f77` | test T4 of the corners | xAI | S3L1-CORNERT4RD.rv1, Google: APPROVED |
+| `ee3cf5784810` | one sentence of document 03 | Anthropic | S3L3-RESIDENTSDOCRD.rv1, Moonshot: APPROVED |
+| `59bb5332dcec` | the sources of the residents figures, server | OpenAI | by parts: S3L1-RESSOURCESGRD.rv1, RESCARDGRD.rv1, RESCHAINGRD.rv1 and RESTESTSGRD.rv3, Google: APPROVED for the parts that each names. **Open:** the four age queries, the parts M and W of the program, the check of stored query columns in its first form |
+| `f8b0f4a26a2a` | contracts and guard of the same | Anthropic | **Open:** no first read of its own on record at this entry |
+| `5f983602cc68` | the same figures on the page | OpenAI | by parts: S3L1-PAGEFIGURESGRD.rv1 and PAGEQUEUEGRD.rv4, Google: APPROVED. **Open:** thirteen test rows have no first read; other rows miss a second one |
+| `dafab266718d` | the joint test of page and server | Anthropic | S3L1-JOINTTESTRD.rv1, OpenAI: APPROVED with comments |
+| `416f45d753ca` | the pin of the source panel | Anthropic, after a change by OpenAI | S3L1-R15PINGRD.rv1, Google: APPROVED |
+| `dd3db3734b36` | the narrow map keeps its width | OpenAI | S3L1-MAPRETURNRD.rv2, Google: APPROVED |
+| `607e7ca3aff7` | a place with a closing date is not shown and not counted | OpenAI | S3L1-R15CLOSECODEGRD.rv1 and R15CLOSETESTSGRD.rv1, Google: APPROVED. **Open:** the second read of the code |
+| `f3545cd683db`, `bbf1292ab1c8`, `55ff1a952f84` | the test that holds both event calendars off, and OI-597 | OpenAI; Anthropic added three rows, six points and three names | S3L1-CALOFFGRD.rv2 and CALOFFSERVEGRD.rv2, Google: APPROVED |
+| `e090ef6e3e71`, `541c68c0c07e` | the shared invented place, tests only | Anthropic | S3L1-OPENROWRD.rv1, Google: APPROVED |
+| `e3f5f25e2a70` | the check of stored query columns names a column written without its table, tests only; five other forms are OI-603 | Anthropic; the code of the two changed lines of the function came from Google, in S3L1-RESTESTSGRD.rv1 | **Open:** not read at this entry |
+
+Rejections of the older form of these parts that are mended here and still wait for a read of the mended text:
+
+| Part | Read that rejected | What changed |
+|---|---|---|
+| `residents_reads_age_sex.sql` and `.toml` | S3L2-R15PARTGBRD.rv1 and rv2, Google | the query gives its source and the declaration names it |
+| the parts M and W of the residents program | S3L2-AREAPOPRD.rv1, Moonshot; S3L2-R15PARTGBRD.rv2, Google, one remark | the sources of each figure are held alone, and a figure with a foreign one is refused |
+| the check of stored query columns | S3L1-RESTESTSGRD.rv1, Google; that answer is void for a refused call, its finding was right | `e3f5f25e2a70` |
+
+Test runs on the joined code, 30 December:
+
+| Run | Head | Result |
+|---|---|---|
+| `scripts/tests/test_calendar_off_until_read.py` | `541c68c0c07e` | 70 passed, exit 0, at 21:22 |
+| `product/tests/test_release_off_the_loop.py` | `541c68c0c07e` | 14 passed, exit 0 |
+| the product tests | `1e4aa3c5ec92`, an earlier id | red: 7,156 passed, 4 failed, all four in the file above; the shared invented place had been changed under them. `e090ef6e3e71` and `541c68c0c07e` repair it |
+| Not run or not ended before this entry | | the hosted checks, the whole test with a fresh seed on the merged result, the whole-tree list, and the last of 109 test files that use the shared invented place |
