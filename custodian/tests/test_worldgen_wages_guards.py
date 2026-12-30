@@ -18,7 +18,7 @@ from hypothesis import strategies as st
 from eii_custodian.worldgen.calibration.values import DeclaredFormat
 from eii_custodian.worldgen.employment.inputs import WorldRefusal
 from eii_custodian.worldgen.employment.stock import build_december_stock
-from eii_custodian.worldgen.wages.levels import money, repair_median
+from eii_custodian.worldgen.wages.levels import exact_median, money, repair_median
 
 
 def test_wages_shifted_nonpositive():
@@ -907,3 +907,65 @@ def test_wages_forbidden_attributes(tmp_path, column, table):
             kwargs["destination"],
             **{k: v for k, v in kwargs.items() if k not in ("destination", "seed")},
         )
+
+
+@pytest.mark.parametrize("basis,public_mean", [("basic", 5000), ("net", 4300)])
+def test_wages_public_mean_reaches_written_reference(tmp_path, basis, public_mean):
+    from custodian.tests.test_calibration_selection import _approved, _offer
+
+    kwargs = fixture(tmp_path)
+    build(kwargs)
+    _, _, admissions, _ = mean_case()
+    adjusted = {
+        **kwargs,
+        "destination": tmp_path / "public-mean-pay",
+        "offers": (
+            _offer(
+                "wage_occ",
+                "monthly_average_wage",
+                (
+                    {
+                        "year": "2025-12",
+                        "gender": "total",
+                        "lnw": "total",
+                        "occupation": "syn_category",
+                        "lmhn": "syn_category",
+                        "paid_employment_workers": 4,
+                        "monthly_average_wage_qr": Decimal(public_mean),
+                    },
+                ),
+                population="covered_private",
+                period="2025-12",
+                cache=tmp_path / "public",
+            ),
+        ),
+        "resolution": _approved(tmp_path),
+        "mean_admissions": (replace(admissions[0], basis=basis),),
+    }
+    build(adjusted)
+    written = []
+    for folder in (kwargs["destination"], adjusted["destination"]):
+        rows = list(
+            csv.DictReader(
+                io.StringIO((folder / "december_pay_reference.csv").read_text())
+            )
+        )
+        assert len(rows) == 4
+        written.append(
+            {
+                b: [Fraction(row[f"reference_{b}_qar"]) for row in rows]
+                for b in ("basic", "net")
+            }
+        )
+    plain, admitted = written
+    assert admitted[basis] != plain[basis]
+    if basis == "basic":
+        assert abs(sum(admitted["basic"]) / 4 - public_mean) <= Fraction(1, 200)
+        assert sum(admitted["basic"]) != sum(plain["basic"])
+        assert min(admitted["basic"]) > 1000
+        assert min(plain["basic"]) == 1000
+        assert admitted["net"] == plain["net"]
+    else:
+        assert admitted["basic"] == plain["basic"]
+        # Exact-cell median repair runs last and can move the admitted net mean.
+        assert exact_median(admitted["net"]) == Fraction(3000)
