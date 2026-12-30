@@ -31,7 +31,13 @@ from custodian.tests.worldgen.test_wage_month_rows import (
     level_of,
     policy_of,
 )
-from feed_builders import activity, establishment, legal_entity, residence_row
+from feed_builders import (
+    activity,
+    change_marker,
+    establishment,
+    legal_entity,
+    residence_row,
+)
 from hypothesis import given, settings
 from hypothesis import strategies as st
 from linkage_fixtures import (
@@ -604,6 +610,31 @@ def test_t4_a_thousand_file_identifiers_are_valid_and_distinct() -> None:
     assert all(value.startswith("SYN-F-") for value in values)
     other = IdentifierSequence(OTHER_SEED, "F")
     assert [other.next() for _ in range(1000)] != values
+
+
+@pytest.mark.parametrize("name", TABLES)
+@pytest.mark.parametrize("column", ("place_key", "gazetteer_key", "name", "lon", "lat"))
+def test_generated_wages_refuse_each_place_column_with_a_valid_hash(
+    tmp_path: Path, name: str, column: str
+) -> None:
+    assert write(tmp_path).report.verdict == "pass"
+    bundle = tmp_path / "feed"
+    unread = tmp_path / "no-number-file"
+    args = (
+        bundle,
+        CONTRACT,
+        unread,
+        unread,
+        None,
+        FeedDependencies(register_months=REGISTERS, release_window=WINDOW[:-1]),
+        GROUPS,
+    )
+    assert check_feed(*args).verdict == "pass"
+    change_marker(bundle, "record", column, "SYN-invented-place", table=name)
+    report = check_feed(*args)
+    assert report.verdict == "refuse"
+    assert ("DAT-08", "HEADER_MISSING") in refused(report)
+    assert ("DAT-09", "HASH_MISMATCH") not in refused(report)
 
 
 def test_t4_the_four_present_kinds_and_the_december_files_keep_the_base_bytes(

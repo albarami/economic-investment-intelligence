@@ -93,6 +93,27 @@ def test_same_seed_writes_equal_bytes(tmp_path: Path) -> None:
         assert (args_a[5] / name).read_bytes() == (args_b[5] / name).read_bytes()
 
 
+def test_generated_month_leaves_address_type_empty_for_both_registers(tmp_path: Path):
+    args = month_args(tmp_path)
+    result = _write(args)
+    assert result.report.verdict == "pass", result.report.text()
+    companies = {
+        args[1][company.source + ":" + company.key][0]: company
+        for company in args[0].rows
+        if company.eligible
+    }
+    with (args[5] / "establishment.csv").open(newline="", encoding="utf-8") as handle:
+        reader = csv.DictReader(handle)
+        assert reader.fieldnames is not None and "address_type" in reader.fieldnames
+        written = list(reader)
+    assert {row["establishment_id"] for row in written} == set(companies)
+    assert {companies[row["establishment_id"]].source for row in written} == {
+        "biz_register",
+        "fc_register",
+    }
+    assert all(row["address_type"] == "" for row in written)
+
+
 def test_month_ids_follow_the_stock_order(tmp_path: Path) -> None:
     args = month_args(tmp_path)
     establishments, legal = IdentifierSequence(SEED, "E"), IdentifierSequence(SEED, "L")

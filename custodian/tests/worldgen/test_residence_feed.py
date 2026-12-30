@@ -33,11 +33,14 @@ from custodian.tests.worldgen.test_month_feed import period
 from custodian.tests.worldgen.test_month_feed import rows as employment_rows
 from custodian.tests.worldgen.test_month_feed import write as write_employment
 from custodian.tests.worldgen.test_month_spells import GROUPS, SEED, rates, world
+from feed_builders import change_marker
 from hypothesis import given, settings
 from hypothesis import strategies as st
 
 from eii_custodian.conformance import constants as check_constants
+from eii_custodian.conformance.feed import check_feed
 from eii_custodian.conformance.marker import CONTRACT_MARKERS
+from eii_custodian.conformance.models import FeedDependencies
 from eii_custodian.conformance.schema_check import load_schema
 from eii_custodian.worldgen.employment.identifiers import IdentifierSequence
 from eii_custodian.worldgen.employment.spells import derive_spells
@@ -180,6 +183,30 @@ def test_t3_pass_publishes_the_checked_bundle(tmp_path):
     assert [table["name"] for table in manifest["tables"]] == ["residence"]
     assert manifest["tables"][0]["row_count"] == len(published)
     assert {manifest[name] for name in MARKERS} == set(MARKERS.values())
+
+
+@pytest.mark.parametrize("column", ("place_key", "gazetteer_key", "name", "lon", "lat"))
+def test_generated_homes_refuse_each_place_column_with_a_valid_hash(tmp_path, column):
+    walk, homes = stayers(AT_THRESHOLD + 1)
+    assert publish(tmp_path, walk, homes).report.verdict == "pass"
+    bundle = tmp_path / "homes"
+    unread = tmp_path / "no-number-file"
+    args = (
+        bundle,
+        "residence.v1",
+        unread,
+        unread,
+        tmp_path / "catalogue.csv",
+        FeedDependencies(),
+        (),
+    )
+    assert check_feed(*args).verdict == "pass"
+    change_marker(bundle, "record", column, "SYN-invented-place", table="residence")
+    report = check_feed(*args)
+    refused = {(entry.rule_id, entry.reason) for entry in report.entries}
+    assert report.verdict == "refuse"
+    assert ("DAT-08", "HEADER_MISSING") in refused
+    assert ("DAT-09", "HASH_MISMATCH") not in refused
 
 
 def test_t3_unknown_share_at_the_threshold_is_refused_and_nothing_is_published(
