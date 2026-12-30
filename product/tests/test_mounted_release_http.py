@@ -1240,7 +1240,10 @@ def test_price_ground_stores(loaded, mounted):
         assert all(r[-2] and r[-1] == "meets" for r in result.rows)
 
 
-@pytest.mark.parametrize("missing", ["geometry", "outline_meets_district"])
+@pytest.mark.parametrize(
+    "missing",
+    ["geometry", "outline_meets_district", "guide_price_low", "guide_price_high"],
+)
 def test_old_price_ground_refused(tmp_path, missing):
     from dataclasses import replace
 
@@ -1260,6 +1263,38 @@ def test_old_price_ground_refused(tmp_path, missing):
             for t in tables
         )
 
-    build_fixture(tmp_path, cards=True, change=old)
+    # A release of singles can omit a bound without dropping half a range.
+    build_fixture(tmp_path, cards=not missing.startswith("guide_price_"), change=old)
+    with pytest.raises(ReleaseRefusal, match=r"^release_incomplete$"):
+        check_release(tmp_path)
+
+
+@pytest.mark.parametrize("bound", ["guide_price_low", "guide_price_high"])
+@pytest.mark.parametrize(
+    "change",
+    [{"logical_type": "decimal(12,4)"}, {"nullable": False}],
+    ids=["type", "required"],
+)
+def test_altered_price_bound_refused(tmp_path, bound, change):
+    from dataclasses import replace
+
+    from eii_product.store.release_check import ReleaseRefusal
+
+    def altered(tables):
+        # Use the intact range so even a required bound has a value.
+        return tuple(
+            replace(
+                t,
+                columns=tuple(
+                    replace(c, **change) if c.name == bound else c for c in t.columns
+                ),
+                rows=tuple(r for r in t.rows if r["guide_price"] is None),
+            )
+            if t.name == "pub_land_price"
+            else t
+            for t in tables
+        )
+
+    build_fixture(tmp_path, cards=True, change=altered)
     with pytest.raises(ReleaseRefusal, match=r"^release_incomplete$"):
         check_release(tmp_path)

@@ -693,10 +693,11 @@ class _Spot:
             if basis not in ("per_ft2", "per_m2"):
                 withheld.append({"reason_key": "price_basis_unknown"})
                 continue
-            # Decision 0239: a released null single price requires both bounds.
+            # Decision 0239 requires a single price alone or a complete range.
             low, high = row["guide_price_low"], row["guide_price_high"]
-            if row["guide_price"] is None and (
-                low is None or high is None or not 0 < low < high
+            single = row["guide_price"] is not None
+            if (single and (low is not None or high is not None)) or (
+                not single and (low is None or high is None or not 0 < low < high)
             ):
                 withheld.append({"reason_key": "guide_price_form_invalid"})
                 continue

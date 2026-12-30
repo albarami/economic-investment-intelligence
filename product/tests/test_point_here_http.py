@@ -1658,6 +1658,11 @@ def test_h7_a_range_keeps_its_published_unit_beside_the_conversion(ranged):
         (100.01, "qar_per_ft2", "2025", place),
     ]
     assert len({foot[slot] for slot, _metric in RANGE_ENDS}) == 4
+    labels_ar = ("الحدّ الأدنى للسعر الاسترشادي", "الحدّ الأعلى للسعر الاسترشادي")
+    assert [
+        (facts[row["low_fact_id"]]["label_ar"], facts[row["high_fact_id"]]["label_ar"])
+        for row in (metre, foot)
+    ] == [labels_ar, labels_ar]
     words = [
         (facts[entry[slot]]["label_en"], facts[entry[slot]]["caveat_keys"])
         for entry in (metre, foot)
@@ -1721,6 +1726,18 @@ GOOD_SPAN = {
     "price_basis": "per_ft2",
 }
 SPAN_FAULTS = {
+    "single with both ends": (
+        {"guide_price": Decimal("8000")},
+        "guide_price_form_invalid",
+    ),
+    "single with low end": (
+        {"guide_price": Decimal("8000"), "guide_price_high": None},
+        "guide_price_form_invalid",
+    ),
+    "single with high end": (
+        {"guide_price": Decimal("8000"), "guide_price_low": None},
+        "guide_price_form_invalid",
+    ),
     "basis unknown": ({"price_basis": "INVENTED-basis"}, "price_basis_unknown"),
     "low end missing": ({"guide_price_low": None}, "guide_price_form_invalid"),
     "high end missing": ({"guide_price_high": None}, "guide_price_form_invalid"),
@@ -2127,9 +2144,9 @@ def test_h5_a_range_without_its_chain_refuses_the_answer(ranged, monkeypatch):
     assert ledger.row_count() == before
 
 
-def test_h8_both_stores_give_the_same_ranges(ranged):
-    """The comparison of the two stores covers a press with a price and a
-    range, one with two ranges and one with a range alone."""
+def test_h8_the_store_and_its_stand_in_give_the_same_ranges(ranged):
+    """Compare the embedded store and its stand-in for a price with a range,
+    two ranges, and a range alone."""
     answers = _price_parity(ranged, SPOT, NEIGHBOUR, BARE)
     assert [len(here["land_price"].get("ranges", [])) for here, _facts in answers] == [
         1,
