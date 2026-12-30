@@ -25,6 +25,10 @@ from eii_custodian.mobility.cache_admission import (
     WeatherSource,
 )
 from eii_custodian.mobility.declarations import declare_movement_gender_split
+from eii_custodian.mobility.year_declarations import (
+    HealthPresenceDeclaration,
+    VisitorMonthDeclaration,
+)
 from eii_custodian.worldgen import fidelity
 from eii_custodian.worldgen.calibration import fit
 from eii_custodian.worldgen.calibration.manifest import ManifestError, PublicAnchor
@@ -208,6 +212,12 @@ def test_drawn_private_values_leave_identical_outputs(tmp_path, capsys, caplog):
     check()
 
 
+def _written(kind, **numbers):
+    """Any declaration will do here: the seal reads what is written, not its sense."""
+    words = {f.name: "syn" for f in fields(kind)}
+    return kind(**{**words, "digests": ("a" * 64,), **numbers})
+
+
 def _declarations(further):
     weather = WeatherSource(
         "syn", "syn", "syn", "2025-01-01", "c" * 64, "syn", "weather_openmeteo"
@@ -229,13 +239,25 @@ def _declarations(further):
         hourly_shape_weather=hourly,
         employment_gender=binding(further),
         weather_snapshot_sha256=weather.sha256,
+        visitor_months=_written(VisitorMonthDeclaration, years=(1, 2, 3), year=4),
+        health_presence=_written(HealthPresenceDeclaration, zone_count=1),
     )
 
 
 @pytest.mark.parametrize("when", ["before", "during"])
 @pytest.mark.parametrize(
     "change",
-    ["spec", "shares", "movement", "hourly", "gender", "weather", "roster"],
+    [
+        "spec",
+        "shares",
+        "movement",
+        "hourly",
+        "gender",
+        "weather",
+        "roster",
+        "visitors",
+        "health",
+    ],
 )
 def test_seal_before_and_after_candidate(tmp_path, when, change):
     root = tmp_path / "repo"
@@ -251,6 +273,8 @@ def test_seal_before_and_after_candidate(tmp_path, when, change):
         "gender": (plan.employment_gender, "period", "late"),
         "weather": (plan, "weather_snapshot_sha256", "d" * 64),
         "roster": (plan, "roster", plan.roster[::-1]),
+        "visitors": (plan.visitor_months, "method", "late"),
+        "health": (plan.health_presence, "population", "late"),
     }
 
     def alter():
@@ -271,6 +295,8 @@ def test_seal_before_and_after_candidate(tmp_path, when, change):
             hourly_shape_weather=plan.hourly_shape_weather,
             public_cache_identity=plan.hourly_shape_weather.public_cache_identity,
             further=further,
+            visitor_months=plan.visitor_months,
+            health_presence=plan.health_presence,
         )
 
     if when == "before":

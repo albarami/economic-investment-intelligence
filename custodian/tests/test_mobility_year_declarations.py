@@ -37,6 +37,7 @@ from eii_custodian.mobility.year_declarations import (
     health_presence_outcome,
     visitor_month_outcome,
 )
+from eii_custodian.worldgen.calibration import fit
 
 YEARS = (2031, 2032, 2033)
 SIMULATED_YEAR = 2025
@@ -453,3 +454,66 @@ def test_generated_zone_counts_keep_gap_without_values(
     assert declaration.zone_count == count
     assert "invented-only" not in repr(declaration)
     assert health_presence_outcome(declaration) == "MISSING_TOLERANCE"
+
+
+@pytest.fixture(scope="module")
+def declared(visitor_input, health_input) -> dict[str, object]:
+    return {
+        "visitor_months": declare_visitor_month_shape(
+            *visitor_input, YEARS, SIMULATED_YEAR
+        ),
+        "health_presence": declare_health_presence(*health_input),
+    }
+
+
+ROWS = {"visitor_months": "F19", "health_presence": "X1"}
+
+
+def _summary(plan, **handed):
+    grant = fit.SandboxGrant(frozenset({"invented"}), "invented")
+    return fit.evaluate_fit(
+        plan,
+        fit.FitInputs(**handed),
+        grant=grant,
+        needed_mounts=grant.mounts,
+        needed_role=grant.role,
+    )
+
+
+def test_the_fit_reads_both_declarations_and_passes_neither(declared) -> None:
+    summary = _summary(fit.prepare_fit(fit.load_roster(), **declared), **declared)
+    gaps = {row.check_id: row.gap_reason for row in summary.gaps}
+    assert {gaps[check] for check in ROWS.values()} == {"MISSING_TOLERANCE"}
+    assert not {row.check_id for row in summary.checks} & set(ROWS.values())
+
+
+@pytest.mark.parametrize("name", ROWS)
+@pytest.mark.parametrize("word", ["method", "denominator", "population"])
+def test_the_fit_names_a_declaration_with_an_empty_word(declared, name, word) -> None:
+    """Each of the two rows alone; the other one keeps its own answer."""
+    short = {**declared, name: replace(declared[name], **{word: ""})}
+    summary = _summary(fit.prepare_fit(fit.load_roster(), **short), **short)
+    gaps = {row.check_id: row.gap_reason for row in summary.gaps}
+    assert {check: gaps[check] for check in ROWS.values()} == {
+        check: "MISSING_DECLARATIONS" if key == name else "MISSING_TOLERANCE"
+        for key, check in ROWS.items()
+    }
+
+
+@pytest.mark.parametrize("name", ROWS)
+def test_the_fit_takes_the_declaration_of_the_plan_alone(declared, name) -> None:
+    plan = fit.prepare_fit(fit.load_roster(), **declared)
+    late = replace(declared[name], method="late")
+    for other in (late, None):
+        with pytest.raises(fit.CalibrationFitError, match=r"^FIT_SPEC_MISSING$"):
+            _summary(plan, **{**declared, name: other})
+    with pytest.raises(fit.CalibrationFitError, match=r"^FIT_SPEC_MISSING$"):
+        _summary(fit.prepare_fit(fit.load_roster()), **{name: declared[name]})
+
+
+@pytest.mark.parametrize("name", ROWS)
+def test_the_plan_takes_the_right_type_alone(declared, name) -> None:
+    (other,) = set(ROWS) - {name}
+    for wrong in (True, declared[other]):
+        with pytest.raises(fit.CalibrationFitError, match=r"^FIT_SPEC_MISSING$"):
+            fit.prepare_fit(fit.load_roster(), **{name: wrong})
