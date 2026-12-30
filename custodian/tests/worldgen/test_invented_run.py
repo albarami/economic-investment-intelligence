@@ -248,6 +248,19 @@ def test_every_job_finds_its_home_its_pay_and_its_company(world):
     )
 
 
+def test_the_pay_reads_the_housing_class_of_each_person(world):
+    """A person whom the employer houses gets no housing allowance; others do."""
+    classes = {
+        row["person_id"]: row["housing_class"]
+        for row in rows(world.feeds["residence.v1"], "residence")
+    }
+    allowed = {
+        (classes[row["person_id"]], row["housing_allowance"] != "")
+        for row in rows(world.feeds["wages.v1"], "salary_record")
+    }
+    assert allowed == {(LABOUR, False), (FAMILY, True)}
+
+
 def test_two_runs_of_one_seed_write_the_same_bytes(ready, world, tmp_path):
     second = again(ready, tmp_path)
     run_invented(second)
