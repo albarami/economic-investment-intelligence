@@ -14,6 +14,7 @@ in ``sandbox_check``.
 
 from __future__ import annotations
 
+import errno
 import hashlib
 import os
 import re
@@ -89,16 +90,41 @@ IMAGERY_FOLDERS = frozenset(
 DESCRIPTOR_LINK = "/proc/self/fd/{}"
 
 
+SANDBOX_CAUSES = frozenset(
+    {
+        "sandbox_prerequisite_missing",
+        "sandbox_request_refused",
+        "sandbox_setup_failed",
+        "sandbox_timeout",
+        "sandbox_enforcement_failed",
+    }
+)
+_DEFAULT_CAUSE = object()
+
+
 class SandboxError(Exception):
     """The sandbox cannot be started, or the request is not allowed."""
+
+    cause = "sandbox_enforcement_failed"
+
+    def __init__(self, *args: object, cause: object = _DEFAULT_CAUSE) -> None:
+        selected = type(self).cause if cause is _DEFAULT_CAUSE else cause
+        if type(selected) is not str or selected not in SANDBOX_CAUSES:
+            raise ValueError("unknown sandbox cause")
+        super().__init__(*args)
+        self.cause = selected
 
 
 class SandboxSetupError(SandboxError):
     """Bubblewrap itself failed before or while it built the sandbox."""
 
+    cause = "sandbox_setup_failed"
+
 
 class SandboxTimeout(SandboxError):
     """The sandboxed command did not finish in time and was killed."""
+
+    cause = "sandbox_timeout"
 
 
 @dataclass(frozen=True)
@@ -157,7 +183,8 @@ def current_venv() -> Path:
     if sys.prefix == sys.base_prefix:
         raise SandboxError(
             "not running in the project environment: use 'uv run --locked' after "
-            "'uv sync --managed-python --all-packages --locked --group engine'"
+            "'uv sync --managed-python --all-packages --locked --group engine'",
+            cause="sandbox_prerequisite_missing",
         )
     # The descriptor check compares paths as the kernel prints them, so ".."
     # and "." parts are removed here; links are judged on the descriptor.
@@ -179,18 +206,27 @@ def interpreter_for(venv: Path) -> Interpreter:
     python = venv / "bin" / "python"
     try:
         target = Path(os.readlink(python))
-    except OSError:
+    except OSError as error:
         raise SandboxError(
-            f"{python} is not a link to a uv-managed interpreter"
+            f"{python} is not a link to a uv-managed interpreter",
+            cause="sandbox_prerequisite_missing"
+            if isinstance(error, FileNotFoundError)
+            else "sandbox_request_refused"
+            if error.errno == errno.EINVAL
+            else "sandbox_enforcement_failed",
         ) from None
     if not target.is_absolute() or target.parent.name != "bin":
-        raise SandboxError(f"{python} does not link to an absolute .../bin/ path")
+        raise SandboxError(
+            f"{python} does not link to an absolute .../bin/ path",
+            cause="sandbox_request_refused",
+        )
     alias = target.parent.parent
     real = Path(os.path.realpath(alias))
     if real.is_relative_to("/usr"):
         raise SandboxError(
             f"the interpreter {real} is not uv-managed: create the environment "
-            "with 'uv sync --managed-python --all-packages --locked --group engine'"
+            "with 'uv sync --managed-python --all-packages --locked --group engine'",
+            cause="sandbox_request_refused",
         )
     return Interpreter(venv, real, None if alias == real else alias)
 
@@ -207,11 +243,15 @@ def check_profile(profile: tables.Profile, layout: Layout) -> None:
             soft_limit != resource.RLIM_INFINITY
             and len(layout.imagery) + 64 > soft_limit
         ):
-            raise SandboxError("imagery: selected input exceeds descriptor budget")
+            raise SandboxError(
+                "imagery: selected input exceeds descriptor budget",
+                cause="sandbox_request_refused",
+            )
         root = layout.imagery_root
         if profile.name != "build-release":
             raise SandboxError(
-                "imagery: selected verified files required in build-release only"
+                "imagery: selected verified files required in build-release only",
+                cause="sandbox_request_refused",
             )
         if (
             root is None
@@ -220,12 +260,15 @@ def check_profile(profile: tables.Profile, layout: Layout) -> None:
             or root.resolve() != root
         ):
             raise SandboxError(
-                "imagery: selected verified files required in build-release only"
+                "imagery: selected verified files required in build-release only",
+                cause="sandbox_request_refused",
             )
         if root.is_relative_to(layout.code_root) or layout.code_root.is_relative_to(
             root
         ):
-            raise SandboxError("imagery: repository overlap")
+            raise SandboxError(
+                "imagery: repository overlap", cause="sandbox_request_refused"
+            )
         for protected in (
             layout.cache,
             layout.vault,
@@ -236,7 +279,9 @@ def check_profile(profile: tables.Profile, layout: Layout) -> None:
             if protected is not None and (
                 root.is_relative_to(protected) or protected.is_relative_to(root)
             ):
-                raise SandboxError("imagery: role overlap")
+                raise SandboxError(
+                    "imagery: role overlap", cause="sandbox_request_refused"
+                )
         seen: set[str] = set()
         for path, digest in layout.imagery:
             if (
@@ -246,28 +291,37 @@ def check_profile(profile: tables.Profile, layout: Layout) -> None:
                 or re.fullmatch(r"[a-f0-9]{64}", digest) is None
                 or digest in seen
             ):
-                raise SandboxError("imagery: invalid selected object")
+                raise SandboxError(
+                    "imagery: invalid selected object", cause="sandbox_request_refused"
+                )
             parts = path.relative_to(root).parts
             if not parts or parts[0] not in IMAGERY_FOLDERS:
-                raise SandboxError("imagery: unregistered folder")
+                raise SandboxError(
+                    "imagery: unregistered folder", cause="sandbox_request_refused"
+                )
             if (
                 re.fullmatch(r"[a-f0-9]{64}\.(?:tar|json|meta\.json)", path.name)
                 is None
                 or re.fullmatch(r"[0-9]{4}-[0-9]{2}-[0-9]{2}", path.parent.name) is None
             ):
-                raise SandboxError("imagery: immutable object required")
+                raise SandboxError(
+                    "imagery: immutable object required",
+                    cause="sandbox_request_refused",
+                )
             seen.add(digest)
     if profile.staging != (layout.staging is not None):
         raise SandboxError(
             f"profile {profile.name} needs a staging folder"
             if profile.staging
-            else f"profile {profile.name} takes no staging folder"
+            else f"profile {profile.name} takes no staging folder",
+            cause="sandbox_request_refused",
         )
     if profile.scenario != (layout.scenario is not None):
         raise SandboxError(
             f"profile {profile.name} needs a scenario file"
             if profile.scenario
-            else f"profile {profile.name} takes no scenario file"
+            else f"profile {profile.name} takes no scenario file",
+            cause="sandbox_request_refused",
         )
 
 
@@ -321,16 +375,29 @@ def _open_one(path: Path, is_folder: bool) -> int:
         descriptor = os.open(path, OPEN_FLAGS)
     except FileNotFoundError:
         raise SandboxError(
-            f"mount source is missing or of the wrong kind: {path}"
+            f"mount source is missing or of the wrong kind: {path}",
+            cause="sandbox_prerequisite_missing",
         ) from None
     except OSError as error:
         raise SandboxError(
-            f"mount source cannot be opened: {path} ({type(error).__name__})"
+            f"mount source cannot be opened: {path} ({type(error).__name__})",
+            cause="sandbox_enforcement_failed",
         ) from None
     problem = _descriptor_problem(path, descriptor, is_folder)
     if problem is not None:
         os.close(descriptor)
-        raise SandboxError(problem)
+        raise SandboxError(
+            problem,
+            cause="sandbox_request_refused"
+            if problem.startswith(
+                (
+                    "mount source is or lies below a symbolic link:",
+                    "mount source is missing or of the wrong kind:",
+                    "mount source has ",
+                )
+            )
+            else "sandbox_enforcement_failed",
+        )
     return descriptor
 
 
@@ -371,7 +438,15 @@ def _open_extensions(folder: Path, root: int) -> dict[Path, int]:
     """
     files, problems = extension_tree.open_tree(root, extension_tree.ENGINE)
     if problems:
-        raise SandboxError(f"extension folder {folder}: " + "; ".join(problems))
+        raise SandboxError(
+            f"extension folder {folder}: " + "; ".join(problems),
+            cause="sandbox_prerequisite_missing"
+            if all(
+                problem.endswith(" is missing: run " + extension_tree.FETCH_COMMAND)
+                for problem in problems
+            )
+            else "sandbox_enforcement_failed",
+        )
     return {folder / item.relative: item.descriptor for item in files or []}
 
 
@@ -409,7 +484,9 @@ def open_sources(
     sources = mount_sources(profile, layout, interpreter)
     for path, _ in sources:
         if not path.is_absolute():
-            raise SandboxError(f"mount source is not absolute: {path}")
+            raise SandboxError(
+                f"mount source is not absolute: {path}", cause="sandbox_request_refused"
+            )
     # Component order puts every parent immediately before its first descendant.
     # Named imagery files can be numerous; pairwise validation stays bounded.
     ordered = sorted(enumerate(sources), key=lambda item: item[1][0].parts)
@@ -418,7 +495,10 @@ def open_sources(
             before, after = (
                 (first, second) if first_index < second_index else (second, first)
             )
-            raise SandboxError(f"mount sources overlap: {before} and {after}")
+            raise SandboxError(
+                f"mount sources overlap: {before} and {after}",
+                cause="sandbox_request_refused",
+            )
     opened: dict[Path, int] = {}
     complete = False
     imagery = dict(layout.imagery)
@@ -426,9 +506,11 @@ def open_sources(
         for path, is_folder in sources:
             try:
                 descriptor = _open_one(path, is_folder)
-            except SandboxError:
+            except SandboxError as error:
                 if path in imagery:
-                    raise SandboxError("imagery: selected object unavailable") from None
+                    raise SandboxError(
+                        "imagery: selected object unavailable", cause=error.cause
+                    ) from None
                 raise
             if path != layout.extensions:
                 opened[path] = descriptor
@@ -439,7 +521,10 @@ def open_sources(
                             hashlib.file_digest(stream, "sha256").hexdigest()
                             != expected
                         ):
-                            raise SandboxError("imagery: selected object hash mismatch")
+                            raise SandboxError(
+                                "imagery: selected object hash mismatch",
+                                cause="sandbox_enforcement_failed",
+                            )
                 continue
             try:
                 opened.update(_open_extensions(path, descriptor))
@@ -480,7 +565,10 @@ def build_argv(
             extension files have a descriptor.
     """
     if not command or not command[0].startswith("/"):
-        raise SandboxError("the sandboxed program must be an absolute path")
+        raise SandboxError(
+            "the sandboxed program must be an absolute path",
+            cause="sandbox_request_refused",
+        )
     check_profile(profile, layout)
 
     def bind(option: str, source: Path, destination: str) -> list[str]:
@@ -510,7 +598,10 @@ def build_argv(
     argv += ["--tmpfs", str(layout.extensions)]
     if given and given != files:
         shown = ", ".join(str(path) for path in given)
-        raise SandboxError(f"only some extension files have a descriptor: {shown}")
+        raise SandboxError(
+            f"only some extension files have a descriptor: {shown}",
+            cause="sandbox_request_refused",
+        )
     if given:
         for part in (files[0].parent.parent, files[0].parent):
             argv += [tables.MAKE_FOLDER, str(part)]
@@ -560,7 +651,7 @@ def profile_named(name: str) -> tables.Profile:
     for profile in tables.PROFILES:
         if profile.name == name:
             return profile
-    raise SandboxError(f"unknown profile: {name}")
+    raise SandboxError(f"unknown profile: {name}", cause="sandbox_request_refused")
 
 
 def supervisor_command(
@@ -578,7 +669,8 @@ def supervisor_command(
     """
     if not sys.executable:
         raise SandboxError(
-            "the interpreter of the launcher is not known: the sandbox supervisor cannot start"
+            "the interpreter of the launcher is not known: the sandbox supervisor cannot start",
+            cause="sandbox_prerequisite_missing",
         )
     return [
         sys.executable,
@@ -1062,7 +1154,8 @@ def run_in_sandbox(
     profile = profile_named(profile_name)
     if not os.access(tables.BWRAP, os.X_OK):
         raise SandboxError(
-            f"bubblewrap is not installed at {tables.BWRAP}: install the distribution package bubblewrap"
+            f"bubblewrap is not installed at {tables.BWRAP}: install the distribution package bubblewrap",
+            cause="sandbox_prerequisite_missing",
         )
     interpreter = interpreter_for(venv if venv is not None else current_venv())
     members = dict(world_members or {})
