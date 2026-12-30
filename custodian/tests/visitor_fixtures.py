@@ -220,7 +220,12 @@ def write_build_manifest(path: Path, *, years: tuple[int, ...]) -> None:
     )
     with path.open("a", encoding="utf-8") as handle:
         handle.write(
-            "mob.split_nationality_from_simulated: invented split rule for a test\n"
+            '"mob.split_nationality_from_simulated":\n'
+            "  status: ASSUMED\n"
+            "  value: simulated_people\n"
+            "  range: [simulated_people]\n"
+            "  sweep: [simulated_people]\n"
+            "  rule: invented split rule for a test\n"
             '"sched.block_morning_start":\n  value: "07:30"\n'
             '"sched.block_afternoon_start":\n  value: "14:15"\n'
             '"sched.block_evening_start":\n  value: "19:30"\n'
@@ -228,8 +233,46 @@ def write_build_manifest(path: Path, *, years: tuple[int, ...]) -> None:
             '"sched.school_day_start":\n  value: "06:45"\n'
             '"sched.school_day_end":\n  value: "13:45"\n'
             '"sched.friday_prayer_start":\n  value: "11:45"\n'
-            '"sched.friday_closure_minutes":\n  value: 80\n',
+            '"sched.friday_closure_minutes":\n  value: 80\n'
+            'sched.outdoor_ban: {status: ANCHORED, value: "10:00 to 15:30", source_ids: [S25]}\n'
+            "sched.ramadan_private_daily_hours: {status: ANCHORED, value: 6, source_ids: [S28]}\n"
+            # Clear of both ways of a working day, as no visitor test asks for a bus.
+            'sched.doha_morning: {status: ANCHORED, value: "09:00 to 10:00", source_ids: [S26]}\n'
+            'sched.doha_midday: {status: ANCHORED, value: "11:00 to 12:00", source_ids: [S26]}\n'
+            'sched.doha_evening: {status: ANCHORED, value: "20:00 to 21:00", source_ids: [S26]}\n',
         )
+
+
+# The third section of every stand-in scorecard. The reader asks for all three.
+HOLD_OUT = (
+    "hold_out:\n"
+    "  - identifier: H1\n"
+    "    target: invented\n"
+    "    kind: hold_out\n"
+    "    source_anchors:\n"
+    "      - source_id: S6\n"
+    '        section: "## 16. Validation scorecard"\n'
+    '    tolerance: "4/5"\n'
+    "    tie_rule: average_ranks\n"
+    '    classification: "hold-out, not an anchor"\n'
+    "  - identifier: H2\n"
+    "    target: invented\n"
+    "    kind: hold_out\n"
+    "    source_anchors:\n"
+    "      - source_id: S33\n"
+    '        section: "## 16. Validation scorecard"\n'
+    '    tolerance: "3/5"\n'
+    "    tie_rule: average_ranks\n"
+    '    classification: "hold-out, not an anchor"\n'
+    "  - identifier: H3\n"
+    "    target: invented\n"
+    "    kind: hold_out\n"
+    "    source_anchors:\n"
+    "      - source_id: S15\n"
+    '        section: "## 16. Validation scorecard"\n'
+    '    tolerance: "3/10"\n'
+    '    classification: "hold-out, not an anchor"\n'
+)
 
 
 def write_scorecard(
@@ -277,7 +320,7 @@ def write_scorecard(
         '        section: "Annual cross-check X1"\n'
         f"    tolerance: {_token(x1)}\n"
         f"    tie_rule: {tie_rule}\n"
-        '    classification: "annual cross-check, not a hold-out"\n',
+        '    classification: "annual cross-check, not a hold-out"\n' + HOLD_OUT,
         encoding="utf-8",
     )
 

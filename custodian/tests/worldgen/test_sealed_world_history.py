@@ -72,6 +72,7 @@ def test_specification_from_an_earlier_commit_passes(tmp_path: Path) -> None:
         world="W0",
         frame_cells=FRAME_CELLS,
         excluded_cells=EXCLUDED_CELLS,
+        public_cache_sha256="a" * 64,
     )
     assert admitted.world == "W0"
 

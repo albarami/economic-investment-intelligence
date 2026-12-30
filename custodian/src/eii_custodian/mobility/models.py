@@ -64,11 +64,6 @@ EXACT = Context(prec=1000)
 # The event move takes people in whole steps of 10^-12 of a person.
 PEOPLE_PLACES = 12
 
-# Unpinned: section 3.1 of document 05 states no value for these clocks.
-# The outdoor-work ban and the private-sector Ramadan day length are section 12.5.
-OUTDOOR_BAN_START = 10 * 60
-OUTDOOR_BAN_END = 15 * 60 + 30
-RAMADAN_WORK_MINUTES = 6 * 60
 # Government working hours of section 12.5: every season, and Ramadan [S22, S27].
 GOVERNMENT_WORK = 7 * 60, 14 * 60
 GOVERNMENT_RAMADAN_WORK = 9 * 60, 14 * 60
@@ -379,6 +374,11 @@ class Schedule:
     school_end: int
     friday_prayer_start: int
     friday_closure_minutes: int
+    outdoor_ban_start: int
+    outdoor_ban_end: int
+    ramadan_work_minutes: int
+    # Closed to large vehicles inside Doha, in the order of the day [S26].
+    large_vehicle_windows: tuple[tuple[int, int], ...]
 
 
 @dataclass(frozen=True)

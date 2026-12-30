@@ -31,8 +31,8 @@ from eii_custodian.mobility.declarations import (
     declare_movement_gender_split,
     declare_movement_nationality_split,
 )
-from eii_custodian.mobility.inputs import admit_arrivals_anchor
-from eii_custodian.mobility.models import COUNT_QUANTUM, AgeCount
+from eii_custodian.mobility.inputs import ANCHOR_SOURCE_IDS, admit_arrivals_anchor
+from eii_custodian.mobility.models import COUNT_QUANTUM, AgeCount, ArrivalsAnchor
 
 CALLER = "person-qx7"
 MISSING = "MISSING_DECLARATIONS"
@@ -444,3 +444,54 @@ def test_invalid_utf8_leaves_no_exception_context():
         arrivals_chain(), payload=body, sha256=hashlib.sha256(body).hexdigest()
     )
     _refused("input_unparsable", lambda: admit_arrivals_anchor(source))
+
+
+def test_population_anchor_cannot_anchor_international_arrivals():
+    _refused("MISSING_DECLARATIONS", lambda: admit_arrivals_anchor(chain()))
+
+
+def test_population_payload_cannot_be_relabelled_as_arrivals():
+    source = replace(chain(), source_id=arrivals_chain().source_id)
+    _refused("MISSING_DECLARATIONS", lambda: admit_arrivals_anchor(source))
+
+
+@pytest.mark.parametrize("source_id", sorted(ANCHOR_SOURCE_IDS))
+def test_arrivals_cannot_use_any_population_anchor_name(source_id):
+    source = replace(arrivals_chain(), source_id=source_id)
+    _refused("MISSING_DECLARATIONS", lambda: admit_arrivals_anchor(source))
+
+
+def test_arrivals_cannot_use_another_public_source_name():
+    source = replace(arrivals_chain(), source_id="invented_other_public_source")
+    _refused("MISSING_DECLARATIONS", lambda: admit_arrivals_anchor(source))
+
+
+@pytest.mark.parametrize(
+    "source",
+    [
+        chain(),
+        *(replace(arrivals_chain(), source_id=k) for k in sorted(ANCHOR_SOURCE_IDS)),
+    ],
+    ids=["population_payload", *sorted(ANCHOR_SOURCE_IDS)],
+)
+@pytest.mark.parametrize("flow", [False, True])
+def test_hand_built_international_anchor_rechecks_its_source(source, flow):
+    valid = admit_arrivals_anchor(arrivals_chain())
+    handed = ArrivalsAnchor(
+        source=source,
+        table=valid.table,
+        period=valid.period,
+        geography=valid.geography,
+        period_start=valid.period_start,
+        period_end=valid.period_end,
+        categories=valid.categories,
+    )
+    method = replace(
+        international_mechanism(flow=flow),
+        source_choice=(source.source_id, handed.table, handed.period),
+    )
+    ctx = replace(context(flow=flow), period=handed.period)
+    _refused(
+        "MISSING_DECLARATIONS",
+        lambda: declare_international_visitors(handed, ctx, method),
+    )

@@ -17,6 +17,7 @@ from eii_custodian.conformance.constants import (
     Step,
 )
 from eii_custodian.conformance.models import NationalityList
+from eii_custodian.conformance.schema_check import too_long_for_int, unsigned_whole
 from eii_custodian.conformance.tally import Tally
 
 Row = dict[str, str]
@@ -65,7 +66,7 @@ def check_mobility(
 
 
 def _integer(text: str) -> int | None:
-    if INTEGER_FORM.fullmatch(text):
+    if INTEGER_FORM.fullmatch(text) and not too_long_for_int(text):
         return int(text)
     return None
 
@@ -134,7 +135,8 @@ def _group_total(
         deciding = [next(iter(members.values()))]
     for row in deciding:
         panel = row.get("panel_devices", "")
-        if not panel.isdigit() or int(panel) < PANEL_MINIMUM:
+        whole = unsigned_whole(panel)
+        if whole is None or whole < PANEL_MINIMUM:
             return None, False
     amounts: list[Decimal] = []
     for row in deciding:

@@ -486,8 +486,8 @@ def test_t8_each_text_field(tmp_path: Path, table: str, field: str) -> None:
     with _closed(SwapRefusal, "FEED_REFUSED") as caught:
         inject(request)
     if field in {"total_salaries", "net_salary", "basic_salary", "deductions"}:
-        # Decimal conversion stopped the common check before it returned a report.
-        assert caught.value.rule_ids == ()
+        # The common check now returns a report that names DAT-08 for the cell.
+        assert "DAT-08" in caught.value.rule_ids
     else:
         first = {
             "person_id": "DAT-12",

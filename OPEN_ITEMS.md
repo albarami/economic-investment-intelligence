@@ -10891,6 +10891,7 @@ Disagreement D2 of the same December set, the digits of the Atlas finished measu
 - NEEDED: the table written anew by `scripts/custodian_part_table.py` from measured times.
 - CLOSES: when that table is on main and two hosted runs show no custodian part above 80 per cent of the limit.
 - OWNER: lead 3, with train eighteen.
+- UPDATE 2026-12-30, evening: the new table is on train eighteen, `c3ecebff69ed`, made by the script from measured times. The item stays OPEN until two hosted runs show no custodian part above 80 per cent of the limit. The estimate before them puts part 1 at 1,956 seconds in the slow case, 81.5 per cent.
 
 ## OI-588 — The last check of a pressed place lets a foreign figure and exchanged references through
 
@@ -10909,7 +10910,7 @@ Disagreement D2 of the same December set, the digits of the Atlas finished measu
 ## OI-589 — One test of the pinned reader fails in its clean-up when only failed folders are kept
 
 - ID: OI-589
-- TYPE: OPEN (test only; nothing in the program is to be repaired)
+- TYPE: CLOSED with the merge of train eighteen of slice four, which carries the repair; OPEN until then (test only)
 - RAISED BY: the build S4L3-RELSHAPE.b1, 2026-12-29, which stopped on it
 - CONCERNS: `custodian/tests/test_release_pinned.py:197`, `test_read_of_an_absent_leaf_is_none_and_reads_nothing`
 - EVIDENCE: with the options `tmp_path_retention_policy=failed` and `tmp_path_retention_count=1` the file gave 159 passed and one error, exit 1. The test itself passed. It replaces `os.open` for the whole process with a stand-in that fails on every call, and pytest's clean-up of the temporary folder then called that stand-in: `Failed: opened`. Lane three ran the file without the options: 159 passed, exit 0. Line 197 is the same on main `51f9a8b04943`, `c1313ad4bc3d` and `aac8f036814a`.
@@ -10919,6 +10920,7 @@ Disagreement D2 of the same December set, the digits of the Atlas finished measu
 - CLOSES: when the repair is on main and both files are green with the option and without it.
 - OWNER: lead 1.
 - UPDATE 2026-12-30: the repair is written and approved and is not on main, so the item stays OPEN. `09ca2a8ab9e9` changes two test files alone, this one and `test_registers_intake.py`: each stand-in now ends before the clean-up. Before it the two tests gave two passed and two errors with the option, exit 1; after it both files are green with the option and without it, 240 passed each time. Planted openings inside the block still turn the tests red. Read: S4L1-PINCLEANRD.rv1, OpenAI, APPROVED at 15:51, no finding. It goes with a later train of slice four.
+- UPDATE 2026-12-30, evening: the repair goes with train eighteen as `6ee7ca9686cf`, the same patch as the approved `09ca2a8ab9e9`.
 
 ## OI-590 — The timing case of the places reader is never run
 
@@ -10991,7 +10993,7 @@ Disagreement D2 of the same December set, the digits of the Atlas finished measu
 ## OI-595 — The check that reads the text of the address test does not look at every argument of the child's start
 
 - ID: OI-595
-- TYPE: OPEN (a weak place in a check of a test; no leak is known and no product code is touched)
+- TYPE: CLOSED with the merge of train eighteen of slice four, which carries the repair; OPEN until then (a check of a test; no product code)
 - RAISED BY: the read S4L3-ADDRTWICERD.rv6 (Google, APPROVED on `d75bf211afe0`), 2026-12-30, as a remark that does not block.
 - CONCERNS: `_is_blind` in `custodian/tests/worldgen/fixtures/address_checks.py`, on `d75bf211afe0`. That commit is not on main.
 - EVIDENCE: `_is_blind` reads the text of `test_address_twice.py` and holds its modules, names, attributes, keywords and ways of opening a file to closed lists. It does not look at the positional arguments with which the child is started, nor at text constants.
@@ -11001,6 +11003,21 @@ Disagreement D2 of the same December set, the digits of the Atlas finished measu
 - CLOSES: when that change is on main and both plants are red for that reason.
 - OWNER: lane 3.
 - UPDATE 2026-12-30: the repair is `4dd6cd3eb37b` on `9eea18659e1a`, APPROVED by S4L3-ADDRSHAPERD.rv2 (OpenAI, 33 citations, no finding), not on main. Optional wish of that reader, left for later: two more planted faults, an import without "as" and a class named CHILD.
+- UPDATE 2026-12-30, evening: the repair goes with train eighteen as `ba2b33d958ef` and `4bf07371ce4e`, the same patches as the approved ones. The optional wish stays a wish.
+
+## OI-596 — The movement step of the world build rides later than train eighteen
+
+- ID: OI-596
+- TYPE: OPEN (an approved-in-part piece that is not on main)
+- RAISED BY: lead 1, 2026-12-30, when train eighteen was cut without it
+- CONCERNS: `custodian/src/eii_custodian/worldgen/movement.py` and `custodian/tests/worldgen/test_movement.py`, in three commits: `7469fcb4e161`, `514902859472` and `0f09e8c60e0c`
+- WHY: the read S4L3-MOVEMAKERD.rv1 cites lines past the end of three files and does not count, and S4L3-MOVEMAKERD.rv3 has not been started. Nothing else of the train waits for the piece, so the train does not wait for it.
+- WHAT DEPENDS ON IT: nothing on this train. No other file imports it, the digests of the controls do not name it, and it ticks no box. It stands itself on the travel times of `54aa4a1ccc46`.
+- SHOWN: the three commits go on top of the joined train without a conflict and with the same patches; `test_movement.py` passed there, 46 cases, on 30 December.
+- TABLE OF THE TEST PARTS: `scripts/custodian_part_table.json` keeps the row of `test_movement.py`, part 4. A row without its file changes no part, and the row is right when the piece comes.
+- MISSING UNTIL THEN: the step that joins residents and travel times to a movement feed for a world.
+- CLOSES: when the piece is on main with an approved read of another maker.
+- OWNER: lead 3.
 
 ## OI-597 — Event calendars remain off pending independent code reads
 
@@ -11042,6 +11059,28 @@ Disagreement D2 of the same December set, the digits of the Atlas finished measu
 | `custodian/src/eii_custodian/release/producer.py` | `_DATED_EVENT_WRITER` | S3L1-R15GEVEMIT.rv2, Google, 4563d02d562c | due |
 | `custodian/src/eii_custodian/release/producer.py` | `_DATED_EVENT_TRANSFORM` | S3L1-R15GEVEMIT.rv2, Google, 4563d02d562c | due |
 | `custodian/src/eii_custodian/release/producer.py` | `dated_event_transform` | S3L1-R15EVENTS.rv1, Google, 207b2a3aeb57 | due |
+
+## OI-598 — Small remarks on tests and one check of train eighteen
+
+- ID: OI-598
+- TYPE: OPEN (none of them blocks)
+- RAISED BY: lead 3 and lead 1, 2026-12-30
+- CONCERNS AND NEEDED: (1) S4L3-HOLDOUTNAMEDRD.rv1: `test_holdouts_named.py` sets up the same four places as `test_holdout_districts.py` and `test_holdouts.py`; one shared helper would do. (2) `test_t32_a_destination_that_cannot_be_looked_at_counts_as_present` of `custodian/tests/conformance/test_set_aside.py` denies a look at every name `out` and is red when a run keeps its files below a folder of that name; it should name the one path that it means. (3) The linter at the later Python target is run by one guard test only, so a line that it refuses can pass a read and the custodian run; a lead runs `ruff check --target-version py314 .` before a read is packed. (4) S4L3-SWEEPLISTRD.rv2: the planted fault N8a of the sweep list ends in a `ValueError` of the program; the test should catch it and assert the closed reason. The check of the parent run in `custodian/src/eii_custodian/worldgen/calibration/sweep.py` lost its look at the type of the hash and should have it back, with a case. The length of the list that test T9 expects should come from the settings file itself. The names of the anchors stand in two test files and belong in one. (5) `custodian/tests/conformance/test_set_aside.py` depends on the umask of its caller: below a folder that the group may write to, 215 of its 235 cases fail, because the step rightly refuses such a place with `PLACE_OPEN_TO_OTHERS`. The tests should make a closed folder of their own or say in one plain refusal what they need.
+- CLOSES: when each is mended the next time its file is touched.
+- OWNER: lead 3.
+
+## OI-599 — The release writer's one form of the geometry footer waits behind release fifteen
+
+- ID: OI-599
+- TYPE: OPEN (an approved piece that is not on main)
+- RAISED BY: lead 1, 2026-12-30, after the hosted suite `python-product-3` of request 561 was red
+- CONCERNS: `945fa1f9678d` (S4-T01, DAT-82), read as `7e1d08135909` by S4L3-RELSHAPERD.rv5 (Google, APPROVED), and the part of `28bcf2322005` that fits `test_nine_kinds_of_value.py` and `test_release_one_form.py` to it
+- WHAT IT DOES: the release writer names GeoParquet 1.1 in the footer, as document 03 asks, and the check of a release hashes the columns in the same form as the writer.
+- WHY IT WAITS: it changes the bytes of each table with a geometry, so each release gets another identity. Release fifteen is built from main, and its tables must stay the ones that were compared.
+- MEANWHILE ON MAIN: the writer names GeoParquet 1.0 and the check hashes another form of the columns than the writer. Two cases of `test_nine_kinds_of_value.py` hold both as they are.
+- NEEDED: after release fifteen, the piece on its own, with new pins in `product/tests/test_release_off_the_loop.py`, `product/tests` whole, and a read by another maker of these pins and of the change in the bytes of every map table.
+- CLOSES: when that is on main.
+- OWNER: lead 3.
 
 ## OI-602 — The list of code changes before a release build leaves out the reviewed name lists and the source list
 

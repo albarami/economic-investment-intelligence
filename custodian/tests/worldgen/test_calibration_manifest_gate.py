@@ -98,7 +98,7 @@ EXPECTED = {
     "feed.unmapped_occupation_rate": "ASSUMED",
     "feed.duplicate_person_rate": "ASSUMED",
     "wage.minimum": "ANCHORED",
-    "s4_t04": METADATA,
+    "mob.split_nationality_from_simulated": "ASSUMED",
     "sched.block_morning_start": "ASSUMED",
     "sched.block_afternoon_start": "ASSUMED",
     "sched.block_evening_start": "ASSUMED",
@@ -109,6 +109,25 @@ EXPECTED = {
     "sched.friday_closure_minutes": "ANCHORED",
     "sched.summer_start": "ANCHORED",
     "sched.summer_end": "ANCHORED",
+    "sched.government_work": "ANCHORED",
+    "sched.government_arrival": "ANCHORED",
+    "sched.metro": "ANCHORED",
+    "sched.metro_friday": "ANCHORED",
+    "sched.tram": "ANCHORED",
+    "sched.tram_friday": "ANCHORED",
+    "sched.outdoor_ban": "ANCHORED",
+    "sched.doha_bus_passengers_over": "ANCHORED",
+    "sched.doha_morning": "ANCHORED",
+    "sched.doha_midday": "ANCHORED",
+    "sched.doha_evening": "ANCHORED",
+    "sched.ramadan_work_year": "ANCHORED",
+    "sched.ramadan_government": "ANCHORED",
+    "sched.ramadan_private_daily_hours": "ANCHORED",
+    "sched.ramadan_private_weekly_hours": "ANCHORED",
+    "sched.ramadan_rail_year": "ANCHORED",
+    "sched.ramadan_metro": "ANCHORED",
+    "sched.ramadan_metro_friday_start": "ANCHORED",
+    "sched.ramadan_tram_friday": "ANCHORED",
     "mob.visitor_month_shape": DERIVED,
     "mob.visitor_share_by_municipality": DERIVED,
     "mob.hotel_occupancy": DERIVED,
@@ -149,6 +168,17 @@ EXPECTED = {
     "weather.heat_threshold": "ASSUMED",
     "weather.heat_outdoor_reduction": "ASSUMED",
 }
+DERIVED_WAITING = (
+    "mob.visitor_month_shape",
+    "mob.visitor_share_by_municipality",
+    "mob.hotel_occupancy",
+    "mob.weekly_hours_by_activity",
+    "mob.summer_discretionary_proxy",
+    "mob.hourly_shape_by_category",
+    "mob.split_anchor.population_age_sex",
+    "mob.split_anchor.visitor_arrivals",
+    "weather.hourly_profile_by_season",
+)
 
 
 def test_whole_committed_manifest_and_each_entry():
@@ -159,8 +189,14 @@ def test_whole_committed_manifest_and_each_entry():
         "S8",
         "S10",
         "S17",
+        "S22",
         "S23",
+        "S24",
         "S25",
+        "S26",
+        "S27",
+        "S28",
+        "S29",
         "S37",
         "S39",
         "S36",
@@ -172,7 +208,13 @@ def test_whole_committed_manifest_and_each_entry():
         "worldpop_qat_agesex",
     )
     sources = tuple(anchor(name) for name in ids)
-    with pytest.raises(ManifestError, match=f"^{METADATA}$"):
+    assert METADATA not in EXPECTED.values()
+    assert tuple(key for key, word in EXPECTED.items() if word == DERIVED) == (
+        DERIVED_WAITING
+    )
+    assert len(EXPECTED) == 112
+    assert sum(word not in {METADATA, DERIVED} for word in EXPECTED.values()) == 103
+    with pytest.raises(ManifestError, match=f"^{DERIVED}$"):
         validate_manifest(body, sources)
 
     # Take original YAML slices, without collapsing duplicate keys or coercing values.
@@ -199,6 +241,13 @@ def test_whole_committed_manifest_and_each_entry():
     result = validate_manifest(joined, sources)
     assert result.sha256 == digest(joined)
     assert [p.key for p in result.parameters] == sorted(accepted)
+    split = result.parameter("mob.split_nationality_from_simulated")
+    assert split.status == "ASSUMED"
+    planted = accepted["emp.financial_centre_jobs"] + (
+        b"\ns4_t04: {mob.split_nationality_from_simulated: description}\n"
+    )
+    with pytest.raises(ManifestError, match=f"^{METADATA}$"):
+        validate_manifest(planted, sources)
 
 
 def test_closed_manifest_words():

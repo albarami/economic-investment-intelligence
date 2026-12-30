@@ -76,6 +76,7 @@ from eii_custodian.privacy.rules_config import (
 )
 
 SPLIT_KEY = "mob.split_nationality_from_simulated"
+SPLIT_VALUE = "simulated_people"
 ANCHOR_ROLE = "mob.split_anchor.population_age_sex"
 ARRIVALS_ROLE = "mob.split_anchor.visitor_arrivals"
 ANCHOR_SOURCE_IDS = frozenset({"pop_muni_age_sex", "invented_pop_muni_age_sex"})
@@ -328,15 +329,18 @@ def _document_after_guard(path: Path, blocked: frozenset[str]) -> object:
 
 
 def load_split_rule(path: Path) -> str:
-    """Read this task's manifest key. A slice S1 key or an event key is refused."""
+    """Read the nationality-split choice. A slice S1 key or an event key is refused."""
     document = _yaml_document(path)
     for key, _value in _entries(document):
         if key in S1_UNWRITTEN or key.startswith("event."):
             raise MobilityRefusal("s1_value_written")
-    value = _lookup(document, SPLIT_KEY)
-    if not isinstance(value, str) or value.strip() == "":
+    found = _lookup(document, SPLIT_KEY)
+    if not isinstance(found, Mapping):
         raise MobilityRefusal("missing_calibration")
-    return value
+    value = found.get("value")
+    if value != SPLIT_VALUE:
+        raise MobilityRefusal("missing_calibration")
+    return SPLIT_VALUE
 
 
 def _visitor_seasons(
@@ -404,7 +408,12 @@ def _visitor_seasons(
 
 def load_schedule(path: Path) -> Schedule:
     """Read the published schedule clocks. Each value is the manifest entry's own."""
-    document = _yaml_document(path)
+    return _schedule(_yaml_document(path))
+
+
+def _schedule(document: object) -> Schedule:
+    from eii_custodian.mobility.published_rules import cube_hours, doha_windows
+
     found: dict[str, int] = {}
     for key, field in SCHEDULE_FIELDS:
         entry = _lookup(document, key)
@@ -420,6 +429,7 @@ def load_schedule(path: Path) -> Schedule:
         and 0 < found["friday_closure_minutes"]
     ):
         raise MobilityRefusal("missing_calibration")
+    ban_start, ban_end, ramadan_minutes = cube_hours(document)
     return Schedule(
         morning_start=found["morning_start"],
         afternoon_start=found["afternoon_start"],
@@ -429,6 +439,10 @@ def load_schedule(path: Path) -> Schedule:
         school_end=found["school_end"],
         friday_prayer_start=found["friday_prayer_start"],
         friday_closure_minutes=found["friday_closure_minutes"],
+        outdoor_ban_start=ban_start,
+        outdoor_ban_end=ban_end,
+        ramadan_work_minutes=ramadan_minutes,
+        large_vehicle_windows=doha_windows(document),
     )
 
 

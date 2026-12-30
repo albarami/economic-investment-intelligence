@@ -40,7 +40,7 @@ from eii_custodian.worldgen.adapters.residence_swap import (
     SwapLineage,
     SwapRefusal,
 )
-from eii_custodian.worldgen.adapters.staged_output import staged_output
+from eii_custodian.worldgen.adapters.staged_output import staged_output, unwritable
 from eii_custodian.worldgen.employment.constants import (
     BARE_EIGHT_LENGTH,
     BARE_ELEVEN_LENGTH,
@@ -185,6 +185,8 @@ def _guard_raw(rows: Sequence[object]) -> None:
             raise SwapRefusal("RAW_FIELD_REJECTED")
         for value in row.values():
             if value is not None and not isinstance(value, str):
+                raise SwapRefusal("RAW_FIELD_REJECTED")
+            if unwritable(value):
                 raise SwapRefusal("RAW_FIELD_REJECTED")
         title = row["occupation_text"]
         if title and any(

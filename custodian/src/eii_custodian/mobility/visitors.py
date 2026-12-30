@@ -81,8 +81,8 @@ VISITOR_KEYS = (
     "sched.summer_end",
     "sched.summer_start",
 )
-SCORECARD_SECTIONS = ("calibration", "cross_check")
-SCORECARD_IDS = frozenset({"F19", "F20", "F21", "X1"})
+SCORECARD_SECTIONS = ("calibration", "cross_check", "hold_out")
+SCORECARD_IDS = frozenset({"F19", "F20", "F21", "X1", "H1", "H2", "H3"})
 ROW_FIELDS = frozenset(
     {
         "classification",
@@ -265,10 +265,11 @@ class ScorecardRow:
 
 @dataclass(frozen=True)
 class Scorecard:
-    """Calibration rows and the cross-check row."""
+    """Calibration, cross-check and hold-out rows remain separate."""
 
     calibration: tuple[ScorecardRow, ...]
     cross_check: tuple[ScorecardRow, ...]
+    hold_out: tuple[ScorecardRow, ...] = ()
 
 
 @dataclass(frozen=True)
@@ -601,7 +602,7 @@ def annual_crosscheck(
 
 
 def load_scorecard(path: Path) -> Scorecard:
-    """Read F19, F20 and X1. An unknown identifier or a missing field is refused."""
+    """Read closed sections. An unknown identifier or missing field is refused."""
     document = _yaml_document(path)
     if not isinstance(document, dict):
         raise MobilityRefusal("missing_calibration")
@@ -617,7 +618,10 @@ def load_scorecard(path: Path) -> Scorecard:
         raise MobilityRefusal("unknown_enum")
     if tuple(row.identifier for row in cross_check) != ("X1",):
         raise MobilityRefusal("unknown_enum")
-    return Scorecard(calibration, cross_check)
+    hold_out = rows["hold_out"]
+    if tuple(row.identifier for row in hold_out) != ("H1", "H2", "H3"):
+        raise MobilityRefusal("unknown_enum")
+    return Scorecard(calibration, cross_check, hold_out)
 
 
 def require_tolerance(card: Scorecard, identifier: str) -> Fraction:
@@ -640,7 +644,7 @@ def scorecard_row(card: Scorecard, identifier: str) -> ScorecardRow:
     """One known row. Any other identifier is refused."""
     if identifier not in SCORECARD_IDS:
         raise MobilityRefusal("unknown_enum")
-    for row in (*card.calibration, *card.cross_check):
+    for row in (*card.calibration, *card.cross_check, *card.hold_out):
         if row.identifier == identifier:
             return row
     raise MobilityRefusal("unknown_enum")
@@ -1193,7 +1197,11 @@ def _centre_links(mapping: Sequence[Mapping[str, str]]) -> dict[str, str]:
 def _scorecard_rows(value: object, section: str) -> tuple[ScorecardRow, ...]:
     if not isinstance(value, list) or not value:
         raise MobilityRefusal("missing_calibration")
-    kind = "calibration_fit" if section == "calibration" else "annual_cross_check"
+    kind = {
+        "calibration": "calibration_fit",
+        "cross_check": "annual_cross_check",
+        "hold_out": "hold_out",
+    }[section]
     return tuple(_scorecard_row(item, kind) for item in value)
 
 
@@ -1216,7 +1224,7 @@ def _scorecard_row(value: object, kind: str) -> ScorecardRow:
     tie_rule = value.get("tie_rule", "")
     if not isinstance(tie_rule, str):
         raise MobilityRefusal("missing_calibration")
-    if identifier == "X1" and tie_rule != "average_ranks":
+    if identifier in {"X1", "H1", "H2"} and tie_rule != "average_ranks":
         raise MobilityRefusal("unknown_enum")
     year = _optional_year(value.get("year")) if "year" in value else None
     if identifier == "F19" and year is None:

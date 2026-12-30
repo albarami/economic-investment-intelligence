@@ -609,12 +609,14 @@ def test_t7_t8_conservation_and_eligibility(
         free_time = sum(row.trips for row in trips if row.slot == slot)
         set_out = sum(row.trips for row in ways if row.slot == slot)
         # Independent fixture clocks, so a broken schedule cannot be its own oracle.
+        # The workers come from an accommodation. Their bus leaves at 05:30 and may
+        # run back from 15:00, or from 20:00 when work ends at 17:00.
         busy = (
             range(13, 27)
             if activity == "student"
-            else range(14, 26 if season == "ramadan" else ends)
+            else range(12, 40 if ends == 34 else 30)
         )
-        travel = 12 if activity == "student" else 13
+        travel = 12 if activity == "student" else 11
         state = "home"
         base_day = {"national_day": "friday", "match_day": "weekday"}.get(day, day)
         working_day = base_day == "weekday" or (

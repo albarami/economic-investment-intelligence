@@ -1,4 +1,4 @@
-"""Document 05 §16. Prepare H2 and H3 after the cube, before calibration.fit.
+"""Document 05 §16. Prepare H1, H2 and H3 before calibration.fit.
 
 The caller supplies reviewed public aggregates and pre-panel person trips.
 No generator, source file, panel draw or fit decision is needed here.
@@ -18,6 +18,7 @@ from eii_custodian.worldgen.calibration.selection import SourceChain
 from eii_custodian.worldgen.calibration.values import _hidden
 from eii_custodian.worldgen.employment.constants import (
     HOLDOUT_ACCIDENT_YEAR,
+    HOLDOUT_CENSUS_YEAR,
     HOLDOUT_FIRST_YEAR,
     HOLDOUT_FLOW_RESOLUTION,
     HOLDOUT_HALF_HOURS,
@@ -32,8 +33,10 @@ from eii_custodian.worldgen.sealed import valid_hash
 if TYPE_CHECKING:
     # Importing the mobility package at runtime would also load its generators.
     from eii_custodian.mobility.models import FrameCell, TripStart
+    from eii_custodian.worldgen.all_residents import PlacedResidents
 
 type Profile = tuple[str, str]
+
 
 # Document 05 §3, mob.pt_share. The test checks every point and the default
 # against the committed manifest. Callers cannot tune a share to the hold-out.
@@ -58,6 +61,11 @@ _REFUSALS = frozenset(
         "holdout_no_days",
         "holdout_no_trips",
         "holdout_riders",
+        "holdout_cells",
+        "holdout_districts",
+        "holdout_census",
+        "holdout_population",
+        "holdout_placed",
     }
 )
 
@@ -108,6 +116,23 @@ class DailyRiders(_Pair):
     target_unit = "riders_per_day"
     note = "H3 tests the assumed mob.pt_share more than the model."
     share: Fraction
+
+
+@dataclass(frozen=True, slots=True, repr=False)
+class DistrictPairs(_Pair):
+    """Only complete districts are paired; coverage uses counted census persons."""
+
+    check_id = "H1"
+    observed_unit = "persons_2020"
+    target_unit = "persons_2020"
+    districts: tuple[str, ...]
+    zone_source: SourceChain
+    without_figure: tuple[str, ...]
+    without_cells: tuple[str, ...]
+    without_census: tuple[str, ...]
+    without_zone_total: tuple[str, ...]
+    without_district_people: int
+    paired_population_share: Fraction | None
 
 
 @dataclass(frozen=True, slots=True, repr=False)
@@ -206,6 +231,117 @@ def _endpoint(zones: dict[int, set[str]], flow: int, named: str, wrong: str) -> 
     if len(candidates) != 1:
         raise HoldoutError("holdout_ambiguous")
     return next(iter(candidates))
+
+
+def _district(value: object) -> bool:
+    return type(value) is str and bool(value.strip()) and value.strip() == value
+
+
+def _h1_maps(
+    districts: dict[int, str | None],
+    zones: dict[int, str],
+    population: dict[str, int | None],
+    census: dict[str, int | None],
+) -> None:
+    if type(zones) is not dict or any(
+        not _whole(c) or not c or not _zone(z) for c, z in zones.items()
+    ):
+        raise HoldoutError("holdout_cells")
+    if type(districts) is not dict or any(
+        not _whole(c) or c not in zones or (d is not None and not _district(d))
+        for c, d in districts.items()
+    ):
+        raise HoldoutError("holdout_districts")
+    if type(census) is not dict or any(
+        not _district(d) or (n is not None and not _whole(n)) for d, n in census.items()
+    ):
+        raise HoldoutError("holdout_census")
+    if type(population) is not dict or any(
+        not _zone(z) or (n is not None and not _whole(n)) for z, n in population.items()
+    ):
+        raise HoldoutError("holdout_population")
+
+
+def _h1_counts(placed: PlacedResidents, zones: dict[int, str]) -> dict[int, int]:
+    if type(getattr(placed, "counts", None)) is not tuple:
+        raise HoldoutError("holdout_placed")
+    result: dict[int, int] = defaultdict(int)
+    for row in placed.counts:
+        if (
+            not _whole(getattr(row, "cell", None))
+            or row.cell not in zones
+            or getattr(row, "zone", None) != zones[row.cell]
+            or not _whole(getattr(row, "people", None))
+        ):
+            raise HoldoutError("holdout_placed")
+        result[row.cell] += row.people
+    return result
+
+
+def h1(
+    placed: PlacedResidents,
+    districts_of_cells: dict[int, str | None],
+    zones_of_cells: dict[int, str],
+    population_2020: dict[str, int | None],
+    census: dict[str, int | None],
+    *,
+    source: SourceChain,
+    zone_source: SourceChain,
+) -> DistrictPairs:
+    """Scale persons by their zone's census/placed ratio, then sum by district.
+
+    Fractions stay exact. Every frame cell contributes to its zone denominator,
+    including cells without a district. A gap in one zone taints a whole district.
+    No ranking or threshold is evaluated here.
+    """
+    _source(source, "census_district_pop", HOLDOUT_CENSUS_YEAR)
+    _source(zone_source, "zone_population", HOLDOUT_CENSUS_YEAR)
+    _h1_maps(districts_of_cells, zones_of_cells, population_2020, census)
+    counts = _h1_counts(placed, zones_of_cells)
+    totals: dict[str, int] = defaultdict(int)
+    for cell, n in counts.items():
+        totals[zones_of_cells[cell]] += n
+    scaled: dict[str, Fraction] = defaultdict(Fraction)
+    unusable: set[str] = set()
+    frame = {d for d in districts_of_cells.values() if d is not None}
+    unassigned = 0
+    for cell, zone in zones_of_cells.items():
+        n = counts.get(cell, 0)
+        district = districts_of_cells.get(cell)
+        if district is None:
+            unassigned += n
+            continue
+        target = population_2020.get(zone)
+        if target is None or (target and not totals[zone]):
+            unusable.add(district)
+        else:
+            scaled[district] += (
+                Fraction(n * target, totals[zone]) if totals[zone] else Fraction(0)
+            )
+    paired = tuple(
+        sorted(
+            d
+            for d in frame & census.keys()
+            if census[d] is not None and d not in unusable
+        )
+    )
+    denominator = sum(n for n in census.values() if n is not None)
+    numerator = sum(census[d] or 0 for d in paired)
+    return DistrictPairs(
+        observed=tuple(scaled[d] for d in paired),
+        target=tuple(Fraction(census[d] or 0) for d in paired),
+        source=source,
+        zone_source=zone_source,
+        districts=paired,
+        without_figure=tuple(sorted(d for d, n in census.items() if n is None)),
+        without_cells=tuple(sorted(census.keys() - frame)),
+        without_census=tuple(sorted(frame - census.keys())),
+        without_zone_total=tuple(sorted(unusable)),
+        without_district_people=unassigned,
+        paired_population_share=Fraction(numerator, denominator)
+        if denominator
+        else None,
+    )
 
 
 def h2(

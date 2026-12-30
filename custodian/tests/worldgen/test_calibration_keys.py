@@ -151,11 +151,30 @@ WAITING = {
 }
 # Each entry of the manifest that no row of the table names, with what brought it.
 _PART_A = "eii_custodian.worldgen.employment.inputs:read_parameters"
+_RULES = "eii_custodian.mobility.published_rules:load_published_rules"
 BROUGHT = {
     "emp.financial_centre_jobs": _PART_A,
     "emp.pooled_spread": _PART_A,
     "emp.input_activity_mix": _PART_A,
-    "s4_t04": "eii_custodian.mobility.inputs:load_split_rule",
+    "sched.government_arrival": _RULES,
+    "sched.government_work": _RULES,
+    "sched.metro": _RULES,
+    "sched.metro_friday": _RULES,
+    "sched.tram": _RULES,
+    "sched.tram_friday": _RULES,
+    "sched.outdoor_ban": _RULES,
+    "sched.doha_bus_passengers_over": _RULES,
+    "sched.doha_morning": _RULES,
+    "sched.doha_midday": _RULES,
+    "sched.doha_evening": _RULES,
+    "sched.ramadan_work_year": _RULES,
+    "sched.ramadan_government": _RULES,
+    "sched.ramadan_private_daily_hours": _RULES,
+    "sched.ramadan_private_weekly_hours": _RULES,
+    "sched.ramadan_rail_year": _RULES,
+    "sched.ramadan_metro": _RULES,
+    "sched.ramadan_metro_friday_start": _RULES,
+    "sched.ramadan_tram_friday": _RULES,
 }
 BORROWED = frozenset(NOT_CARRIED) | frozenset(UNWRITTEN)
 
@@ -313,7 +332,7 @@ def test_t4_a_named_function_that_does_not_exist_refuses(
     with refusal(f"{message} {place}"):
         check(waiting={**WAITING, key: WAITING[key]._replace(place=place)})
     with refusal(f"{message} {place}"):
-        check(brought={**BROUGHT, "s4_t04": place})
+        check(brought={**BROUGHT, "emp.financial_centre_jobs": place})
 
 
 @pytest.mark.parametrize(
@@ -333,7 +352,7 @@ def test_t4_a_named_record_that_does_not_exist_refuses(
     with refusal(f"{message} {place}"):
         check(waiting={**WAITING, key: WAITING[key]._replace(place=place)})
     with refusal(f"{message} {place}"):
-        check(brought={**BROUGHT, "s4_t04": place})
+        check(brought={**BROUGHT, "emp.financial_centre_jobs": place})
 
 
 @pytest.mark.parametrize(
@@ -389,8 +408,8 @@ def test_t4_a_reason_without_words_and_a_task_as_bringer_refuse() -> None:
     key = "name.min_edit_distance"
     with refusal(f"{key}: no reason"):
         check(waiting={**WAITING, key: WAITING[key]._replace(why=" ")})
-    with refusal("s4_t04: not brought by S4-T04"):
-        check(brought={**BROUGHT, "s4_t04": "S4-T04"})
+    with refusal("emp.financial_centre_jobs: not brought by S4-T04"):
+        check(brought={**BROUGHT, "emp.financial_centre_jobs": "S4-T04"})
 
 
 def test_t5_an_entry_without_a_row_refuses() -> None:

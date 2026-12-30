@@ -31,7 +31,13 @@ from custodian.tests.worldgen.test_wage_month_rows import (
     level_of,
     policy_of,
 )
-from feed_builders import activity, establishment, legal_entity, residence_row
+from feed_builders import (
+    activity,
+    change_marker,
+    establishment,
+    legal_entity,
+    residence_row,
+)
 from hypothesis import given, settings
 from hypothesis import strategies as st
 from linkage_fixtures import (
@@ -606,6 +612,31 @@ def test_t4_a_thousand_file_identifiers_are_valid_and_distinct() -> None:
     assert [other.next() for _ in range(1000)] != values
 
 
+@pytest.mark.parametrize("name", TABLES)
+@pytest.mark.parametrize("column", ("place_key", "gazetteer_key", "name", "lon", "lat"))
+def test_generated_wages_refuse_each_place_column_with_a_valid_hash(
+    tmp_path: Path, name: str, column: str
+) -> None:
+    assert write(tmp_path).report.verdict == "pass"
+    bundle = tmp_path / "feed"
+    unread = tmp_path / "no-number-file"
+    args = (
+        bundle,
+        CONTRACT,
+        unread,
+        unread,
+        None,
+        FeedDependencies(register_months=REGISTERS, release_window=WINDOW[:-1]),
+        GROUPS,
+    )
+    assert check_feed(*args).verdict == "pass"
+    change_marker(bundle, "record", column, "SYN-invented-place", table=name)
+    report = check_feed(*args)
+    assert report.verdict == "refuse"
+    assert ("DAT-08", "HEADER_MISSING") in refused(report)
+    assert ("DAT-09", "HASH_MISMATCH") not in refused(report)
+
+
 def test_t4_the_four_present_kinds_and_the_december_files_keep_the_base_bytes(
     tmp_path: Path,
 ) -> None:
@@ -1036,7 +1067,7 @@ def test_t5_a_written_feed_tells_that_a_close_failed(
 
     code = refusal_code(lambda: write(tmp_path, last_month()))
     monkeypatch.undo()
-    assert code == "OSError"
+    assert code == "WAGE_FEED_IO"
     assert not (tmp_path / "feed").exists()
 
 
@@ -1216,6 +1247,16 @@ def cents_text(cents: int) -> str:
     return f"{cents // 100}.{cents % 100:02d}"
 
 
+def _drawn_pay(net_cents: int) -> MonthPay:
+    """Keep every drawn net, including zero, and balance the other amounts."""
+    row = pay(net=cents_text(net_cents))
+    basic = Decimal(row.basic_salary)
+    gap = Decimal(row.net_salary) - basic - Decimal(row.extra_income)
+    if gap < 0:
+        return replace(row, deductions=str(-gap), deduction_reason_code="01")
+    return replace(row, basic_salary=str(basic + gap))
+
+
 @st.composite
 def drawn_months(draw: st.DrawFn) -> list[tuple[MonthRecord, ...]]:
     keys = st.tuples(st.sampled_from(EMPLOYER_IDS), st.sampled_from(PERSONS))
@@ -1228,7 +1269,7 @@ def drawn_months(draw: st.DrawFn) -> list[tuple[MonthRecord, ...]]:
                     employer,
                     worker,
                     month,
-                    pay(net=cents_text(draw(st.integers(0, 10**9)))),
+                    _drawn_pay(draw(st.integers(0, 10**9))),
                 )
                 for employer, worker in pairs
             )

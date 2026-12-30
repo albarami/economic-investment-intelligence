@@ -1,38 +1,27 @@
 """Exact checks work their target out from published rows. Every row is invented."""
 
 from dataclasses import fields, replace
-from decimal import Decimal as D
 from fractions import Fraction as F
 from types import SimpleNamespace
 
 import pytest
 from custodian.tests.test_calibration_fit_guards import evaluate
-from custodian.tests.worldgen.test_residents_inputs import _level, _zone
+from custodian.tests.worldgen.fit_people_support import (
+    _entries,
+    _people,
+    _plan,
+    _row,
+    _source,
+)
+from custodian.tests.worldgen.test_residents_inputs import _zone
 
 from eii_custodian.worldgen.calibration import fit, fit_report
-from eii_custodian.worldgen.residence.people import PeopleTable, ResidentCount
+from eii_custodian.worldgen.residence.people import PeopleTable
 
 MA, MB = "SYN-MA", "SYN-MB"
 Z1, Z2, Z3 = "SYN-Z1", "SYN-Z2", "SYN-Z3"
 HANDED = ("F1", "F2", "F3", "F4", "F5", "F16", "F20")
-WITHOUT_OWN_EVIDENCE = ("F3", "F4", "F5", "F16", "F20")
-
-
-def _source(**change):
-    chain = fit.SourceChain(
-        "pop_muni", "syn", "syn", "syn", "2026-01-01", "a" * 64, "2025", "syn", "1"
-    )
-    return replace(chain, **change)
-
-
-def _people(zone, activity, people, housing="family_housing", sector="private"):
-    work = ("1", sector) if activity == "employed" else (None, None)
-    return ResidentCount(zone, housing, activity, *work, people)
-
-
-def _row(municipality, indicator, value, **change):
-    row = _level(municipality, indicator, D(value), change.pop("period", "2025"))
-    return {**row, "source_id": "pop_muni", **change}
+WITHOUT_OWN_EVIDENCE = ("F3", "F4", "F5", "F20")
 
 
 CELLS = (
@@ -52,14 +41,6 @@ ROWS = (
     _row(MA, "residents", 8, period="2020"),
 )
 ZONES = (_zone(Z1, MA), _zone(Z2, MA), _zone(Z3, MB))
-
-
-def _plan():
-    return fit.prepare_fit(fit.load_roster())
-
-
-def _entries(*names):
-    return tuple(e for e in fit.load_roster() if e.check_id in names)
 
 
 def _evidence(**change):

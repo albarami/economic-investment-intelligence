@@ -1,25 +1,30 @@
 """Whole keys in a sorted log: equal keys meet in one walk, wherever their rows stood.
 
 A line begins with the whole key, never a digest of it. With a folder the lines
-that wait are written as sorted runs and merged; without one they stay in memory
-and nothing is written.
+that wait are written into it as sorted runs and merged; without one they stay in
+memory and nothing is written. The folder belongs to the caller, who holds it open
+and hands over that descriptor: no folder is made, removed or looked up by a path.
 """
 
 import heapq
+import os
 import re
-import shutil
+import secrets
 import sys
-import tempfile
-from collections.abc import Callable, Generator, Hashable, Iterable, Iterator, Sequence
-from contextlib import ExitStack, closing, contextmanager
-from pathlib import Path
-from typing import Self
+from collections.abc import Generator, Hashable, Iterable, Iterator, Sequence
+from contextlib import ExitStack, closing, contextmanager, suppress
+from functools import partial
+from itertools import batched
+from typing import Self, TextIO
 
 MESSAGE = "the key log could not be used"
-HELD_NOTE = "at this closing, the folder of a key log could not be removed"
+HELD_NOTE = "at this closing, not every file of a key log could be removed"
 ROW_LIMIT = 10**15  # a row number is written with fifteen digits
+_LINES_AT_ONCE = 64  # so many lines are made into bytes together
 _ESCAPES = str.maketrans({"\\": "\\\\", "\t": "\\t", "\n": "\\n", "\r": "\\r"})
 _ESCAPED = re.compile(r"\\(.)")
+_NEW_RUN = os.O_WRONLY | os.O_CREAT | os.O_EXCL | os.O_NOFOLLOW | os.O_CLOEXEC
+_READ_RUN = os.O_RDONLY | os.O_NOFOLLOW | os.O_CLOEXEC
 _PLAIN = {"\\": "\\", "t": "\t", "n": "\n", "r": "\r"}
 
 
@@ -36,24 +41,75 @@ def _plain(field: str) -> str:
     return _ESCAPED.sub(lambda found: _PLAIN[found.group(1)], field)
 
 
-def _close_after_error(close: Callable[[], None]) -> None:
-    """Attempt cleanup without replacing an error already being reported."""
-    try:
-        close()
-    except BaseException:
-        pass  # The owner retains every folder whose removal did not finish.
+def _text(descriptor: int) -> TextIO:
+    """A reader of a run. The descriptor keeps its owner, whatever happens here."""
+    return os.fdopen(
+        descriptor,
+        encoding="utf-8",
+        errors="surrogatepass",
+        newline="\n",
+        closefd=False,
+    )
+
+
+class _Descriptors:
+    """Descriptors with one owner from the moment they are open, closed once each.
+
+    Each step that opens and keeps one, or lets one go and closes it, is one call
+    into C. An interruption comes before such a step or after it, never inside. What
+    was not closed when the owner is forgotten is closed then.
+    """
+
+    def __init__(self) -> None:
+        self._held: list[int] = []
+
+    def __enter__(self) -> Self:
+        return self
+
+    def __exit__(self, kind: object, *_raised: object) -> None:
+        if kind is None:
+            self.close()
+        else:
+            with suppress(BaseException):  # the first error is the one that comes out
+                self.close()
+
+    def __del__(self) -> None:
+        self.close()
+
+    @property
+    def last(self) -> int | None:
+        return self._held[-1] if self._held else None
+
+    def open(self, name: str, flags: int, folder: int | None) -> int:
+        """Open a file of the folder and keep it, in one step."""
+        opener = partial(os.open, name, mode=0o600, dir_fd=folder)
+        self._held.extend(map(opener, (flags,)))
+        return self._held[-1]
+
+    def close(self) -> None:
+        """Close each one. A close that fails has let go of its descriptor too."""
+        while self._held:
+            with suppress(OSError):
+                next(map(os.close, map(self._held.pop, (-1,))))
 
 
 class KeyLog:
-    """One kind of key of one table."""
+    """One kind of key of one table.
 
-    def __init__(self, folder: Path | None = None, run_bytes: int = 20_000_000) -> None:
+    ``folder`` is the descriptor of a folder that the caller keeps open for as long
+    as the log lives. The log never closes it.
+    """
+
+    def __init__(self, folder: int | None = None, run_bytes: int = 20_000_000) -> None:
+        self._made: dict[str, _Descriptors] = {}  # each file still to remove, held open
+        self._astray = False  # a file of this log was gone or changed; not yet told
         self._folder = folder
         self._run_bytes = run_bytes
         self._waiting: list[str] = []
         self._size = 0
-        self._home: Path | None = None
-        self._runs: list[Path] = []
+        self._name = secrets.token_hex(8)  # several logs may share one folder
+        self._number = 0
+        self._runs: list[str] = []
         self.width: int | None = None
         self.held = 0  # the most bytes of lines that ever waited
 
@@ -64,16 +120,17 @@ class KeyLog:
         if kind is None:
             self.close()
         else:
-            _close_after_error(self.close)
+            self.close_beside_error()
 
     @property
-    def folder_held(self) -> bool:
-        """Whether this log still holds a folder of its own, as after a failed removal.
+    def files_held(self) -> bool:
+        """Whether a file of this log still waits to be removed, or was astray.
 
-        It tells what the log holds, not what is on the disk: a folder that somebody
-        else removed is let go at the next `close`.
+        After a plain `close` that fails, a file that could not be removed is still
+        held, and the next `close` tries it again. A file that is gone, or in whose
+        place another one stands, is told once and let go.
         """
-        return self._home is not None
+        return bool(self._made) or self._astray
 
     def add(self, key: Sequence[str], row: int, *rest: str) -> None:
         """Write one line: the key, the row number, and what else the walk needs."""
@@ -95,78 +152,105 @@ class KeyLog:
 
     def _write_run(self) -> None:
         """Sort the lines that wait, write them as one file and forget them."""
-        if not self._waiting:
+        if self._folder is None or not self._waiting:
             return
-        self._waiting.sort()
         failed = False
         try:
-            if self._home is None:
-                self._home = Path(tempfile.mkdtemp(dir=self._folder))
-            path = self._home / f"{len(self._runs):06d}"
-            with path.open(
-                "w", encoding="utf-8", errors="surrogatepass", newline="\n"
-            ) as run:
-                run.writelines(self._waiting)
-            self._runs.append(path)
+            self._waiting.sort()
+            name = f"{self._name}-{self._number:06d}"
+            self._number += 1
+            self._made[name] = made = _Descriptors()  # the owner stands first
+            descriptor = made.open(name, _NEW_RUN, self._folder)
+            for lines in batched(self._waiting, _LINES_AT_ONCE, strict=False):
+                left = memoryview("".join(lines).encode("utf-8", "surrogatepass"))
+                while left:
+                    left = left[os.write(descriptor, left) :]
+            self._runs.append(name)
+            self._waiting.clear()
+            self._size = 0
         except OSError:
             failed = True
         except BaseException:
-            _close_after_error(self.close)
+            self.close_beside_error()
             raise
-        self._waiting.clear()
-        self._size = 0
         if failed:
-            _close_after_error(self.close)
+            self.close_beside_error()
+            self._astray = False  # this very error tells it
             raise KeyLogFailure(MESSAGE)
 
     def lines(self) -> Generator[str]:
         """Every line once, in one order for memory and files; then the log is closed.
 
         A removal that fails after an early stop or beside another error is not raised
-        here: `folder_held` tells it, and the next plain `close` tries again.
+        here: `files_held` tells it, and the next plain `close` tries again.
         """
         failed = False
         try:
             self._waiting.sort()
-            with ExitStack() as opened:
+            with _Descriptors() as opened:
                 runs = [
-                    opened.enter_context(
-                        path.open(
-                            encoding="utf-8", errors="surrogatepass", newline="\n"
-                        )
-                    )
-                    for path in self._runs
+                    _text(opened.open(name, _READ_RUN, self._folder))
+                    for name in self._runs
                 ]
                 yield from heapq.merge(*runs, self._waiting)
         except (OSError, UnicodeError):
             failed = True
         except BaseException:
-            _close_after_error(self.close)
+            self.close_beside_error()
             raise
         else:
             self.close()
         if failed:
-            _close_after_error(self.close)
+            self.close_beside_error()
+            self._astray = False  # this very error tells it
             raise KeyLogFailure(MESSAGE)
 
     def close(self) -> None:
-        """Forget the lines and remove the folder of the runs."""
+        """Forget the lines and unlink the runs of this log; no folder is touched.
+
+        Only a file that this log made is unlinked. A run that no longer stands
+        under its name fails the closing, and what stands there instead stays.
+        """
+        self._sweep()
+        astray, self._astray = self._astray, False
+        if astray or self._made:
+            raise KeyLogFailure(MESSAGE)
+
+    def close_beside_error(self) -> None:
+        """Close without replacing an error in flight; `files_held` tells the rest."""
+        try:
+            self._sweep()
+        except BaseException:
+            pass  # Every file whose removal did not finish is still held.
+
+    def _sweep(self) -> None:
+        """Forget the lines and try each file once; what cannot be removed is kept."""
         self._waiting.clear()
         self._size = 0
         self._runs.clear()
-        home = self._home
-        if home is None:
-            return
-        failed = False
+        for name, made in list(self._made.items()):
+            try:
+                if not self._removed(name, made.last):
+                    self._astray = True
+            except OSError:
+                continue
+            made.close()
+            del self._made[name]
+
+    def _removed(self, name: str, descriptor: int | None) -> bool:
+        """Unlink the file that this log made; False when it does not stand there.
+
+        Without a descriptor no file was made. Whatever stands there then is not
+        known to be of this log: it stays, and the log tells that it is astray.
+        """
         try:
-            shutil.rmtree(home)
+            found = os.stat(name, dir_fd=self._folder, follow_symlinks=False)
         except FileNotFoundError:
-            failed = home.exists()  # A missing child does not prove the folder is gone.
-        except OSError:
-            failed = True
-        if failed:
-            raise KeyLogFailure(MESSAGE)
-        self._home = None
+            return descriptor is None
+        if descriptor is None or not os.path.samestat(found, os.fstat(descriptor)):
+            return False
+        os.unlink(name, dir_fd=self._folder)
+        return True
 
 
 class KeyLogs[Name: Hashable]:
@@ -175,7 +259,7 @@ class KeyLogs[Name: Hashable]:
     def __init__(
         self,
         names: Iterable[Name],
-        folder: Path | None = None,
+        folder: int | None = None,
         run_bytes: int = 20_000_000,
     ) -> None:
         self._logs: dict[Name, KeyLog] = {}
@@ -201,15 +285,16 @@ class KeyLogs[Name: Hashable]:
             self._close_beside(problem)
 
     @property
-    def folder_held(self) -> bool:
-        """Whether any of these logs still holds a folder of its own."""
-        return any(log.folder_held for log in self._logs.values())
+    def files_held(self) -> bool:
+        """Whether any of these logs still has a file to remove, or one astray."""
+        return any(log.files_held for log in self._logs.values())
 
     def _close_beside(self, problem: BaseException) -> None:
         """Close beside an error in flight, and note on it once that files stayed."""
-        _close_after_error(self.close)
+        for log in self._logs.values():
+            log.close_beside_error()
         try:
-            if self.folder_held and HELD_NOTE not in getattr(problem, "__notes__", ()):
+            if self.files_held and HELD_NOTE not in getattr(problem, "__notes__", ()):
                 problem.add_note(HELD_NOTE)
         except BaseException:
             pass  # An error that takes no note is still the one that comes out.
@@ -222,7 +307,7 @@ class KeyLogs[Name: Hashable]:
                 self._logs[name] = KeyLog(self._folder, self._run_bytes)
 
     def close(self) -> None:
-        """Try every log and report the first error, retaining failed folders."""
+        """Try every log and report the first error, retaining what stayed."""
         first: BaseException | None = None
         for log in self._logs.values():
             try:
@@ -255,8 +340,8 @@ def walk(*logs: KeyLog) -> Generator[tuple[tuple[str, ...], int, tuple[str, ...]
 
     The lines of several logs come in one order, as if one log had taken them all.
     Every log is closed at the end, also one whose lines were never asked for. After
-    an early stop or another error, `folder_held` of each log tells whether its folder
-    could not be removed, and the next plain `close` tries again.
+    an early stop or another error, `files_held` of each log tells whether a file of
+    it could not be removed, and the next plain `close` tries again.
     """
     with ExitStack() as opened:
         for log in logs:

@@ -462,6 +462,7 @@ FORM = {
     NUMBERS + name
     for name in (
         "HOLDOUT_ACCIDENT_YEAR",
+        "HOLDOUT_CENSUS_YEAR",
         "HOLDOUT_FIRST_YEAR",
         "HOLDOUT_FLOW_RESOLUTION",
         "HOLDOUT_HALF_HOURS",
@@ -480,6 +481,7 @@ def test_t6_holdouts_stay_out_of_generators():
     allowed = FORM | {
         "eii_custodian.mobility.models.FrameCell",
         "eii_custodian.mobility.models.TripStart",
+        "eii_custodian.worldgen.all_residents.PlacedResidents",
         "eii_custodian.worldgen.calibration.selection.SourceChain",
         "eii_custodian.worldgen.calibration.values._hidden",
         "eii_custodian.worldgen.employment.inputs.WorldRefusal",

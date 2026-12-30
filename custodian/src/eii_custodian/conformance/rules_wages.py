@@ -2,7 +2,7 @@
 
 import re
 from collections import defaultdict
-from decimal import Decimal
+from decimal import Decimal, InvalidOperation, Overflow
 from typing import NamedTuple
 
 from eii_custodian.conformance.constants import (
@@ -20,10 +20,47 @@ from eii_custodian.conformance.quality import (
     load_wage_bands,
     share_reaches,
 )
+from eii_custodian.conformance.schema_check import too_long_for_int, unsigned_whole
 from eii_custodian.conformance.tally import Tally
 
 Row = dict[str, str]
 INTEGER_FORM = re.compile(r"-?[0-9]+")
+
+
+def sequence_key(text: str) -> object:
+    """A convertible sequence as a number; a too-long or other text as itself."""
+    if INTEGER_FORM.fullmatch(text) is None or too_long_for_int(text):
+        return text
+    return int(text)
+
+
+def readable_amount(text: str) -> Decimal | None:
+    """A finite decimal amount, or None when the cell is left to DAT-08."""
+    if text == "":
+        return None
+    try:
+        value = Decimal(text)
+    except (InvalidOperation, Overflow, ValueError):
+        return None
+    if not value.is_finite():
+        return None
+    return value
+
+
+def with_net(total: Decimal | None, text: str) -> Decimal | None:
+    """The sum with one more cell; None once a filled cell could not be added.
+
+    A part of a sum is no sum: from then on the file has no total to hold against.
+    """
+    if total is None or text == "":
+        return total
+    amount = readable_amount(text)
+    if amount is None:
+        return None
+    try:
+        return total + amount
+    except (Overflow, InvalidOperation):
+        return None
 
 
 def check_wages(
@@ -58,17 +95,17 @@ def _files(tally: Tally, files: tuple[Row, ...], records: tuple[Row, ...]) -> No
         if file_id not in known:
             tally.hit("DAT-41", "ORPHAN_RECORD", "salary_record", index)
         text = record.get("record_sequence", "")
-        sequence: object = int(text) if INTEGER_FORM.fullmatch(text) else text
+        sequence: object = sequence_key(text)
         if sequence in sequences[file_id]:
             tally.hit("DAT-41", "DUPLICATE_SEQUENCE", "salary_record", index)
         sequences[file_id].add(sequence)
     counted: dict[str, int] = defaultdict(int)
-    nets: dict[str, Decimal] = defaultdict(Decimal)
+    nets: dict[str, Decimal | None] = defaultdict(Decimal)
     tally.at(Step.WAGES_FILE_SUMS, TABLE_ORDINALS["salary_record"])
     for record in records:
-        counted[normalise(record.get("file_id", ""))] += 1
-        if record.get("net_salary", ""):
-            nets[normalise(record.get("file_id", ""))] += Decimal(record["net_salary"])
+        file_id = normalise(record.get("file_id", ""))
+        counted[file_id] += 1
+        nets[file_id] = with_net(nets[file_id], record.get("net_salary", ""))
     tally.at(Step.WAGES_FILE_TOTALS, TABLE_ORDINALS["salary_file"])
     for index, row in enumerate(files):
         file_id = normalise(row.get("file_id", ""))
@@ -76,13 +113,20 @@ def _files(tally: Tally, files: tuple[Row, ...], records: tuple[Row, ...]) -> No
         _file_totals(tally, row, index, count, net)
 
 
-def _file_totals(tally: Tally, row: Row, index: int, count: int, net: Decimal) -> None:
+def _file_totals(
+    tally: Tally, row: Row, index: int, count: int, net: Decimal | None
+) -> None:
     """Hold what one pay file states against the count and net sum of its records."""
-    stated = int(row["record_count"]) if row.get("record_count", "").isdigit() else -1
+    parsed = unsigned_whole(row.get("record_count", ""))
+    stated = parsed if parsed is not None else -1
     if stated != count:
         tally.hit("DAT-41", "RECORD_COUNT", "salary_file", index)
-    if row.get("total_salaries", ""):
-        gap = abs(Decimal(row["total_salaries"]) - net)
+    total = readable_amount(row.get("total_salaries", ""))
+    if total is not None and net is not None:
+        try:
+            gap = abs(total - net)
+        except (Overflow, InvalidOperation):
+            return
         if gap > WAGE_TOTAL_TOLERANCE:
             tally.hit("DAT-47", "WAGE_TOTAL", "salary_file", index)
 
@@ -98,16 +142,18 @@ def _records(tally: Tally, records: tuple[Row, ...]) -> None:
             tally.hit("DAT-42", "DUPLICATE_PERSON_FILE", "salary_record", index)
         seen.add(key)
         basic = row.get("basic_salary", "")
-        if basic and Decimal(basic) <= 0:
+        basic_amount = readable_amount(basic)
+        if basic_amount is not None and basic_amount <= 0:
             tally.hit("DAT-43", "BASIC_NOT_POSITIVE", "salary_record", index)
         deductions = row.get("deductions", "")
+        deducted = readable_amount(deductions)
         if (
-            deductions
-            and Decimal(deductions) != 0
+            deducted is not None
+            and deducted != 0
             and row.get("deduction_reason_code", "") == ""
         ):
             tally.hit("DAT-43", "DEDUCTION_REASON", "salary_record", index)
-        if _full_month(row):
+        if _full_month(row) and basic_amount is not None:
             full += 1
             if basic_below_floor(basic):
                 below += 1
@@ -118,9 +164,9 @@ def _records(tally: Tally, records: tuple[Row, ...]) -> None:
 
 def _full_month(row: Row) -> bool:
     """Whether the basic wage of this record counts in the share of DAT-47."""
-    days = row.get("working_days", "")
+    days = unsigned_whole(row.get("working_days", ""))
     basic = row.get("basic_salary", "")
-    return days.isdigit() and int(days) >= FULL_MONTH_DAYS and basic != ""
+    return days is not None and days >= FULL_MONTH_DAYS and basic != ""
 
 
 def _bands(tally: Tally, files: tuple[Row, ...], records: tuple[Row, ...]) -> None:

@@ -120,6 +120,7 @@ def test_fit_requires_each_field(tmp_path, field, value):
         ("columns_missing", "PAY_SPREAD_INVALID"),
         ("columns_duplicate", "PAY_SPREAD_INVALID"),
         ("basis", "PAY_SPREAD_INVALID"),
+        ("unknown_measure_extra_row", "PAY_SPREAD_INVALID"),
         ("suppressed", "PAY_SPREAD_UNAVAILABLE"),
         ("zero", "PAY_SPREAD_INVALID"),
         ("bad_amount", "PAY_SPREAD_INVALID"),
@@ -154,6 +155,8 @@ def test_spread_refusals(tmp_path, plant, reason):
                 }
                 for r in rows
             ]
+    elif plant == "unknown_measure_extra_row":
+        rows.append({**rows[0], "basis": "invented"})
     elif plant == "columns_missing":
         table = replace(table, columns=table.columns[1:])
     elif plant == "columns_duplicate":

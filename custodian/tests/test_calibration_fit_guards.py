@@ -1025,3 +1025,16 @@ def test_mismatched_mean_reaches_the_summary():
     assert summary.checks == (
         fit.FitCheckRow("MEANS", "fit.public_mean.tolerance", False),
     )
+
+
+@pytest.mark.parametrize(
+    "observed,passed",
+    [(F(110), True), (F(90), True), (F(1101, 10), False), (F(899, 10), False)],
+    ids=["upper_boundary", "lower_boundary", "above_upper", "below_lower"],
+)
+def test_f11_uses_its_own_mean_band(observed, passed):
+    roster = fit.load_roster()
+    entry = next(row for row in roster if row.check_id == "F11")
+    evidence = fit.FixedEvidence("F11", (observed,), (F(100),), declaration=entry)
+    summary = evaluate(fit.prepare_fit(roster), fit.FitInputs(fixed=(evidence,)))
+    assert summary.checks == (fit.FitCheckRow("F11", entry.tolerance_ref, passed),)

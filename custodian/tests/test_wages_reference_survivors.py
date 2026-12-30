@@ -450,3 +450,48 @@ def test_prepare_hash_inputs_and_selection_arguments(tmp_path, monkeypatch):
 
 def test_csv_uses_lf_and_preserves_embedded_crlf():
     assert reference._csv(({"syn": "a\r\nb"},), ("syn",)) == b'syn\n"a\r\nb"\n'
+
+
+@pytest.mark.parametrize(
+    "register_keys",
+    [None, (), "invented", [("SYN-employer", "SYN-register")]],
+    ids=["none", "empty_tuple", "word", "list_of_pairs"],
+)
+def test_register_keys_must_be_a_mapping(tmp_path, register_keys):
+    inputs = fixture(tmp_path)
+    with pytest.raises(WorldRefusal) as caught:
+        build({**inputs, "register_keys": register_keys})
+    refused(caught, "PAY_INPUT")
+
+
+@pytest.mark.parametrize(
+    "spelling",
+    ["03000.00", "+3000.00", "3000", "3e3", " 3000.00", "3_000.00"],
+    ids=["leading_zero", "plus", "integer", "exponent", "leading_space", "underscore"],
+)
+def test_reference_amount_requires_canonical_spelling(tmp_path, spelling):
+    inputs = fixture(tmp_path)
+    build(inputs)
+    assert Fraction(spelling) == Fraction(3000)
+
+    def change(rows, headers):
+        row = next(r for r in rows if r["reference_net_qar"] == "3000.00")
+        row["reference_net_qar"] = spelling
+
+    rewrite_csv(inputs["destination"], "december_pay_reference.csv", change)
+    with pytest.raises(WorldRefusal) as caught:
+        reference.read_reference(inputs["destination"], **inputs_only(inputs))
+    refused(caught, "PAY_REFERENCE_DOMAIN")
+
+
+def test_coverage_columns_require_declared_order(tmp_path):
+    inputs = fixture(tmp_path)
+    build(inputs)
+
+    def change(rows, headers):
+        headers.reverse()
+
+    rewrite_csv(inputs["destination"], "december_coverage.csv", change)
+    with pytest.raises(WorldRefusal) as caught:
+        reference.read_reference(inputs["destination"], **inputs_only(inputs))
+    refused(caught, "PAY_SCHEMA")

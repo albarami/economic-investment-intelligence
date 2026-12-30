@@ -118,6 +118,7 @@ def request(
     public_cache, anchors = anchored_cache()
     grid, districts, landmarks, buildings = outlines()
     document = document or scenario()
+    document["public_cache_sha256"] = public_cache.public_cache_identity
     for plant in document["plants"]:
         index = {"syn-cell-a": 5, "syn-cell-c": 6, "syn-cell-d": 7}[plant["cell"]]
         if showcase and plant["kind"] == "canary":
@@ -274,6 +275,29 @@ def updated_cache(cache, bodies):
         dependencies=dependencies,
         contents=tuple(bodies),
         public_cache_identity=public_cache_identity((*members, *dependencies)),
+    )
+
+
+def resealed_for_cache(inputs):
+    """Give an invented changed cache its own prior scenario commitment."""
+    document = json.loads(inputs.scenario_body)
+    document["public_cache_sha256"] = inputs.public_cache.public_cache_identity
+    body = canonical(document)
+    root = inputs.repository.with_name(inputs.repository.name + "-resealed")
+    _, head = history(
+        root,
+        {
+            name: (inputs.repository / name).read_bytes()
+            for name in (MANIFEST, LABELS, ROSTER, SCORECARD)
+        }
+        | {COMMITMENT_PATH: commitments(body)},
+    )
+    return replace(
+        inputs,
+        repository=root,
+        run_commit=head,
+        scenario_body=body,
+        commitment_body=commitments(body),
     )
 
 

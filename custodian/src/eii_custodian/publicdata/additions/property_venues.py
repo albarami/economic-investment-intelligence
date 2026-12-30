@@ -241,11 +241,7 @@ def _museum_rows(
             dropped += 1
             continue
         period = _month_period(row)
-        english = _venue(links, entry.key, _text(row, "museum"))
-        arabic = _venue(links, entry.key, _text(row, "lmthf"))
-        if english["venue_key"] != arabic["venue_key"]:
-            raise AdditionError("venue_name_conflict")
-        place = _one_place(english["place_id"], arabic["place_id"])
+        venue, place = _museum_venue(entry, links, row)
         value = measure.number
         if value is None:
             raise AdditionError("measure_unparsed")
@@ -253,7 +249,7 @@ def _museum_rows(
             _visit_row(
                 entry,
                 receipt,
-                venue_key=english["venue_key"],
+                venue_key=venue,
                 venue_kind="museum_or_exhibition",
                 name_en=_text(row, "museum"),
                 name_ar=_text(row, "lmthf"),
@@ -265,6 +261,50 @@ def _museum_rows(
             )
         )
     return built, dropped
+
+
+def _museum_venue(
+    entry: Entry, links: tuple[dict[str, str], ...], row: dict[str, object]
+) -> tuple[str, str | None]:
+    """The one venue key, and the one place, that both names of a row stand for."""
+    english = _venue(links, entry.key, _text(row, "museum"))
+    arabic = _venue(links, entry.key, _text(row, "lmthf"))
+    if english["venue_key"] != arabic["venue_key"]:
+        raise AdditionError("venue_name_conflict")
+    return english["venue_key"], _one_place(english["place_id"], arabic["place_id"])
+
+
+def museum_cells(
+    entry: Entry,
+    raw: list[dict[str, object]],
+    field_map: Mapping[str, object],
+    crosswalks: Mapping[str, object],
+) -> tuple[tuple[str, str, int | None, str], ...]:
+    """Every cell of the series: venue key, month, count, and the text in its place.
+
+    A cell without a count stays, with its reviewed text; the parse leaves it out.
+    """
+    _refuse_unknown_fields(entry, raw)
+    links = crosswalks.get("venues")
+    if not isinstance(links, tuple):
+        raise AdditionError("venue_crosswalk")
+    field, missing = _missing_measure(field_map, entry.key)
+    cells: list[tuple[str, str, int | None, str]] = []
+    for row in raw:
+        measure = read_measure(row.get(field), missing_forms=missing, integral=True)
+        period = _month_period(row)
+        venue, _place = _museum_venue(entry, links, row)
+        if measure.kind is MeasureKind.MISSING:
+            cells.append((venue, period, None, str(row.get(field) or "")))
+        elif measure.number is None:
+            raise AdditionError("measure_unparsed")
+        else:
+            cells.append((venue, period, int(measure.number), ""))
+    refuse_duplicate_keys(
+        tuple({"venue_key": cell[0], "period": cell[1]} for cell in cells),
+        ("venue_key", "period"),
+    )
+    return tuple(cells)
 
 
 def _health_rows(

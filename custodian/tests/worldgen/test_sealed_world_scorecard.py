@@ -6,9 +6,11 @@ from fractions import Fraction as F
 import pytest
 from custodian.tests.worldgen.test_sealed_world_manifest import anchor
 
+from eii_custodian.worldgen.calibration import fit
 from eii_custodian.worldgen.fidelity import (
     FidelityError,
     H4Evidence,
+    fidelity_document,
     h4_comparison,
     scorecard,
 )
@@ -76,3 +78,26 @@ def test_forged_h4_pass_and_omitted_lineage_refuse():
     ):
         with pytest.raises(FidelityError, match=r"^SCORECARD_ROLE$"):
             scorecard((bad,))
+
+
+def test_road_count_error_cannot_be_scored_without_a_public_count():
+    row = replace(h4_comparison(evidence()), check_id="ROAD_COUNT")
+    with pytest.raises(FidelityError, match=r"^SCORECARD_ROLE$"):
+        scorecard((row,))
+
+
+@pytest.mark.parametrize("with_h4", [False, True])
+def test_road_count_is_not_measured_and_carries_no_error_figure(with_h4):
+    summary = fit.FitSummary(
+        (), tuple(fit.FitGapRow(e.check_id, e.gap) for e in fit.load_roster())
+    )
+    row = h4_comparison(evidence()) if with_h4 else None
+    sections = fidelity_document(summary, row)["scorecard"]
+    assert "not_measured" in sections
+    assert sections["not_measured"] == [
+        {
+            "check_id": "ROAD_COUNT",
+            "gap_reason": "NO_PUBLIC_ROAD_COUNT_HELD",
+            "counts_toward_claim": False,
+        }
+    ]

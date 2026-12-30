@@ -187,7 +187,7 @@ def test_month_shares_enter_the_manifest_as_the_visitor_season(
     )
     assert shape.payload == projected.chain.payload
     factors = season_factors(shape, manifest, load_scorecard(SCORECARD))
-    assert load_split_rule(manifest) == "invented split rule for a test"
+    assert load_split_rule(manifest) == "simulated_people"
     schedule = load_schedule(manifest)
     assert schedule.morning_start == 450
     assert schedule.friday_closure_minutes == 80
@@ -214,7 +214,7 @@ def test_month_shares_enter_the_manifest_as_the_visitor_season(
     )
     inputs = admit_inputs(request)
     _check_damaged_bindings(request)
-    assert inputs.split_rule == "invented split rule for a test"
+    assert inputs.split_rule == "simulated_people"
     assert inputs.schedule.morning_start == 450
     assert inputs.schedule.friday_closure_minutes == 80
     assert inputs.visitor_seasons == expected

@@ -5,6 +5,9 @@ from collections import Counter, defaultdict
 from dataclasses import replace
 from decimal import Decimal
 from fractions import Fraction
+from functools import partial
+from itertools import combinations
+from math import comb
 
 import pytest
 from custodian.tests.mobility_fixtures import (
@@ -12,6 +15,7 @@ from custodian.tests.mobility_fixtures import (
     ZONE_A,
     ZONE_B,
     ZONE_C,
+    clear_commute,
     frame_cell,
     sharp_request,
     stock,
@@ -31,6 +35,7 @@ from hypothesis import strategies as st
 
 from eii_custodian.mobility import cube, feed, inputs
 from eii_custodian.mobility.models import (
+    SEASONS,
     CategoryLevel,
     CategoryWeight,
     EventNumbers,
@@ -268,7 +273,11 @@ def _drawn_town(directory, people, rates, places, busy, event):
 
 
 def _clocks(marks, school):
-    """Four rising clocks of the working day and the two of school, in minutes."""
+    """Four rising clocks of the working day and the two of school, in minutes.
+
+    The one closed window lies behind every end of work in WORK, so that a bus
+    sets out when a car does. The published windows have tests of their own.
+    """
     morning, afternoon, evening, late = (30 * mark for mark in sorted(marks))
     first, last = (30 * mark for mark in sorted(school))
     return {
@@ -278,9 +287,16 @@ def _clocks(marks, school):
         "late_start": late,
         "school_start": first,
         "school_end": last,
+        "large_vehicle_windows": ((1410, 1440),),
     }
 
 
+# Every working day of the drawn tests: four rising clocks, in half hours. In
+# Ramadan work lasts six hours. The bus back needs a whole half hour after them
+# and before midnight that no window closes, so work begins at 17:00 at the
+# latest. A later day is refused, which has a test of its own.
+LAST_START = 34
+WORK = tuple(marks for marks in combinations(range(48), 4) if marks[0] <= LAST_START)
 # Every school day of the drawn tests: its first and its last clock, in half hours.
 # A day that ends before midnight leaves the pupils the last half hour at home,
 # in an hour that T4 never keeps quiet. One that ends at midnight begins at
@@ -302,7 +318,7 @@ DRAWN = {
         max_size=5,
     ),
     "busy": st.lists(st.integers(1, 3), min_size=24, max_size=24),
-    "marks": st.sets(st.integers(0, 47), min_size=4, max_size=4),
+    "marks": st.sampled_from(WORK),
     "school": st.sampled_from(SCHOOL),
     # Start, length, arrival and departure in half hours, and thirds of the crowd.
     "event": st.tuples(
@@ -336,6 +352,20 @@ NO_HOME = {**BREAK, "school": {1, 48}, "event": (4, 1, 0, 0, 0)}
 # 01:00, so the draw leaves these two days out. With work from 07:00 they are
 # days of both tests.
 EARLY = tuple({**BREAK, "school": {first, 48}} for first in (2, 3))
+# Two towns with work from 20:30: in Ramadan it would end at 02:30, and the
+# people of the accommodations would have no bus back on that day.
+LATE = tuple(
+    {
+        "people": [0, 0, 38, 0, *others, *[0] * 11],
+        "rates": ["0"] * 6,
+        "places": {(HOME[A], "retail"): 1},
+        "busy": [1] * 24,
+        "marks": {41, 42, 44, 46},
+        "school": (0, 1),
+        "event": (4, 1, 0, 0, 0),
+    }
+    for others in ((0, 0, 0), (15, 33, 24))
+)
 
 
 def _balanced(trips):
@@ -433,8 +463,9 @@ def test_t3_t4_each_school_day_of_the_draw_leaves_a_half_hour_of_free_time():
     assert getattr(DRAWN["school"], "elements", None) == SCHOOL
     schedule = inputs.load_schedule(MANIFEST)
     busy, marks = BREAK["busy"], BREAK["marks"]
-    # The first of four rising working clocks is 44 half hours at most. Work
-    # from midnight keeps no hour quiet: that is the day of T3 as well.
+    # The first of four rising clocks is 44 half hours at most, and the draw
+    # stops before that. Work from midnight keeps no hour quiet: that is the day
+    # of T3 as well.
     days = {tuple(_quiet(busy, 30 * first)[1]) for first in range(45)}
     assert tuple(busy) in days
     assert {day.index(0) for day in days if 0 in day} == set(range(22))
@@ -465,6 +496,51 @@ def test_t3_t4_a_school_day_without_a_half_hour_at_home_is_refused(tmp_path):
     assert built() == "discretionary_no_eligible_slot"
     # One clock changes: school from 02:00 leaves three half hours at home.
     assert built(school={4, 48}) is None
+
+
+def test_t3_t4_each_working_day_of_the_draw_leaves_a_bus_back():
+    # Both tests draw their working day from this list and from nowhere else.
+    assert getattr(DRAWN["marks"], "elements", None) == WORK
+    published = inputs.load_schedule(MANIFEST)
+
+    def refusals(marks):
+        """Which seasons leave the people of an accommodation no bus."""
+        clocks = replace(published, **_clocks(marks, (0, 1)))
+        bars = clocks.large_vehicle_windows
+        return {
+            (season, reason)
+            for season in SEASONS
+            for worker in ("office_worker", "shift_worker", "outdoor_worker")
+            for work in [cube.work_window(worker, "weekday", season, clocks)]
+            if (reason := _reason(partial(cube.employer_bus_slots, bars, work)))
+        }
+
+    # Work has two clocks: the first two of the four that rise.
+    pairs = {marks[:2] for marks in combinations(range(48), 4)}
+    refused = {pair: found for pair in pairs if (found := refusals((*pair, 47, 48)))}
+    assert set(map(frozenset, refused.values())) == {
+        frozenset({("ramadan", "invalid_window")})
+    }
+    # The draw leaves out what the program refuses, and nothing else: 715 of
+    # the 194,580 working days with four rising clocks.
+    kept = [m for m in combinations(range(48), 4) if m[:2] not in refused]
+    assert tuple(kept) == WORK
+    assert (comb(48, 4), len(WORK)) == (194580, 194580 - 715)
+
+
+@pytest.mark.parametrize("town", LATE)
+def test_t3_t4_a_working_day_without_a_bus_back_is_refused(tmp_path, town):
+    def built(first):
+        people, rates, places, busy, marks, school, event = town.values()
+        request = _drawn_town(tmp_path, people, rates, places, busy, event)
+        marks = {first, *sorted(marks)[1:]}
+        return _reason(lambda: _handed(request, **_clocks(marks, school)))
+
+    assert built(41) == "invalid_window"
+    # Work from 17:30 ends at 23:30, when the last half hour is closed. Work
+    # from 17:00 leaves the half hour at 23:00.
+    assert built(LAST_START + 1) == "invalid_window"
+    assert built(LAST_START) is None
 
 
 def _stadium(directory, stocks, numbers, **rates):
@@ -611,7 +687,8 @@ def _digest(records):
     return hashlib.sha256("\n".join(lines).encode()).hexdigest()
 
 
-# The free-time trips out of the three-zone world, taken before the job.
+# The free-time trips out of the three-zone world, taken before the job. They
+# hold while no closed window stands in the way of an employers' bus.
 OUT_RECORDS = 29388
 OUT_DIGEST = "0092532635c52340b75ff067e68b99638d55f08d82d26b37f699756359ce9be4"
 
@@ -626,13 +703,16 @@ def test_t6_each_free_time_trip_out_is_the_same_record_and_stands_once(tmp_path)
         return result
 
     (tmp_path / "sharp").mkdir()
-    with pytest.MonkeyPatch.context() as patch:
-        patch.setattr(cube, "_half_hours", placing)
-        checked, _, handed = _handed(sharp_request(tmp_path / "sharp"))
-    (placed,) = made
-    times = Counter(id(trip) for trip in handed)
-    assert placed
-    assert {times[id(trip)] for trip in placed} == {1}
+    published = sharp_request(tmp_path / "sharp")
+    for request in (published, clear_commute(published, tmp_path)):
+        made.clear()
+        with pytest.MonkeyPatch.context() as patch:
+            patch.setattr(cube, "_half_hours", placing)
+            checked, _, handed = _handed(request)
+        (placed,) = made
+        times = Counter(id(trip) for trip in handed)
+        assert placed
+        assert {times[id(trip)] for trip in placed} == {1}
     records = _free_time_out(checked)
     assert (len(records), _digest(records)) == (OUT_RECORDS, OUT_DIGEST)
 
@@ -753,8 +833,9 @@ def test_t10_every_group_that_travels_by_hand(tmp_path, one_flow_cell):
             # 6 x 0.15 = 0.9 trips a day.
             *_evening(A, B, "0.45"),
             # People of a labour accommodation in zone B who work in zone A.
-            (13, B, A, B, D(4), False),
-            (28, A, B, B, D(4), False),
+            # Their bus leaves at 05:30 and may run back from 15:00.
+            (11, B, A, B, D(4), False),
+            (30, A, B, B, D(4), False),
             # 4 x 0.15 = 0.6 trips a day.
             *_evening(B, B, "0.3"),
             # People without work in zone B: 5 x 0.6 = 3 trips a day.

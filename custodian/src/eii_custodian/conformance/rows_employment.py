@@ -1,6 +1,5 @@
 """Judge employment.v1 one row at a time, with the report of check_employment."""
 
-from pathlib import Path
 from typing import Self
 
 from eii_custodian.conformance.constants import (
@@ -47,7 +46,7 @@ class EmploymentRows:
         nationality: NationalityList,
         adapter: str,
         *,
-        work_folder: Path | None = None,
+        work_folder: int | None = None,
         run_bytes: int = 20_000_000,
     ) -> None:
         self._dependencies = dependencies
