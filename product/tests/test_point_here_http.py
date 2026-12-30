@@ -29,6 +29,7 @@ from product.tests.test_point_context_http import (
     point_parity,
     positions,
     released,
+    tables_with,
     unmounted,
 )
 from product.tests.test_tools_http import CardStore
@@ -39,6 +40,8 @@ from eii_core.calc.point_reads import SourceRef, ZoneFeature, multipart_zone_of_
 from eii_core.facts import fact_id
 from eii_core.shapes import great_circle_m
 from eii_product.api.building_heights import ReleasedBuildingHeights
+from eii_product.api.point_bind import StoreRead, refuse_other_rows
+from eii_product.store.registry import PACKAGED
 from eii_product.tools.point_context import QUERY_NAMES, point_context
 
 ORDER = (
@@ -332,6 +335,44 @@ def made(app):
 @pytest.fixture(scope="module")
 def wide(tmp_path_factory):
     with world(tmp_path_factory.mktemp("point-here")) as held:
+        yield held
+
+
+@pytest.fixture(scope="module")
+def fsq_building(tmp_path_factory):
+    """Two cafes at the same spot, and a closed one alone in the next district."""
+    from product.tests.test_place_reads import CAFE, EDITION
+
+    def cafes(rows):
+        opened = dict(
+            rows[0],
+            fsq_place_id="INVENTED-open",
+            name="INVENTED Open",
+            category_ids=CAFE,
+            category_labels="INVENTED Cafe",
+            source_release=EDITION,
+            lat=Decimal(str(SPOT[0])),
+            lon=Decimal(str(SPOT[1])),
+        )
+        closed = dict(
+            opened,
+            fsq_place_id="INVENTED-closed",
+            name="INVENTED Closed",
+            date_closed=date(2099, 1, 1),
+        )
+        former = dict(
+            closed,
+            fsq_place_id="INVENTED-former",
+            name="INVENTED Former",
+            date_closed=date(2026, 2, 1),
+            lat=Decimal(str(NEIGHBOUR[0])),
+            lon=Decimal(str(NEIGHBOUR[1])),
+        )
+        return [opened, closed, former]
+
+    change = tables_with({"pub_place": lambda rows: [], "pub_place_fsq": cafes})
+    folder = tmp_path_factory.mktemp("fsq-building")
+    with world(folder, lambda tables: change(widen(tables))) as held:
         yield held
 
 
@@ -768,6 +809,57 @@ def test_h4_the_same_shop_in_both_tables_has_two_sources_and_two_counts(client):
     for count in slot["counts"]:
         assert facts[count["fact_id"]]["unit"] == "count"
         assert facts[count["fact_id"]]["geography"]["kind"] == "area_shape"
+
+
+@pytest.mark.parametrize(
+    "point, expected", [(SPOT, ["public_places:INVENTED-open"]), (NEIGHBOUR, [])]
+)
+def test_fsq_card_counts_and_lists_only_open_places(fsq_building, point, expected):
+    here, facts = here_of(Client(fsq_building[0]), point)
+    places = here["places"]
+    assert {
+        count["table"]: facts[count["fact_id"]]["value"] for count in places["counts"]
+    } == {"pub_place": 0, "pub_place_fsq": len(expected)}
+    assert [item["key"] for item in places["items"]] == expected
+    distances = [facts[item["distance_fact_id"]] for item in places["items"]]
+    assert [fact["unit"] for fact in distances] == ["metres"] * len(expected)
+    assert [item["key"] for item in here["building"]["places"]] == expected
+
+
+@pytest.fixture
+def fsq_read(fsq_building):
+    app, store, _, _ = fsq_building
+    name = "point_here_places_fsq"
+    params = {"fsq_place_id": ["INVENTED-open", "INVENTED-closed"]}
+    result = store.fetch(PACKAGED.lookup(name), params)
+    return app.state.release_mount, StoreRead(name, params, result)
+
+
+def test_fsq_keyed_read_agrees_with_the_mounted_rows(fsq_read):
+    mount, read = fsq_read
+    assert [row[0] for row in read.result.rows] == ["INVENTED-open"]
+    refuse_other_rows([read], mount.rows, mount.point_columns)
+
+
+@pytest.mark.parametrize("fault", ["missing", "changed", "extra", "closed"])
+def test_fsq_comparison_refuses_wrong_rows(fsq_read, fault):
+    mount, read = fsq_read
+    held = {r["fsq_place_id"]: r for r in mount.rows["pub_place_fsq"]}
+    opened = held["INVENTED-open"]
+    rows = {
+        "missing": [],
+        "changed": [dict(opened, name="INVENTED Changed")],
+        "extra": [opened, dict(opened, fsq_place_id="INVENTED-extra")],
+        "closed": [opened, held["INVENTED-closed"]],
+    }[fault]
+    result = read.result
+    wrong = replace(
+        result, rows=tuple(tuple(r[c] for c in result.columns) for r in rows)
+    )
+    with pytest.raises(ValueError, match=r"^chain_refused$"):
+        refuse_other_rows(
+            [replace(read, result=wrong)], mount.rows, mount.point_columns
+        )
 
 
 def _metres(point, row):

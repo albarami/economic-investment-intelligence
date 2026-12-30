@@ -7,6 +7,9 @@ from datetime import date
 from decimal import Decimal
 
 import pytest
+from product.tests.test_point_here_http import NEIGHBOUR
+from product.tests.test_point_here_http import SPOT as BUILDING_SPOT
+from product.tests.test_point_here_http import fsq_building as fsq_building
 from product.tests.test_tools_http import service as service
 from product.tests.test_tools_http import shape_area
 
@@ -788,6 +791,35 @@ def reviewed_release(tmp_path_factory):
     with released(tmp_path_factory.mktemp("directory"), page_tables()) as (app, *_):
         client = Client(app)
         yield client, served_pair(client)
+
+
+@pytest.mark.parametrize(
+    "point, expected", [(BUILDING_SPOT, ["INVENTED-open"]), (NEIGHBOUR, [])]
+)
+def test_fsq_listed_near_excludes_closed_places(fsq_building, point, expected):
+    from product.tests.test_point_context_http import Client, answered, area
+
+    client = Client(fsq_building[0])
+    args = {"area_id": area(client, point), "kind": "cafes"}
+    body = answered(client.post("/api/tools/listed_near", json=args))
+    assert body["status"] == "OK" and body["payload"]["edition"] == EDITION
+    count, *members = body["payload"]["entries"]
+    assert value(body, count) == len(expected)
+    assert [row["id"] for row in members] == expected
+
+
+def test_fsq_districts_exclude_closed_places(fsq_building):
+    from product.tests.test_point_context_http import Client, answered
+
+    client = Client(fsq_building[0])
+    args = {"districts": DISTRICTS, "kind": "cafes"}
+    body = answered(client.post("/api/tools/district_compare", json=args))
+    entries = body["payload"]["entries"]
+    assert [value(body, e["listed"]) for e in entries] == [1, 0]
+    assert [[row["id"] for row in e["members"]] for e in entries] == [
+        ["INVENTED-open"],
+        [],
+    ]
 
 
 def test_t1_only_mapped_second_directory_members_over_http(reviewed_release):

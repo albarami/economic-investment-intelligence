@@ -118,8 +118,6 @@ def test_scan_places_parity_guard_with_stand_in_second_engine(tmp_path, scenario
     from datetime import date
     from decimal import Decimal
 
-    import duckdb
-    from product.tests.make_area_support import write_database
     from product.tests.scan_places_support import records, replace_rows
 
     from eii_core.calc.public_series import rounded
@@ -202,36 +200,7 @@ def test_scan_places_parity_guard_with_stand_in_second_engine(tmp_path, scenario
     )
     store.engine = "postgres"  # A stand-in label, never a Postgres connection.
     path = tmp_path / "SYN-places.duckdb"
-    write_database(path)
-    connection = duckdb.connect(str(path))
-    types = {
-        "text": "VARCHAR",
-        "numeric": "DECIMAL(24,8)",
-        "date": "DATE",
-        "bigint": "BIGINT",
-    }
-    for query in PACKAGED.queries:
-        if not query.name.startswith("scan_places_"):
-            continue
-        table = query.tables[0].name
-        connection.execute(
-            "CREATE TABLE "
-            + table
-            + " ("
-            + ", ".join(c.name + " " + types[c.type_name] for c in query.returns)
-            + ")"
-        )
-        rows = store._rows[query.name]
-        if rows:
-            connection.executemany(
-                "INSERT INTO "
-                + table
-                + " VALUES ("
-                + ",".join("?" for _ in query.returns)
-                + ")",
-                rows,
-            )
-    connection.close()
+    write_scan_database(path, store, {})
     inventory = Inventory(
         tuple(q for q in PACKAGED.queries if q.name in QUERY_NAMES),
         PACKAGED.token,
@@ -267,3 +236,41 @@ def test_scan_places_parity_guard_with_stand_in_second_engine(tmp_path, scenario
         assert set(result.traces["embedded"]) == set(QUERY_NAMES)
     finally:
         embedded.close()
+
+
+def write_scan_database(path, store, closures):
+    """The closing date belongs to the input table only, outside the projection."""
+    import duckdb
+    from product.tests.make_area_support import write_database
+
+    from eii_product.store.registry import PACKAGED
+
+    write_database(path)
+    types = {
+        "text": "VARCHAR",
+        "numeric": "DECIMAL(24,8)",
+        "date": "DATE",
+        "bigint": "BIGINT",
+    }
+    with duckdb.connect(str(path)) as connection:
+        for query in PACKAGED.queries:
+            if not query.name.startswith("scan_places_"):
+                continue
+            table = query.tables[0].name
+            columns = [c.name + " " + types[c.type_name] for c in query.returns]
+            rows = store._rows[query.name]
+            if table == "pub_place_fsq":
+                columns.append("date_closed DATE")
+                rows = [(*row, closures.get(row[0])) for row in rows]
+            connection.execute(
+                "CREATE TABLE " + table + " (" + ", ".join(columns) + ")"
+            )
+            if rows:
+                connection.executemany(
+                    "INSERT INTO "
+                    + table
+                    + " VALUES ("
+                    + ",".join("?" for _ in columns)
+                    + ")",
+                    rows,
+                )

@@ -182,7 +182,12 @@ def _verified(
     if name in _HERE_KEYED:
         table, column = _HERE_KEYED[name]
         keys = set(cast(Sequence[str], params[column]))
-        return table, [row for row in rows.get(table, ()) if row[column] in keys]
+        return table, [
+            row
+            for row in rows.get(table, ())
+            if row[column] in keys
+            and (table != "pub_place_fsq" or row["date_closed"] is None)
+        ]
     if name in {"sector_facts_utility", "sector_facts_utility_national"}:
         chosen = _utility(rows.get(UTILITY_TABLE, ()), params["periods"])
         national = name == "sector_facts_utility_national"

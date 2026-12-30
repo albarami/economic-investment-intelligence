@@ -5,6 +5,7 @@ not execution by a live PostgreSQL engine.
 """
 
 import json
+from contextlib import closing
 from dataclasses import replace
 
 import pytest
@@ -17,6 +18,7 @@ from product.tests.test_place_reads import (
     district_tables,
     listed,
 )
+from product.tests.test_point_here_http import fsq_building as fsq_building
 from product.tests.test_tools_http import CardStore
 from product.tests.test_tools_http import service as service
 from public_release_fixture import (
@@ -105,6 +107,36 @@ def envelope(result):
         sort_keys=True,
         ensure_ascii=False,
     )
+
+
+@pytest.mark.parametrize(
+    "name, params",
+    [
+        ("layer_public_places_fsq", {}),
+        (
+            "point_here_places_fsq",
+            {"fsq_place_id": ["INVENTED-open", "INVENTED-closed"]},
+        ),
+        ("scan_places_fsq", {}),
+        ("place_reads_places", {"category_ids": [CAFE]}),
+    ],
+)
+def test_fsq_open_rows_match_on_both_adapters(fsq_building, name, params):
+    _, embedded, _, rows = fsq_building
+    # The recording driver projects the expected rows independently of the SQL.
+    held = rows["pub_place_fsq"]
+    assert len(held) == 3
+    recorded = CardStore()
+    recorded.tables["pub_place_fsq"] = [r for r in held if r["date_closed"] is None]
+    driver = RecordingDriver(recorded, {name})
+    query = PACKAGED.lookup(name)
+    actual = embedded.fetch(query, params)
+    with closing(PostgresStore(driver, embedded.release_id, PACKAGED)) as postgres:
+        expected = postgres.fetch(query, params)
+    assert driver.calls == [name]
+    assert [row[0] for row in actual.rows] == ["INVENTED-open"]
+    assert actual == expected
+    assert "p.date_closed IS NULL" in next(iter(driver.named_sql))
 
 
 @pytest.mark.parametrize("tool", ["listed_near", "district_compare"])

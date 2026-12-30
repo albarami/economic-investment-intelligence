@@ -378,6 +378,43 @@ def credit_fixture(table, licence="SYN-licence", attribution="SYN attribution"):
     return store, context, request
 
 
+@pytest.mark.parametrize("limit", [50, 1])
+def test_fsq_scan_excludes_the_closer_closed_place_before_routing(tmp_path, limit):
+    from contextlib import closing
+    from dataclasses import replace
+    from datetime import date
+
+    from product.tests.scan_places_support import records, replace_rows
+    from product.tests.test_scan_places_parity import write_scan_database
+
+    from eii_product.store.embedded import EmbeddedStore
+    from eii_product.store.registry import PACKAGED
+    from eii_product.tools.scan_places import scan_places
+
+    store, context, request = credit_fixture("pub_place_fsq")
+    replace_rows(store, "places", [])
+    base = records(store, "fsq")[0]
+    opened = dict(base, fsq_place_id="SYN-open", name="SYN Open", lon=Decimal("0.001"))
+    closed = dict(base, fsq_place_id="SYN-closed", name="SYN Closed")
+    replace_rows(store, "fsq", [closed, opened])
+    path = tmp_path / "SYN-scan.duckdb"
+    write_scan_database(path, store, {"SYN-closed": date(2025, 1, 2)})
+    routed = []
+
+    def route(graph, mode, origin, destination):
+        routed.append(destination)
+        return (Decimal("0.15") if destination[1] else Decimal("0.01")), "kilometers"
+
+    with closing(EmbeddedStore(path, store.release_id, PACKAGED)) as embedded:
+        result = scan_places(
+            embedded, dict(request, limit=limit), replace(context, route=route)
+        )
+    assert result.status == "OK"
+    assert [place.place_id for place in result.payload.places_fsq] == ["SYN-open"]
+    assert routed == [(Decimal(0), Decimal("0.001"))]
+    assert [f.value for f in result.facts if f.unit == "metres"] == [150]
+
+
 def credit_place(result, table):
     assert result.status == "OK"
     return (
