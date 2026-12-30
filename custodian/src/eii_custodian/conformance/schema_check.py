@@ -8,6 +8,7 @@ and scale. A keyword stated in a schema and ignored here would leave a hole.
 import datetime as dt
 import json
 import re
+import sys
 from decimal import Decimal
 from functools import cache
 from pathlib import Path
@@ -18,6 +19,7 @@ from eii_custodian.conformance.locate import repository_root
 Schema = dict[str, Any]
 _DECIMAL = re.compile(r"^-?[0-9]+(\.[0-9]+)?$")
 _INTEGER = re.compile(r"^-?[0-9]+$")
+_DIGITS = re.compile(r"[0-9]+")
 
 
 def gender_structure_reason(schema: Schema, codes: tuple[str, ...] = ()) -> str | None:
@@ -162,6 +164,19 @@ def _bound_defect(schema: Schema, raw: str) -> str | None:
     return None
 
 
+def too_long_for_int(text: str) -> bool:
+    """Whether this text of digits is longer than the interpreter converts."""
+    limit = sys.get_int_max_str_digits()
+    return 0 < limit < len(text.removeprefix("-"))
+
+
+def unsigned_whole(text: str) -> int | None:
+    """An ASCII digit count the interpreter can convert, else None."""
+    if _DIGITS.fullmatch(text) is None or too_long_for_int(text):
+        return None
+    return int(text)
+
+
 def value_defect(schema: Schema, raw: str) -> str | None:
     """Return the keyword a cell violates, or None when the cell matches."""
     if "anyOf" in schema:
@@ -199,6 +214,8 @@ def value_defect(schema: Schema, raw: str) -> str | None:
         bound = _bound_defect(schema, raw)
         if bound is not None:
             return bound
+        if too_long_for_int(raw):
+            return "maximum" if not raw.startswith("-") else "minimum"
         value = int(raw)
         if value < (0 if schema.get("format") == "cell" else -(2**63)):
             return "minimum"

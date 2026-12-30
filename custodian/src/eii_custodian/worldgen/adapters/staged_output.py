@@ -2,6 +2,10 @@
 
 Rollback covers exceptions, including KeyboardInterrupt. An external kill
 can leave a private folder or partially published files behind.
+A failed removal answers with IO_FAILURE in place of whatever was caught,
+a feed refusal and an interrupt too. Every OSError of any stage becomes
+that word. The destination folders are taken as belonging to this one
+writer while it runs.
 """
 
 import os
@@ -47,12 +51,37 @@ def _rollback(owned: Owned) -> bool:
     return failed
 
 
+def unwritable(value: object) -> bool:
+    """A text that UTF-8 cannot write, such as a lone surrogate."""
+    if not isinstance(value, str):
+        return False
+    rejected = False
+    try:
+        value.encode("utf-8")
+    except UnicodeEncodeError:
+        rejected = True
+    return rejected
+
+
+def _foreign_beside(folder: Path, allowed: frozenset[str]) -> bool:
+    """Whether an existing folder holds a name outside the closed list."""
+    if not folder.is_dir():
+        return False
+    return any(entry.name not in allowed for entry in folder.iterdir())
+
+
 def _publish(output: Path, links: Path, contract: str, owned: Owned) -> None:
     """Only contract names can cross. The linker also requires a fresh folder."""
     bundle = output.parent / "bundle"
-    _directory(bundle, owned)
     tables = (f"{name}.csv" for name in CONTRACT_TABLES[contract])
     names = (*tables, *DECLARATION_FILES)
+    allowed_bundle = frozenset(names)
+    allowed_output = frozenset((output.name, "bundle", "adapter_manifest.json"))
+    if _foreign_beside(bundle, allowed_bundle) or _foreign_beside(
+        output.parent, allowed_output
+    ):
+        raise_closed("OUTPUT_NOT_EMPTY")
+    _directory(bundle, owned)
     planned = [
         *((output / "bundle" / name, bundle / name) for name in names),
         *((links / name, links.parent / name) for name in publish.OUTPUT_NAMES),

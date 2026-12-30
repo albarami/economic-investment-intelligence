@@ -16,7 +16,7 @@ import hashlib
 import json
 from collections.abc import Mapping, Sequence
 from dataclasses import dataclass, replace
-from decimal import Decimal, InvalidOperation
+from decimal import Decimal
 from pathlib import Path
 
 from eii_custodian.conformance.constants import SYNTHETIC_ADAPTER
@@ -37,7 +37,7 @@ from eii_custodian.worldgen.adapters.residence_swap import (
     SwapLineage,
     SwapRefusal,
 )
-from eii_custodian.worldgen.adapters.staged_output import staged_output
+from eii_custodian.worldgen.adapters.staged_output import staged_output, unwritable
 
 CONTRACT = "wages.v1"
 PRODUCED_AT = "2026-02-01T00:00:00Z"
@@ -100,28 +100,20 @@ def inject_wage_swap(request: WageSwapRequest) -> WageSwapResult:
     def build(output: Path, links: Path) -> WageSwapResult:
         staged = replace(request, output_dir=output, link_output=links)
         bundle = _write_bundle(staged, files, records)
-        report: Report | None
-        try:
-            report = check_feed(
-                bundle,
-                CONTRACT,
-                request.register_file,
-                request.fc_register_file,
-                request.cell_catalogue,
-                FeedDependencies(
-                    register_months=request.register_months,
-                    release_window=request.release_window,
-                    normalisation_sif=sif_count,
-                    normalisation_payment=payment_count,
-                ),
-                request.nationality_groups.values,
-            )
-        except InvalidOperation:
-            # Some wage predicates parse rejected decimals before the checker
-            # can return a report. No rule list was returned in that case.
-            report = None
-        if report is None:
-            raise SwapRefusal("FEED_REFUSED")
+        report = check_feed(
+            bundle,
+            CONTRACT,
+            request.register_file,
+            request.fc_register_file,
+            request.cell_catalogue,
+            FeedDependencies(
+                register_months=request.register_months,
+                release_window=request.release_window,
+                normalisation_sif=sif_count,
+                normalisation_payment=payment_count,
+            ),
+            request.nationality_groups.values,
+        )
         if report.verdict != "pass":
             raise SwapRefusal(
                 "FEED_REFUSED",
@@ -271,6 +263,8 @@ def _guard_raw(rows: Sequence[RawRow], table: str, ceiling: int) -> None:
     header = header_names(load_schema(CONTRACT, table))
     for row in rows:
         if set(row) - set(header):
+            raise SwapRefusal("RAW_FIELD_REJECTED")
+        if any(unwritable(value) for value in row.values()):
             raise SwapRefusal("RAW_FIELD_REJECTED")
 
 

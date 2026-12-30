@@ -12,7 +12,7 @@ import traceback
 import tracemalloc
 from collections import Counter
 from collections.abc import Iterator
-from decimal import DecimalException, localcontext
+from decimal import localcontext
 from pathlib import Path
 from typing import Any
 
@@ -358,17 +358,25 @@ def test_t5_decimal_feed_order(tmp_path: Path) -> None:
         ("salary_file", "record_count", "²"),
     ],
 )
-def test_t6_same_numeric_error(
+def test_t6_an_unreadable_number_ends_in_one_report(
     tmp_path: Path, table: str, field: str, text: str
 ) -> None:
     _class()
     files = (_file(**{field: text}),) if table == "salary_file" else (_file(),)
     records = (_record(**{field: text}),) if table == "salary_record" else (_record(),)
-    with pytest.raises((DecimalException, ValueError)) as old:
-        _old(files, records)
-    with pytest.raises(type(old.value)):
-        _new(files, records, tmp_path, 1)
+    expected = _old(files, records)
+    _same(_new(files, records, tmp_path, 1), expected)
     assert not list(tmp_path.iterdir())
+
+
+class _BrokenRow(dict[str, str]):
+    def get(self, key: str, default: str | None = None) -> str:  # type: ignore[override]
+        raise RuntimeError("invented cell fault")
+
+
+class _BrokenTally(Tally):
+    def at(self, *_place: object) -> None:  # type: ignore[override]
+        raise RuntimeError("invented fault at the end")
 
 
 def test_t4_cleanup_and_table_refusal(tmp_path: Path) -> None:
@@ -401,14 +409,21 @@ def test_t4_cleanup_and_table_refusal(tmp_path: Path) -> None:
     assert not list(tmp_path.iterdir())
     judge = cls(DEPENDENCIES, COVERAGE, work_folder=held(tmp_path), run_bytes=1)
     judge.row(Tally(), "salary_file", 0, _file())
-    with pytest.raises(DecimalException):
-        judge.row(Tally(), "salary_record", 0, _record(basic_salary="bad"))
+    judge.row(Tally(), "salary_record", 0, _record(basic_salary="bad"))
+    # Outside a ``with``, so that nothing but the fault itself can clean up.
+    with pytest.raises(RuntimeError, match=r"^invented cell fault$"):
+        judge.row(Tally(), "salary_record", 1, _BrokenRow(_record()))
     assert not list(tmp_path.iterdir())
     judge = cls(DEPENDENCIES, COVERAGE, work_folder=held(tmp_path), run_bytes=1)
     judge.row(Tally(), "salary_file", 0, _file(total_salaries="bad"))
     judge.row(Tally(), "salary_record", 0, _record())
-    with pytest.raises(DecimalException):
-        judge.end(Tally())
+    judge.end(Tally())
+    assert not list(tmp_path.iterdir())
+    judge = cls(DEPENDENCIES, COVERAGE, work_folder=held(tmp_path), run_bytes=1)
+    judge.row(Tally(), "salary_file", 0, _file())
+    judge.row(Tally(), "salary_record", 0, _record())
+    with pytest.raises(RuntimeError, match=r"^invented fault at the end$"):
+        judge.end(_BrokenTally())
     assert not list(tmp_path.iterdir())
 
 

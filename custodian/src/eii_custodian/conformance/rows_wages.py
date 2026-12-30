@@ -16,7 +16,6 @@ from eii_custodian.conformance.key_log import KeyLogs, repeated, walk
 from eii_custodian.conformance.models import FeedDependencies
 from eii_custodian.conformance.quality import basic_below_floor, share_reaches
 from eii_custodian.conformance.rules_wages import (
-    INTEGER_FORM,
     Row,
     _bands,
     _covered,
@@ -25,8 +24,11 @@ from eii_custodian.conformance.rules_wages import (
     _normalisation,
     _records,
     _window,
+    added_amount,
+    readable_amount,
     register_row,
     register_sets,
+    sequence_key,
 )
 from eii_custodian.conformance.tally import Tally
 
@@ -140,18 +142,19 @@ class WageRows:
 
     def _record(self, tally: Tally, index: int, row: Row) -> None:
         _records(_AtRow(tally, index), (row,))
-        if _full_month(row):
+        if (
+            _full_month(row)
+            and readable_amount(row.get("basic_salary", "")) is not None
+        ):
             self._full += 1
             self._below += basic_below_floor(row["basic_salary"])
         file_id = normalise(row.get("file_id", ""))
         net = row.get("net_salary", "")
         self._logs["nets"].add((file_id, RECORD_SEEN), index, net)
         text = row.get("record_sequence", "")
-        numeric = INTEGER_FORM.fullmatch(text) is not None
-        sequence = str(int(text)) if numeric else text
-        self._logs["sequences"].add(
-            (file_id, "number" if numeric else "text", sequence), index
-        )
+        key = sequence_key(text)
+        kind = "text" if isinstance(key, str) else "number"
+        self._logs["sequences"].add((file_id, kind, str(key)), index)
         self._logs["people"].add((file_id, normalise(row.get("person_id", ""))), index)
 
     def forget(self, table: str) -> None:
@@ -194,8 +197,11 @@ class WageRows:
                         files += 1
                     elif seen == RECORD_SEEN:
                         records += 1
-                        if rest[0]:
-                            net += Decimal(rest[0])
+                        amount = readable_amount(rest[0])
+                        if amount is not None:
+                            summed = added_amount(net, amount)
+                            if summed is not None:
+                                net = summed
                         if not files:
                             tally.at(
                                 Step.WAGES_FILE_RECORDS, TABLE_ORDINALS["salary_record"]
