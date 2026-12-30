@@ -26,7 +26,7 @@ MONTHS = frozenset(f"{month:02d}" for month in range(1, 13))
 # These stand for no count and say nothing of a closure. Every other reviewed
 # text without a count is a note of the source that a venue was not open.
 DASHES = frozenset({"", "-", "--"})
-EVIDENCE = ("year", "venue", "publisher", "page", "read_on", "words")
+EVIDENCE = ("year", "venue", "publisher", "page", "read_on", "words", "dated_by")
 
 Cell = tuple[str, str, int | None, str]
 

@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 from fractions import Fraction
+from functools import partial
 from pathlib import Path
 
 import pytest
@@ -25,6 +26,7 @@ from eii_custodian.worldgen.calibration.visitor_years import (
     EXCLUDED,
     GAP,
     INCOMPLETE,
+    _shares,
     check_manifest_years,
     read_exclusions,
     sensitivity,
@@ -51,9 +53,24 @@ def cells_of(year, venue="hall", first=10, **changed):
 
 
 def refusal(call) -> str:
-    with pytest.raises(MobilityRefusal) as caught:
+    """The word of the refusal; any other error is named, so that a case fails."""
+    try:
         call()
-    return caught.value.reason
+    except MobilityRefusal as error:
+        return error.reason
+    except Exception as error:
+        return f"open error {type(error).__name__}"
+    return "not refused"
+
+
+def parse_refusal(call) -> str:
+    try:
+        call()
+    except AdditionError as error:
+        return error.name
+    except Exception as error:
+        return f"open error {type(error).__name__}"
+    return "not refused"
 
 
 def test_t1_each_reason_by_hand():
@@ -136,6 +153,37 @@ def test_t5_the_sensitivity_is_shown_and_moves_no_year():
     assert year_rule(cells, CUP, frozenset({2016})) == rule
 
 
+def test_t5_the_share_of_a_month_is_that_of_all_venues_together():
+    """Two unlike venues: 10 and 30 a month, the small one with 130 in its peak."""
+    cells = []
+    for year, peak in ((2013, 1), (2014, 1), (2015, 7)):
+        for month in range(1, 13):
+            period = f"{year}-{month:02d}"
+            cells.append(("small", period, 130 if month == peak else 10, ""))
+            cells.append(("large", period, 30, ""))
+    # A year has 240 + 360 = 600 visits: 160 of 600 in its peak, 40 of 600 in any
+    # other month, so a peak stands 1/5 above. Each of the two like years misses
+    # the mean of the others by half of that, the third by all: the middle is 1/10.
+    rule = year_rule(cells, CUP, NONE)
+    years = (2013, 2014, 2015)
+    assert rule.admitted == years
+    assert _shares(cells, 2013) == [Fraction(4, 15), *[Fraction(1, 15)] * 11]
+    shown = sensitivity(cells, rule)
+    assert shown[years] == Fraction(1, 10)
+    turned = cells[::-1]
+    assert year_rule(turned, CUP, NONE) == rule
+    assert sensitivity(turned, rule) == shown
+
+
+def test_t5_a_share_without_a_count_or_a_visit_refuses():
+    three = [c for y in (2013, 2014, 2015) for c in cells_of(y)]
+    rule = year_rule(three, CUP, NONE)
+    gone = [*three[:-1], ("hall", "2015-12", None, "-")]
+    assert refusal(lambda: sensitivity(gone, rule)) == "missing_month"
+    nought = [(venue, at, 0, "") for venue, at, _count, _text in three]
+    assert refusal(lambda: sensitivity(nought, rule)) == "missing_calibration"
+
+
 def written(folder: Path, **changed) -> Path:
     evidence = {
         "year": 2020,
@@ -144,6 +192,7 @@ def written(folder: Path, **changed) -> Path:
         "page": "SYN page",
         "read_on": "2026-12-30",
         "words": "SYN closed",
+        "dated_by": "SYN day on the page",
     }
     entry = {"excluded_years": [2022], "closures": [evidence]} | changed
     path = folder / "exclusions.yaml"
@@ -177,7 +226,8 @@ def test_t6_the_years_of_the_manifest_are_the_answer_of_the_rule(tmp_path):
 
 
 @pytest.mark.parametrize(
-    "name", ["year", "venue", "publisher", "page", "read_on", "words"]
+    "name",
+    ["year", "venue", "publisher", "page", "read_on", "words", "dated_by"],
 )
 def test_t7_a_closure_without_its_evidence_refuses(tmp_path, name):
     held = yaml.safe_load(written(tmp_path).read_text())
@@ -242,11 +292,28 @@ def test_t9_faulty_rows_refuse(tmp_path):
     other = _LINKS.replace(
         "SYN Hall AR,venue:visits_museum:1", "SYN Hall AR,venue:visits_museum:2"
     )
-    with pytest.raises(AdditionError, match="venue_name_conflict"):
-        raw_cells(tmp_path, [_museum_row()], other)
-    with pytest.raises(AdditionError, match="unmapped_venue_name"):
-        raw_cells(tmp_path, [_museum_row(museum="SYN Other")])
-    with pytest.raises(AdditionError, match="measure_unparsed"):
-        raw_cells(tmp_path, [_museum_row(number="shut")])
-    with pytest.raises(AdditionError, match="unknown_source_field"):
-        raw_cells(tmp_path, [_museum_row(more="1")])
+    place = _LINKS.replace(
+        "SYN Hall,venue:visits_museum:1,", "SYN Hall,venue:visits_museum:1,p1"
+    )
+    place = place.replace(
+        "SYN Hall AR,venue:visits_museum:1,", "SYN Hall AR,venue:visits_museum:1,p2"
+    )
+    for rows, links, word in (
+        ([_museum_row()], other, "venue_name_conflict"),
+        ([_museum_row()], place, "venue_place_conflict"),
+        ([_museum_row(number="-")], place, "venue_place_conflict"),
+        ([_museum_row(), _museum_row()], _LINKS, "duplicate_key"),
+        ([_museum_row(), _museum_row(number="-")], _LINKS, "duplicate_key"),
+        ([_museum_row(museum="SYN Other")], _LINKS, "unmapped_venue_name"),
+        ([_museum_row(number="shut")], _LINKS, "measure_unparsed"),
+        ([_museum_row(more="1")], _LINKS, "unknown_source_field"),
+    ):
+        found = parse_refusal(lambda r=rows, k=links: raw_cells(tmp_path, r, k))
+        assert found == word
+
+
+def test_t9_no_crosswalk_refuses():
+    entry, fields = _entry("visits_museum"), _field_map()
+    for crosswalks in ({}, {"venues": []}):
+        call = partial(museum_cells, entry, [_museum_row()], fields, crosswalks)
+        assert parse_refusal(call) == "venue_crosswalk"

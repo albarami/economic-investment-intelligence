@@ -1,6 +1,7 @@
 # The years that proposed decision 0314 keeps out of `mob.visitor_month_shape`,
-# with the evidence of each closure. Gathered before any run; the words are the
-# publisher's own. Code gives the admitted years: none stands here.
+# with the evidence of each closure. Gathered before any run; `words` are the
+# publisher's own, `dated_by` says in our words what fixes the year, and `read_on`
+# is the day of reading. Code gives the admitted years: none stands here.
 excluded_years: [2022]
 closures:
   - year: 2017
@@ -8,28 +9,33 @@ closures:
     publisher: "Qatar News Agency"
     page: "https://www.qna.org.qa/en/News-Area/News/2017-09/14/mathaf-gives-a-new-glimpse-into-its-permanent-collection"
     read_on: "2026-12-30"
-    words: "has officially re-opened its doors for the Fall season"
+    words: "has officially re-opened its doors for the Fall season following a major update of its permanent collection galleries"
+    dated_by: "September 2017 in the address of the page; that it was closed is inferred from the reopening, and no first day is given"
   - year: 2020
     venue: "all museums and heritage sites under Qatar Museums"
     publisher: "Marhaba"
     page: "https://marhaba.qa/cancelled-events-and-closures-triggered-by-covid-19/"
     read_on: "2026-12-30"
     words: "are closed to visitors until further notice"
+    dated_by: "the notice of 17 March 2020 on that page"
   - year: 2021
     venue: "all public museums"
     publisher: "Qatar Living"
     page: "https://www.qatarliving.com/en/article/cabinet-announces-stricter-covid-19-restrictions-effective-april-9"
     read_on: "2026-12-30"
     words: "Closing public museums and libraries"
+    dated_by: "in force from 9 April 2021, as that page says"
   - year: 2021
     venue: "Museum of Islamic Art"
     publisher: "The Art Newspaper"
     page: "https://www.theartnewspaper.com/2022/08/31/revamped-museum-of-islamic-art-in-doha-to-reopen-with-more-than-1000-new-objects"
     read_on: "2026-12-30"
     words: "The museum has been closed since April 2021"
+    dated_by: "the words themselves"
   - year: 2022
     venue: "Museum of Islamic Art"
     publisher: "Qatar Museums"
     page: "https://qm.org.qa/en/press/press-releases/qatars-iconic-museum-of-islamic-art-to-reopen-5-october-2022/"
     read_on: "2026-12-30"
     words: "will reopen to the public on 5 October 2022"
+    dated_by: "the release of 30 August 2022; the day is the one announced, not proof of the reopening"
