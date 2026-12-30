@@ -842,7 +842,9 @@ def test_unconfirmed_mapping_emits_no_draw_anchor(tmp_path: Path) -> None:
     assert any(gap.reason == "unmapped_category" for gap in result.gaps)
 
 
-def test_private_mean_fills_when_public_pay_is_absent(tmp_path: Path) -> None:
+def test_private_mean_never_fills_when_no_public_pay_was_looked_at(
+    tmp_path: Path,
+) -> None:
     further = _further(tmp_path, period="2018", population="invented_paid")
     result = _select(
         further,
@@ -852,9 +854,10 @@ def test_private_mean_fills_when_public_pay_is_absent(tmp_path: Path) -> None:
         pay_map=PayMap(True, {}, frozenset({"A"})),
     )
     means = [item for item in result.anchors if item.measure == "mean"]
-    assert len(means) == 1
-    assert means[0].value == Decimal(99)
-    assert means[0].origin == "private_missing_detail"
+    assert means == []
+    assert ("salary_spread", "unsupported_coverage") in {
+        (gap.table, gap.reason) for gap in result.gaps
+    }
 
 
 def test_unsupported_offer_is_not_compared_as_a_wage(tmp_path: Path) -> None:
@@ -988,7 +991,7 @@ def test_public_mean_leads_in_both_orders_of_the_offers(
         assert cell not in status
 
 
-def test_private_mean_fills_in_where_no_public_mean_is_offered(
+def test_private_mean_stays_out_where_no_public_mean_is_offered(
     tmp_path: Path,
 ) -> None:
     """The control of the case above: the same table, and no public offer."""
@@ -1002,11 +1005,7 @@ def test_private_mean_fills_in_where_no_public_mean_is_offered(
         resolution=_approved(tmp_path),
         pay_map=_PAY_MAP,
     )
-    assert _means(result) == [
-        (_PRIVATE, "salary_spread", "A", Decimal(99)),
-        (_PRIVATE, "salary_spread", "B", Decimal(88)),
-        (_PRIVATE, "salary_spread", "C", Decimal(77)),
-    ]
+    assert _means(result) == []
 
 
 def _pay_selection(tmp_path: Path, order: tuple[str, ...], **changes):
@@ -1098,12 +1097,154 @@ def test_two_public_means_on_one_private_activity_keep_a_pair_each(
     ]
 
 
-def test_a_private_mean_without_a_public_one_is_an_anchor_and_no_check(
+def test_a_mean_that_both_tables_leave_out_is_an_anchor_and_no_check(
     tmp_path: Path,
 ) -> None:
-    result = _pay_selection(tmp_path, ("wage_act",))
-    assert [item.private.activity for item in result.checks] == ["B"]
-    assert [item[2] for item in _means(result) if item[0] == _PRIVATE] == ["A", "C"]
+    result = _pay_selection(tmp_path, ("wage_occ", "wage_act"))
+    assert [item.private.activity for item in result.checks] == ["A", "B"]
+    assert [item[2] for item in _means(result) if item[0] == _PRIVATE] == ["C"]
+
+
+_FAILING = {
+    "another_population": {"population": "invented_other"},
+    "another_period": {"period": "2017"},
+    "another_measure": {"measure": "annual_compensation"},
+    "invalid_rows": {"rows": "doubled"},
+    "no_lineage": {"cache": None},
+    "not_offered": None,
+}
+
+
+def _one_fails(tmp_path: Path, failing: str, how: str, **changes):
+    """Both published pay tables, the named one with one fault or not offered."""
+    rows = {"wage_occ": _wage_rows(), "wage_act": _activity_wage_rows()}
+    offers = []
+    for name in ("wage_occ", "wage_act"):
+        fault = dict(_FAILING[how] or {}) if name == failing else {}
+        if name == failing and _FAILING[how] is None:
+            continue
+        given = rows[name]
+        if fault.pop("rows", None):
+            given = (*given, given[0])
+        options = {"population": "invented_paid", "cache": tmp_path / "pub"} | fault
+        measure = options.pop("measure", "monthly_average_wage")
+        offers.append(_offer(name, measure, given, **options))
+    options = {"resolution": _approved(tmp_path), "pay_map": _PAY_MAP} | changes
+    return _select(
+        _further(
+            tmp_path, pay_rows=_PAY_MEANS, period="2018", population="invented_paid"
+        ),
+        tuple(offers),
+        _request("monthly_average_wage", "invented_paid"),
+        **options,
+    )
+
+
+@pytest.mark.parametrize("how", sorted(_FAILING))
+@pytest.mark.parametrize(
+    ("failing", "read", "led"),
+    [("wage_act", "wage_occ", "A"), ("wage_occ", "wage_act", "B")],
+)
+def test_a_table_that_fails_is_no_proof_that_a_mean_is_unpublished(
+    tmp_path: Path, failing: str, read: str, led: str, how: str
+) -> None:
+    """Decision 0051 item 1: what could not be compared stays a gap."""
+    result = _one_fails(tmp_path, failing, how)
+    assert [item[:2] for item in _means(result)] == [("public", read)]
+    assert [item.private.activity for item in result.checks] == [led]
+    assert ("salary_spread", "unsupported_coverage") in {
+        (gap.table, gap.reason) for gap in result.gaps
+    }
+    # The percentiles have no published counterpart and stay as they were.
+    assert [i.value for i in result.anchors if i.measure == "basic"] == [
+        Decimal("14.5")
+    ]
+
+
+@pytest.mark.parametrize(
+    ("mapped", "kept"),
+    [
+        # act_b has no confirmed partner, so it could be any of the others.
+        ({"occ_a": "A"}, ["A"]),
+        ({"act_b": "B"}, ["B"]),
+    ],
+)
+def test_an_unmapped_published_activity_is_no_proof_either(
+    tmp_path: Path, mapped: dict[str, str], kept: list[str]
+) -> None:
+    pay_map = PayMap(True, mapped, frozenset({"A", "B", "C"}))
+    result = _pay_selection(tmp_path, ("wage_occ", "wage_act"), pay_map=pay_map)
+    assert {item[0] for item in _means(result)} == {"public"}
+    assert [item.private.activity for item in result.checks] == kept
+
+
+@pytest.mark.parametrize("partner", ["C", None])
+def test_a_published_activity_without_a_mean_is_withheld_and_not_unpublished(
+    tmp_path: Path, partner: str | None
+) -> None:
+    empty = {**_activity_wage_rows()[0], "paid_employment_workers": 0}
+    empty |= {"economic_activity": "act_c", "lnsht_lqtsdy": "act_c"}
+    offers = tuple(
+        _offer(
+            name,
+            "monthly_average_wage",
+            rows,
+            population="invented_paid",
+            cache=tmp_path / "pub",
+        )
+        for name, rows in (
+            ("wage_occ", _wage_rows()),
+            ("wage_act", (*_activity_wage_rows(), empty)),
+        )
+    )
+    known = {**_PAY_MAP.public_activity_to_private}
+    known |= {"act_c": partner} if partner else {}
+    result = _select(
+        _further(
+            tmp_path, pay_rows=_PAY_MEANS, period="2018", population="invented_paid"
+        ),
+        offers,
+        _request("monthly_average_wage", "invented_paid"),
+        resolution=_approved(tmp_path),
+        pay_map=PayMap(True, known, frozenset({"A", "B", "C"})),
+    )
+    assert [item[:3] for item in _means(result)] == [
+        ("public", "wage_act", "act_b"),
+        ("public", "wage_occ", "occ_a"),
+    ]
+
+
+def test_one_table_offered_twice_with_one_fault_is_not_read_whole(
+    tmp_path: Path,
+) -> None:
+    offers = [
+        _offer(
+            name,
+            "monthly_average_wage",
+            rows,
+            population=population,
+            cache=tmp_path / "pub",
+        )
+        for name, rows, population in (
+            ("wage_occ", _wage_rows(), "invented_paid"),
+            ("wage_act", _activity_wage_rows(), "invented_paid"),
+            ("wage_act", _activity_wage_rows(), "invented_other"),
+        )
+    ]
+    for order in (offers, offers[::-1]):
+        result = _select(
+            _further(
+                tmp_path,
+                pay_rows=_PAY_MEANS,
+                period="2018",
+                population="invented_paid",
+            ),
+            tuple(order),
+            _request("monthly_average_wage", "invented_paid"),
+            resolution=_approved(tmp_path),
+            pay_map=_PAY_MAP,
+        )
+        assert {item[0] for item in _means(result)} == {"public"}
 
 
 @pytest.mark.parametrize(

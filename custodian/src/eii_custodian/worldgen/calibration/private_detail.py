@@ -2,13 +2,14 @@
 
 from __future__ import annotations
 
+from collections.abc import Sequence
 from decimal import Decimal
 
 from eii_core.calc.exact import sum_mapped_cells
-from eii_custodian.publicdata.series.reconcile import Resolution
 from eii_custodian.worldgen.calibration.further import FurtherInputs, FurtherTable
 from eii_custodian.worldgen.calibration.relations import PayMap
 from eii_custodian.worldgen.calibration.selection import (
+    WAGE_SOURCES,
     Anchor,
     CategoryMap,
     CoverageGap,
@@ -17,7 +18,6 @@ from eii_custodian.worldgen.calibration.selection import (
     SourceChain,
     _anchor,
     _gap,
-    _pay_withheld,
 )
 
 PAY_DETAIL = frozenset({"basic", "net"})
@@ -91,10 +91,34 @@ def _metadata(
     return period, table.population
 
 
+def _published(
+    read: Sequence[tuple[str, frozenset[str] | None]], pay_map: PayMap | None
+) -> frozenset[str] | None:
+    """The private activities that the public pay tables publish, or None.
+
+    None means not known: a table is missing or was not read whole, or it holds an
+    activity without a confirmed partner. That is no proof that a mean is
+    unpublished (decision 0040 item 5, decision 0051 item 1).
+    """
+    tables = [(name, found) for name, found in read if name in WAGE_SOURCES]
+    if pay_map is None or {name for name, _found in tables} != WAGE_SOURCES:
+        return None
+    partners: set[str] = set()
+    for _name, found in tables:
+        if found is None:
+            return None
+        for activity in found:
+            partner = pay_map.public_activity_to_private.get(activity)
+            if partner is None:
+                return None
+            partners.add(partner)
+    return frozenset(partners)
+
+
 def _private_pay(
     further: FurtherInputs,
     request: SelectionRequest,
-    resolution: Resolution | None,
+    read: Sequence[tuple[str, frozenset[str] | None]],
     pay_map: PayMap | None,
     anchors: list[Anchor],
     checks: list[PrivateCheck],
@@ -121,9 +145,7 @@ def _private_pay(
     ):
         _gap(gaps, table.role, "unsupported_coverage")
         return
-    blocked = _pay_withheld("wage_occ", resolution) and _pay_withheld(
-        "wage_act", resolution
-    )
+    published = _published(read, pay_map)
     covered: dict[str, list[Anchor]] = {}
     if pay_map is not None and pay_map.confirmed:
         for item in anchors:
@@ -145,8 +167,6 @@ def _private_pay(
         ):
             _gap(gaps, table.role, "unconfirmed_mapping")
             continue
-        if basis == "mean" and blocked:
-            continue
         if basis != "mean" and basis not in PAY_DETAIL:
             continue
         figure = _anchor(
@@ -166,6 +186,8 @@ def _private_pay(
         if basis == "mean" and activity in covered:
             # A public mean leads: the private one is kept beside it, unjudged.
             checks.extend(PrivateCheck(item, figure) for item in covered[activity])
+        elif basis == "mean" and (published is None or activity in published):
+            _gap(gaps, table.role, "unsupported_coverage")
         else:
             anchors.append(figure)
 
