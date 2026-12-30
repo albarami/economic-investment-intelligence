@@ -413,18 +413,28 @@ def _holder_address(key: str, receipt: dict[str, Any], body: bytes) -> str | Non
     return None
 
 
-def _held_references(sources: dict[str, Any]) -> None:
+def _held_references(
+    sources: dict[str, Any], receipts: dict[str, Any], chains: list[dict[str, Any]]
+) -> None:
     """Refuse a held layer whose reference is not its holder's in every part.
 
     One held body has one receipt. Each source is checked by itself first; a
     second receipt of the same body passes that with another reading of the
     terms. So the two references are compared whole: format, path and hash of
     the receipt, path and hash of the body. A held layer without its holder
-    is refused as well.
+    is refused as well. Even identical references can name a different
+    receipt, so check both sources against every phase that records them.
     """
     for key, (holder, _path) in HELD_LAYERS.items():
-        if key in sources and sources.get(holder) != sources[key]:
+        if key not in sources:
+            continue
+        if sources.get(holder) != sources[key]:
             raise ValueError("producer_chain_incomplete")
+        for member in (key, holder):
+            terms = _terms_pair(receipts[member])
+            records = [chain[member] for chain in chains if member in chain]
+            if not records or any(_terms_pair(link) != terms for link in records):
+                raise ValueError("producer_chain_incomplete")
 
 
 def _receipt_reason(receipt: dict[str, Any], key: str) -> str | None:
@@ -934,13 +944,14 @@ def _candidate(cache: Path, fc_register_sha256: str | None) -> dict[str, Any]:
     registry, receipts = {}, {}
     for key, ref in sorted(spec["sources"].items()):
         registry[key], receipts[key] = _source(cache, key, ref, files)
-    _held_references(spec["sources"])
     phases = {}
     deferred: dict[str, tuple[str, int]] = {}
     for phase in _effective_phases(cache, PHASES):
         data = _phase(cache, phase, files, deferred)
         if data is not None:
             phases[phase] = data
+    chains = [data.get("source_chain", {}) for data in phases.values()]
+    _held_references(spec["sources"], receipts, chains)
     owners: dict[str, str] = {}
     for phase, data in phases.items():
         if not isinstance(data.get("tables"), dict):

@@ -1265,7 +1265,11 @@ def test_a_spec_of_the_centres_alone_with_centres_only_is_released(
 def _second_receipt(cache: Path, identity: str, name: str, **changes) -> dict:
     """The reference of another receipt of the held body, with its own right hash."""
     snapshot = read_snapshot(cache / CENTRES, identity)
-    body = json.dumps({**snapshot.sidecar, **changes}, sort_keys=True).encode()
+    body = (
+        json.dumps({**snapshot.sidecar, **changes}, sort_keys=True).encode()
+        if changes
+        else snapshot.receipt_path.read_bytes()
+    )
     path = cache / "review" / name
     path.write_bytes(body)
     return {
@@ -1297,13 +1301,69 @@ def test_a_second_receipt_of_the_one_body_is_refused(tmp_path: Path, key) -> Non
     assert _prepared(tmp_path) == (None, "producer_chain_incomplete")
 
 
+_OTHER_TERMS = {"terms_read_on": "2026-12-01", "terms_words": "INVENTED other terms"}
+
+
+def _replace_pair_receipt(cache: Path, field: str) -> None:
+    """Both references agree, but one term differs from the assembly's record."""
+    _, snapshot = _whole_way(cache)
+    value = _OTHER_TERMS[field]
+    assert snapshot.sidecar[field] != value
+    other = _second_receipt(cache, snapshot.sha256, "other.meta.json", **{field: value})
+    _spec(cache, lambda spec: spec["sources"].update({CENTRES: other, AREAS: other}))
+
+
+@pytest.mark.parametrize("field", _OTHER_TERMS)
+def test_the_shared_receipt_must_match_the_recorded_terms(
+    tmp_path: Path, field
+) -> None:
+    _replace_pair_receipt(tmp_path, field)
+    assert _prepared(tmp_path) == (None, "producer_chain_incomplete")
+
+
+@pytest.mark.parametrize("key", [CENTRES, AREAS])
+@pytest.mark.parametrize("field", _OTHER_TERMS)
+def test_each_held_source_needs_both_recorded_terms(tmp_path: Path, key, field) -> None:
+    _whole_way(tmp_path)
+    _stored(tmp_path, lambda phase: phase["source_chain"][key].pop(field))
+    assert _prepared(tmp_path) == (None, "producer_chain_incomplete")
+
+
+@pytest.mark.parametrize("key", [CENTRES, AREAS])
+def test_each_held_source_matches_its_own_record(tmp_path: Path, key) -> None:
+    _whole_way(tmp_path)
+    _stored(
+        tmp_path,
+        lambda phase: phase["source_chain"][key].update(terms_read_on="2026-12-01"),
+    )
+    assert _prepared(tmp_path) == (None, "producer_chain_incomplete")
+
+
+def test_a_held_pair_needs_a_record_even_without_a_table(tmp_path: Path) -> None:
+    """Extra spec sources still reach the registry even if no table lists them."""
+    inputs(tmp_path)
+    ref = _reference(tmp_path, _collected(tmp_path))
+    _spec(tmp_path, lambda spec: spec["sources"].update({CENTRES: ref, AREAS: ref}))
+    assert _prepared(tmp_path) == (None, "producer_chain_incomplete")
+
+
 def test_the_same_receipt_at_another_place_is_another_reference(tmp_path: Path) -> None:
     """The reference is compared in every part, the path of the receipt included."""
     _, snapshot = _whole_way(tmp_path)
     copied = _second_receipt(tmp_path, snapshot.sha256, "copied.meta.json")
+    original = _reference(tmp_path, snapshot.sha256)["receipt"]
+    assert copied["receipt"]["sha256"] == original["sha256"]
+    assert copied["receipt"]["path"] != original["path"]
     assert producer._source(tmp_path, AREAS, copied, {})[0]["source_id"] == AREAS
     _spec(tmp_path, lambda spec: spec["sources"].update({AREAS: copied}))
     assert _prepared(tmp_path) == (None, "producer_chain_incomplete")
+
+
+def _with_recorded_terms(check):
+    """Keep terms fixed while varying just the references under test."""
+    terms = dict(terms_words="INVENTED terms", terms_read_on="2026-11-27")
+    pair = {CENTRES: terms, AREAS: terms}
+    return lambda refs: check(refs, pair, [pair])
 
 
 @pytest.mark.parametrize(
@@ -1321,6 +1381,7 @@ def test_each_part_of_the_two_references_is_compared(tmp_path: Path, leaf) -> No
     """One part of the reference of the areas changed alone: the pair is refused."""
     compare = getattr(producer, "_held_references", None)
     assert compare is not None, "nothing compares the two references of one body"
+    compare = _with_recorded_terms(compare)
     good = _reference(tmp_path, _collected(tmp_path))
     assert compare({CENTRES: good, AREAS: json.loads(json.dumps(good))}) is None
     changed = json.loads(json.dumps(good))
@@ -1342,6 +1403,7 @@ def test_the_references_of_other_sources_are_not_compared(tmp_path: Path) -> Non
     """Only a held layer is bound to its holder: every other key stays free."""
     compare = getattr(producer, "_held_references", None)
     assert compare is not None, "nothing compares the two references of one body"
+    compare = _with_recorded_terms(compare)
     good = _reference(tmp_path, _collected(tmp_path))
     other = {**good, "format": "manifest"}
     assert compare({CENTRES: good}) is None

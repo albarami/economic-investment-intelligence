@@ -1487,6 +1487,66 @@ def test_a_second_receipt_of_a_held_body_is_refused_by_the_draft(tmp_path, key):
     assert not (tmp_path / DRAFT).exists()
 
 
+@pytest.mark.parametrize("field", health._OTHER_TERMS)
+def test_the_draft_checks_the_shared_receipt_against_the_recorded_terms(
+    tmp_path, field
+):
+    health._replace_pair_receipt(tmp_path, field)
+    listing = _health_listing(tmp_path)
+    assert listing[health.AREAS] == listing[health.CENTRES]
+    with pytest.raises(ValueError, match=r"\Aproducer_chain_incomplete\Z"):
+        draft(tmp_path, listing)
+    assert not (tmp_path / DRAFT).exists()
+
+
+@pytest.mark.parametrize("key", [health.CENTRES, health.AREAS])
+@pytest.mark.parametrize("field", health._OTHER_TERMS)
+def test_the_draft_needs_both_recorded_terms_for_each_held_source(tmp_path, key, field):
+    health._whole_way(tmp_path)
+    listing = _health_listing(tmp_path)
+    rewrite(tmp_path, lambda phase: phase["source_chain"][key].pop(field))
+    with pytest.raises(ValueError, match=r"\Aproducer_chain_incomplete\Z"):
+        draft(tmp_path, listing)
+    assert not (tmp_path / DRAFT).exists()
+
+
+def test_a_later_phase_cannot_hide_different_recorded_terms(tmp_path):
+    health._whole_way(tmp_path)
+    listing = _health_listing(tmp_path)
+    chain = json.loads((tmp_path / PHASE).read_bytes())["source_chain"]
+    dump(
+        tmp_path / "assembly/fsq.json",
+        dict(
+            method="public-assembly.fsq",
+            method_version="1",
+            tables={},
+            source_chain=chain,
+        ),
+    )
+    rewrite(
+        tmp_path,
+        lambda phase: phase["source_chain"][health.CENTRES].update(
+            terms_words="INVENTED other terms"
+        ),
+    )
+    with pytest.raises(ValueError, match=r"\Aproducer_chain_incomplete\Z"):
+        draft(tmp_path, listing)
+    assert not (tmp_path / DRAFT).exists()
+
+
+def test_an_ordinary_source_without_recorded_terms_drafts_and_prepares(tmp_path):
+    spec, listing = setup(tmp_path)
+
+    def remove_terms(phase):
+        link = phase["source_chain"]["INVENTED-source"]
+        del link["terms_words"], link["terms_read_on"]
+
+    rewrite(tmp_path, remove_terms)
+    assert health._outcome(lambda: draft(tmp_path, listing)) == ("", "")
+    assert json.loads((tmp_path / DRAFT).read_bytes())["sources"] == spec["sources"]
+    assert promote(tmp_path)["sources"][0]["source_id"] == "INVENTED-source"
+
+
 def test_the_areas_without_the_centres_are_refused_by_the_draft(tmp_path):
     health._whole_way(tmp_path)
     health._one_source(tmp_path, health.AREAS, row=1)

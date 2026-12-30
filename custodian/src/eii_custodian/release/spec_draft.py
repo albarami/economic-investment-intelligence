@@ -159,9 +159,12 @@ def _keys(name: str, data: dict[str, Any]) -> list[str]:
 
 
 def _sources(
-    cache: Path, listing: Mapping[str, Any], chain: dict[str, Any]
+    cache: Path, listing: Mapping[str, Any], chains: list[dict[str, Any]]
 ) -> dict[str, Any]:
-    sources = {}
+    chain: dict[str, Any] = {}
+    for record in chains:
+        chain.update(record)
+    sources, receipts = {}, {}
     for key, paths in sorted(listing.items()):
         if not isinstance(paths, dict) or set(paths) != {"format", "receipt", "body"}:
             raise ValueError("producer_schema_refused")
@@ -186,10 +189,10 @@ def _sources(
         )
         # The producer's own source check binds both files, so a body that
         # differs from the phase record's hash fails here.
-        _source(cache, key, ref, files)
+        _, receipts[key] = _source(cache, key, ref, files)
         sources[key] = ref
-    # The producer's own comparison: a held layer drafts its holder's reference.
-    _held_references(sources)
+    # A later phase must not hide different terms recorded by an earlier one.
+    _held_references(sources, receipts, chains)
     return sources
 
 
@@ -291,12 +294,12 @@ def _document(cache: Path, listing: Mapping[str, Any]) -> dict[str, Any]:
     tables: dict[str, dict[str, Any]] = {}
     projections: dict[str, dict[str, Any]] = {}
     omitted_empty_tables: dict[str, dict[str, Any]] = {}
-    chain: dict[str, Any] = {}
+    chains: list[dict[str, Any]] = []
     for phase in _effective_phases(cache, PHASES):
         data = _phase(cache, phase, files)
         if data is None:
             continue
-        chain.update(data.get("source_chain", {}))
+        chains.append(data.get("source_chain", {}))
         for name, rows in data["tables"].items():
             if by_name(name) is None:
                 raise ValueError("unknown_table")
@@ -333,7 +336,7 @@ def _document(cache: Path, listing: Mapping[str, Any]) -> dict[str, Any]:
                 )
     if not tables and not omitted_empty_tables:
         raise ValueError("producer_chain_incomplete")
-    sources = _sources(cache, listing, chain)
+    sources = _sources(cache, listing, chains)
     if any(
         key not in sources
         for table in (*tables.values(), *omitted_empty_tables.values())
