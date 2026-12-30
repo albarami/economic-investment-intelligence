@@ -1,8 +1,9 @@
 """S4-T03 with decisions 0062 and 0219: the manifest holds no value of 0062.
 
 The names are read from the record itself, so a value that is added to it later
-is covered too. A bare number cannot be told from another one; what can be held
-is that no entry, word or field of the manifest carries a value of the record.
+is covered too. Two values have no dotted name; for them the words of their label
+in the record stand. A bare number, or a value under other words, cannot be told
+from another text: that no meaning of the record is there needs a reader.
 """
 
 from __future__ import annotations
@@ -37,6 +38,24 @@ def names() -> tuple[str, ...]:
     return tuple(sorted(set(NAME.findall(RECORD.read_text("utf-8"))) - {FILE}))
 
 
+def plain(text: str) -> str:
+    return " ".join(re.sub(r"[^a-z0-9]+", " ", text.casefold()).split())
+
+
+@cache
+def labels() -> tuple[str, ...]:
+    """The labels of three words or more in the table of values of the record."""
+    found = set()
+    for row in re.findall(
+        r"^\| \d+[a-c]? \| ([^|]+) \|", RECORD.read_text("utf-8"), re.MULTILINE
+    ):
+        for part in re.sub(r"`[^`]*`", "", row).split(","):
+            words = plain(part)
+            if len(words.split()) > 2 and not words.startswith("part of"):
+                found.add(words)
+    return tuple(sorted(found))
+
+
 def texts(value: object):
     if isinstance(value, dict):
         for key, item in value.items():
@@ -55,7 +74,9 @@ def carried(raw: dict) -> list[str]:
         key
         for key, row in raw.items()
         if any(
-            WORDS.search(text) or any(name in text for name in names())
+            WORDS.search(text)
+            or any(name in text for name in names())
+            or any(label in plain(text) for label in labels())
             for text in texts({key: row})
         )
     )
@@ -79,6 +100,25 @@ def test_the_names_are_those_of_the_record_and_of_the_roster() -> None:
     assert len(names()) == NAMES_OF_THE_RECORD
     assert len(used) >= 10
     assert used <= set(names())
+
+
+def test_the_labels_without_a_dotted_name_are_read_from_the_record() -> None:
+    assert labels() == ("fit wide level for every drawn share", "x1 minimum zones")
+
+
+@pytest.mark.parametrize(
+    "words",
+    [
+        "Fit-wide level for every drawn share: 95%",
+        "the fit wide level\n  for every drawn share",
+        "X1 minimum zones, 54",
+    ],
+)
+def test_a_label_of_the_record_inside_a_rule_is_seen(words: str) -> None:
+    raw = loaded()
+    for key in HOUSING:
+        row = {**raw[key], "rule": f"{raw[key]['rule']}; {words}"}
+        assert carried({**raw, key: row}) == [key]
 
 
 def test_the_three_housing_entries_stand_and_no_value_of_the_record() -> None:
