@@ -87,6 +87,12 @@ from eii_custodian.worldgen.family_declarations import (
     public_means_gap,
     public_size_declaration_outcome,
 )
+from eii_custodian.worldgen.input_record import (
+    UnsignedInputRecord,
+    _identity,
+    calibration_digest,
+    to_bytes,
+)
 from eii_custodian.worldgen.isic import load_isic
 from eii_custodian.worldgen.register.reader import RegisterCompany, RegisterInputs
 from eii_custodian.worldgen.residence.margins import KINDS
@@ -98,6 +104,7 @@ from eii_custodian.worldgen.residents import (
     level_targets,
     municipal_part,
 )
+from eii_custodian.worldgen.sealed import json_object
 from eii_custodian.worldgen.wages.check_declarations import (
     PAY_CHECK_IDS,
     PayCheckDeclaration,
@@ -2221,6 +2228,7 @@ class AttachedEvidence:
     registers: RegisterInputs
     pay: PayResult | None
     declarations: tuple[CheckEntry, ...]
+    input_record: UnsignedInputRecord
     compatibility: Compatibility = Compatibility()
 
 
@@ -2229,7 +2237,8 @@ def attached_outcomes(evidence: AttachedEvidence) -> dict[str, str]:
     if type(evidence) is not AttachedEvidence:
         raise CalibrationFitError("FIT_INPUT")
     if (
-        type(evidence.companies) is not bytes
+        type(evidence.input_record) is not UnsignedInputRecord
+        or type(evidence.companies) is not bytes
         or type(evidence.workforce) is not bytes
         or type(evidence.declared) is not bytes
         or type(evidence.stock) is not StockResult
@@ -2262,18 +2271,46 @@ def _digest(data: bytes) -> str:
 
 
 def _require_same_run(evidence: AttachedEvidence) -> None:
+    record = evidence.input_record
+    try:
+        body = to_bytes(record)
+        if type(body) is not bytes:
+            raise CalibrationFitError("FIT_INPUT")
+        document = json_object(body, "RECORD_SHAPE")
+        if (
+            document.get("build_identity_sha256") != record.build_identity_sha256
+            or _identity(document) != record.build_identity_sha256
+        ):
+            raise CalibrationFitError("FIT_INPUT")
+    except (ValueError, AttributeError):
+        raise CalibrationFitError("FIT_INPUT") from None
     sidecar = evidence.stock.sidecar
+    if sidecar.get("input_record") != {
+        "build_identity_sha256": record.build_identity_sha256
+    }:
+        raise CalibrationFitError("FIT_INPUT")
     hashes = sidecar.get("input_hashes")
     tables = sidecar.get("tables")
     if not isinstance(hashes, Mapping) or not isinstance(tables, Mapping):
         raise CalibrationFitError("FIT_INPUT")
-    wanted = {
-        "companies.csv": _digest(evidence.companies),
-        "workforce.csv": _digest(evidence.workforce),
-        "declared_format": _digest(evidence.declared),
-        "size_mapping": _digest((repository_root() / SIZE_BANDS_FILE).read_bytes()),
+    handed = {
+        "companies": evidence.companies,
+        "workforce": evidence.workforce,
+        "declaration": evidence.declared,
     }
-    if any(hashes.get(name) != digest for name, digest in wanted.items()):
+    try:
+        for role, data in handed.items():
+            if _digest(data) != calibration_digest(record, role):
+                raise CalibrationFitError("FIT_INPUT")
+    except WorldRefusal:
+        raise CalibrationFitError("FIT_INPUT") from None
+    if any(
+        name in hashes for name in ("companies.csv", "workforce.csv", "declared_format")
+    ):
+        raise CalibrationFitError("FIT_INPUT")
+    if hashes.get("size_mapping") != _digest(
+        (repository_root() / SIZE_BANDS_FILE).read_bytes()
+    ):
         raise CalibrationFitError("FIT_INPUT")
     _require_register_hashes(evidence.registers, hashes)
     if evidence.pay is None:

@@ -8,7 +8,7 @@ from pathlib import Path
 
 
 def _employment(inputs, output, seed, status):
-    from custodian.tests.test_worldgen_stock import stock_inputs
+    from custodian.tests.test_worldgen_stock import stock_inputs, stock_record
     from custodian.tests.worldgen.test_employment_gender import invented_gender
     from custodian.tests.worldgen.test_month_feed import TITLES, registers, rows
     from custodian.tests.worldgen.test_month_spells import DEFAULT
@@ -28,12 +28,14 @@ def _employment(inputs, output, seed, status):
         if status == "drawn"
         else (ABSENT_GENDER_STATE, None)
     )
+    sums = {"gender_mix": state.table.sha256} if status == "drawn" else None
     stock = build_december_stock(
         *args,
         seed=seed,
         destination=output / "stock",
         gender=state,
         gender_declaration=declaration,
+        input_record=stock_record(args[1], sums),
     )
     register, groups = args[0], args[4]
     # The stock fixture covers December alone. Supply a separate invented

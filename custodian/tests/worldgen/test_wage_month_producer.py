@@ -14,7 +14,7 @@ from pathlib import Path
 from tempfile import TemporaryDirectory
 
 import pytest
-from custodian.tests.test_worldgen_stock import stock_inputs
+from custodian.tests.test_worldgen_stock import stock_inputs, stock_record
 from custodian.tests.worldgen import test_month_producer as employment
 from custodian.tests.worldgen.test_employment_gender import invented_gender
 from custodian.tests.worldgen.test_wage_month_rows import (
@@ -163,11 +163,13 @@ def _hand(root, monkeypatch, *, boundary=False, extra=0, drawn=False):
         sections=("A", "B", "C"),
     )
     options = {}
+    sums = None
     ready = ABSENT_GENDER
     if drawn:
         state, declaration = invented_gender(root / "mix")
         ready = prepare_gender(state, declaration)
         options = dict(gender=state, gender_declaration=declaration)
+        sums = {"gender_mix": state.table.sha256}
     stock = build_december_stock(
         registers,
         table,
@@ -177,6 +179,7 @@ def _hand(root, monkeypatch, *, boundary=False, extra=0, drawn=False):
         lineage,
         seed=SEED,
         destination=root / "december",
+        input_record=stock_record(table, sums),
         **options,
     )
     source = MonthInputs(
@@ -831,7 +834,11 @@ def test_t2_finished_reference(tmp_path, monkeypatch):
     folder = kwargs.pop("destination")
     kwargs.pop("seed")
     pay = reference.read_reference(folder, **kwargs)
-    stock = read_december_stock(kwargs["stock_folder"], kwargs["register_keys"])
+    stock = read_december_stock(
+        kwargs["stock_folder"],
+        kwargs["register_keys"],
+        input_record=kwargs["input_record"],
+    )
     source = MonthInputs(
         registers=registers,
         december=stock,
