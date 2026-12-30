@@ -6,7 +6,12 @@ from typing import Any, cast
 
 from pydantic import Field, ValidationError, field_validator
 
-from eii_core.calc.residents_reads import age_entries, no_data, survey_entries
+from eii_core.calc.residents_reads import (
+    age_entries,
+    no_data,
+    shown_bars,
+    survey_entries,
+)
 from eii_core.facts import Fact
 from eii_product.api.results import PublicResult
 from eii_product.store.parity import ParityCase
@@ -235,7 +240,7 @@ def _emit(
         facts.extend(emitted)
         for fact, slot in zip(emitted, contributions, strict=True):
             bindings[fact.fact_id] = contributions[slot]
-    return entries, facts
+    return shown_bars(raw, entries), facts
 
 
 def run_residents(store: ReleaseStore, args: Mapping[str, Any]) -> PublicResult:

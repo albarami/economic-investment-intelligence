@@ -1,0 +1,166 @@
+"""A withheld residents figure gives no length to its peers. Invented rows only."""
+
+from collections import defaultdict
+from decimal import ROUND_HALF_UP, Decimal
+from fractions import Fraction
+
+import pytest
+from product.tests.residents_reads_support import (
+    M1,
+    M3,
+    TABLES,
+    ResidentsStore,
+    answer,
+    population_tables,
+)
+
+ENGINES = ("embedded", "postgres")
+# table, the refused row, the question, how many entries of the card are withheld
+CASES = {
+    "country year": (TABLES[0], {"municipality_code": M3, "period": "2022"}, None, 1),
+    "town year": (TABLES[0], {"municipality_code": M3, "period": "2022"}, M3, 1),
+    "town of the last year": (
+        TABLES[0],
+        {"municipality_code": M3, "period": "2025"},
+        None,
+        2,
+    ),
+    "age by sex": (
+        TABLES[2],
+        {
+            "municipality_code": M3,
+            "period": "2023",
+            "age_group": "80 +",
+            "sex": "male",
+        },
+        None,
+        1,
+    ),
+    "age by sex of a town": (
+        TABLES[2],
+        {
+            "municipality_code": M3,
+            "period": "2023",
+            "age_group": "80 +",
+            "sex": "male",
+        },
+        M3,
+        1,
+    ),
+}
+
+
+def served(engine, table, where, town, amount, source):
+    tables = population_tables()
+    (row,) = [
+        r for r in tables[table] if all(r[key] == part for key, part in where.items())
+    ]
+    row["value"] = amount
+    if source is not None:
+        row["source_id"] = source
+    args = {"municipality_code": town} if town else {}
+    return answer(ResidentsStore(tables, engine), **args)
+
+
+def shown(result):
+    """Every surviving entry in its order, with its amounts and its files."""
+    facts = {f.fact_id: f for f in result.facts}
+    return [
+        (
+            entry,
+            [
+                (
+                    facts[entry[key]].value,
+                    facts[entry[key]].unit,
+                    result.sources[entry[key]],
+                )
+                for key in ("fact_id", "share_fact_id")
+                if key in entry
+            ],
+        )
+        for entry in result.payload["entries"]
+        if entry["status"] == "OK"
+    ]
+
+
+def lengths_are_right(result):
+    """Each drawn length against the largest amount that is itself shown."""
+    facts = {f.fact_id: f for f in result.facts}
+    groups = defaultdict(list)
+    for entry in result.payload["entries"]:
+        if entry["status"] == "OK":
+            amount = Fraction(facts[entry["fact_id"]].value)
+            groups[entry["kind"]].append((amount, entry["bar"]))
+    assert groups
+    for kind, pairs in groups.items():
+        end = max(amount for amount, _ in pairs)
+        for amount, bar in pairs:
+            exact = amount * 1000 / end
+            whole = Decimal(exact.numerator) / Decimal(exact.denominator)
+            assert bar == int(whole.quantize(Decimal(1), ROUND_HALF_UP)), kind
+
+
+@pytest.mark.parametrize("engine", ENGINES)
+@pytest.mark.parametrize("name", CASES)
+def test_a_withheld_amount_moves_no_surviving_figure(engine, name):
+    table, where, town, withheld = CASES[name]
+    seen = []
+    for amount in (1, 5000, 90000):
+        result = served(engine, table, where, town, amount, "SYN-undeclared")
+        gone = [e for e in result.payload["entries"] if e["status"] != "OK"]
+        assert [(e["status"], e["reason_key"]) for e in gone] == [
+            ("NO_DATA", "chain_refused")
+        ] * withheld
+        assert all(not {"bar", "fact_id", "share_fact_id"} & e.keys() for e in gone)
+        assert len(shown(result)) >= 2
+        seen.append(shown(result))
+    assert seen[0] == seen[1] == seen[2]
+
+
+@pytest.mark.parametrize("engine", ENGINES)
+@pytest.mark.parametrize("name", CASES)
+def test_a_length_is_measured_against_a_shown_amount(engine, name):
+    table, where, town, _ = CASES[name]
+    lengths_are_right(served(engine, table, where, town, 5000, "SYN-undeclared"))
+
+
+@pytest.mark.parametrize("engine", ENGINES)
+def test_an_amount_that_is_no_whole_count_gives_no_length_either(engine):
+    table, where, town, _ = CASES["town of the last year"]
+    result = served(engine, table, where, town, Decimal("5000.25"), None)
+    gone = [e for e in result.payload["entries"] if e["status"] != "OK"]
+    assert [e["reason_key"] for e in gone] == ["chain_refused"] * 2
+    lengths_are_right(result)
+
+
+@pytest.mark.parametrize("engine", ENGINES)
+def test_a_refused_part_of_a_whole_takes_every_age_with_it(engine):
+    where = {"municipality_code": M3, "period": "2024", "age_group": "80 +"}
+    for amount in (1, 5000):
+        result = served(engine, TABLES[1], where, None, amount, "SYN-undeclared")
+        ages = [e for e in result.payload["entries"] if e["kind"] == "age"]
+        assert [e["reason_key"] for e in ages] == ["chain_refused"] * 4
+        assert not any({"bar", "fact_id", "share_fact_id"} & e.keys() for e in ages)
+        other = served(engine, TABLES[1], where, M1, amount, "SYN-undeclared")
+        assert all(e["status"] == "OK" for e in other.payload["entries"])
+
+
+@pytest.mark.parametrize("engine", ENGINES)
+@pytest.mark.parametrize("name", CASES)
+def test_sound_rows_keep_their_lengths(engine, name):
+    from eii_core.calc.residents_reads import age_entries, survey_entries
+
+    table, where, town, _ = CASES[name]
+    result = served(engine, table, where, town, 5000, None)
+    tables = population_tables()
+    for row in tables[table]:
+        if all(row[key] == part for key, part in where.items()):
+            row["value"] = 5000
+    places = [town] if town else sorted({r["municipality_code"] for r in tables[table]})
+    _, survey = survey_entries(tables[TABLES[0]], places, town)
+    _, ages = age_entries(tables[TABLES[1]], places, sex=False)
+    _, sexes = age_entries(tables[TABLES[2]], places, sex=True)
+    entries = result.payload["entries"]
+    assert all(e["status"] == "OK" for e in entries)
+    assert [e["bar"] for e in entries] == [e["bar"] for e in (*survey, *ages, *sexes)]
+    lengths_are_right(result)
