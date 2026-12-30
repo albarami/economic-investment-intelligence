@@ -496,6 +496,219 @@ class CheckCaptureCopiesTests(unittest.TestCase):
             self.assertEqual(lines[:1], ["FAIL copy line 4: hash-differs"])
             self.assertEqual(lines[-1], SUMMARY_FAIL.format(n=4, k=1))
 
+    def test_r1_unlisted_links_count_as_not_listed(self) -> None:
+        with tempfile.TemporaryDirectory() as folder:
+            fixture = CaptureCopyFixture(folder)
+            target_folder = fixture.root / "outside-folder"
+            target_folder.mkdir()
+            target_file = fixture.root / "outside-file.txt"
+            target_file.write_bytes(b"outside")
+            (fixture.copy / "link-folder").symlink_to(target_folder)
+            (fixture.copy / "link-file").symlink_to(target_file)
+            (fixture.copy / "link-none").symlink_to(fixture.root / "missing-target")
+            result = run_script(fixture.copy_args())
+            self.assertEqual(result.returncode, 1)
+            lines = stdout_lines(result)
+            self.assertEqual(lines[:1], ["FAIL copy: not-listed 3"])
+            self.assertEqual(lines[-2], SUMMARY_FAIL.format(n=3, k=1))
+            self.assertEqual(lines[-1], FIRST_SKIPPED)
+            self.assert_no_leak(
+                result,
+                [
+                    *fixture.secrets(),
+                    "link-folder",
+                    "link-file",
+                    "link-none",
+                    "outside-folder",
+                    "outside-file.txt",
+                    "missing-target",
+                    digest_of(b"outside"),
+                ],
+            )
+
+    def test_r2_unreadable_folder_with_unlisted_file(self) -> None:
+        if os.geteuid() == 0:
+            self.skipTest("running as a user who can read everything")
+        with tempfile.TemporaryDirectory() as folder:
+            fixture = CaptureCopyFixture(folder)
+            hidden = fixture.copy / "closed-dir"
+            hidden.mkdir()
+            write_bytes(hidden / "secret-extra.txt", b"secret-extra")
+            hidden.chmod(0)
+            try:
+                result = run_script(fixture.copy_args())
+            finally:
+                hidden.chmod(stat.S_IRWXU)
+            self.assertEqual(result.returncode, 1)
+            lines = stdout_lines(result)
+            self.assertEqual(lines[:1], ["FAIL copy: unreadable-folder 1"])
+            self.assertEqual(lines[-2], SUMMARY_FAIL.format(n=3, k=1))
+            self.assertEqual(lines[-1], FIRST_SKIPPED)
+            self.assert_no_leak(
+                result,
+                [
+                    *fixture.secrets(),
+                    "closed-dir",
+                    "secret-extra.txt",
+                    digest_of(b"secret-extra"),
+                ],
+            )
+
+    def test_r2_unreadable_folder_with_listed_file(self) -> None:
+        if os.geteuid() == 0:
+            self.skipTest("running as a user who can read everything")
+        with tempfile.TemporaryDirectory() as folder:
+            fixture = CaptureCopyFixture(folder)
+            nested = fixture.copy / "nested"
+            nested.chmod(0)
+            try:
+                result = run_script(fixture.copy_args())
+            finally:
+                nested.chmod(stat.S_IRWXU)
+            self.assertEqual(result.returncode, 1)
+            lines = stdout_lines(result)
+            self.assertEqual(
+                lines,
+                [
+                    "FAIL copy line 2: unreadable",
+                    "FAIL copy: unreadable-folder 1",
+                    SUMMARY_FAIL.format(n=3, k=2),
+                    FIRST_SKIPPED,
+                ],
+            )
+            self.assert_no_leak(result, fixture.secrets())
+
+    def test_r3_copy_inside_first_through_linked_way(self) -> None:
+        with tempfile.TemporaryDirectory() as folder:
+            fixture = CaptureCopyFixture(folder)
+            inner = fixture.first / "inner-copy"
+            fixture.copy.rename(inner)
+            via = fixture.root / "via-first"
+            via.symlink_to(fixture.first)
+            result = run_script(
+                [
+                    "--list",
+                    str(fixture.list_path),
+                    "--copy",
+                    str(via / "inner-copy"),
+                    "--first",
+                    str(fixture.first),
+                ]
+            )
+            self.assertEqual(result.returncode, 2)
+            self.assertEqual(len(result.stderr.splitlines()), 1)
+            self.assertNotIn("OK", last_nonempty_line(result))
+            self.assert_no_leak(
+                result,
+                [*fixture.secrets(), str(inner), str(via), "via-first", "inner-copy"],
+            )
+
+    def test_r3_first_inside_copy_through_linked_way(self) -> None:
+        with tempfile.TemporaryDirectory() as folder:
+            fixture = CaptureCopyFixture(folder)
+            inner = fixture.copy / "inner-first"
+            inner.mkdir()
+            for relative, data in fixture.files.items():
+                write_bytes(inner / relative, data)
+            via = fixture.root / "via-copy"
+            via.symlink_to(fixture.copy)
+            result = run_script(
+                [
+                    "--list",
+                    str(fixture.list_path),
+                    "--copy",
+                    str(fixture.copy),
+                    "--first",
+                    str(via / "inner-first"),
+                ]
+            )
+            self.assertEqual(result.returncode, 2)
+            self.assertEqual(len(result.stderr.splitlines()), 1)
+            self.assertNotIn("OK", last_nonempty_line(result))
+            self.assert_no_leak(
+                result,
+                [*fixture.secrets(), str(inner), str(via), "via-copy", "inner-first"],
+            )
+
+    def test_r3_same_folder_through_linked_way(self) -> None:
+        with tempfile.TemporaryDirectory() as folder:
+            fixture = CaptureCopyFixture(folder)
+            via = fixture.root / "via-root"
+            via.symlink_to(fixture.root)
+            result = run_script(
+                [
+                    "--list",
+                    str(fixture.list_path),
+                    "--copy",
+                    str(via / "copy"),
+                    "--first",
+                    str(fixture.copy),
+                ]
+            )
+            self.assertEqual(result.returncode, 2)
+            self.assertEqual(len(result.stderr.splitlines()), 1)
+            self.assertNotIn("OK", last_nonempty_line(result))
+            self.assert_no_leak(result, [*fixture.secrets(), str(via), "via-root"])
+
+    def test_r3_separate_folders_through_linked_way(self) -> None:
+        with tempfile.TemporaryDirectory() as folder:
+            fixture = CaptureCopyFixture(folder)
+            via = fixture.root / "via-root"
+            via.symlink_to(fixture.root)
+            result = run_script(
+                [
+                    "--list",
+                    str(fixture.list_path),
+                    "--copy",
+                    str(via / "copy"),
+                    "--first",
+                    str(via / "first"),
+                ]
+            )
+            self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+            self.assertEqual(stdout_lines(result), [SUMMARY_OK.format(n=3)])
+            self.assert_no_leak(result, [*fixture.secrets(), str(via), "via-root"])
+
+    def test_r4_empty_list_is_exit_2(self) -> None:
+        with tempfile.TemporaryDirectory() as folder:
+            fixture = CaptureCopyFixture(folder)
+            result = run_script(["--list", "", "--copy", str(fixture.copy)])
+            self.assertEqual(result.returncode, 2)
+            self.assertEqual(len(result.stderr.splitlines()), 1)
+            self.assertEqual(result.stdout, "")
+            self.assertNotIn("OK", last_nonempty_line(result))
+            self.assert_no_leak(result, fixture.secrets())
+
+    def test_r4_empty_copy_is_exit_2(self) -> None:
+        with tempfile.TemporaryDirectory() as folder:
+            fixture = CaptureCopyFixture(folder)
+            result = run_script(["--list", str(fixture.list_path), "--copy", ""])
+            self.assertEqual(result.returncode, 2)
+            self.assertEqual(len(result.stderr.splitlines()), 1)
+            self.assertEqual(result.stdout, "")
+            self.assertNotIn("OK", last_nonempty_line(result))
+            self.assert_no_leak(result, fixture.secrets())
+
+    def test_r4_empty_first_is_exit_2(self) -> None:
+        with tempfile.TemporaryDirectory() as folder:
+            fixture = CaptureCopyFixture(folder)
+            result = run_script(
+                [
+                    "--list",
+                    str(fixture.list_path),
+                    "--copy",
+                    str(fixture.copy),
+                    "--first",
+                    "",
+                ]
+            )
+            self.assertEqual(result.returncode, 2)
+            self.assertEqual(len(result.stderr.splitlines()), 1)
+            self.assertEqual(result.stdout, "")
+            self.assertNotIn("OK", last_nonempty_line(result))
+            self.assertNotIn(FIRST_SKIPPED, result.stdout + result.stderr)
+            self.assert_no_leak(result, fixture.secrets())
+
 
 def snapshot_trees(*roots: Path) -> dict[str, tuple[bytes, int, int]]:
     snapshot: dict[str, tuple[bytes, int, int]] = {}

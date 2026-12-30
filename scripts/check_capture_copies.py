@@ -19,10 +19,11 @@ listed hash, and the copy holds no other file. The last lines are
 ``checked capture copies: N file(s): OK`` and, without ``--first``,
 ``first place not looked at``. Exit code 1 means at least one failure:
 each listed-file failure is ``FAIL <place> line <n>: <word>``, extra files
-in the copy are ``FAIL copy: not-listed <count>``, and the summary is
-``checked capture copies: N file(s): K failure(s)``. Exit code 2 means a
-usage error or a refused list or folder; one line goes to standard error.
-Neither stream prints a path, a file name or a hash.
+in the copy are ``FAIL copy: not-listed <count>``, a folder under the copy
+that cannot be listed or looked at is ``FAIL copy: unreadable-folder <count>``,
+and the summary is ``checked capture copies: N file(s): K failure(s)``.
+Exit code 2 means a usage error or a refused list or folder; one line goes
+to standard error. Neither stream prints a path, a file name or a hash.
 
 Only the Python standard library is used.
 """
@@ -79,6 +80,8 @@ def parse_args(argv: list[str] | None) -> argparse.Namespace:
         raise UsageError("invalid argument") from exc
     if args.list_path is None or args.copy_path is None:
         raise UsageError("missing argument")
+    if args.list_path == "" or args.copy_path == "" or args.first_path == "":
+        raise UsageError("empty argument")
     return args
 
 
@@ -96,13 +99,13 @@ def given_folder(raw: str, place: str) -> Path:
 
 
 def folders_overlap(copy: Path, first: Path) -> bool:
-    copy_abs = os.path.abspath(copy)
-    first_abs = os.path.abspath(first)
-    if copy_abs == first_abs:
+    copy_real = os.path.realpath(copy)
+    first_real = os.path.realpath(first)
+    if copy_real == first_real:
         return True
-    prefix_copy = copy_abs.rstrip(os.sep) + os.sep
-    prefix_first = first_abs.rstrip(os.sep) + os.sep
-    return first_abs.startswith(prefix_copy) or copy_abs.startswith(prefix_first)
+    prefix_copy = copy_real.rstrip(os.sep) + os.sep
+    prefix_first = first_real.rstrip(os.sep) + os.sep
+    return first_real.startswith(prefix_copy) or copy_real.startswith(prefix_first)
 
 
 def read_list_bytes(path: Path) -> bytes:
@@ -244,9 +247,24 @@ def inspect_listed_file(root: Path, relative: str) -> str | None:
     return examine_listed_file(root, relative).word
 
 
-def extra_file_count(root: Path, listed: set[str]) -> int:
+def link_is_named_by_list(relative: str, listed: set[str]) -> bool:
+    if relative in listed:
+        return True
+    prefix = relative + "/"
+    return any(item.startswith(prefix) for item in listed)
+
+
+def extra_file_count(root: Path, listed: set[str]) -> tuple[int, int]:
     extra = 0
-    for dirpath, dirnames, filenames in os.walk(root, followlinks=False):
+    unreadable_folders = 0
+
+    def on_walk_error(_error: OSError) -> None:
+        nonlocal unreadable_folders
+        unreadable_folders += 1
+
+    for dirpath, dirnames, filenames in os.walk(
+        root, followlinks=False, onerror=on_walk_error
+    ):
         current = Path(dirpath)
         kept: list[str] = []
         for name in dirnames:
@@ -254,8 +272,14 @@ def extra_file_count(root: Path, listed: set[str]) -> int:
             try:
                 info = os.lstat(child)
             except OSError:
+                unreadable_folders += 1
                 continue
-            if stat.S_ISLNK(info.st_mode) or not stat.S_ISDIR(info.st_mode):
+            if stat.S_ISLNK(info.st_mode):
+                relative = child.relative_to(root).as_posix()
+                if not link_is_named_by_list(relative, listed):
+                    extra += 1
+                continue
+            if not stat.S_ISDIR(info.st_mode):
                 continue
             kept.append(name)
         dirnames[:] = kept
@@ -264,7 +288,7 @@ def extra_file_count(root: Path, listed: set[str]) -> int:
             relative = child.relative_to(root).as_posix()
             if relative not in listed:
                 extra += 1
-    return extra
+    return extra, unreadable_folders
 
 
 def word_for_exam(exam: FileExam, expected: str) -> str | None:
@@ -301,7 +325,11 @@ def line_failures(
 
 def run_check(args: argparse.Namespace) -> tuple[int, list[str]]:
     copy = given_folder(args.copy_path, PLACE_COPY)
-    first = given_folder(args.first_path, PLACE_FIRST) if args.first_path else None
+    first = (
+        given_folder(args.first_path, PLACE_FIRST)
+        if args.first_path is not None
+        else None
+    )
     if first is not None and folders_overlap(copy, first):
         raise UsageError("one folder inside the other")
     entries = parse_list(read_list_bytes(Path(args.list_path)))
@@ -311,9 +339,11 @@ def run_check(args: argparse.Namespace) -> tuple[int, list[str]]:
         copy_exam = examine_listed_file(copy, relative)
         first_exam = examine_listed_file(first, relative) if first is not None else None
         failures.extend(line_failures(copy_exam, first_exam, line_no, digest))
-    extra = extra_file_count(copy, listed)
+    extra, unreadable_folders = extra_file_count(copy, listed)
     if extra:
         failures.append(f"FAIL copy: not-listed {extra}")
+    if unreadable_folders:
+        failures.append(f"FAIL copy: unreadable-folder {unreadable_folders}")
     count = len(entries)
     if failures:
         lines = [
