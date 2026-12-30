@@ -14,6 +14,7 @@ from dataclasses import replace
 from decimal import Decimal
 from fractions import Fraction
 from pathlib import Path
+from types import SimpleNamespace
 
 import pytest
 from builders import employment_row, ident, person, write_bundle
@@ -45,10 +46,13 @@ from eii_custodian.conformance.models import FeedDependencies, RegisterMonth
 from eii_custodian.conformance.schema_check import load_schema
 from eii_custodian.linkage import link
 from eii_custodian.linkage.spells import covers_month
+from eii_custodian.worldgen.employment.company_lists import company_lists
 from eii_custodian.worldgen.employment.identifiers import ID_STREAMS, IdentifierSequence
 from eii_custodian.worldgen.employment.inputs import WorldRefusal
+from eii_custodian.worldgen.employment.spells import company_months
 from eii_custodian.worldgen.employment.stock import build_december_stock
 from eii_custodian.worldgen.employment.streams import RNG_STREAMS
+from eii_custodian.worldgen.register import RegisterCompany
 from eii_custodian.worldgen.wages import feed as wage_feed
 from eii_custodian.worldgen.wages.coverage import Employer
 from eii_custodian.worldgen.wages.feed import write_wage_feed
@@ -733,9 +737,15 @@ def months_with_a_only(first: str, last: str) -> list[tuple[MonthRecord, ...]]:
     ]
 
 
-def assert_one_wrong_month(root: Path, first: str, last: str, planted: str) -> None:
+def assert_one_wrong_month(
+    root: Path,
+    first: str,
+    last: str,
+    planted: str,
+    registers: tuple[RegisterMonth, ...] | None = None,
+) -> None:
     """The feed passes; with the pay of A in one month more it is refused."""
-    registers = registers_of_a(first, last)
+    registers = registers or registers_of_a(first, last)
     months = months_with_a_only(first, last)
     assert write(root / "clean", months, registers=registers).report.verdict == "pass"
     index = WINDOW.index(planted)
@@ -753,6 +763,38 @@ def assert_one_wrong_month(root: Path, first: str, last: str, planted: str) -> N
 def test_t5_pay_before_the_registration_month_refuses_the_feed(tmp_path: Path) -> None:
     """SYN-72, DAT-46: company A is registered in June 2024 and paid in May."""
     assert_one_wrong_month(tmp_path, "2024-06", "2025-12", "2024-05")
+
+
+def registers_from_dates(dates: dict[str, str | None]) -> tuple[RegisterMonth, ...]:
+    """The registers of the window, from the issue dates of an invented register."""
+    rows = tuple(
+        RegisterCompany(
+            "biz_register",
+            f"SYN-{index}",
+            "Invented",
+            "A",
+            "A",
+            None,
+            True,
+            f"SYN-{index}",
+            registration_issue_date=day,
+        )
+        for index, day in enumerate(dates.values())
+    )
+    identifiers = {
+        f"biz_register:{row.key}": (establishment, f"SYN-L-{row.key}")
+        for row, establishment in zip(rows, dates, strict=True)
+    }
+    return company_lists(company_months(SimpleNamespace(rows=rows), identifiers))
+
+
+@pytest.mark.parametrize("day", ["2024-06-01", "2024-06-30"])
+def test_t5_the_registration_date_decides_the_first_paid_month(
+    tmp_path: Path, day: str
+) -> None:
+    """SYN-72: the date of the register alone says from which month A may pay."""
+    registers = registers_from_dates({EMP_A: day, EMP_B: None, EMP_C: "2019-03-05"})
+    assert_one_wrong_month(tmp_path, "2024-06", "2025-12", "2024-05", registers)
 
 
 def test_t5_pay_after_the_cancellation_month_refuses_the_feed(tmp_path: Path) -> None:

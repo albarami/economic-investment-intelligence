@@ -93,6 +93,23 @@ def test_an_entity_shows_the_members_of_that_month() -> None:
     )
 
 
+def test_an_ended_company_leaves_its_entity_too() -> None:
+    lists = company_lists(
+        {
+            "SYN-E-1": company("SYN-L-1"),
+            "SYN-E-2": company("SYN-L-1", None, 6),
+            "SYN-E-3": company("SYN-L-2", None, 6),
+        }
+    )
+    assert lists[5].legal_entity_establishments == (
+        ("SYN-L-1", frozenset({"SYN-E-1", "SYN-E-2"})),
+        ("SYN-L-2", frozenset({"SYN-E-3"})),
+    )
+    assert lists[6].legal_entity_establishments == (
+        ("SYN-L-1", frozenset({"SYN-E-1"})),
+    )
+
+
 def test_no_group_is_made_up() -> None:
     """Decision 0023 item 12: the register shows no group above a registration."""
     lists = company_lists(
