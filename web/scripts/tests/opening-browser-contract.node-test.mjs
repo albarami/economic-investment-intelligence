@@ -66,35 +66,28 @@ test('opening proofs launch separately in order with their own 600 s limits', ()
     assert.equal(run.status, 1, run.stdout + run.stderr);
     assert.match(run.stdout, /code: 'ERR_ASSERTION'/);
   }
-  // Four runs stand in the opening file, one in each file beside it.
+  // Six runs stand in the opening file, one in each file beside it.
   assert.deepEqual(
     runs.map((run) => stubLaunches([run]).length),
-    [4, 1, 1, 1],
+    [6, 1, 1, 1],
   );
   const launches = stubLaunches();
+  const audit = [
+    'test',
+    '--config',
+    'playwright.opening.config.ts',
+    'audit/opening.spec.ts',
+  ];
+  const en = '\\ben\\b';
+  const wide = '\\b\\d{4}x\\d';
   assert.deepEqual(launches, [
     [
-      [
-        'test',
-        '--config',
-        'playwright.opening.config.ts',
-        'audit/opening.spec.ts',
-        '--grep',
-        '\\ben\\b',
-      ],
+      [...audit, '--grep', en, '--grep-invert', '^(?!.*\\b\\d{4}x\\d)'],
       600_000,
     ],
-    [
-      [
-        'test',
-        '--config',
-        'playwright.opening.config.ts',
-        'audit/opening.spec.ts',
-        '--grep-invert',
-        '\\ben\\b',
-      ],
-      600_000,
-    ],
+    [[...audit, '--grep', en, '--grep-invert', wide], 600_000],
+    [[...audit, '--grep', wide, '--grep-invert', en], 600_000],
+    [[...audit, '--grep-invert', '\\ben\\b|\\b\\d{4}x\\d'], 600_000],
     [
       [
         'test',
@@ -153,8 +146,10 @@ test('opening proofs report a distinct exact timeout reason for each spec', () =
     ].map((match) => match[0]),
   );
   assert.deepEqual(messages, [
-    'opening_audit_en_proof_timeout: no result within 600000 ms',
-    'opening_audit_rest_proof_timeout: no result within 600000 ms',
+    'opening_audit_en_wide_proof_timeout: no result within 600000 ms',
+    'opening_audit_en_other_proof_timeout: no result within 600000 ms',
+    'opening_audit_rest_wide_proof_timeout: no result within 600000 ms',
+    'opening_audit_rest_other_proof_timeout: no result within 600000 ms',
     'opening_e2e_proof_timeout: no result within 600000 ms',
     'opening_press_proof_timeout: no result within 600000 ms',
     'opening_sideways_proof_timeout: no result within 600000 ms',
@@ -163,33 +158,31 @@ test('opening proofs report a distinct exact timeout reason for each spec', () =
   ]);
 });
 
-test('the two audit launches partition every opening audit case by title', () => {
+test('the four audit launches partition every opening audit case by title', () => {
   const launches = stubLaunches();
   const auditLaunches = launches.filter((entry) =>
     entry[0].includes('audit/opening.spec.ts'),
   );
   assert.equal(
     auditLaunches.length,
-    2,
-    'the runner must print two audit launches',
+    4,
+    'the runner must print four audit launches',
   );
-  const first = listCases(auditLaunches[0][0]);
-  const second = listCases(auditLaunches[1][0]);
+  const parts = auditLaunches.map((entry) => listCases(entry[0]));
   const whole = listCases([
     'test',
     '--config',
     'playwright.opening.config.ts',
     'audit/opening.spec.ts',
   ]);
-  assert.ok(first.length > 0, 'the first audit list is empty');
-  assert.ok(second.length > 0, 'the second audit list is empty');
-  const leftOut = whole.filter(
-    (title) => !first.includes(title) && !second.includes(title),
-  );
+  for (const [index, part] of parts.entries())
+    assert.ok(part.length > 0, `audit list ${index + 1} is empty`);
+  const runsOf = (title) => parts.filter((part) => part.includes(title)).length;
+  const leftOut = whole.filter((title) => runsOf(title) === 0);
   assert.deepEqual(leftOut, [], `cases left out: ${leftOut.join(' | ')}`);
-  const shared = first.filter((title) => second.includes(title));
-  assert.deepEqual(shared, [], `cases in both runs: ${shared.join(' | ')}`);
-  assert.deepEqual([...first, ...second].sort(), [...whole].sort());
+  const shared = whole.filter((title) => runsOf(title) > 1);
+  assert.deepEqual(shared, [], `cases in multiple runs: ${shared.join(' | ')}`);
+  assert.deepEqual(parts.flat().sort(), [...whole].sort());
   // A case that is dropped must be a decision, so the whole list is pinned.
   const OPENING_AUDIT_CASE_COUNT = 148;
   assert.equal(whole.length, OPENING_AUDIT_CASE_COUNT);
