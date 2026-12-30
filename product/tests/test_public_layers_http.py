@@ -504,6 +504,8 @@ def test_land_any_published_arabic_name_is_carried_whole_or_not_at_all(
                 isinstance(name, str)
                 and any(not c.isspace() and c != "\ufeff" for c in name)
                 and _may_be_shown(name)
+                # A raised two is a numeral that no reference can carry.
+                and not any(c.isdigit() and not c.isdecimal() for c in name)
             ):
                 # Never corrected, cut or taken from another district.
                 assert row.get("name_ar") == segments(name, record)

@@ -360,6 +360,8 @@ def _arabic_name(row: Mapping[str, Any], record: str) -> list[dict[str, str]] | 
     name = row.get("name_ar")
     if not isinstance(name, str) or not name.replace("\ufeff", "").strip():
         return None
+    if any(c.isdigit() and not c.isdecimal() for c in name):
+        return None
     try:
         if _key_published_text_refusal(name) is not None:
             return None
