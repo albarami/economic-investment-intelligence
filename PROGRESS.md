@@ -78046,3 +78046,18 @@ Boxes that were read and stay open:
 | S4-T04 | the age and gender shares are anchored only on | No test refuses another role than `visitor_arrivals` for the share of international visitors. |
 | S4-T03 | it writes the manifest entries `pop.housing_split` | No test holds the manifest against the whole of decision 0062. |
 | S4-T10 | the generator reads `worldpop_qat_agesex` only collapsed | No test shows that no worker, residence or company record has sex or age, nor that no generator reads the grid by sex or age. |
+
+## Two of the four boxes go back to open (2026-12-30)
+
+This corrects the entry "Four more boxes of slice four, held against their whole words". Two of its four ticks stay: workers, residents and visitors (S4-T04) and the constants of the weather modulation (S4-T09).
+
+| Task | Box, first words | Why it is open again |
+|---|---|---|
+| S4-T04 | hourly presence exists for every dial situation, the summer switch and | The named test checks four situations and the summer switch at noon. Missing: a named test of the hourly rows for every permitted situation with the summer switch; the two summer evenings are not checked. |
+| S4-T12 | exact checks and privacy tolerances are unchanged | The named case of F12 has two groups, and the check stops at the count of groups before it compares their order. Missing in the evidence: a case with the right number of groups in another order. One stands on main, `custodian/tests/test_calibration_fit_guards.py`, `test_bad_fixed_input`; the entry did not name it and the read did not judge the box with it. |
+
+Point 6 of the read asks that the entry name both missing proofs and that the delivery lines follow. The table above names them, and the lines of S4-T04 and S4-T12 in TASKS.md are changed with it. The approval holds for the first form, not for this text.
+
+| Read | Maker | Returned | Head read | Return file | First twelve signs of its SHA-256 | Its word |
+|---|---|---|---|---|---|---|
+| S4L3-FOURRD.rv2 | OpenAI | 18:44 | `493c449d6341` | `S4L3-FOURRD.rv2.last.md` | `0186b28f9770` | APPROVED on top; points 2, 3 and 5 PASS, points 1, 4 and 6 FAIL. The points decide: two boxes TICK, two OPEN |
