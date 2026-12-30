@@ -10,11 +10,23 @@ from dataclasses import replace
 from pathlib import Path
 
 import pytest
-from custodian.tests.worldgen.month_support import SEED, month_args, month_rows
+from custodian.tests.worldgen.invented_register import FRAME_CELLS
+from custodian.tests.worldgen.month_support import (
+    ACTIVITY,
+    GROUPS,
+    PUBLIC,
+    REVIEWED,
+    SEED,
+    default_word_rows,
+    month_args,
+    month_rows,
+    write_words,
+)
 
 from eii_custodian.worldgen.employment.inputs import WorldRefusal
 from eii_custodian.worldgen.register.months import write_register_window
 from eii_custodian.worldgen.register.snapshot import TABLES, write_december_month
+from eii_custodian.worldgen.register.words import read_register_words
 
 MONTHS = [f"{year}-{month:02d}" for year in (2024, 2025) for month in range(1, 13)]
 DAYS = [
@@ -85,9 +97,58 @@ def test_each_month_holds_its_three_tables_for_the_same_companies(
         assert row["registration_number"] == company.key
         assert row["legal_entity_id"] == keys[company.source + ":" + company.key][1]
         assert row["licence_valid_from"] == (company.licence_issue_date or "")
-        assert row["registered_cell"] == (
-            "" if company.cell is None else str(company.cell)
+
+
+def test_what_the_one_file_shows_stands_in_every_month_and_the_coverage_says_so(
+    tmp_path: Path,
+) -> None:
+    """Document 05 section 7.1: nothing but its own dates changes a company."""
+    rows = list(companies(tmp_path))
+    first, second = sorted(FRAME_CELLS)[:2]
+    odd = {
+        3: dict(cell=first),
+        4: dict(cell=second),
+        6: dict(establishment_nationality=None),
+    }
+    for place, row in enumerate(rows):
+        number = int(row.key[-2:])
+        if row.source == "biz_register" and number in odd:
+            rows[place] = replace(row, **odd[number])
+    args = month_args(tmp_path, tuple(rows))
+    result = write_register_window(*args, seed=SEED, interim=True)
+    assert result.report.verdict == "pass", result.report.text()
+    keys = args[1]
+    company = {keys[row.source + ":" + row.key][0]: row for row in rows}
+    shops = read(args[5], "establishment")
+    assert len({row["as_of_date"] for row in shops}) == len(MONTHS)
+    for row in shops:
+        source = company[row["establishment_id"]]
+        placed = source.cell is not None
+        nation = source.establishment_nationality is not None
+        assert {
+            "name": row["trade_name"],
+            "cell": row["registered_cell"],
+            "address": row["address_status"],
+            "nationality": row["establishment_nationality"],
+        } == {
+            "name": source.name,
+            "cell": str(source.cell) if placed else "",
+            "address": "resolved" if placed else "unresolved",
+            "nationality": GROUPS[0] if nation else "",
+        }
+    assert {
+        row["activity_text"] for row in read(args[5], "establishment_activity")
+    } == {ACTIVITY}
+    assert {row["registered_cell"] for row in shops} >= {"", str(first), str(second)}
+    gaps = json.loads((args[5] / "coverage.json").read_text("utf-8"))["known_gaps"]
+    assert [
+        gap
+        for gap in gaps
+        if "does not show whether they were the same in an earlier month" in gap
+        and gap.startswith(
+            "The name, the place, the activity and the nationality of a company"
         )
+    ]
 
 
 def test_december_is_the_month_of_the_december_writer(tmp_path: Path) -> None:
@@ -164,7 +225,76 @@ def test_a_company_without_an_activity_makes_every_month_unfinished(
 def test_a_refused_window_is_not_published(tmp_path: Path) -> None:
     args, result = written(tmp_path, cell=1)
     assert result.report.verdict == "refuse"
+    assert "CELL_NOT_IN_CATALOGUE" in result.report.text()
     assert not args[5].exists()
+
+
+@pytest.mark.parametrize("standing", [4, 5], ids=["scratch", "destination"])
+def test_either_folder_alone_stops_the_writer(tmp_path: Path, standing: int) -> None:
+    args = month_args(tmp_path, companies(tmp_path))
+    args[standing].mkdir()
+    (args[standing] / "kept.txt").write_text("SYN kept", encoding="utf-8")
+    with pytest.raises(WorldRefusal, match="destination_exists"):
+        write_register_window(*args, seed=SEED, interim=True)
+    assert [path.name for path in args[standing].iterdir()] == ["kept.txt"]
+    assert not args[9 - standing].exists()
+
+
+def test_a_word_without_a_reviewed_row_stops_the_window(tmp_path: Path) -> None:
+    rows = list(companies(tmp_path))
+    rows[9] = replace(rows[9], licence_status="SYN Month Word Nobody Read")
+    args = month_args(tmp_path, tuple(rows))
+    with pytest.raises(WorldRefusal, match=r"^unknown_register_word:licence_status$"):
+        write_register_window(*args, seed=SEED, interim=True)
+    assert not args[4].exists() and not args[5].exists()
+
+
+def test_a_centre_company_without_an_activity_is_counted_as_its_own(
+    tmp_path: Path,
+) -> None:
+    rows = tuple(
+        replace(row, activity_text=None, section=None)
+        if row.source == "fc_register"
+        else row
+        for row in companies(tmp_path)
+    )
+    args = month_args(tmp_path, rows)
+    with pytest.raises(WorldRefusal, match="register_month_unfinished"):
+        write_register_window(*args, seed=SEED, interim=False)
+    result = write_register_window(*args, seed=SEED, interim=True)
+    assert not result.finished
+    left = (
+        result.counts["left_out_biz_register"],
+        result.counts["left_out_fc_register"],
+    )
+    assert left == (0, 2)
+    assert not [
+        row
+        for row in read(args[5], "establishment")
+        if row["registration_number"].startswith("SYN-F")
+    ]
+
+
+def test_an_unsettled_nationality_leaves_every_month_unfinished(tmp_path: Path) -> None:
+    word = "SYN Month Nation Unsettled"
+    rows = list(companies(tmp_path))
+    rows[9] = replace(rows[9], establishment_nationality=word)
+    args = list(month_args(tmp_path, tuple(rows)))
+    unsettled = ("establishment_nationality", "biz_register", word, PUBLIC, "")
+    table = [*default_word_rows(), (*unsettled, "unsettled", REVIEWED)]
+    args[2] = read_register_words(write_words(tmp_path / "more_words.csv", table))
+    with pytest.raises(WorldRefusal, match="register_month_unfinished"):
+        write_register_window(*args, seed=SEED, interim=False)
+    result = write_register_window(*args, seed=SEED, interim=True)
+    assert not result.finished
+    assert result.counts["nationality_unsettled"] == 1
+    empty = [
+        row["as_of_date"]
+        for row in read(args[5], "establishment")
+        if row["registration_number"] == rows[9].key
+        and not row["establishment_nationality"]
+    ]
+    assert empty == DAYS
 
 
 def test_a_standing_folder_is_never_written_over(tmp_path: Path) -> None:

@@ -7,8 +7,13 @@ all months: it shows no closing date, so no company leaves (decision 0244 item 3
 The file shows the state of a registration and of a licence at its own date alone.
 December holds them, as the December month does; the months before leave both
 empty and the coverage says so, because no file shows them. The dates of a licence
-are the register's own and stand in every month. Every other rule is that of the
-December month, whose rows are the last month here.
+are the register's own and stand in every month.
+
+The name, the place, the activity and the nationality of a company are those of the
+one file in every month: in this world a company changes only by its own dates and
+nothing else moves between months (document 05 section 7.1). That is a rule of the
+invented world, not a statement about the month, and the coverage says so. Every
+other rule is that of the December month, whose rows are the last month here.
 """
 
 from __future__ import annotations
@@ -45,6 +50,11 @@ from eii_custodian.worldgen.wages.feed import WINDOW
 STATE_GAP = (
     "The register shows the state of a registration and of a licence only at the date"
     " of its file: both are empty in every month before the last one."
+)
+CARRIED_GAP = (
+    "The name, the place, the activity and the nationality of a company are those of"
+    " the one register file in every month. The file does not show whether they were"
+    " the same in an earlier month; no move or change of a company is shown."
 )
 SCOPE = (
     "Companies of both registers that publish an activity text, each in every month"
@@ -102,7 +112,7 @@ def write_register_window(
     status = "complete" if finished else "incomplete"
     coverage |= dict(
         in_scope=SCOPE,
-        known_gaps=[*gaps, STATE_GAP],
+        known_gaps=[*gaps, STATE_GAP, CARRIED_GAP],
         months=[dict(month=month, status=status) for month in WINDOW],
     )
     _write_documents(scratch, listed, coverage, period, seed)
@@ -118,7 +128,7 @@ def _last_day(month: str) -> str:
 
 
 def _write_tables(scratch: Path, months: Iterator[Rows]) -> list[dict[str, object]]:
-    """Write month after month, so that no more than one month is held at a time."""
+    """Write month after month: the rows of one month alone are held at a time."""
     scratch.mkdir(parents=True)
     counts = dict.fromkeys(TABLES, 0)
     with ExitStack() as opened:
