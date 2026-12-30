@@ -651,7 +651,7 @@ it.each(
     transport.mockClear();
     const input =
       surface === 'single field'
-        ? controls.getByRole('searchbox')
+        ? controls.getByRole('combobox')
         : openNumbers(controls, language);
     if (surface !== 'single field') numbers(input);
     expect(transport.mock.calls).toEqual([]);
