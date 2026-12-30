@@ -1474,7 +1474,65 @@ PLANTED_CONTRACT_FIELDS = (
     ("employment.v1/employment_spell.schema.json", "sex", "sex"),
     ("mobility.v1/presence_hourly.schema.json", "gender", "sex"),
     ("business_register.v1/legal_entity.schema.json", "religion", "religion"),
+    ("wages.v1/salary_file.schema.json", "gender", "sex"),
+    (
+        "business_register.v1/establishment_activity.schema.json",
+        "nationality_group",
+        "nationality",
+    ),
 )
+
+
+# The families of the worker, residence and company records (TST-208).
+RECORD_FAMILIES = (
+    "business_register.v1",
+    "employment.v1",
+    "residence.v1",
+    "wages.v1",
+)
+
+
+def _holes(
+    contracts: Path, planted: Iterable[tuple[str, str, str]]
+) -> tuple[list[str], list[str], list[str]]:
+    """Contracts without a planted field, planted paths without one, and repeats."""
+    there = {
+        path.relative_to(contracts).as_posix()
+        for family in RECORD_FAMILIES
+        for path in (contracts / family).rglob("*.schema.json")
+    }
+    named = [
+        relative
+        for relative, _field, _category in planted
+        if relative.split("/", 1)[0] in RECORD_FAMILIES
+    ]
+    repeated = {relative for relative in named if named.count(relative) > 1}
+    return sorted(there - set(named)), sorted(set(named) - there), sorted(repeated)
+
+
+def test_every_contract_of_a_record_has_a_planted_field() -> None:
+    """No worker, residence or company contract is missing from the planted cases."""
+    contracts = REPO / "contracts"
+    folders = {path.parent.name for path in contracts.glob("*/*.schema.json")}
+    assert folders - {"mobility.v1", "release.v1"} == set(RECORD_FAMILIES)
+    missing, unexpected, repeated = _holes(contracts, PLANTED_CONTRACT_FIELDS)
+    assert missing == []
+    assert unexpected == []
+    assert repeated == []
+
+
+def test_a_hole_is_seen_when_the_number_of_cases_stays_the_same(tmp_path: Path) -> None:
+    """One case taken out and another one twice: the number hides it, the names not."""
+    root = _copy_contracts(tmp_path)
+    first, second, *rest = [
+        case
+        for case in PLANTED_CONTRACT_FIELDS
+        if case[0].split("/", 1)[0] in RECORD_FAMILIES
+    ]
+    assert _holes(root, (first, second, *rest)) == ([], [], [])
+    assert _holes(root, (second, second, *rest)) == ([first[0]], [], [second[0]])
+    (root / first[0]).unlink()
+    assert _holes(root, (first, second, *rest)) == ([], [first[0]], [])
 
 
 @pytest.mark.parametrize(
