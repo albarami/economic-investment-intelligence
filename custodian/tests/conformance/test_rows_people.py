@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import gc
+import os
 import random
 import traceback
 import tracemalloc
@@ -14,6 +15,7 @@ from pathlib import Path
 import pytest
 from builders import ESTABLISHMENT, PERSON, employment_row, ident
 from feed_builders import occupation_map, residence_row
+from held_folder import held
 
 from eii_custodian.conformance import key_log, rows_employment
 from eii_custodian.conformance.models import (
@@ -72,7 +74,9 @@ def _run_residence_rows(
     tally: Tally | None = None,
 ) -> Tally:
     used = tally if tally is not None else Tally()
-    with ResidenceRows(catalogue, work_folder=folder, run_bytes=run_bytes) as checker:
+    with ResidenceRows(
+        catalogue, work_folder=held(folder), run_bytes=run_bytes
+    ) as checker:
         for index, row in enumerate(rows):
             checker.row(used, "residence", index, row)
         checker.end(used)
@@ -90,7 +94,11 @@ def _run_employment_rows(
 ) -> Tally:
     used = tally if tally is not None else Tally()
     with EmploymentRows(
-        dependencies, nationality, adapter, work_folder=folder, run_bytes=run_bytes
+        dependencies,
+        nationality,
+        adapter,
+        work_folder=held(folder),
+        run_bytes=run_bytes,
     ) as checker:
         for index, row in enumerate(rows):
             checker.row(used, "employment_spell", index, row)
@@ -200,7 +208,7 @@ def test_residence_memory_grows_less_than_a_tenth_of_the_old_rules(
 
     def new_run(rows: tuple[Row, ...]) -> None:
         with ResidenceRows(
-            CATALOGUE, work_folder=work, run_bytes=RESIDENCE_MEMORY_RUN
+            CATALOGUE, work_folder=held(work), run_bytes=RESIDENCE_MEMORY_RUN
         ) as checker:
             tally = Tally()
             for index, row in enumerate(rows):
@@ -238,7 +246,7 @@ def test_employment_memory_grows_less_than_a_tenth_of_the_old_rules(
             deps,
             NATIONALITY,
             "synthetic",
-            work_folder=work,
+            work_folder=held(work),
             run_bytes=EMPLOYMENT_MEMORY_RUN,
         ) as checker:
             tally = Tally()
@@ -261,7 +269,11 @@ def _end_peak(rows: int, folder: Path) -> int:
     )
     tally = Tally()
     with EmploymentRows(
-        deps, NATIONALITY, "synthetic", work_folder=folder, run_bytes=ONE_KEY_RUN * rows
+        deps,
+        NATIONALITY,
+        "synthetic",
+        work_folder=held(folder),
+        run_bytes=ONE_KEY_RUN * rows,
     ) as checker:
         for index in range(rows):
             shop = f"invented-shop-{index}" if index else ESTABLISHMENT
@@ -946,7 +958,7 @@ def test_a_forgotten_table_leaves_no_count_of_titles(
     folder = None if name == "memory" else tmp_path
     fresh = Tally()
     with EmploymentRows(
-        deps, NATIONALITY, "synthetic", work_folder=folder, run_bytes=run_bytes
+        deps, NATIONALITY, "synthetic", work_folder=held(folder), run_bytes=run_bytes
     ) as checker:
         for index, row in enumerate(NO_LIST_ROWS):
             checker.row(Tally(), "employment_spell", index, row)
@@ -985,7 +997,7 @@ def test_drafts_and_forget_match_the_old_rules(tmp_path: Path) -> None:
     draft = parent.draft()
     (tmp_path / "rd").mkdir()
     with ResidenceRows(
-        CATALOGUE, work_folder=tmp_path / "rd", run_bytes=SMALL_RUN
+        CATALOGUE, work_folder=held(tmp_path / "rd"), run_bytes=SMALL_RUN
     ) as checker:
         for index, row in enumerate(rows):
             checker.row(draft, "residence", index, row)
@@ -1007,7 +1019,7 @@ def test_drafts_and_forget_match_the_old_rules(tmp_path: Path) -> None:
     work = tmp_path / "ed"
     work.mkdir()
     with EmploymentRows(
-        deps, NATIONALITY, "synthetic", work_folder=work, run_bytes=SMALL_RUN
+        deps, NATIONALITY, "synthetic", work_folder=held(work), run_bytes=SMALL_RUN
     ) as checker:
         for index, row in enumerate(spells):
             checker.row(draft_e, "employment_spell", index, row)
@@ -1020,7 +1032,7 @@ def test_drafts_and_forget_match_the_old_rules(tmp_path: Path) -> None:
     forgotten = Tally()
     (tmp_path / "rf").mkdir()
     with ResidenceRows(
-        CATALOGUE, work_folder=tmp_path / "rf", run_bytes=SMALL_RUN
+        CATALOGUE, work_folder=held(tmp_path / "rf"), run_bytes=SMALL_RUN
     ) as checker:
         checker.row(forgotten, "residence", 0, residence_row(residence_cell="99"))
         checker.forget("residence")
@@ -1040,7 +1052,7 @@ def test_drafts_and_forget_match_the_old_rules(tmp_path: Path) -> None:
     work_f = tmp_path / "ef"
     work_f.mkdir()
     with EmploymentRows(
-        deps, NATIONALITY, "synthetic", work_folder=work_f, run_bytes=SMALL_RUN
+        deps, NATIONALITY, "synthetic", work_folder=held(work_f), run_bytes=SMALL_RUN
     ) as checker:
         checker.row(
             forgotten_e, "employment_spell", 0, employment_row(establishment_id=E2)
@@ -1062,7 +1074,7 @@ def test_drafts_and_forget_match_the_old_rules(tmp_path: Path) -> None:
     empty_e = _old_employment((), deps, NATIONALITY, "synthetic")
     end_only = Tally()
     with EmploymentRows(
-        deps, NATIONALITY, "synthetic", work_folder=work_f, run_bytes=SMALL_RUN
+        deps, NATIONALITY, "synthetic", work_folder=held(work_f), run_bytes=SMALL_RUN
     ) as checker:
         checker.forget("employment_spell")
         checker.end(end_only)
@@ -1073,7 +1085,9 @@ def test_drafts_and_forget_match_the_old_rules(tmp_path: Path) -> None:
 def test_forget_against_empty_table_on_a_fresh_tally(tmp_path: Path) -> None:
     work = tmp_path / "fresh"
     work.mkdir()
-    with ResidenceRows(CATALOGUE, work_folder=work, run_bytes=SMALL_RUN) as checker:
+    with ResidenceRows(
+        CATALOGUE, work_folder=held(work), run_bytes=SMALL_RUN
+    ) as checker:
         scratch = Tally()
         checker.row(scratch, "residence", 0, residence_row())
         checker.row(scratch, "residence", 1, residence_row())
@@ -1107,7 +1121,7 @@ def test_employment_forget_then_the_same_checker_matches_the_old_rules(
         "MISSING_REGISTER_SNAPSHOT",
     } <= {entry.reason for entry in unforgotten.entries()}
     with EmploymentRows(
-        deps, NATIONALITY, "synthetic", work_folder=tmp_path, run_bytes=SMALL_RUN
+        deps, NATIONALITY, "synthetic", work_folder=held(tmp_path), run_bytes=SMALL_RUN
     ) as checker:
         scratch = Tally()
         for index, row in enumerate(FORGOTTEN_SPELLS):
@@ -1136,20 +1150,20 @@ def test_no_file_is_left_and_a_foreign_table_is_refused(tmp_path: Path) -> None:
     work = tmp_path / "files"
     work.mkdir()
     rows = _residence_bulk(40)
-    checker = ResidenceRows(CATALOGUE, work_folder=work, run_bytes=SMALL_RUN)
+    checker = ResidenceRows(CATALOGUE, work_folder=held(work), run_bytes=SMALL_RUN)
     tally = Tally()
     for index, row in enumerate(rows):
         checker.row(tally, "residence", index, row)
     checker.end(tally)
     assert _files_left(work) == []
 
-    checker = ResidenceRows(CATALOGUE, work_folder=work, run_bytes=SMALL_RUN)
+    checker = ResidenceRows(CATALOGUE, work_folder=held(work), run_bytes=SMALL_RUN)
     for index, row in enumerate(rows):
         checker.row(Tally(), "residence", index, row)
     checker.close()
     assert _files_left(work) == []
 
-    checker = ResidenceRows(CATALOGUE, work_folder=work, run_bytes=SMALL_RUN)
+    checker = ResidenceRows(CATALOGUE, work_folder=held(work), run_bytes=SMALL_RUN)
     for index, row in enumerate(rows):
         checker.row(Tally(), "residence", index, row)
     assert _runs_written(work) >= 3
@@ -1158,7 +1172,7 @@ def test_no_file_is_left_and_a_foreign_table_is_refused(tmp_path: Path) -> None:
     checker.close()
     assert _files_left(work) == []
 
-    checker = ResidenceRows(CATALOGUE, work_folder=work, run_bytes=SMALL_RUN)
+    checker = ResidenceRows(CATALOGUE, work_folder=held(work), run_bytes=SMALL_RUN)
     for index, row in enumerate(rows):
         checker.row(Tally(), "residence", index, row)
     for path in work.rglob("*"):
@@ -1198,11 +1212,11 @@ def _open_checker(
 ) -> tuple[ResidenceRows | EmploymentRows, Row]:
     """A checker outside a ``with`` that spills every line, and a row for it."""
     if table == "residence":
-        checker = ResidenceRows(CATALOGUE, work_folder=folder, run_bytes=1)
+        checker = ResidenceRows(CATALOGUE, work_folder=held(folder), run_bytes=1)
         return checker, residence_row()
     known = _known_employer()
     return EmploymentRows(
-        known, NATIONALITY, "synthetic", work_folder=folder, run_bytes=1
+        known, NATIONALITY, "synthetic", work_folder=held(folder), run_bytes=1
     ), employment_row()
 
 
@@ -1228,22 +1242,22 @@ def test_a_failed_removal_hides_no_error_and_is_tried_again(
 ) -> None:
     checker, row = _open_checker(table, tmp_path)
     checker.row(Tally(), table, 0, row)
-    remove = key_log.shutil.rmtree
-    asked: list[Path] = []
+    remove = os.unlink
+    asked: list[str] = []
 
-    def fail_first(folder: Path) -> None:
-        asked.append(folder)
+    def fail_first(name: str, *, dir_fd: int) -> None:
+        asked.append(name)
         if len(asked) == 1:
             raise OSError("invented removal fault")
-        remove(folder)
+        remove(name, dir_fd=dir_fd)
 
-    monkeypatch.setattr(key_log.shutil, "rmtree", fail_first)
+    monkeypatch.setattr(key_log.os, "unlink", fail_first)
     # The first error stays the one that is told, not the failed removal.
     with pytest.raises(
         ValueError, match=r"^the table is not of the contract\n"
     ) as caught:
         checker.forget("extension")
-    assert list(tmp_path.iterdir()) == [asked[0]]
+    assert [path.name for path in tmp_path.iterdir()] == asked[:1]
     assert str(caught.value) == "the table is not of the contract"
     told = "".join(traceback.format_exception(caught.value))
     assert told.count(key_log.HELD_NOTE) == 1  # the caller learns that files stayed
@@ -1316,7 +1330,7 @@ def _living(refs: list[weakref.ref[_WeakRow]]) -> int:
 def test_residence_error_after_runs_empties_the_folder(
     tmp_path: Path, source: str
 ) -> None:
-    checker = ResidenceRows(CATALOGUE, work_folder=tmp_path, run_bytes=SMALL_RUN)
+    checker = ResidenceRows(CATALOGUE, work_folder=held(tmp_path), run_bytes=SMALL_RUN)
     error = RuntimeError("failed after runs")
     rows = _residence_bulk(FEW_ROWS)
     came_out = _fail_after_runs(checker, "residence", rows, tmp_path, source, error)
@@ -1332,7 +1346,7 @@ def test_employment_error_after_runs_empties_the_folder(
         _known_employer(),
         NATIONALITY,
         "synthetic",
-        work_folder=tmp_path,
+        work_folder=held(tmp_path),
         run_bytes=SMALL_RUN,
     )
     error = RuntimeError("failed after runs")
@@ -1349,7 +1363,9 @@ def test_residence_holds_no_row_while_the_checker_is_open(
     tmp_path: Path, on_disk: bool
 ) -> None:
     folder = tmp_path if on_disk else None
-    with ResidenceRows(CATALOGUE, work_folder=folder, run_bytes=SMALL_RUN) as checker:
+    with ResidenceRows(
+        CATALOGUE, work_folder=held(folder), run_bytes=SMALL_RUN
+    ) as checker:
         refs = _watch_rows(checker, "residence", _residence_bulk(FEW_ROWS))
         assert len(refs) == FEW_ROWS
         assert _living(refs) == 0
@@ -1364,7 +1380,7 @@ def test_employment_holds_no_row_while_the_checker_is_open(
         _known_employer(),
         NATIONALITY,
         "synthetic",
-        work_folder=folder,
+        work_folder=held(folder),
         run_bytes=SMALL_RUN,
     ) as checker:
         refs = _watch_rows(checker, "employment_spell", _employment_bulk(FEW_ROWS))

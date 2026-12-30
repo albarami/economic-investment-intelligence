@@ -6,6 +6,7 @@ All rows and reference snapshots here are invented. No feed file is opened.
 import gc
 import importlib
 import importlib.util
+import os
 import random
 import traceback
 import tracemalloc
@@ -16,6 +17,7 @@ from pathlib import Path
 from typing import Any
 
 import pytest
+from held_folder import held
 
 from eii_custodian.conformance import key_log, rules_wages
 from eii_custodian.conformance.models import FeedDependencies, RegisterMonth
@@ -90,7 +92,7 @@ def _new(
 ) -> Tally:
     tally = Tally()
     with _class()(
-        dependencies, coverage, period, work_folder=folder, run_bytes=run_bytes
+        dependencies, coverage, period, work_folder=held(folder), run_bytes=run_bytes
     ) as judge:
         for table, rows in (("salary_file", files), ("salary_record", records)):
             draft = tally.draft() if drafts or table == forgotten else tally
@@ -373,14 +375,16 @@ def test_t4_cleanup_and_table_refusal(tmp_path: Path) -> None:
     cls = _class()
     _new((_file(),), (_record(),), tmp_path, 1)
     assert not list(tmp_path.iterdir())
-    judge = cls(DEPENDENCIES, COVERAGE, work_folder=tmp_path, run_bytes=1)
+    judge = cls(DEPENDENCIES, COVERAGE, work_folder=held(tmp_path), run_bytes=1)
     judge.row(Tally(), "salary_file", 0, _file())
     assert list(tmp_path.iterdir())
     judge.close()
     judge.close()
     assert not list(tmp_path.iterdir())
     for method in ("row", "forget"):
-        with cls(DEPENDENCIES, COVERAGE, work_folder=tmp_path, run_bytes=1) as judge:
+        with cls(
+            DEPENDENCIES, COVERAGE, work_folder=held(tmp_path), run_bytes=1
+        ) as judge:
             judge.row(Tally(), "salary_file", 0, _file())
             with pytest.raises(ValueError, match=r"^unknown wage table$"):
                 if method == "row":
@@ -389,16 +393,18 @@ def test_t4_cleanup_and_table_refusal(tmp_path: Path) -> None:
                     judge.forget("establishment")
         assert not list(tmp_path.iterdir())
     with pytest.raises(RuntimeError, match=r"^invented body fault$"):
-        with cls(DEPENDENCIES, COVERAGE, work_folder=tmp_path, run_bytes=1) as judge:
+        with cls(
+            DEPENDENCIES, COVERAGE, work_folder=held(tmp_path), run_bytes=1
+        ) as judge:
             judge.row(Tally(), "salary_file", 0, _file())
             raise RuntimeError("invented body fault")
     assert not list(tmp_path.iterdir())
-    judge = cls(DEPENDENCIES, COVERAGE, work_folder=tmp_path, run_bytes=1)
+    judge = cls(DEPENDENCIES, COVERAGE, work_folder=held(tmp_path), run_bytes=1)
     judge.row(Tally(), "salary_file", 0, _file())
     with pytest.raises(DecimalException):
         judge.row(Tally(), "salary_record", 0, _record(basic_salary="bad"))
     assert not list(tmp_path.iterdir())
-    judge = cls(DEPENDENCIES, COVERAGE, work_folder=tmp_path, run_bytes=1)
+    judge = cls(DEPENDENCIES, COVERAGE, work_folder=held(tmp_path), run_bytes=1)
     judge.row(Tally(), "salary_file", 0, _file(total_salaries="bad"))
     judge.row(Tally(), "salary_record", 0, _record())
     with pytest.raises(DecimalException):
@@ -409,24 +415,24 @@ def test_t4_cleanup_and_table_refusal(tmp_path: Path) -> None:
 def test_a_failed_removal_hides_no_error_and_is_tried_again(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    checker = _class()(DEPENDENCIES, COVERAGE, work_folder=tmp_path, run_bytes=1)
+    checker = _class()(DEPENDENCIES, COVERAGE, work_folder=held(tmp_path), run_bytes=1)
     checker.row(Tally(), "salary_file", 0, _file())
     checker.row(Tally(), "salary_record", 0, _record())
-    assert len(list(tmp_path.iterdir())) == 4
-    remove = key_log.shutil.rmtree
-    asked: list[Path] = []
+    assert len({run.name.split("-")[0] for run in tmp_path.iterdir()}) == 4
+    remove = os.unlink
+    asked: list[str] = []
 
-    def fail_first(folder: Path) -> None:
-        asked.append(folder)
+    def fail_first(name: str, *, dir_fd: int) -> None:
+        asked.append(name)
         if len(asked) == 1:
             raise OSError("invented removal fault")
-        remove(folder)
+        remove(name, dir_fd=dir_fd)
 
-    monkeypatch.setattr(key_log.shutil, "rmtree", fail_first)
+    monkeypatch.setattr(key_log.os, "unlink", fail_first)
     # The first error stays the one that is told, not the failed removal.
     with pytest.raises(ValueError, match=r"^unknown wage table\n") as caught:
         checker.forget("extension")
-    assert list(tmp_path.iterdir()) == [asked[0]]
+    assert [path.name for path in tmp_path.iterdir()] == asked[:1]
     assert str(caught.value) == "unknown wage table"
     told = "".join(traceback.format_exception(caught.value))
     assert told.count(key_log.HELD_NOTE) == 1  # the caller learns that files stayed
@@ -435,7 +441,7 @@ def test_a_failed_removal_hides_no_error_and_is_tried_again(
 
 
 def test_t4_a_refused_forget_leaves_no_file(tmp_path: Path) -> None:
-    judge = _class()(DEPENDENCIES, COVERAGE, work_folder=tmp_path, run_bytes=1)
+    judge = _class()(DEPENDENCIES, COVERAGE, work_folder=held(tmp_path), run_bytes=1)
     tally = Tally()
     judge.row(tally, "salary_file", 0, _file())
     for index in range(3):
@@ -462,7 +468,7 @@ def _peak(count: int, folder: Path | None, *, old: bool) -> int:
             _old((), tuple(_unique(count)))
         else:
             with _class()(
-                DEPENDENCIES, COVERAGE, work_folder=folder, run_bytes=1_024_000
+                DEPENDENCIES, COVERAGE, work_folder=held(folder), run_bytes=1_024_000
             ) as judge:
                 for index, row in enumerate(_unique(count)):
                     judge.row(Tally(), "salary_record", index, row)
@@ -494,7 +500,7 @@ def test_t1_memory_does_not_grow_with_one_file_identifier(
         tally = Tally()
         # As many runs for both counts: each open run has a buffer of its own.
         with _class()(
-            DEPENDENCIES, COVERAGE, work_folder=tmp_path, run_bytes=120 * count
+            DEPENDENCIES, COVERAGE, work_folder=held(tmp_path), run_bytes=120 * count
         ) as judge:
             for index in range(count):
                 if filed:
@@ -536,7 +542,9 @@ def test_row_reasons_are_immediate_and_share_waits(tmp_path: Path) -> None:
     tally = Tally()
     file = _file(salary_month="2026-02")
     record = _record(basic_salary="0", deductions="1")
-    with _class()(DEPENDENCIES, COVERAGE, work_folder=tmp_path, run_bytes=1) as judge:
+    with _class()(
+        DEPENDENCIES, COVERAGE, work_folder=held(tmp_path), run_bytes=1
+    ) as judge:
         judge.row(tally, "salary_file", 0, file)
         judge.row(tally, "salary_record", 0, record)
         assert tally.entries() == [

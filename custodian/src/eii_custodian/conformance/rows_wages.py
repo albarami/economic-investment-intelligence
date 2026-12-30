@@ -3,7 +3,6 @@
 from contextlib import closing
 from decimal import Decimal
 from itertools import groupby
-from pathlib import Path
 from typing import Self
 
 from eii_custodian.conformance.constants import (
@@ -87,7 +86,7 @@ class WageRows:
         coverage_months: tuple[tuple[str, str], ...],
         reference_period: str = "",
         *,
-        work_folder: Path | None = None,
+        work_folder: int | None = None,
         run_bytes: int = 20_000_000,
     ) -> None:
         self._dependencies = dependencies

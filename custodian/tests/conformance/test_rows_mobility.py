@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import gc
+import os
 import random
 import traceback
 import tracemalloc
@@ -15,6 +16,7 @@ from typing import Never
 import pytest
 from builders import CELL, GROUPS
 from feed_builders import DEST, ORIGIN
+from held_folder import held
 
 from eii_custodian.conformance import key_log
 from eii_custodian.conformance.constants import CONTRACT_TABLES
@@ -236,7 +238,7 @@ def _new(
     tally = Tally()
     folder = None if work_folder is None else work_folder
     with MobilityRows(
-        catalogue, nationality, work_folder=folder, run_bytes=run_bytes
+        catalogue, nationality, work_folder=held(folder), run_bytes=run_bytes
     ) as checker:
         for name in TABLES:
             rows = tables.get(name, ())
@@ -329,7 +331,7 @@ def _peak_old(count: int) -> int:
 def _stream_new(count: int, folder: Path) -> None:
     tally = Tally()
     with MobilityRows(
-        CATALOGUE, NAT, work_folder=folder, run_bytes=MEMORY_RUN_BYTES
+        CATALOGUE, NAT, work_folder=held(folder), run_bytes=MEMORY_RUN_BYTES
     ) as checker:
         index = 0
         split_index = 0
@@ -382,7 +384,7 @@ def _one_key_end_peak(count: int, folder: Path) -> int:
     """The most memory of the closing walk when all rows of a pair repeat one key."""
     tally = Tally()
     with MobilityRows(
-        CATALOGUE, NAT, work_folder=folder, run_bytes=ONE_KEY_RUN * count
+        CATALOGUE, NAT, work_folder=held(folder), run_bytes=ONE_KEY_RUN * count
     ) as checker:
         for index in range(count):
             odd = f"invented-{index}"
@@ -844,14 +846,14 @@ def test_no_file_is_left_and_a_foreign_table_is_refused(tmp_path: Path) -> None:
 
     closed = tmp_path / "closed"
     closed.mkdir()
-    checker = MobilityRows(CATALOGUE, NAT, work_folder=closed, run_bytes=80)
+    checker = MobilityRows(CATALOGUE, NAT, work_folder=held(closed), run_bytes=80)
     checker.row(Tally(), "presence_hourly", 0, _presence())
     checker.close()
     assert _files(closed) == []
 
     row_error = tmp_path / "row-error"
     row_error.mkdir()
-    checker = MobilityRows(CATALOGUE, NAT, work_folder=row_error, run_bytes=80)
+    checker = MobilityRows(CATALOGUE, NAT, work_folder=held(row_error), run_bytes=80)
     try:
         checker.row(
             Tally(),
@@ -868,7 +870,7 @@ def test_no_file_is_left_and_a_foreign_table_is_refused(tmp_path: Path) -> None:
     nan_tables = _as_tables(
         {"presence_hourly": _presence_group(expanded_presence="NaN")}
     )
-    checker = MobilityRows(CATALOGUE, NAT, work_folder=walk_error, run_bytes=80)
+    checker = MobilityRows(CATALOGUE, NAT, work_folder=held(walk_error), run_bytes=80)
     tally = Tally()
     try:
         for index, row in enumerate(nan_tables["presence_hourly"]):
@@ -885,7 +887,7 @@ def test_no_file_is_left_and_a_foreign_table_is_refused(tmp_path: Path) -> None:
 @pytest.mark.parametrize("wrong", ["row", "forget", "value"])
 def test_a_refused_call_leaves_no_file(tmp_path: Path, wrong: str) -> None:
     # Outside a ``with``, so that nothing but the refused call can clean up.
-    checker = MobilityRows(CATALOGUE, NAT, work_folder=tmp_path, run_bytes=1)
+    checker = MobilityRows(CATALOGUE, NAT, work_folder=held(tmp_path), run_bytes=1)
     checker.row(Tally(), "presence_hourly", 0, _presence())
     checker.row(Tally(), "presence_split_hourly", 0, _split("age_band", "other", "1"))
     assert _files(tmp_path)
@@ -909,7 +911,7 @@ def test_a_refused_call_leaves_no_file(tmp_path: Path, wrong: str) -> None:
 def test_one_log_that_cannot_close_does_not_keep_the_others(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    checker = MobilityRows(CATALOGUE, NAT, work_folder=tmp_path, run_bytes=1)
+    checker = MobilityRows(CATALOGUE, NAT, work_folder=held(tmp_path), run_bytes=1)
     for table, row in (
         ("presence_hourly", _presence()),
         ("presence_split_hourly", _split("age_band", "other", "1")),
@@ -933,7 +935,7 @@ def test_one_log_that_cannot_close_does_not_keep_the_others(
 
 def _spilled(folder: Path) -> MobilityRows:
     """A checker outside a ``with`` whose four tables all have files."""
-    checker = MobilityRows(CATALOGUE, NAT, work_folder=folder, run_bytes=1)
+    checker = MobilityRows(CATALOGUE, NAT, work_folder=held(folder), run_bytes=1)
     for table, row in (
         ("presence_hourly", _presence()),
         ("od_hourly", _flow()),
@@ -941,7 +943,7 @@ def _spilled(folder: Path) -> MobilityRows:
         ("od_split_hourly", _split("age_band", "other", "1", flow=True)),
     ):
         checker.row(Tally(), table, 0, row)
-    assert len(list(folder.iterdir())) == 4
+    assert len({run.name.split("-")[0] for run in folder.iterdir()}) == 4
     return checker
 
 
@@ -950,16 +952,16 @@ def test_a_failed_removal_hides_no_error_and_is_tried_again(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch, call: str
 ) -> None:
     checker = _spilled(tmp_path)
-    remove = key_log.shutil.rmtree
-    asked: list[Path] = []
+    remove = os.unlink
+    asked: list[str] = []
 
-    def fail_first(folder: Path) -> None:
-        asked.append(folder)
+    def fail_first(name: str, *, dir_fd: int) -> None:
+        asked.append(name)
         if len(asked) == 1:
             raise OSError("invented removal fault")
-        remove(folder)
+        remove(name, dir_fd=dir_fd)
 
-    monkeypatch.setattr(key_log.shutil, "rmtree", fail_first)
+    monkeypatch.setattr(key_log.os, "unlink", fail_first)
     with pytest.raises(
         ValueError, match=r"^the table is not of the contract\n"
     ) as caught:
@@ -967,7 +969,7 @@ def test_a_failed_removal_hides_no_error_and_is_tried_again(
             checker.row(Tally(), "extension", 1, _presence())
         else:
             checker.forget("extension")
-    assert list(tmp_path.iterdir()) == [asked[0]]
+    assert [path.name for path in tmp_path.iterdir()] == asked[:1]
     assert str(caught.value) == "the table is not of the contract"
     told = "".join(traceback.format_exception(caught.value))
     assert told.count(key_log.HELD_NOTE) == 1  # the caller learns that files stayed
@@ -1011,7 +1013,9 @@ def test_a_fault_at_the_end_leaves_no_file_of_the_other_pair(tmp_path: Path) -> 
 def test_a_forgotten_table_can_start_again(tmp_path: Path) -> None:
     good = _as_tables({"presence_hourly": _presence_group(), "od_hourly": [_flow()]})
     tally = Tally()
-    with MobilityRows(CATALOGUE, NAT, work_folder=tmp_path, run_bytes=1) as checker:
+    with MobilityRows(
+        CATALOGUE, NAT, work_folder=held(tmp_path), run_bytes=1
+    ) as checker:
         wrong = _presence("99", observation_start="2026-01-02")
         checker.row(tally.draft(), "presence_hourly", 0, _presence())
         checker.row(tally.draft(), "presence_hourly", 1, wrong)

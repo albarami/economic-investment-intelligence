@@ -3,13 +3,14 @@
 import gc
 import importlib
 import importlib.util
+import os
 import random
 import traceback
 import tracemalloc
 from collections import Counter
-from pathlib import Path
 
 import pytest
+from held_folder import held
 
 from eii_custodian.conformance import key_log
 from eii_custodian.conformance.constants import CONTRACT_TABLES
@@ -62,7 +63,11 @@ def _new(
 ):
     tally = Tally() if tally is None else tally
     with _class()(
-        dependencies, nationality, catalogue, work_folder=folder, run_bytes=run_bytes
+        dependencies,
+        nationality,
+        catalogue,
+        work_folder=held(folder),
+        run_bytes=run_bytes,
     ) as rows:
         for table in TABLES:
             draft = tally.draft() if drafts else tally
@@ -378,7 +383,11 @@ def test_t4_cleanup_and_table_refusal(tmp_path):
         folder = tmp_path / ending
         folder.mkdir()
         with cls(
-            FeedDependencies(), NATIONALITY, CATALOGUE, work_folder=folder, run_bytes=1
+            FeedDependencies(),
+            NATIONALITY,
+            CATALOGUE,
+            work_folder=held(folder),
+            run_bytes=1,
         ) as rows:
             for i in range(4):
                 rows.row(tally, "establishment", i, _est(registration="reg"))
@@ -406,24 +415,28 @@ def test_t4_cleanup_and_table_refusal(tmp_path):
 
 def test_a_failed_removal_hides_no_error_and_is_tried_again(tmp_path, monkeypatch):
     checker = _class()(
-        FeedDependencies(), NATIONALITY, CATALOGUE, work_folder=tmp_path, run_bytes=1
+        FeedDependencies(),
+        NATIONALITY,
+        CATALOGUE,
+        work_folder=held(tmp_path),
+        run_bytes=1,
     )
     checker.row(Tally(), "establishment", 0, _est(registration="reg"))
-    assert len(list(tmp_path.iterdir())) == 4
-    remove = key_log.shutil.rmtree
+    assert len({run.name.split("-")[0] for run in tmp_path.iterdir()}) == 4
+    remove = os.unlink
     asked = []
 
-    def fail_first(folder):
-        asked.append(folder)
+    def fail_first(name, *, dir_fd):
+        asked.append(name)
         if len(asked) == 1:
             raise OSError("invented removal fault")
-        remove(folder)
+        remove(name, dir_fd=dir_fd)
 
-    monkeypatch.setattr(key_log.shutil, "rmtree", fail_first)
+    monkeypatch.setattr(key_log.os, "unlink", fail_first)
     # The first error stays the one that is told, not the failed removal.
     with pytest.raises(ValueError, match=r"^unknown register table\n") as caught:
         checker.forget("extension")
-    assert list(tmp_path.iterdir()) == [asked[0]]
+    assert [path.name for path in tmp_path.iterdir()] == asked[:1]
     assert str(caught.value) == "unknown register table"
     told = "".join(traceback.format_exception(caught.value))
     assert told.count(key_log.HELD_NOTE) == 1  # the caller learns that files stayed
@@ -462,7 +475,11 @@ def test_the_nationality_list_is_prepared_once_for_all_rows(count):
 def test_a_refused_forget_leaves_no_file(tmp_path, monkeypatch, error):
     # Outside a ``with``, so that nothing but the refused call can clean up.
     rows = _class()(
-        FeedDependencies(), NATIONALITY, CATALOGUE, work_folder=tmp_path, run_bytes=1
+        FeedDependencies(),
+        NATIONALITY,
+        CATALOGUE,
+        work_folder=held(tmp_path),
+        run_bytes=1,
     )
     for table in ("legal_entity", "establishment"):
         rows.row(Tally(), table, 0, _est(registration="reg"))
@@ -494,7 +511,7 @@ def _memory(count, folder, streaming):
             FeedDependencies(),
             NATIONALITY,
             CATALOGUE,
-            work_folder=folder,
+            work_folder=held(folder),
             run_bytes=320_000,
         ) as rows:
             for i in range(count):
@@ -538,7 +555,11 @@ def _one_key_end_peak(count, folder, case):
     )
     tally = Tally()
     with _class()(
-        dependencies, NATIONALITY, CATALOGUE, work_folder=folder, run_bytes=320_000
+        dependencies,
+        NATIONALITY,
+        CATALOGUE,
+        work_folder=held(folder),
+        run_bytes=320_000,
     ) as rows:
         rows.row(tally, "legal_entity", 0, _entity(group=group))
         for i in range(count):
@@ -567,8 +588,10 @@ def _one_key_end_peak(count, folder, case):
 def test_t1_memory_does_not_grow_with_one_key(tmp_path, monkeypatch, case):
     # More rows are more runs, and each open run has a buffer: a small one here, so
     # that the buffers do not hide what the walk itself holds.
-    real = Path.open
-    monkeypatch.setattr(Path, "open", lambda *a, **k: real(*a, buffering=512, **k))
+    real = os.fdopen
+    monkeypatch.setattr(
+        key_log.os, "fdopen", lambda *a, **k: real(*a, buffering=512, **k)
+    )
     growth = _one_key_end_peak(12000, tmp_path, case) - _one_key_end_peak(
         4000, tmp_path, case
     )
