@@ -40,6 +40,8 @@ export type FactChipProps =
       variant: 'value';
       meter?: never;
       size: ValueSize;
+      /** A pending request is inert. Only an unanswered one can be retried. */
+      retry?: (() => void) | null;
       factId: string;
       registry: FactRegistry;
       language: Language;
@@ -501,6 +503,11 @@ export function FactChip(props: FactChipProps) {
       </span>
     );
   }
+  const pending =
+    view.state === 'loading' &&
+    props.variant === 'value' &&
+    props.retry !== undefined;
+  const retry = pending && props.retry;
   return (
     <button
       type="button"
@@ -509,10 +516,19 @@ export function FactChip(props: FactChipProps) {
       data-fact-id={props.factId}
       data-state={view.state}
       data-size={size}
-      aria-label={view.label}
-      {...openHandlers(props.factId, props.onOpen)}
+      aria-label={retry ? text(props.language, 'places.retry') : view.label}
+      {...(retry
+        ? { onClick: retry }
+        : pending
+          ? { 'aria-disabled': true, tabIndex: -1 }
+          : openHandlers(props.factId, props.onOpen))}
     >
       {view.body}
+      {retry && (
+        <span className="chip-unit">
+          {text(props.language, 'places.retry')}
+        </span>
+      )}
     </button>
   );
 }

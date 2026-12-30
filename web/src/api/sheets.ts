@@ -9,6 +9,7 @@ import {
   type Activity,
   type Claims,
   type Municipality,
+  type ResidentProgress,
   type Trade,
 } from './market-reads';
 import { closed, text } from './release';
@@ -96,7 +97,7 @@ export type Pay =
       occupation?: Occupation;
     });
 type Changes = { trade: Trade; first: string; last: string; entries: Change[] };
-type Residents = {
+export type Residents = {
   period: string;
   age_period: string;
   sex_period: string;
@@ -550,10 +551,16 @@ export function loadChanges(trade: Trade, municipality_code?: Town) {
     changes(raw, trade, municipality_code, claims),
   );
 }
-export function loadResidents(municipality_code?: Town) {
+export function loadResidents(
+  municipality_code?: Town,
+  progress?: ResidentProgress<Residents>,
+) {
   check(municipality_code === undefined || town(municipality_code), 'request');
-  return load('residents_sheet', { municipality_code }, (raw, claims) =>
-    residents(raw, municipality_code, claims),
+  return load(
+    'residents_sheet',
+    { municipality_code },
+    (raw, claims) => residents(raw, municipality_code, claims),
+    progress,
   );
 }
 export function loadPay(occupation?: Occupation) {

@@ -390,3 +390,49 @@ it.each([issued, ages, pay])(
     expect(shown()).toEqual(slow.facts.map((f) => f.fact_id));
   },
 );
+
+it.each(['success', 'refusal', 'leave'])(
+  'G11 stops the previous card on a change or departure before a late %s',
+  async (reply) => {
+    const first = residents();
+    const fetch = first.mount();
+    const gate = Promise.withResolvers<void>();
+    vi.stubGlobal('fetch', async (path: string, init: RequestInit) => {
+      const response = await fetch(path, init);
+      if (!path.endsWith('/lineage')) return response;
+      await gate.promise;
+      return reply === 'refusal' ? { ...response, ok: false } : response;
+    });
+    ask(known[ages]!);
+    await act(async () => {
+      render(<Page language="en" />);
+    });
+    const started = fetch.mock.calls.length;
+    expect(started).toBeGreaterThan(2);
+    const next = residents('2');
+    const current = next.mount();
+    if (reply === 'leave') cleanup();
+    else {
+      await act(async () => {
+        fireEvent.change(choices('municipality')!, { target: { value: '2' } });
+      });
+      expect(choices('municipality')?.value).toBe('2');
+      expect(
+        [...panel().querySelectorAll(chips)].map((c) =>
+          c.getAttribute('data-fact-id'),
+        ),
+      ).toEqual(next.facts.map((f) => f.fact_id));
+    }
+    const requests = current.mock.calls.length;
+    const before = document.body.innerHTML;
+    await act(async () => {
+      gate.resolve();
+    });
+    expect(document.body.innerHTML).toBe(before);
+    expect(fetch.mock.calls).toHaveLength(started);
+    expect(current.mock.calls).toHaveLength(requests);
+    for (const [, options] of fetch.mock.calls.slice(2)) {
+      expect(options.signal?.aborted).toBe(true);
+    }
+  },
+);

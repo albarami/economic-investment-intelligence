@@ -1,6 +1,7 @@
 {
   "strings": {
     "market.loading": "جارٍ قراءة الأرقام…",
+    "market.ready": "الأرقام جاهزة.",
     "market.failed": "تعذّرت قراءة هذه الأرقام.",
     "market.missing": "هذه الأرقام غير متاحة هنا.",
     "market.not_published": "لم يُنشر عدد لهذه البلدية",
@@ -189,6 +190,7 @@
   },
   "review": {
     "market.loading": "pending-native-review",
+    "market.ready": "pending-native-review",
     "market.failed": "pending-native-review",
     "market.missing": "pending-native-review",
     "market.not_published": "pending-native-review",
