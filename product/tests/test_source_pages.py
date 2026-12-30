@@ -72,8 +72,8 @@ def test_layer_and_point_bytes(client):
         assert response.json()["payload"]["sources"]
         assert b"publisherPage" not in response.content
     assert [hashlib.sha256(r.content).hexdigest() for r in (layer, point)] == [
-        "a2187442a38142ada4548cf7160574a21af70a37c26e24c104c5ad67997f0798",
-        "a5dd9e7d39a16cc36694de63749c3c07dea240db505570fac3bb855451b59b15",
+        "2d105636f5ec870e59b67667f4252ee13c7512673acd6080efa8ac82654ddde3",
+        "1ed6026be58d57dd445c3bcf01e56502c19dfc6b7118de1a7b87762eed08f8f1",
     ]
 
 
