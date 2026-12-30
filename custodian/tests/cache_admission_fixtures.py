@@ -27,7 +27,9 @@ def busyness_cache(
     changed=False,
     categories=("retail",),
     hours=None,
+    profiles=None,
 ):
+    """``profiles`` names each venue with its kind and its own 24 hours."""
     from eii_custodian.mobility.cache_admission import BusynessCacheSpec
 
     rows = []
@@ -43,6 +45,8 @@ def busyness_cache(
         for category in categories
         for v, indexes in enumerate(indexes_by_venue)
     ]
+    if profiles is not None:
+        links = [(name, *profiles[name]) for name in sorted(profiles)]
     for name, category, indexes in links:
         for day in ("monday", "friday", "saturday"):
             for hour in range(24):
@@ -51,7 +55,7 @@ def busyness_cache(
                         place_id=name,
                         day_of_week=day,
                         hour=hour,
-                        busyness_index=indexes[hour % 3]
+                        busyness_index=indexes[hour % len(indexes)]
                         if hours is None
                         else (
                             hours[(category, day)] if isinstance(hours, dict) else hours
