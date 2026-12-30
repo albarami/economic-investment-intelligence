@@ -169,7 +169,7 @@ def _activities(
     tally.at(Step.REGISTER_ACTIVITY_ROWS, TABLE_ORDINALS["establishment_activity"])
     primary: dict[tuple[str, str], int] = {}
     for index, row in enumerate(activities):
-        if row.get("activity_code", "") == "" and row.get("activity_text", "") == "":
+        if _activity_absent(row):
             tally.hit("DAT-21", "ACTIVITY_BOTH_NULL", "establishment_activity", index)
         if row.get("is_primary") == "true":
             key = (row.get("establishment_id", ""), row.get("as_of_date", ""))
@@ -193,6 +193,10 @@ def _activities(
     for key in seen:
         if key not in expected:
             tally.once("DAT-23", "ACTIVITY_WITHOUT_ESTABLISHMENT")
+
+
+def _activity_absent(row: Row) -> bool:
+    return row.get("activity_code", "") == "" and row.get("activity_text", "") == ""
 
 
 def _activity_map(
@@ -277,14 +281,16 @@ def _cells(
 
 def _quality(tally: Tally, establishments: tuple[Row, ...]) -> None:
     tally.at(Step.REGISTER_QUALITY_ACTIVE, TABLE_ORDINALS["establishment"])
-    active = [
-        row for row in establishments if row.get("licence_status", "") in {"", "active"}
-    ]
+    active = [row for row in establishments if _active(row)]
     tally.at(Step.REGISTER_QUALITY_RESOLVED, TABLE_ORDINALS["establishment"])
     resolved = sum(1 for row in active if row.get("address_status") == "resolved")
     tally.at(Step.REGISTER_QUALITY_END, TABLE_ORDINALS["establishment"])
     if active and share_below(resolved, len(active), ADDRESS_RESOLVED_MINIMUM):
         tally.once("DAT-24", "QUALITY_SHARE_MISMATCH")
+
+
+def _active(row: Row) -> bool:
+    return row.get("licence_status", "") in {"", "active"}
 
 
 def _nationality(

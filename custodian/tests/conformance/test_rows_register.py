@@ -7,6 +7,7 @@ import random
 import traceback
 import tracemalloc
 from collections import Counter
+from pathlib import Path
 
 import pytest
 
@@ -522,6 +523,57 @@ def test_t1_memory(tmp_path):
     new_growth = _memory(12000, tmp_path, True) - _memory(4000, tmp_path, True)
     print("peak growth bytes:", {"new": new_growth, "old": old_growth})
     assert new_growth < old_growth / 10, (new_growth, old_growth)
+
+
+def _one_key_end_peak(count, folder, case):
+    """The most memory of the closing walk when all shops repeat one key."""
+    group = "group" if case == "group" else ""
+    entity = "absent" if case == "entity" else "entity"
+    dependencies = FeedDependencies(
+        register_months=(
+            RegisterMonth(
+                "jan", frozenset(), linked_groups=frozenset({frozenset({"one"})})
+            ),
+        )
+    )
+    tally = Tally()
+    with _class()(
+        dependencies, NATIONALITY, CATALOGUE, work_folder=folder, run_bytes=320_000
+    ) as rows:
+        rows.row(tally, "legal_entity", 0, _entity(group=group))
+        for i in range(count):
+            registration = "reg" if case == "registration" else ""
+            shop = _est(f"shop-{i}", entity=entity, registration=registration)
+            rows.row(tally, "establishment", i, shop)
+        assert sum(path.is_file() for path in folder.rglob("*")) >= 3
+        gc.collect()
+        tracemalloc.start()
+        try:
+            rows.end(tally)
+            peak = tracemalloc.get_traced_memory()[1]
+        finally:
+            tracemalloc.stop()
+    said = {entry.reason: entry.count for entry in tally.entries()}
+    reason, times = {
+        "registration": ("REGISTRATION_REPEATED", count),
+        "entity": ("LEGAL_ENTITY_ABSENT", count),
+        "group": ("UNLINKED_GROUP", 1),
+    }[case]
+    assert said[reason] == times
+    return peak
+
+
+@pytest.mark.parametrize("case", ["registration", "entity", "group"])
+def test_t1_memory_does_not_grow_with_one_key(tmp_path, monkeypatch, case):
+    # More rows are more runs, and each open run has a buffer: a small one here, so
+    # that the buffers do not hide what the walk itself holds.
+    real = Path.open
+    monkeypatch.setattr(Path, "open", lambda *a, **k: real(*a, buffering=512, **k))
+    growth = _one_key_end_peak(12000, tmp_path, case) - _one_key_end_peak(
+        4000, tmp_path, case
+    )
+    # Less than one held number for each further row.
+    assert growth < 16 * 8000, growth
 
 
 def test_t6_non_numeric_fields(tmp_path):

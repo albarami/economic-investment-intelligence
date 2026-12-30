@@ -18,6 +18,8 @@ from eii_custodian.conformance.models import FeedDependencies, NationalityList
 from eii_custodian.conformance.quality import share_below
 from eii_custodian.conformance.rules_register import (
     Row,
+    _active,
+    _activity_absent,
     _activity_map,
     _cells,
     _map_rows,
@@ -58,10 +60,21 @@ LOGS = (  # each log belongs to one table and serves one walk
     ("establishment_activity", "activity"),
 )
 GROUPS = ("", "groups")  # made at the end, from the two entity logs
+REPEATS = ("", "repeats")  # made at the end, from the registrations that come twice
+# The last field of a key orders the lines of one group, so that each row is judged as
+# it comes and no group is held.
+ENTITY_LINE = "1 legal entity"
+SHOP_LINE = "2 establishment"
+SEVERAL_LINE = "1 several shops"
+REPEAT_LINE = "2 repeated row"
+
+
+def _without_order(line: tuple[tuple[str, ...], int, tuple[str, ...]]) -> object:
+    return line[0][:-1]
 
 
 class RegisterRows:
-    """Reference inputs, bounded log buffers and only the current key group.
+    """Reference inputs, bounded log buffers and a few values of the current key.
 
     Table drafts belong to the caller. Forgetting a refused table drops its logs
     and counters; the caller also discards the draft receiving its row hits.
@@ -80,7 +93,7 @@ class RegisterRows:
         self._nationality = nationality
         self._catalogue = catalogue
         self._allowed = frozenset(nationality.values or ())  # once, never for a row
-        self._logs = KeyLogs((*LOGS, GROUPS), work_folder, run_bytes)
+        self._logs = KeyLogs((*LOGS, GROUPS, REPEATS), work_folder, run_bytes)
         self._map_tally = Tally()
         self._map_tally.at(
             Step.REGISTER_ACTIVITY_MAP, TABLE_ORDINALS["establishment_activity"]
@@ -100,8 +113,10 @@ class RegisterRows:
     def __enter__(self) -> Self:
         return self
 
-    def __exit__(self, kind: object, *raised: object) -> None:
-        self._logs.__exit__(kind, *raised)
+    def __exit__(
+        self, kind: object, problem: BaseException | None, trace: object
+    ) -> None:
+        self._logs.__exit__(kind, problem, trace)
 
     def row(self, tally: Tally, table: str, index: int, row: Row) -> None:
         """Judge independent predicates and log only fields needed at the end."""
@@ -111,9 +126,11 @@ class RegisterRows:
             date = row.get("as_of_date", "")
             shop = row.get("establishment_id", "")
             if table == "legal_entity":
-                self._logs[table, "dated_entity"].add((date, entity), index, table)
+                self._logs[table, "dated_entity"].add(
+                    (date, entity, ENTITY_LINE), index
+                )
                 self._logs[table, "entity"].add(
-                    (entity,), index, table, row.get("group_id", "")
+                    (entity, ENTITY_LINE), index, row.get("group_id", "")
                 )
             elif table == "establishment":
                 registration = row.get("registration_number", "")
@@ -121,17 +138,14 @@ class RegisterRows:
                     self._logs[table, "registration"].add(
                         (date, registration), index, shop
                     )
-                self._logs[table, "dated_entity"].add((date, entity), index, table)
-                self._logs[table, "entity"].add((entity,), index, table, shop)
+                self._logs[table, "dated_entity"].add((date, entity, SHOP_LINE), index)
+                self._logs[table, "entity"].add((entity, SHOP_LINE), index, shop)
                 self._logs[table, "activity"].add((shop, date), index, table, "")
                 _cells(_CellTally(tally, index), (row,), self._catalogue)
                 self._count(row)
             else:
                 tally.at(Step.REGISTER_ACTIVITY_ROWS, TABLE_ORDINALS[table])
-                if (
-                    row.get("activity_code", "") == ""
-                    and row.get("activity_text", "") == ""
-                ):
+                if _activity_absent(row):
                     tally.hit("DAT-21", "ACTIVITY_BOTH_NULL", table, index)
                 _activity_map(tally, row, self._mapping, self._dependencies, index)
                 self._logs[table, "activity"].add(
@@ -139,7 +153,7 @@ class RegisterRows:
                 )
 
     def _count(self, row: Row) -> None:
-        if row.get("licence_status", "") in {"", "active"}:
+        if _active(row):
             self._active += 1
             self._resolved += row.get("address_status") == "resolved"
         value = row.get("establishment_nationality", "")
@@ -179,20 +193,23 @@ class RegisterRows:
     def _registrations(self, tally: Tally) -> None:
         tally.at(Step.REGISTER_REGISTRATION_GROUPS, TABLE_ORDINALS["establishment"])
         with closing(walk(self._logs["establishment", "registration"])) as lines:
-            for _key, group in groupby(lines, itemgetter(0)):
-                indices: list[int] = []
-                first: str | None = None
+            for key, group in groupby(lines, itemgetter(0)):
+                _key, first, (shop,) = next(group)
                 conflict = False
-                for _key, index, (shop,) in group:
-                    if first is None:
-                        first = shop
-                    conflict |= shop != first
-                    indices.append(index)
+                for position, (_key, index, (other,)) in enumerate(group):
+                    if position == 0:
+                        self._logs[REPEATS].add((*key, REPEAT_LINE), first)
+                    self._logs[REPEATS].add((*key, REPEAT_LINE), index)
+                    conflict |= other != shop
                 if conflict:
-                    for index in indices:
-                        tally.hit(
-                            "DAT-12", "REGISTRATION_REPEATED", "establishment", index
-                        )
+                    self._logs[REPEATS].add((*key, SEVERAL_LINE), first)
+        several: tuple[str, ...] | None = None  # the registration with several shops
+        with closing(walk(self._logs[REPEATS])) as lines:
+            for key, index, _rest in lines:
+                if key[-1] == SEVERAL_LINE:
+                    several = key[:-1]
+                elif key[:-1] == several:
+                    tally.hit("DAT-12", "REGISTRATION_REPEATED", "establishment", index)
 
     def _entities(self, tally: Tally) -> None:
         tally.at(Step.REGISTER_LINK_ESTABLISHMENTS, TABLE_ORDINALS["establishment"])
@@ -202,16 +219,12 @@ class RegisterRows:
                 self._logs["establishment", "dated_entity"],
             )
         ) as lines:
-            for _key, group in groupby(lines, itemgetter(0)):
+            for _key, group in groupby(lines, _without_order):
                 present = False
-                indices = []
-                for _key, index, (kind,) in group:
-                    if kind == "legal_entity":
+                for key, index, _rest in group:
+                    if key[-1] == ENTITY_LINE:
                         present = True
-                    else:
-                        indices.append(index)
-                if not present:
-                    for index in indices:
+                    elif not present:
                         tally.hit(
                             "DAT-20", "LEGAL_ENTITY_ABSENT", "establishment", index
                         )
@@ -223,19 +236,13 @@ class RegisterRows:
                 self._logs["establishment", "entity"],
             )
         ) as lines:
-            for _key, group in groupby(lines, itemgetter(0)):
-                latest = -1
-                chosen = ""
-                members: set[str] = set()
-                for _key, index, (kind, value) in group:
-                    if kind == "legal_entity":
-                        if value and index > latest:
-                            latest, chosen = index, value
-                    else:
-                        members.add(value)
-                if chosen:
-                    for member in members:
-                        self._logs[GROUPS].add((chosen,), 0, member)
+            for _key, group in groupby(lines, _without_order):
+                chosen = ""  # the last group that a row of this entity names
+                for key, _index, (value,) in group:
+                    if key[-1] == ENTITY_LINE:
+                        chosen = value or chosen
+                    elif chosen:
+                        self._logs[GROUPS].add((chosen,), 0, value)
 
     def _linked_groups(self, tally: Tally) -> None:
         tally.at(Step.REGISTER_LINK_GROUPS, TABLE_ORDINALS["establishment"])
@@ -244,12 +251,17 @@ class RegisterRows:
             for month in self._dependencies.register_months
             for group in month.linked_groups
         }
+        longest = max(map(len, known), default=0)
         with closing(walk(self._logs[GROUPS])) as lines:
             for _key, group in groupby(lines, itemgetter(0)):
-                members = frozenset(rest[0] for _key, _index, rest in group)
+                members: set[str] = set()
+                for _key, _index, (shop,) in group:
+                    # One shop more than the longest known group tells it is none.
+                    if len(members) <= longest:
+                        members.add(shop)
                 if not known:
                     tally.once("DAT-20", "MISSING_REGISTER_LINKS")
-                elif members not in known:
+                elif frozenset(members) not in known:
                     tally.once("DAT-20", "UNLINKED_GROUP")
 
     def _activities(self, tally: Tally) -> None:
