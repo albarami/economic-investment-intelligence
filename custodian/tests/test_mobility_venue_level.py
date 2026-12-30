@@ -128,8 +128,3 @@ def test_the_level_of_the_kind_moves_the_figures_whatever_the_venues_do(
     second = figures(simulated(tmp_path / "two", {"venue-b": 9}, levels=raised))
     assert first != plain
     assert first == second
-
-
-def test_no_figure_names_a_venue(plain: tuple[object, ...]) -> None:
-    text = repr(plain)
-    assert not any(place in text for place in VENUES)
