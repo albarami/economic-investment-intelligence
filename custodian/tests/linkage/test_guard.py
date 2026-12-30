@@ -166,15 +166,49 @@ def test_dat04_duplicate_job_month_handed_to_the_guard_is_refused() -> None:
     assert caught.value.reason == "DUPLICATE_JOB_MONTH"
 
 
-@pytest.mark.parametrize("column", ["sex", "gender", "age", "name", "nationality"])
-def test_a1_forbidden_attribute_column_is_refused(column: str) -> None:
-    """Rule 10: a planted forbidden column on a linked table is refused."""
-    header = (*JOB_HEADER, column)
+@pytest.mark.parametrize("table", ["job", "resident"])
+@pytest.mark.parametrize(
+    "column",
+    [
+        "sex",
+        "gender",
+        "age",
+        "name",
+        "nationality",
+        "citizenship",
+        "ethnicity",
+        "religion",
+        "language",
+        "worker_gender",
+        "age_band",
+        "person_name",
+        "Citizenship_Code",
+        "nationality_group_code",
+    ],
+)
+def test_a1_forbidden_attribute_column_is_refused(column: str, table: str) -> None:
+    """Rule 10, DAT-141: a planted attribute on either linked table is refused."""
     with pytest.raises(LinkageRefusal) as caught:
         guard(
-            header,
+            (*JOB_HEADER, column) if table == "job" else JOB_HEADER,
             [_job()],
-            RESIDENT_HEADER,
+            (*RESIDENT_HEADER, column) if table == "resident" else RESIDENT_HEADER,
+            [],
+            frozenset(),
+            frozenset(),
+            WORKER_NATIONALITIES,
+        )
+    assert caught.value.reason == "FORBIDDEN_ATTRIBUTE"
+
+
+def test_a1_the_nationality_group_stands_on_the_job_table_only() -> None:
+    """Rule 10: the group of the job table is allowed, on the residents it is not."""
+    _guard([_job()])
+    with pytest.raises(LinkageRefusal) as caught:
+        guard(
+            JOB_HEADER,
+            [_job()],
+            (*RESIDENT_HEADER, "nationality_group"),
             [],
             frozenset(),
             frozenset(),

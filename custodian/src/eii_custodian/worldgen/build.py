@@ -165,6 +165,19 @@ def build_sealed_world(inputs: WorldInputs | None = None) -> NoReturn:
 _LABELS = "custodian/worldgen/employment/labels.json"
 _MANIFEST = "custodian/worldgen/calibration_manifest.yaml"
 _ROSTER = "custodian/worldgen/calibration_fit_roster.yaml"
+# The registry keys that slice two handed over to the world build (decision 0098 items
+# 4 and 5): the pages of the financial centre's register (S4-T05), the first event
+# calendar (S4-T08) and the hours of the weather (S4-T09).
+HANDED_OVER = frozenset(
+    {
+        "fc_register",
+        "events_visit_qatar",
+        "weather_openmeteo/2024-2025/point",
+    }
+)
+
+# Sources of their own whose registry key stands beneath a handed-over one.
+KEYS_BENEATH = frozenset({"fc_register/file"})
 
 
 def _start_files(inputs: WorldInputs) -> list[FileDigest]:
@@ -248,6 +261,32 @@ def _cache_files(inputs: WorldInputs) -> list[FileDigest]:
     return [("cache_manifest", actual), *((e.name, e.sha256) for e in observed)]
 
 
+def _require_same_copies(inputs: WorldInputs, started: list[FileDigest]) -> None:
+    """The cache holds the very copy of a source that the start names, or none.
+
+    Otherwise the record would name one copy and a reader of the cache use another.
+    """
+    known = dict(started)
+    for source, paths in zip(inputs.start.sources, inputs.source_files, strict=True):
+        prefix = "cache/" + source.key + "/"
+        others = tuple(
+            "cache/" + key + "/" for key in KEYS_BENEATH if key != source.key
+        )
+        held = {
+            entry.name: entry.sha256
+            for entry in inputs.public_cache.members
+            if entry.name.startswith(prefix) and not entry.name.startswith(others)
+        }
+        named = {
+            prefix + path.relative_to(source.folder).as_posix(): known[
+                "start/" + source.key + "/" + part
+            ]
+            for part, path in zip(("index", "receipt", "body"), paths, strict=True)
+        }
+        if held and held != named:
+            refuse("RECORD_BINDING")
+
+
 class _Admission:
     """One run's intermediate values. Only the finished immutable result escapes."""
 
@@ -262,11 +301,11 @@ class _Admission:
             or type(inputs.source_files) is not tuple
         ):
             refuse()
-        # S2-T36 is required even if the caller drops it from both lists.
+        # These are required even if the caller drops one from both lists.
         require_start(
             replace(
                 inputs.start,
-                required_sources=inputs.start.required_sources | {"fc_register"},
+                required_sources=inputs.start.required_sources | HANDED_OVER,
             )
         )
         self.files = _start_files(inputs)
@@ -293,7 +332,9 @@ class _Admission:
             for entry, payload, receipt, registry in inputs.anchors
         )
         self.checked = validate_manifest(inputs.calibration_manifest, anchors)
-        self.files.extend(_cache_files(inputs))
+        cached = _cache_files(inputs)
+        _require_same_copies(inputs, self.files)
+        self.files.extend(cached)
         self.files.append(
             (
                 "public_anchors",

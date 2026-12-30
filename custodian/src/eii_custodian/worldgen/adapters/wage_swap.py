@@ -15,8 +15,8 @@ import csv
 import hashlib
 import json
 from collections.abc import Mapping, Sequence
-from dataclasses import dataclass
-from decimal import Decimal
+from dataclasses import dataclass, replace
+from decimal import Decimal, InvalidOperation
 from pathlib import Path
 
 from eii_custodian.conformance.constants import SYNTHETIC_ADAPTER
@@ -37,6 +37,7 @@ from eii_custodian.worldgen.adapters.residence_swap import (
     SwapLineage,
     SwapRefusal,
 )
+from eii_custodian.worldgen.adapters.staged_output import staged_output
 
 CONTRACT = "wages.v1"
 PRODUCED_AT = "2026-02-01T00:00:00Z"
@@ -95,45 +96,66 @@ def inject_wage_swap(request: WageSwapRequest) -> WageSwapResult:
     records, payment_count = _normalise(
         request.raw.salary_records, "payment_type", "normal"
     )
-    bundle = _write_bundle(request, files, records)
-    report = check_feed(
-        bundle,
-        CONTRACT,
-        request.register_file,
-        request.fc_register_file,
-        request.cell_catalogue,
-        FeedDependencies(
-            register_months=request.register_months,
-            release_window=request.release_window,
-            normalisation_sif=sif_count,
-            normalisation_payment=payment_count,
-        ),
-        request.nationality_groups.values,
-    )
-    if report.verdict != "pass":
-        raise SwapRefusal(
-            "FEED_REFUSED",
-            tuple(
-                entry.rule_id for entry in report.entries if entry.verdict == "refuse"
-            ),
+
+    def build(output: Path, links: Path) -> WageSwapResult:
+        staged = replace(request, output_dir=output, link_output=links)
+        bundle = _write_bundle(staged, files, records)
+        report: Report | None
+        try:
+            report = check_feed(
+                bundle,
+                CONTRACT,
+                request.register_file,
+                request.fc_register_file,
+                request.cell_catalogue,
+                FeedDependencies(
+                    register_months=request.register_months,
+                    release_window=request.release_window,
+                    normalisation_sif=sif_count,
+                    normalisation_payment=payment_count,
+                ),
+                request.nationality_groups.values,
+            )
+        except InvalidOperation:
+            # Some wage predicates parse rejected decimals before the checker
+            # can return a report. No rule list was returned in that case.
+            report = None
+        if report is None:
+            raise SwapRefusal("FEED_REFUSED")
+        if report.verdict != "pass":
+            raise SwapRefusal(
+                "FEED_REFUSED",
+                tuple(
+                    entry.rule_id
+                    for entry in report.entries
+                    if entry.verdict == "refuse"
+                ),
+            )
+        _guard_pay(records)
+        bundles = dict(request.bundles)
+        bundles[CONTRACT] = bundle
+        linked = link(
+            bundles,
+            request.register_months,
+            request.link_key,
+            links,
+            request.nationality_groups,
         )
-    _guard_pay(records)
-    bundles = dict(request.bundles)
-    bundles[CONTRACT] = bundle
-    linked = link(
-        bundles,
-        request.register_months,
-        request.link_key,
-        request.link_output,
-        request.nationality_groups,
-    )
-    counts = dict(linked.unlinked)
-    if counts.get("WAGE_WITHOUT_SPELL", 0) != 0:
-        raise SwapRefusal("LINKAGE_COVERAGE")
-    if counts.get("MONTH_OUTSIDE_SPELL", 0) != 0:
-        raise SwapRefusal("LINKAGE_COVERAGE")
-    manifest = _write_adapter_manifest(request, bundle)
-    return WageSwapResult(bundle, manifest, report, linked, request.link_output)
+        counts = dict(linked.unlinked)
+        if counts.get("WAGE_WITHOUT_SPELL", 0) != 0:
+            raise SwapRefusal("LINKAGE_COVERAGE")
+        if counts.get("MONTH_OUTSIDE_SPELL", 0) != 0:
+            raise SwapRefusal("LINKAGE_COVERAGE")
+        manifest = _write_adapter_manifest(staged, bundle)
+        return WageSwapResult(
+            request.output_dir / bundle.name,
+            request.output_dir / manifest.name,
+            report,
+            linked,
+            request.link_output,
+        )
+
+    return staged_output(request.output_dir, request.link_output, CONTRACT, build)
 
 
 def _normalise(

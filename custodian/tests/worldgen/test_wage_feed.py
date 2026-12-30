@@ -7,13 +7,17 @@ import csv
 import datetime as dt
 import hashlib
 import json
+import os
 import random
+import weakref
 from collections import defaultdict
 from collections.abc import Callable, Iterable, Iterator
 from dataclasses import replace
 from decimal import Decimal
 from fractions import Fraction
 from pathlib import Path
+from types import SimpleNamespace
+from typing import Any, cast
 
 import pytest
 from builders import employment_row, ident, person, write_bundle
@@ -45,10 +49,13 @@ from eii_custodian.conformance.models import FeedDependencies, RegisterMonth
 from eii_custodian.conformance.schema_check import load_schema
 from eii_custodian.linkage import link
 from eii_custodian.linkage.spells import covers_month
+from eii_custodian.worldgen.employment.company_lists import company_lists
 from eii_custodian.worldgen.employment.identifiers import ID_STREAMS, IdentifierSequence
 from eii_custodian.worldgen.employment.inputs import WorldRefusal
+from eii_custodian.worldgen.employment.spells import company_months
 from eii_custodian.worldgen.employment.stock import build_december_stock
 from eii_custodian.worldgen.employment.streams import RNG_STREAMS
+from eii_custodian.worldgen.register import RegisterCompany
 from eii_custodian.worldgen.wages import feed as wage_feed
 from eii_custodian.worldgen.wages.coverage import Employer
 from eii_custodian.worldgen.wages.feed import write_wage_feed
@@ -712,6 +719,92 @@ def test_t5_a_verdict_that_is_not_pass_leaves_no_destination(tmp_path: Path) -> 
     assert "SYN-" not in repr(result) + result.report.text()
 
 
+def registers_of_a(first: str, last: str) -> tuple[RegisterMonth, ...]:
+    """The registers of the window: company A stands in them from FIRST to LAST."""
+    others = frozenset({EMP_B, EMP_C})
+    return tuple(
+        RegisterMonth(month, others | {EMP_A} if first <= month <= last else others)
+        for month in WINDOW
+    )
+
+
+def months_with_a_only(first: str, last: str) -> list[tuple[MonthRecord, ...]]:
+    """The small world, without the pay of company A outside FIRST to LAST."""
+    return [
+        tuple(
+            record
+            for record in records
+            if record.establishment_id != EMP_A or first <= month <= last
+        )
+        for month, records in zip(WINDOW, small_world(), strict=True)
+    ]
+
+
+def assert_one_wrong_month(
+    root: Path,
+    first: str,
+    last: str,
+    planted: str,
+    registers: tuple[RegisterMonth, ...] | None = None,
+) -> None:
+    """The feed passes; with the pay of A in one month more it is refused."""
+    registers = registers or registers_of_a(first, last)
+    months = months_with_a_only(first, last)
+    assert write(root / "clean", months, registers=registers).report.verdict == "pass"
+    index = WINDOW.index(planted)
+    months[index] = small_month(planted)
+    result = write(root / "planted", months, registers=registers)
+    assert result.report.verdict == "refuse"
+    # One wrong file of this small world is above the share that may be set aside.
+    assert refused(result.report) == {
+        ("DAT-46", "WRONG_MONTH"),
+        ("DAT-10", "QUARANTINE_THRESHOLD"),
+    }
+    assert not (root / "planted" / "feed").exists()
+
+
+def test_t5_pay_before_the_registration_month_refuses_the_feed(tmp_path: Path) -> None:
+    """SYN-72, DAT-46: company A is registered in June 2024 and paid in May."""
+    assert_one_wrong_month(tmp_path, "2024-06", "2025-12", "2024-05")
+
+
+def registers_from_dates(dates: dict[str, str | None]) -> tuple[RegisterMonth, ...]:
+    """The registers of the window, from the issue dates of an invented register."""
+    rows = tuple(
+        RegisterCompany(
+            "biz_register",
+            f"SYN-{index}",
+            "Invented",
+            "A",
+            "A",
+            None,
+            True,
+            f"SYN-{index}",
+            registration_issue_date=day,
+        )
+        for index, day in enumerate(dates.values())
+    )
+    identifiers = {
+        f"biz_register:{row.key}": (establishment, f"SYN-L-{row.key}")
+        for row, establishment in zip(rows, dates, strict=True)
+    }
+    return company_lists(company_months(SimpleNamespace(rows=rows), identifiers))
+
+
+@pytest.mark.parametrize("day", ["2024-06-01", "2024-06-30"])
+def test_t5_the_registration_date_decides_the_first_paid_month(
+    tmp_path: Path, day: str
+) -> None:
+    """SYN-72: the date of the register alone says from which month A may pay."""
+    registers = registers_from_dates({EMP_A: day, EMP_B: None, EMP_C: "2019-03-05"})
+    assert_one_wrong_month(tmp_path, "2024-06", "2025-12", "2024-05", registers)
+
+
+def test_t5_pay_after_the_cancellation_month_refuses_the_feed(tmp_path: Path) -> None:
+    """SYN-72, DAT-46: company A is cancelled in June 2025 and paid in July."""
+    assert_one_wrong_month(tmp_path, "2024-01", "2025-06", "2025-07")
+
+
 def test_t5_a_fault_in_the_middle_leaves_no_destination(tmp_path: Path) -> None:
     def failing() -> Iterator[tuple[MonthRecord, ...]]:
         for index, month in enumerate(WINDOW):
@@ -721,6 +814,241 @@ def test_t5_a_fault_in_the_middle_leaves_no_destination(tmp_path: Path) -> None:
 
     assert refusal_code(lambda: write(tmp_path, failing())) == "RuntimeError"
     assert not (tmp_path / "feed").exists()
+
+
+def refusing(index_of_fault: int) -> Iterator[tuple[MonthRecord, ...]]:
+    for index, month in enumerate(WINDOW):
+        if index == index_of_fault:
+            raise WorldRefusal("invented_refusal")
+        yield small_month(month)
+
+
+@pytest.mark.parametrize("index_of_fault", [0, 5, len(WINDOW) - 1])
+def test_t5_a_refusal_takes_its_own_files_away(
+    tmp_path: Path, index_of_fault: int
+) -> None:
+    beside = tmp_path / "beside.csv"
+    beside.write_text("of another run", encoding="utf-8")
+    code = refusal_code(lambda: write(tmp_path, refusing(index_of_fault)))
+    assert code == "invented_refusal"
+    assert tmp_path.is_dir()
+    assert [path.name for path in tmp_path.iterdir()] == ["beside.csv"]
+    assert beside.read_text(encoding="utf-8") == "of another run"
+    assert write(tmp_path).report.verdict == "pass"
+
+
+def test_t5_a_standing_folder_and_its_files_stay(tmp_path: Path) -> None:
+    held = tmp_path / "scratch" / "salary_record.csv"
+    held.parent.mkdir()
+    held.write_text("of another run", encoding="utf-8")
+    code = refusal_code(lambda: write(tmp_path, refusing(5)))
+    assert code == "destination_exists"
+    assert held.read_text(encoding="utf-8") == "of another run"
+
+
+def test_t5_a_folder_that_took_the_place_stays(tmp_path: Path) -> None:
+    """The folder of this run is moved aside and another one stands at its place."""
+    scratch, aside = tmp_path / "scratch", tmp_path / "aside"
+
+    def swapping() -> Iterator[tuple[MonthRecord, ...]]:
+        yield small_month(WINDOW[0])
+        scratch.rename(aside)
+        scratch.mkdir()
+        for name in ("salary_file.csv", "salary_record.csv", "notes.txt"):
+            (scratch / name).write_text("of another run", encoding="utf-8")
+        raise WorldRefusal("invented_refusal")
+
+    assert refusal_code(lambda: write(tmp_path, swapping())) == "invented_refusal"
+    assert scratch.is_dir()
+    assert {
+        path.name: path.read_text(encoding="utf-8") for path in scratch.iterdir()
+    } == {
+        "salary_file.csv": "of another run",
+        "salary_record.csv": "of another run",
+        "notes.txt": "of another run",
+    }
+    assert list(aside.iterdir()) == []
+
+
+def test_t5_an_empty_folder_that_took_the_place_stays(tmp_path: Path) -> None:
+    scratch = tmp_path / "scratch"
+
+    def swapping() -> Iterator[tuple[MonthRecord, ...]]:
+        yield small_month(WINDOW[0])
+        scratch.rename(tmp_path / "aside")
+        scratch.mkdir()
+        raise WorldRefusal("invented_refusal")
+
+    assert refusal_code(lambda: write(tmp_path, swapping())) == "invented_refusal"
+    assert scratch.is_dir()
+
+
+def test_t5_a_file_of_another_run_inside_the_folder_stays(tmp_path: Path) -> None:
+    scratch = tmp_path / "scratch"
+
+    def nesting() -> Iterator[tuple[MonthRecord, ...]]:
+        yield small_month(WINDOW[0])
+        (scratch / "nested").mkdir()
+        (scratch / "nested" / "salary_file.csv").write_text("other", encoding="utf-8")
+        raise WorldRefusal("invented_refusal")
+
+    assert refusal_code(lambda: write(tmp_path, nesting())) == "invented_refusal"
+    assert scratch.is_dir()
+    assert [path.name for path in scratch.iterdir()] == ["nested"]
+    kept = scratch / "nested" / "salary_file.csv"
+    assert kept.read_text(encoding="utf-8") == "other"
+
+
+def test_t5_a_table_that_is_gone_does_not_keep_the_other(tmp_path: Path) -> None:
+    scratch = tmp_path / "scratch"
+
+    def taking() -> Iterator[tuple[MonthRecord, ...]]:
+        yield small_month(WINDOW[0])
+        (scratch / "salary_file.csv").unlink()
+        raise WorldRefusal("invented_refusal")
+
+    assert refusal_code(lambda: write(tmp_path, taking())) == "invented_refusal"
+    assert tmp_path.is_dir()
+    assert list(tmp_path.iterdir()) == []
+
+
+@pytest.mark.parametrize("name", ["salary_file.csv", "salary_record.csv"])
+def test_t5_a_table_that_took_the_place_of_ours_stays(
+    tmp_path: Path, name: str
+) -> None:
+    scratch = tmp_path / "scratch"
+
+    def replacing() -> Iterator[tuple[MonthRecord, ...]]:
+        yield small_month(WINDOW[0])
+        (scratch / name).unlink()
+        (scratch / name).write_text("of another run", encoding="utf-8")
+        raise WorldRefusal("invented_refusal")
+
+    assert refusal_code(lambda: write(tmp_path, replacing())) == "invented_refusal"
+    assert scratch.is_dir()
+    assert [path.name for path in scratch.iterdir()] == [name]
+    assert (scratch / name).read_text(encoding="utf-8") == "of another run"
+
+
+@pytest.mark.parametrize("tables", [0, 1, 2])
+def test_t5_a_refusal_before_the_first_month_takes_what_was_made(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, tables: int
+) -> None:
+    """It comes with no table made, with one, and with both when the months begin."""
+    scratch = tmp_path / "scratch"
+    seen: list[list[str]] = []
+    load = wage_feed.load_schema
+
+    def there() -> None:
+        seen.append(sorted(path.name for path in scratch.iterdir()))
+
+    def schema(contract: str, table: str) -> dict[str, Any]:
+        if tables < 2 and table == ("salary_file", "salary_record")[tables]:
+            there()
+            raise WorldRefusal("invented_refusal")
+        return load(contract, table)
+
+    class Refusing:
+        def __iter__(self) -> Iterator[tuple[MonthRecord, ...]]:
+            there()
+            raise WorldRefusal("invented_refusal")
+
+    monkeypatch.setattr(wage_feed, "load_schema", schema)
+    given = cast("Iterator[tuple[MonthRecord, ...]]", Refusing())
+    assert refusal_code(lambda: write(tmp_path, given)) == "invented_refusal"
+    monkeypatch.undo()
+    assert seen == [["salary_file.csv", "salary_record.csv"][:tables]]
+    assert tmp_path.is_dir()
+    assert list(tmp_path.iterdir()) == []
+    assert write(tmp_path).report.verdict == "pass"
+
+
+def test_t5_a_table_that_came_before_ours_stays(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    kept = tmp_path / "scratch" / "salary_file.csv"
+
+    def schema(_contract: str, _table: str) -> dict[str, Any]:
+        kept.write_text("of another run", encoding="utf-8")
+        raise WorldRefusal("invented_refusal")
+
+    monkeypatch.setattr(wage_feed, "load_schema", schema)
+    assert refusal_code(lambda: write(tmp_path)) == "invented_refusal"
+    assert kept.is_file()
+    assert kept.read_text(encoding="utf-8") == "of another run"
+
+
+def test_t5_the_first_refusal_stays_when_a_close_fails(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    closed: list[int] = []
+    close = os.close
+
+    def failing(descriptor: int) -> None:
+        closed.append(descriptor)
+        close(descriptor)
+        raise OSError("invented fault")
+
+    def refusing_then() -> Iterator[tuple[MonthRecord, ...]]:
+        yield small_month(WINDOW[0])
+        monkeypatch.setattr("os.close", failing)
+        raise WorldRefusal("invented_refusal")
+
+    code = refusal_code(lambda: write(tmp_path, refusing_then()))
+    monkeypatch.undo()
+    assert code == "invented_refusal"
+    # The folder and the two tables, each closed once.
+    assert len(closed) == len(set(closed)) == 3
+    assert list(tmp_path.iterdir()) == []
+
+
+def test_t5_the_first_refusal_stays_when_a_table_cannot_be_closed(
+    tmp_path: Path,
+) -> None:
+    table = tmp_path / "scratch" / "salary_record.csv"
+
+    def breaking() -> Iterator[tuple[MonthRecord, ...]]:
+        yield small_month(WINDOW[0])
+        held = [
+            int(entry.name)
+            for entry in Path("/proc/self/fd").iterdir()
+            if entry.is_symlink() and entry.exists() and entry.resolve() == table
+        ]
+        os.close(min(held))
+        raise WorldRefusal("invented_refusal")
+
+    assert refusal_code(lambda: write(tmp_path, breaking())) == "invented_refusal"
+
+
+def test_t5_a_written_feed_tells_that_a_close_failed(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    close = os.close
+
+    def failing(descriptor: int) -> None:
+        close(descriptor)
+        raise OSError("invented fault")
+
+    def last_month() -> Iterator[tuple[MonthRecord, ...]]:
+        for month in WINDOW:
+            yield small_month(month)
+        monkeypatch.setattr("os.close", failing)
+
+    code = refusal_code(lambda: write(tmp_path, last_month()))
+    monkeypatch.undo()
+    assert code == "OSError"
+    assert not (tmp_path / "feed").exists()
+
+
+def test_t5_the_first_refusal_stays_when_the_folder_cannot_go(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    def stuck(*_args: object, **_more: object) -> None:
+        raise OSError("invented fault")
+
+    monkeypatch.setattr("os.rmdir", stuck)
+    code = refusal_code(lambda: write(tmp_path, refusing(5)))
+    assert code == "invented_refusal"
 
 
 def test_t6_one_month_is_held_at_a_time(tmp_path: Path) -> None:
@@ -739,6 +1067,24 @@ def test_t6_one_month_is_held_at_a_time(tmp_path: Path) -> None:
     assert result.report.verdict == "pass"
     sizes = [len(small_month(month)) for month in WINDOW]
     assert seen == [sum(sizes[:index]) for index in range(len(WINDOW))]
+
+
+def test_t6_the_records_of_a_month_are_let_go_before_the_next(tmp_path: Path) -> None:
+    """Nothing keeps a record of a month when the next month is asked for."""
+    alive: list[int] = []
+    handed: list[weakref.ref[MonthRecord]] = []
+
+    def watching() -> Iterator[tuple[MonthRecord, ...]]:
+        for month in WINDOW:
+            alive.append(sum(record() is not None for record in handed))
+            held = small_month(month)
+            handed[:] = [weakref.ref(record) for record in held]
+            assert handed
+            yield held
+            del held
+
+    assert write(tmp_path, watching()).report.verdict == "pass"
+    assert alive == [0] * len(WINDOW)
 
 
 def shuffled_world(order: int) -> Iterator[tuple[MonthRecord, ...]]:

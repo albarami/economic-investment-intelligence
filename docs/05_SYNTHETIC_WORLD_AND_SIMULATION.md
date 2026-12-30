@@ -370,6 +370,8 @@ The people table is built as weighted cell counts (zone by housing class by sect
 
 The target of F3 is worked out for each municipality from the 2020 shares of every person counted, the drift and the total of every resident of 2025. It is rounded once to whole people: the whole parts first, then the people left over to the largest remainders, and at equal remainders in the order `family_housing`, `labour_accommodation`, `institution`. A drift that brings a share below zero or above one refuses the run ([decision 0219](decisions/0219-the-housing-drift-and-the-word-that-names-it.md) items 2 to 6). F3 uses the table that also sets these margins, so it proves the arithmetic and is no independent check of the split.
 
+A target that the caller hands in proves nothing. F1 and F2 pass only when the check itself reads the published rows of 2025, with their source, and counts the people of the table of all residents. F3, F4, F5, F16 and F20 stay a named gap until evidence of that kind stands for them; a number handed to one of them is a gap, whether it agrees or not.
+
 | ID | Requirement | Verified by |
 |---|---|---|
 | SYN-34 | `./eii build-world` must write a fidelity report (machine-readable and one page for the Proof room) with every check below, its target, its result and pass or fail. A failed exact check stops the build. A failed tolerance check stops the slice S4 gate. | slice S4 gate |

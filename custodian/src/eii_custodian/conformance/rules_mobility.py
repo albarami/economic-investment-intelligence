@@ -3,6 +3,7 @@
 import datetime as dt
 import re
 from collections import defaultdict
+from collections.abc import Iterator
 from decimal import Decimal, InvalidOperation
 
 from eii_custodian.conformance.constants import (
@@ -93,57 +94,59 @@ def _count_rows(
     tally.at(row_step, TABLE_ORDINALS.get(table, 0))
     grouped: dict[tuple[str, ...], dict[str, Row]] = defaultdict(dict)
     for index, row in enumerate(rows):
-        panel = row.get("panel_devices", "")
-        parsed = _integer(panel)
-        if parsed is None and panel != "":
-            parsed = PANEL_MINIMUM - 1
-        if parsed is not None and parsed < PANEL_MINIMUM:
+        if _panel_refused(row):
             tally.hit("DAT-60", "PANEL_BELOW_MINIMUM", table, index)
         key = _key(row, area)
         grouped[key][row.get("segment", "")] = row
     tally.at(group_step, TABLE_ORDINALS.get(table, 0))
     kept: dict[tuple[str, ...], Decimal] = {}
     for key, members in grouped.items():
-        if table == "presence_hourly":
-            if not all(name in members for name in PRESENCE_SEGMENTS):
-                continue
-            panels = [
-                members[name].get("panel_devices", "") for name in PRESENCE_SEGMENTS
-            ]
-            if any(
-                not panel.isdigit() or int(panel) < PANEL_MINIMUM for panel in panels
-            ):
-                continue
-            amounts = [
-                _amount(members[name].get("expanded_presence", ""))
-                for name in PRESENCE_SEGMENTS
-            ]
-            if any(value is None for value in amounts):
-                continue
-            if any(value < 0 for value in amounts if value is not None):
-                tally.once("DAT-169", "NEGATIVE_COUNT")
-                continue
-            kept[key] = sum(
-                (
-                    Decimal(members[name]["expanded_presence"])
-                    for name in PRESENCE_SEGMENTS
-                ),
-                Decimal("0"),
-            )
-        else:
-            row = next(iter(members.values()))
-            total = row.get(total_field, "")
-            parsed_total = _amount(total)
-            if (
-                row.get("panel_devices", "").isdigit()
-                and int(row["panel_devices"]) >= PANEL_MINIMUM
-                and parsed_total is not None
-            ):
-                if parsed_total < 0:
-                    tally.once("DAT-169", "NEGATIVE_COUNT")
-                    continue
-                kept[key] = Decimal(row[total_field])
+        total, negative = _group_total(members, table, total_field)
+        if negative:
+            tally.once("DAT-169", "NEGATIVE_COUNT")
+        elif total is not None:
+            kept[key] = total
     return kept
+
+
+def _panel_refused(row: Row) -> bool:
+    """A stated panel that is below the floor, or that is no whole number."""
+    panel = row.get("panel_devices", "")
+    parsed = _integer(panel)
+    if parsed is None:
+        return panel != ""
+    return parsed < PANEL_MINIMUM
+
+
+def _group_total(
+    members: dict[str, Row], table: str, total_field: str
+) -> tuple[Decimal | None, bool]:
+    """The total of a kept group, else None; and whether a negative amount drops it.
+
+    `members` holds the last row of each segment in the order the segments came.
+    Presence needs all its named segments; a flow is judged by its first segment.
+    """
+    if table == "presence_hourly":
+        if not all(name in members for name in PRESENCE_SEGMENTS):
+            return None, False
+        deciding = [members[name] for name in PRESENCE_SEGMENTS]
+    else:
+        deciding = [next(iter(members.values()))]
+    for row in deciding:
+        panel = row.get("panel_devices", "")
+        if not panel.isdigit() or int(panel) < PANEL_MINIMUM:
+            return None, False
+    amounts: list[Decimal] = []
+    for row in deciding:
+        amount = _amount(row.get(total_field, ""))
+        if amount is None:
+            return None, False
+        amounts.append(amount)
+    if any(amount < 0 for amount in amounts):
+        return None, True
+    if table == "presence_hourly":
+        return sum(amounts, Decimal("0")), False
+    return amounts[0], False  # as it is written: a sum would round a long amount
 
 
 def _key(row: Row, area: tuple[str, ...]) -> tuple[str, ...]:
@@ -184,18 +187,18 @@ def _cells(
     for index, (cell, role) in enumerate(needed):
         if cell not in catalogue:
             continue
-        resolution, in_greater_doha = catalogue[cell]
-        if resolution not in {"7", "8", "9"} or in_greater_doha not in {
-            "true",
-            "false",
-        }:
-            tally.once("DAT-62", "CATALOGUE_RESOLUTION_MISSING", index)
-            continue
-        if role == "od":
-            if resolution != "7":
-                tally.once("DAT-62", "CELL_RESOLUTION", index)
-        elif resolution not in {"8", "9"}:
-            tally.once("DAT-62", "CELL_RESOLUTION", index)
+        reason = _resolution_reason(catalogue[cell], role)
+        if reason is not None:
+            tally.once("DAT-62", reason, index)
+
+
+def _resolution_reason(entry: tuple[str, str], role: str) -> str | None:
+    """Why a cell of the catalogue does not fit its role; None when it fits."""
+    resolution, in_greater_doha = entry
+    if resolution not in {"7", "8", "9"} or in_greater_doha not in {"true", "false"}:
+        return "CATALOGUE_RESOLUTION_MISSING"
+    fitting = {"7"} if role == "od" else {"8", "9"}
+    return None if resolution in fitting else "CELL_RESOLUTION"
 
 
 def _window(tally: Tally, tables: dict[str, tuple[Row, ...]]) -> None:
@@ -206,13 +209,17 @@ def _window(tally: Tally, tables: dict[str, tuple[Row, ...]]) -> None:
         for index, row in enumerate(rows):
             start = row.get("observation_start", "")
             end = row.get("observation_end", "")
-            if _date(start) is not None and _date(end) is not None and start > end:
+            if _observation_reversed(start, end):
                 tally.hit("DAT-05", "OBSERVATION_REVERSED", name, index)
             if start or end:
                 windows.add((start, end))
     tally.at(Step.MOBILITY_WINDOW_END, TABLE_ORDINALS["presence_hourly"])
     if len(windows) > 1:
         tally.once("DAT-05", "OBSERVATION_WINDOWS")
+
+
+def _observation_reversed(start: str, end: str) -> bool:
+    return _date(start) is not None and _date(end) is not None and start > end
 
 
 def _date(value: str) -> dt.date | None:
@@ -230,19 +237,20 @@ def _range(tally: Tally, presence: tuple[Row, ...], flows: tuple[Row, ...]) -> N
             TABLE_ORDINALS["presence_hourly" if is_presence else "od_hourly"],
         )
         row_index = index if is_presence else index - len(presence)
-        factor = row.get("expansion_factor", "")
-        parsed_factor = _amount(factor) if factor else None
-        if parsed_factor is not None and parsed_factor < 1:
-            tally.once("DAT-64", "EXPANSION_FACTOR", row_index)
-        hour = row.get("hour", "")
-        parsed_hour = _integer(hour)
-        if parsed_hour is not None and parsed_hour not in range(24):
-            tally.once("DAT-64", "HOUR_OUT_OF_RANGE", row_index)
-        if (
-            row.get("summer") == "true"
-            and row.get("day_type") not in ORDINARY_DAY_TYPES
-        ):
-            tally.once("DAT-64", "SUMMER_EVENT_DAY", row_index)
+        for reason in _range_reasons(row):
+            tally.once("DAT-64", reason, row_index)
+
+
+def _range_reasons(row: Row) -> Iterator[str]:
+    """The factor, hour and summer-day reasons of one count row, in this order."""
+    factor = _amount(row.get("expansion_factor", ""))
+    if factor is not None and factor < 1:
+        yield "EXPANSION_FACTOR"
+    hour = _integer(row.get("hour", ""))
+    if hour is not None and hour not in range(24):
+        yield "HOUR_OUT_OF_RANGE"
+    if row.get("summer") == "true" and row.get("day_type") not in ORDINARY_DAY_TYPES:
+        yield "SUMMER_EVENT_DAY"
 
 
 def _value_allowed(kind: str, value: str) -> bool:

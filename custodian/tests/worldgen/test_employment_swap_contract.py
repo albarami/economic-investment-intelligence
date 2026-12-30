@@ -92,6 +92,7 @@ def test_absent_gender_gap_is_added_once_without_mutating_input(tmp_path: Path) 
         request = replace(
             request,
             coverage={**request.coverage, "known_gaps": supplied},
+            output_dir=tmp_path / f"swap-{len(source)}",
             link_output=tmp_path / f"link-{len(source)}",
         )
         result = inject_employment_swap(request)

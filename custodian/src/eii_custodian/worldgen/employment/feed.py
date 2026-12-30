@@ -95,21 +95,24 @@ def _month_start(month: int) -> date:
     return date(STOCK_YEAR - 1 + year_offset, month_offset + 1, 1)
 
 
+def spell_dates(spell: Spell) -> tuple[str, str]:
+    """First and last day of a spell; the last day is empty while it is open."""
+    if spell.last is None:
+        return _month_start(spell.first).isoformat(), ""
+    last = _month_start(spell.last)
+    day = calendar.monthrange(last.year, last.month)[1]
+    return _month_start(spell.first).isoformat(), last.replace(day=day).isoformat()
+
+
 def _row(spell: Spell, titles: Mapping[str, str], month: int) -> dict[str, str]:
     current = _month_start(month)
-    end = (
-        current.replace(
-            day=calendar.monthrange(current.year, current.month)[1]
-        ).isoformat()
-        if spell.last == month
-        else ""
-    )
+    start, end = spell_dates(spell)
     return {
         "reference_month": current.strftime("%Y-%m"),
         "person_id": spell.row["person_id"],
         "establishment_id": spell.row["establishment_id"],
-        "spell_start": _month_start(spell.first).isoformat(),
-        "spell_end": end,
+        "spell_start": start,
+        "spell_end": end if spell.last == month else "",
         "occupation_text": titles[spell.row["occupation_group"]],
         "occupation_code": "",
         "employer_sector": spell.row["employer_sector"],
@@ -148,30 +151,7 @@ def _write_documents(
     seed: str,
     gender_status: GenderStatus,
 ) -> None:
-    period = f"{_month_start(1):%Y-%m}/{STOCK_PERIOD}"
-    markers = CONTRACT_MARKERS[CONTRACT]
-    filename = f"{TABLE}.csv"
-    table = dict(
-        name=TABLE,
-        file=filename,
-        format="csv",
-        row_count=sum(counts.values()),
-        sha256=sha256_file(scratch / filename),
-        **markers,
-    )
-    manifest = dict(
-        contract=CONTRACT,
-        contract_revision="1",
-        reference_period=period,
-        adapter="synthetic",
-        produced_at=f"{STOCK_DATE}T00:00:00Z",
-        seed=seed,
-        tables=[table],
-        **markers,
-    )
     coverage = dict(
-        contract=CONTRACT,
-        reference_period=period,
         in_scope="Synthetic private-sector employment spells, recorded month by month.",
         exclusions=[
             dict(
@@ -190,10 +170,51 @@ def _write_documents(
             *([GENDER_GAP] if gender_status == "not_drawn" else []),
             f"{walk.companies_without_date} companies have no registration date.",
         ],
-        months=[dict(month=month, status="complete") for month in counts],
+    )
+    _write_feed_documents(scratch, CONTRACT, TABLE, counts, seed, coverage)
+
+
+def _write_feed_documents(
+    scratch: Path,
+    contract: str,
+    name: str,
+    counts: dict[str, int],
+    seed: str,
+    coverage: dict[str, Any],
+) -> None:
+    """The manifest and coverage of a feed of one table; the words come from the caller."""
+    period = f"{_month_start(1):%Y-%m}/{STOCK_PERIOD}"
+    markers = CONTRACT_MARKERS[contract]
+    filename = f"{name}.csv"
+    table = dict(
+        name=name,
+        file=filename,
+        format="csv",
+        row_count=sum(counts.values()),
+        sha256=sha256_file(scratch / filename),
         **markers,
     )
-    for name, value in (("feed_manifest.json", manifest), ("coverage.json", coverage)):
-        (scratch / name).write_text(
+    manifest = dict(
+        contract=contract,
+        contract_revision="1",
+        reference_period=period,
+        adapter="synthetic",
+        produced_at=f"{STOCK_DATE}T00:00:00Z",
+        seed=seed,
+        tables=[table],
+        **markers,
+    )
+    coverage = dict(
+        contract=contract,
+        reference_period=period,
+        months=[dict(month=month, status="complete") for month in counts],
+        **coverage,
+        **markers,
+    )
+    for document, value in (
+        ("feed_manifest.json", manifest),
+        ("coverage.json", coverage),
+    ):
+        (scratch / document).write_text(
             json.dumps(value, sort_keys=True, separators=(",", ":")), encoding="utf-8"
         )

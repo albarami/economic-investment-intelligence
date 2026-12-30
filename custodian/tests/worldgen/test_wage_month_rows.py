@@ -467,10 +467,11 @@ def test_missing_month_fails() -> None:
         check(records, month)
 
 
-def test_other_sector_fails() -> None:
+@pytest.mark.parametrize("sector", [SECTOR_MIXED, "other"])
+def test_other_sector_fails(sector: str) -> None:
     month = MONTH_DEC25
     job_rows = jobs()
-    job_rows[0] = job_row(P_STAY, EMP_A, start="2024-01-01", sector=SECTOR_MIXED)
+    job_rows[0] = job_row(P_STAY, EMP_A, start="2024-01-01", sector=sector)
     with pytest.raises(WorldRefusal, match=r"^non_private_sector$"):
         run(month, job_rows=job_rows)
     records = hand_records(month)
@@ -518,6 +519,40 @@ def test_company_months() -> None:
         check(records, month, register=missing_est)
     with pytest.raises(WorldRefusal, match=r"^WAGE_COMPANY_MONTH$"):
         run(month, register=missing_est)
+
+
+def register_between(month: str, first: str, last: str) -> RegisterMonth:
+    """The register of a month: company A stands in it from FIRST to LAST alone."""
+    others = (EMP_B, EMP_C, EMP_D)
+    return register_of(month, (EMP_A, *others) if first <= month <= last else others)
+
+
+def test_wage_before_the_registration_month_fails() -> None:
+    """SYN-72: a company registered in June 2024 has a wage then, none in May."""
+    first, before, end = "2024-06", "2024-05", "2025-12"
+    paid = run(first, register=register_between(first, first, end))
+    assert EMP_A in {row.establishment_id for row in paid}
+    register = register_between(before, first, end)
+    planted = run(before)
+    assert EMP_A in {row.establishment_id for row in planted}
+    with pytest.raises(WorldRefusal, match=r"^WAGE_COMPANY_MONTH$"):
+        check(planted, before, register=register)
+    with pytest.raises(WorldRefusal, match=r"^WAGE_COMPANY_MONTH$"):
+        run(before, register=register)
+
+
+def test_wage_after_the_cancellation_month_fails() -> None:
+    """SYN-72: a company cancelled in June 2025 has a wage then, none in July."""
+    start, last, after = "2024-01", "2025-06", "2025-07"
+    paid = run(last, register=register_between(last, start, last))
+    assert EMP_A in {row.establishment_id for row in paid}
+    register = register_between(after, start, last)
+    planted = run(after)
+    assert EMP_A in {row.establishment_id for row in planted}
+    with pytest.raises(WorldRefusal, match=r"^WAGE_COMPANY_MONTH$"):
+        check(planted, after, register=register)
+    with pytest.raises(WorldRefusal, match=r"^WAGE_COMPANY_MONTH$"):
+        run(after, register=register)
 
 
 def test_missing_class_or_group_refuses() -> None:

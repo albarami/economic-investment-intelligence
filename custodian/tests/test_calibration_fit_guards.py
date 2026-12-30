@@ -493,7 +493,7 @@ def test_evaluator_refuses_bad_evidence(fault, reason):
         "matches": fit.FitInputs(matches=((None, None, "other", fit.SourcePolicy()),)),
         "movement": fit.FitInputs(movement=((d, ()),)),
         "invalid": fit.FitInputs(
-            fixed=(fit.FixedEvidence("F1", (), (), declaration=roster[0]),)
+            fixed=(fit.FixedEvidence("F6", (), (), declaration=roster[5]),)
         ),
         "malformed": fit.FitInputs(fixed=(None,)),
     }
@@ -856,7 +856,7 @@ def test_control_read_failure_has_no_path():
 
 def test_report_check_fields_even_with_full_roster():
     plan = fit.prepare_fit(fit.load_roster())
-    evidence = fit.FixedEvidence("F1", (F(1),), (F(1),), declaration=plan.roster[0])
+    evidence = fit.FixedEvidence("F6", (F(0),), (F(0),), declaration=plan.roster[5])
     doc = fit_report.report_document(evaluate(plan, fit.FitInputs(fixed=(evidence,))))
     for key, value in (("passed", 1), ("tolerance_ref", plan.roster[1].tolerance_ref)):
         forged = {**doc, "checks": [{**doc["checks"][0], key: value}]}

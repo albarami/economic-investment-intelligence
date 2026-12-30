@@ -7,8 +7,11 @@ import pytest
 from wage_swap_fixture import base_request, change_row
 
 from eii_custodian.conformance.constants import WAGE_DENY_COLUMNS
+from eii_custodian.worldgen.adapters import wage_swap
 from eii_custodian.worldgen.adapters.residence_swap import SwapRefusal
 from eii_custodian.worldgen.adapters.wage_swap import WageSwapRequest, inject_wage_swap
+
+from .test_swap_no_trace import observed_feed
 
 
 def refused(request: WageSwapRequest, reason: str) -> SwapRefusal:
@@ -121,21 +124,14 @@ def test_month_outside_spell_guard(tmp_path: Path) -> None:
 
 
 def feed_reasons(request: WageSwapRequest) -> set[str]:
-    """Inspect the unchanged checker after an adapter refusal; regression evidence."""
-    from eii_custodian.conformance.feed import check_feed
-    from eii_custodian.conformance.models import FeedDependencies
-
-    refused(request, "FEED_REFUSED")
-    report = check_feed(
-        request.output_dir / "bundle",
-        "wages.v1",
-        request.register_file,
-        request.fc_register_file,
-        request.cell_catalogue,
-        FeedDependencies(
-            register_months=request.register_months,
-            release_window=request.release_window,
-        ),
+    """Observe the unchanged checker's actual refusal before cleanup."""
+    with observed_feed(wage_swap) as seen:
+        caught = refused(request, "FEED_REFUSED")
+    assert not request.output_dir.exists()
+    assert not request.link_output.exists()
+    report = seen.report
+    assert caught.rule_ids == tuple(
+        entry.rule_id for entry in report.entries if entry.verdict == "refuse"
     )
     return {entry.reason for entry in report.entries if entry.verdict == "refuse"}
 
@@ -494,7 +490,7 @@ def test_origin_at_each_written_level(tmp_path: Path, table: str, level: str) ->
     from eii_custodian.conformance.feed import check_feed
     from eii_custodian.conformance.marker import MARKER_KEYS
     from eii_custodian.conformance.models import FeedDependencies
-    from eii_custodian.worldgen.adapters import residence_swap, wage_swap
+    from eii_custodian.worldgen.adapters import residence_swap
 
     if table == "residence":
         request = residence_request(tmp_path)

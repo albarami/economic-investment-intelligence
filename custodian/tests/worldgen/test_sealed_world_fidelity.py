@@ -8,6 +8,7 @@ import pytest
 from custodian.tests.repository_root import repository_root
 from custodian.tests.worldgen.sealed_world_helpers import SCHEMA_PATH, git
 from custodian.tests.worldgen.sealed_world_helpers import history as sealed_history
+from custodian.tests.worldgen.test_fit_exact_targets import MA, ROWS, _evidence, _row
 
 from eii_custodian.worldgen import fidelity
 from eii_custodian.worldgen.calibration import fit
@@ -166,17 +167,13 @@ def test_failed_exact_result_stops_construction_after_safe_report(tmp_path):
     root = tmp_path / "repo"
     _, head = history(root)
     frozen = fidelity.prepare_fidelity(root, head, ("spec.yaml",))
-    evidence = fit.FixedEvidence(
-        "F1",
-        (F(2),),
-        (F(1),),
-        declaration=next(e for e in frozen.plan.roster if e.check_id == "F1"),
-    )
+    rows = (_row(MA, "residents", 10), *ROWS[1:])
+    evidence = _evidence(population_rows=rows)
     with pytest.raises(fit.CalibrationFitError, match=r"^FIT_EXACT_MISMATCH$"):
         fidelity.evaluate_fidelity(
             root,
             frozen,
-            lambda: fit.FitInputs(fixed=(evidence,)),
+            lambda: fit.FitInputs(people=evidence),
             tmp_path / "exact.json",
             grant=SandboxGrant(frozenset({"invented"}), "test"),
             needed_mounts=frozenset({"invented"}),

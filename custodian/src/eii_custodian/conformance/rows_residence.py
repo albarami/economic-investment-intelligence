@@ -1,0 +1,91 @@
+"""Judge residence.v1 one row at a time, with the report of check_residence."""
+
+from pathlib import Path
+from typing import Self
+
+from eii_custodian.conformance.constants import TABLE_ORDINALS, Step
+from eii_custodian.conformance.identifiers import normalise
+from eii_custodian.conformance.key_log import KeyLogs, repeated
+from eii_custodian.conformance.rules_residence import (
+    _cell,
+    _counts_as_resolved,
+    _housing_unknown,
+    _shares,
+)
+from eii_custodian.conformance.tally import Tally
+
+Row = dict[str, str]
+TABLE = "residence"
+CONTRACT_REFUSAL = "the table is not of the contract"
+# Duplicate is known only at the end and stands before the cell reasons of its row.
+DUPLICATE_PART = 0
+CELL_PART = 1
+
+
+class ResidenceRows:
+    """Residence rules over single rows. A work folder bounds the key log."""
+
+    def __init__(
+        self,
+        catalogue: dict[str, tuple[str, str]] | None,
+        *,
+        work_folder: Path | None = None,
+        run_bytes: int = 20_000_000,
+    ) -> None:
+        self._catalogue = catalogue
+        self._logs = KeyLogs((TABLE,), work_folder, run_bytes)
+        self._rows = 0
+        self._resolved = 0
+        self._unknown = 0
+
+    def __enter__(self) -> Self:
+        return self
+
+    def __exit__(
+        self, kind: object, problem: BaseException | None, trace: object
+    ) -> None:
+        self._logs.__exit__(kind, problem, trace)
+
+    def row(self, tally: Tally, table: str, index: int, row: Row) -> None:
+        """Say what this row tells alone, keep the counts, and write its key."""
+        with self._logs.closed_on_error():
+            self._check_table(table)
+            self._keep_row(tally, index, row)
+
+    @staticmethod
+    def _check_table(table: str) -> None:
+        if table != TABLE:
+            raise ValueError(CONTRACT_REFUSAL)
+
+    def _keep_row(self, tally: Tally, index: int, row: Row) -> None:
+        tally.at(Step.RESIDENCE_ROWS, TABLE_ORDINALS[TABLE], CELL_PART)
+        _cell(tally, row, index, self._catalogue)
+        self._rows += 1
+        if _counts_as_resolved(row, self._catalogue):
+            self._resolved += 1
+        if _housing_unknown(row):
+            self._unknown += 1
+        key = (normalise(row.get("person_id", "")), row.get("as_of_date", ""))
+        self._logs[TABLE].add(key, index)
+
+    def forget(self, table: str) -> None:
+        """Drop every line, count and flag of a table refused after some rows."""
+        with self._logs.closed_on_error():
+            self._check_table(table)
+            self._logs.renew(TABLE)
+        self._rows = 0
+        self._resolved = 0
+        self._unknown = 0
+
+    def end(self, tally: Tally) -> None:
+        """Say the duplicate and the two shares, then leave no log and no file."""
+        with self._logs.closed_at_end():
+            tally.at(Step.RESIDENCE_ROWS, TABLE_ORDINALS[TABLE], DUPLICATE_PART)
+            for index in repeated(self._logs[TABLE]):
+                tally.hit("DAT-52", "DUPLICATE_PERSON_MONTH", TABLE, index)
+            if self._rows:
+                _shares(tally, self._resolved, self._unknown, self._rows)
+
+    def close(self) -> None:
+        """Remove every run file; a log that could not be closed is tried again."""
+        self._logs.close()

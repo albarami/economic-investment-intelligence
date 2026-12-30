@@ -4,8 +4,10 @@ from __future__ import annotations
 
 import csv
 import json
-from collections.abc import Iterable, Iterator, Sequence
-from contextlib import contextmanager
+import os
+import stat
+from collections.abc import Iterable, Iterator, Mapping, Sequence
+from contextlib import contextmanager, suppress
 from dataclasses import dataclass
 from decimal import Decimal, localcontext
 from fractions import Fraction
@@ -40,6 +42,15 @@ RECORD_TABLE = "salary_record"
 # Late filing keeps a stream of its own; RNG_STREAMS of December must not grow.
 STREAM_LATE = "wages.b.v1.late"
 FREQUENCY = "M"
+# What an ordinary new file asks for; the mask of the run takes its part away.
+TABLE_MODE = (
+    stat.S_IRUSR
+    | stat.S_IWUSR
+    | stat.S_IRGRP
+    | stat.S_IWGRP
+    | stat.S_IROTH
+    | stat.S_IWOTH
+)
 # Document 03 section 6.3: the text the contract gives for a version that is not there.
 VERSION_ABSENT = "0"
 RATE = "WAGE_FEED_RATE"
@@ -121,7 +132,10 @@ def write_wage_feed(
     if not 0 <= late_filing_rate <= 1:
         _refuse(RATE)
     scratch.mkdir(parents=True)
-    files, records, late = _write_tables(months, late_filing_rate, scratch, seed)
+    with _own_folder(scratch) as (folder, made):
+        files, records, late = _write_tables(
+            months, late_filing_rate, folder, made, seed
+        )
     _write_documents(scratch, files, records, seed)
     unread = scratch / "no-number-file"
     report = check_feed(
@@ -141,59 +155,147 @@ def write_wage_feed(
     return WageFeedResult(report, files, records, late)
 
 
+@contextmanager
+def _own_folder(scratch: Path) -> Iterator[tuple[int, dict[str, int]]]:
+    """Hold open the folder just made and, by name, each table that is made in it.
+
+    After a refusal what this call made goes, and nothing else. The refusal stays the
+    first one whatever fails here: the next run at the same place meets what is left
+    and refuses. When all went well a failed close is told.
+    """
+    folder = os.open(scratch, os.O_RDONLY | os.O_DIRECTORY | os.O_NOFOLLOW)
+    made: dict[str, int] = {}
+    try:
+        yield folder, made
+    except BaseException as error:
+        if isinstance(error, WorldRefusal):
+            _take_away(scratch, folder, made)
+        _close((folder, *made.values()))
+        raise
+    failed = _close((folder, *made.values()))
+    if failed is not None:
+        raise failed
+
+
+def _close(descriptors: Iterable[int]) -> OSError | None:
+    """Close each of them once and give back the first failure."""
+    first = None
+    for descriptor in descriptors:
+        try:
+            os.close(descriptor)
+        except OSError as error:
+            first = first or error
+    return first
+
+
+def _take_away(scratch: Path, folder: int, made: Mapping[str, int]) -> None:
+    """Remove the tables of this call, and its folder when nothing else is in it.
+
+    A name counts only while it still leads to what this call made and holds open.
+    What has taken its place, or has come beside it, belongs to somebody else.
+    """
+    for name, held in made.items():
+        with suppress(OSError):
+            there = os.stat(name, dir_fd=folder, follow_symlinks=False)
+            if os.path.samestat(os.fstat(held), there):
+                os.unlink(name, dir_fd=folder)
+    with suppress(OSError):
+        if os.path.samestat(os.fstat(folder), os.lstat(scratch)):
+            scratch.rmdir()
+
+
 def _refuse(code: str) -> NoReturn:
     raise WorldRefusal(code) from None
 
 
 @contextmanager
 def _open_table(
-    scratch: Path, table: str
+    folder: int, table: str, made: dict[str, int]
 ) -> Iterator[tuple[IO[str], csv.DictWriter[str]]]:
     columns = list(load_schema(CONTRACT, table)["properties"])
-    with (scratch / f"{table}.csv").open("w", encoding="utf-8", newline="") as handle:
+    name = f"{table}.csv"
+
+    def create(path: str, flags: int) -> int:
+        return os.open(path, flags, TABLE_MODE, dir_fd=folder)
+
+    handle = open(name, "x", encoding="utf-8", newline="", opener=create)
+    try:
+        made[name] = os.dup(handle.fileno())
         writer = csv.DictWriter(handle, columns, lineterminator="\n")
         writer.writeheader()
         yield handle, writer
+    except BaseException:
+        # The first fault stays the one that is told.
+        with suppress(OSError):
+            handle.close()
+        raise
+    handle.close()
 
 
 def _write_tables(
-    months: Iterable[Iterable[MonthRecord]], rate: Fraction, scratch: Path, seed: str
+    months: Iterable[Iterable[MonthRecord]],
+    rate: Fraction,
+    folder: int,
+    made: dict[str, int],
+    seed: str,
 ) -> tuple[dict[str, int], dict[str, int], int]:
     identifiers = IdentifierSequence(seed, "F")
     files: dict[str, int] = {}
     records: dict[str, int] = {}
     late = 0
-    source = iter(months)
     with (
-        _open_table(scratch, FILE_TABLE) as (file_handle, file_writer),
-        _open_table(scratch, RECORD_TABLE) as (record_handle, record_writer),
+        _open_table(folder, FILE_TABLE, made) as (file_handle, file_writer),
+        _open_table(folder, RECORD_TABLE, made) as (record_handle, record_writer),
     ):
+        # Both tables are made before the caller is asked for anything.
+        source = iter(months)
         for index, month in enumerate(WINDOW):
             # What is written is on the disk before the next month is asked for.
             file_handle.flush()
             record_handle.flush()
-            groups = _files_of(_month_rows(next(source, None), index))
-            if month == STOCK_PERIOD:
-                filed = {
-                    employer: rows
-                    for employer, rows in groups.items()
-                    if not _late(seed, employer, rate)
-                }
-                late = len(groups) - len(filed)
-                groups = filed
-            for employer, rows in groups.items():
-                # An identifier is taken only for a file that is written.
-                file_id = identifiers.next()
-                file_writer.writerow(_file_row(file_id, employer, index, rows))
-                for sequence, record in enumerate(rows, 1):
-                    record_writer.writerow(
-                        _record_row(file_id, sequence, record, record_writer.fieldnames)
-                    )
-            files[month] = len(groups)
-            records[month] = sum(len(rows) for rows in groups.values())
+            files[month], records[month], left_out = _write_month(
+                next(source, None),
+                index,
+                rate,
+                seed,
+                identifiers,
+                file_writer,
+                record_writer,
+            )
+            late += left_out
         if next(source, None) is not None:
             _refuse(FEED_MONTH_EXTRA)
     return files, records, late
+
+
+def _write_month(
+    given: Iterable[MonthRecord] | None,
+    index: int,
+    rate: Fraction,
+    seed: str,
+    identifiers: IdentifierSequence,
+    file_writer: csv.DictWriter[str],
+    record_writer: csv.DictWriter[str],
+) -> tuple[int, int, int]:
+    """Files, records and late employers of one month; none of its rows is kept."""
+    groups = _files_of(_month_rows(given, index))
+    due = len(groups)
+    if WINDOW[index] == STOCK_PERIOD:
+        groups = {
+            employer: rows
+            for employer, rows in groups.items()
+            if not _late(seed, employer, rate)
+        }
+    for employer, rows in groups.items():
+        # An identifier is taken only for a file that is written.
+        file_id = identifiers.next()
+        file_writer.writerow(_file_row(file_id, employer, index, rows))
+        for sequence, record in enumerate(rows, 1):
+            record_writer.writerow(
+                _record_row(file_id, sequence, record, record_writer.fieldnames)
+            )
+    written = sum(len(rows) for rows in groups.values())
+    return len(groups), written, due - len(groups)
 
 
 def _month_rows(given: Iterable[MonthRecord] | None, index: int) -> list[MonthRecord]:

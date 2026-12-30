@@ -36,6 +36,8 @@ from eii_custodian.worldgen.adapters.residence_swap import (
     inject_residence_swap,
 )
 
+from .test_swap_no_trace import observed_feed
+
 
 def _reason(request: SwapRequest) -> str:
     """Return the adapter refusal reason."""
@@ -253,12 +255,12 @@ def test_unknown_housing_is_emitted_and_the_feed_check_counts_it(
     request = base_request(tmp_path)
     planted = replace(request.raw_rows[0], property_type="unknown")
     screened = replace(request, raw_rows=(planted,))
-    with pytest.raises(SwapRefusal) as caught:
-        inject_residence_swap(screened)
-    text = (screened.output_dir / "bundle" / "residence.csv").read_text(
-        encoding="utf-8"
-    )
-    assert "unknown" in text
+    with observed_feed(residence_swap) as seen:
+        with pytest.raises(SwapRefusal) as caught:
+            inject_residence_swap(screened)
+    assert "unknown" in seen.files["residence.csv"].decode("utf-8")
+    assert not screened.output_dir.exists()
+    assert not screened.link_output.exists()
     assert caught.value.reason == "FEED_REFUSED"
     assert "DAT-54" in caught.value.rule_ids
 

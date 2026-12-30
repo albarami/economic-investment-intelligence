@@ -122,7 +122,10 @@ def test_wrong_candidate_writes_failure_or_existing_gap(tmp_path, check):
     def run():
         return _run(root, frozen, lambda: _wrong(entry), output)
 
-    if check in {"F3", "F19", "F21", "X1"}:
+    # A handed target proves nothing for these: F1 and F2 need the rows
+    # (test_fit_exact_targets), the others have no evidence of their own yet.
+    handed = {"F1", "F2", "F3", "F4", "F5", "F16", "F20"}
+    if check in handed | {"F19", "F21", "X1"}:
         assert fit.FitGapRow(check, entry.gap) in run().gaps
         outcome = f"{check}: gap ({entry.gap})"
     else:
@@ -134,7 +137,7 @@ def test_wrong_candidate_writes_failure_or_existing_gap(tmp_path, check):
         outcome = f"{check}: fail ({entry.tolerance_ref})"
     doc = json.loads(output.read_bytes())
     assert json.loads(output.with_suffix(".fidelity.json").read_bytes())["fit"] == doc
-    if check in fit.WITHHELD:
+    if check in handed or check in fit.WITHHELD:
         assert {"check_id": check, "gap_reason": entry.gap} in doc["gaps"]
     else:
         assert doc["checks"] == [
@@ -155,13 +158,21 @@ def test_drawn_private_values_leave_identical_outputs(tmp_path, capsys, caplog):
             (cell(n=number, target=F(number, number + 1)),),
         )
         frozen = fidelity.prepare_fidelity(root, head, (), (family,))
-        entry = next(e for e in frozen.plan.roster if e.check_id == "F16")
+        entries = {e.check_id: e for e in frozen.plan.roster}
 
         def candidate():
-            item = fit.FixedEvidence(
-                "F16", (F(number),), (F(number + 1),), number, declaration=entry
+            # F16 stays a gap and F9 fails; neither may show the number.
+            withheld = fit.FixedEvidence(
+                "F16",
+                (F(number),),
+                (F(number + 1),),
+                number,
+                declaration=entries["F16"],
             )
-            return fit.FitInputs(fixed=(item,))
+            failing = fit.FixedEvidence(
+                "F9", (F(number),), (F(0),), number, declaration=entries["F9"]
+            )
+            return fit.FitInputs(fixed=(withheld, failing))
 
         with TemporaryDirectory(dir=tmp_path) as folder:
             output = Path(folder) / "fit.json"

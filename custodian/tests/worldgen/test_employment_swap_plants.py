@@ -17,11 +17,14 @@ from employment_swap_fixture import (
 )
 
 from eii_custodian.conformance.schema_check import header_names, load_schema
+from eii_custodian.worldgen.adapters import employment_swap
 from eii_custodian.worldgen.adapters.employment_swap import (
     EmploymentSwapRequest,
     inject_employment_swap,
 )
 from eii_custodian.worldgen.adapters.residence_swap import SwapRefusal
+
+from .test_swap_no_trace import observed_feed
 
 HEADER = header_names(load_schema("employment.v1", "employment_spell"))
 
@@ -102,8 +105,7 @@ def test_zero_ceiling_is_a_valid_declaration_for_no_rows(tmp_path: Path) -> None
     """No volume guard answers; the unchanged checker refuses the empty table."""
     request = replace(base_request(tmp_path), row_ceiling=0, raw_rows=())
     refused(request, "FEED_REFUSED")
-    assert (request.output_dir / "bundle" / "employment_spell.csv").exists()
-    assert not request.link_output.exists()
+    nothing_written(request)
 
 
 def test_volume_envelope_zero_ceiling_refuses_any_row(tmp_path: Path) -> None:
@@ -246,22 +248,12 @@ def test_conflicting_key_with_a_confirmed_drawn_gender_cell(
 
 
 def feed_reasons(request: EmploymentSwapRequest) -> set[str]:
-    """Ask the unchanged checker why, after the adapter refused the feed."""
-    from eii_custodian.conformance.feed import check_feed
-
-    caught = refused(request, "FEED_REFUSED")
+    """Observe the unchanged checker's actual refusal before cleanup."""
+    with observed_feed(employment_swap) as seen:
+        caught = refused(request, "FEED_REFUSED")
     assert caught.rule_ids
-    assert not request.link_output.exists()
-    assert not (request.output_dir / "adapter_manifest.json").exists()
-    report = check_feed(
-        request.output_dir / "bundle",
-        "employment.v1",
-        request.register_file,
-        request.fc_register_file,
-        request.cell_catalogue,
-        request.dependencies,
-        request.nationality_groups.values,
-    )
+    nothing_written(request)
+    report = seen.report
     assert {
         entry.rule_id for entry in report.entries if entry.verdict == "refuse"
     } == set(caught.rule_ids)
@@ -470,9 +462,7 @@ def test_shared_gender_state_refusal_writes_no_table(tmp_path: Path) -> None:
     with pytest.raises(ValueError) as caught:
         inject_employment_swap(planted)
     assert caught.value.args == ("GENDER_STATE_INVALID",)
-    assert list((planted.output_dir / "bundle").iterdir()) == []
-    assert not (planted.output_dir / "adapter_manifest.json").exists()
-    assert not planted.link_output.exists()
+    nothing_written(planted)
 
 
 def _rewrite_table(bundle: Path, text: str) -> None:

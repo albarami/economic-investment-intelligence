@@ -89,9 +89,17 @@ def _maps(loaded: Loaded) -> tuple[Sites, Entities]:
     return sites, entities
 
 
-def _resolve(employer: str, month: str, sites: Sites, entities: Entities) -> str | None:
+def _resolve(
+    employer: str,
+    month: str,
+    sites: Sites,
+    entities: Entities,
+    shared: frozenset[tuple[str, str]],
+) -> str | None:
     if (month, employer) in sites:
         return employer
+    if (month, employer) in shared:
+        raise LinkageRefusal("AMBIGUOUS_REGISTRATION")
     members = entities.get(month, {}).get(employer, set())
     if not members:
         return None
@@ -136,7 +144,11 @@ def _pay(
     files = {row["file_id"]: row for row in loaded.salary_file}
     resolved = {
         row["file_id"]: _resolve(
-            row["employer_establishment_id"], row["salary_month"], sites, entities
+            row["employer_establishment_id"],
+            row["salary_month"],
+            sites,
+            entities,
+            loaded.shared_entities,
         )
         for row in loaded.salary_file
     }

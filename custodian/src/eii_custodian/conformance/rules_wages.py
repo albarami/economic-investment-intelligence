@@ -3,6 +3,7 @@
 import re
 from collections import defaultdict
 from decimal import Decimal
+from typing import NamedTuple
 
 from eii_custodian.conformance.constants import (
     BASIC_BELOW_FLOOR_MAXIMUM,
@@ -71,15 +72,19 @@ def _files(tally: Tally, files: tuple[Row, ...], records: tuple[Row, ...]) -> No
     tally.at(Step.WAGES_FILE_TOTALS, TABLE_ORDINALS["salary_file"])
     for index, row in enumerate(files):
         file_id = normalise(row.get("file_id", ""))
-        stated = (
-            int(row["record_count"]) if row.get("record_count", "").isdigit() else -1
-        )
-        if stated != counted.get(file_id, 0):
-            tally.hit("DAT-41", "RECORD_COUNT", "salary_file", index)
-        if row.get("total_salaries", ""):
-            gap = abs(Decimal(row["total_salaries"]) - nets.get(file_id, Decimal("0")))
-            if gap > WAGE_TOTAL_TOLERANCE:
-                tally.hit("DAT-47", "WAGE_TOTAL", "salary_file", index)
+        count, net = counted.get(file_id, 0), nets.get(file_id, Decimal("0"))
+        _file_totals(tally, row, index, count, net)
+
+
+def _file_totals(tally: Tally, row: Row, index: int, count: int, net: Decimal) -> None:
+    """Hold what one pay file states against the count and net sum of its records."""
+    stated = int(row["record_count"]) if row.get("record_count", "").isdigit() else -1
+    if stated != count:
+        tally.hit("DAT-41", "RECORD_COUNT", "salary_file", index)
+    if row.get("total_salaries", ""):
+        gap = abs(Decimal(row["total_salaries"]) - net)
+        if gap > WAGE_TOTAL_TOLERANCE:
+            tally.hit("DAT-47", "WAGE_TOTAL", "salary_file", index)
 
 
 def _records(tally: Tally, records: tuple[Row, ...]) -> None:
@@ -102,14 +107,20 @@ def _records(tally: Tally, records: tuple[Row, ...]) -> None:
             and row.get("deduction_reason_code", "") == ""
         ):
             tally.hit("DAT-43", "DEDUCTION_REASON", "salary_record", index)
-        days = row.get("working_days", "")
-        if days.isdigit() and int(days) >= FULL_MONTH_DAYS and basic:
+        if _full_month(row):
             full += 1
             if basic_below_floor(basic):
                 below += 1
     tally.at(Step.WAGES_RECORD_SHARE, TABLE_ORDINALS["salary_record"])
     if full and share_reaches(below, full, BASIC_BELOW_FLOOR_MAXIMUM):
         tally.once("DAT-47", "QUALITY_SHARE_MISMATCH")
+
+
+def _full_month(row: Row) -> bool:
+    """Whether the basic wage of this record counts in the share of DAT-47."""
+    days = row.get("working_days", "")
+    basic = row.get("basic_salary", "")
+    return days.isdigit() and int(days) >= FULL_MONTH_DAYS and basic != ""
 
 
 def _bands(tally: Tally, files: tuple[Row, ...], records: tuple[Row, ...]) -> None:
@@ -133,15 +144,16 @@ def _band_table_gapped(
     return False
 
 
-def _register(
-    tally: Tally, files: tuple[Row, ...], dependencies: FeedDependencies
-) -> None:
-    if not files:
-        return
-    tally.at(Step.WAGES_REGISTER_CHECK, TABLE_ORDINALS["salary_file"])
-    if not dependencies.register_months:
-        tally.once("DAT-46", "MISSING_REGISTER_SNAPSHOT")
-        return
+class RegisterSets(NamedTuple):
+    """The register of every month, prepared once for all pay files of a feed."""
+
+    anywhere: dict[str, str]
+    members: dict[str, dict[str, frozenset[str]]]
+    known: dict[str, set[str]]
+
+
+def register_sets(dependencies: FeedDependencies) -> RegisterSets:
+    """Prepare the register once: its cost must not grow with the pay files."""
     by_month = {item.month: item for item in dependencies.register_months}
     anywhere: dict[str, str] = {}
     for item in dependencies.register_months:
@@ -163,25 +175,39 @@ def _register(
         }
         for month, snapshot in by_month.items()
     }
+    return RegisterSets(anywhere, members, known_establishments)
+
+
+def register_row(tally: Tally, row: Row, index: int, register: RegisterSets) -> None:
+    """Judge the employer of one pay file against the prepared register."""
+    salary_month = row.get("salary_month", "")
+    employer = normalise(row.get("employer_establishment_id", ""))
+    members = register.members.get(salary_month, {})
+    if employer in members:
+        if len(members[employer]) != 1:
+            tally.hit("DAT-01", "AMBIGUOUS_REGISTRATION", "salary_file", index)
+        return
+    if employer in register.known.get(salary_month, ()):
+        return
+    if employer in register.anywhere:
+        tally.hit("DAT-46", "WRONG_MONTH", "salary_file", index)
+    else:
+        tally.hit("DAT-46", "ESTABLISHMENT_ABSENT", "salary_file", index)
+
+
+def _register(
+    tally: Tally, files: tuple[Row, ...], dependencies: FeedDependencies
+) -> None:
+    if not files:
+        return
+    tally.at(Step.WAGES_REGISTER_CHECK, TABLE_ORDINALS["salary_file"])
+    if not dependencies.register_months:
+        tally.once("DAT-46", "MISSING_REGISTER_SNAPSHOT")
+        return
+    register = register_sets(dependencies)
     tally.at(Step.WAGES_REGISTER_ROWS, TABLE_ORDINALS["salary_file"])
     for index, row in enumerate(files):
-        salary_month = row.get("salary_month", "")
-        employer = normalise(row.get("employer_establishment_id", ""))
-        if salary_month not in by_month:
-            if employer in anywhere:
-                tally.hit("DAT-46", "WRONG_MONTH", "salary_file", index)
-            else:
-                tally.hit("DAT-46", "ESTABLISHMENT_ABSENT", "salary_file", index)
-            continue
-        if employer in members[salary_month]:
-            if len(members[salary_month][employer]) != 1:
-                tally.hit("DAT-01", "AMBIGUOUS_REGISTRATION", "salary_file", index)
-            continue
-        if employer not in known_establishments[salary_month]:
-            if employer in anywhere:
-                tally.hit("DAT-46", "WRONG_MONTH", "salary_file", index)
-            else:
-                tally.hit("DAT-46", "ESTABLISHMENT_ABSENT", "salary_file", index)
+        register_row(tally, row, index, register)
 
 
 def _window(

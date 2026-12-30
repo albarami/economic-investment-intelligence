@@ -24,8 +24,10 @@ from custodian.tests.worldgen.sealed_world_helpers import (
 )
 from custodian.tests.worldgen.test_name_inventory_world import built_places
 from custodian.tests.worldgen.test_sealed_world_entry import (
+    HANDED_OVER,
     LABELS,
     MANIFEST,
+    ROOT,
     ROSTER,
     SCORECARD,
     cache_manifest,
@@ -37,6 +39,9 @@ from hypothesis import given, settings
 from hypothesis import strategies as st
 from shapely.geometry import box
 
+from eii_custodian.mobility.hourly import public_cache_identity
+from eii_custodian.mobility.models import CacheEntry, VerifiedPublicCache
+from eii_custodian.publicdata.fetch.registry import load_registry
 from eii_custodian.worldgen import build, history
 from eii_custodian.worldgen.employment.inputs import WorldRefusal
 from eii_custodian.worldgen.input_record import to_bytes
@@ -396,7 +401,7 @@ def test_t6_record_uses_admitted_bytes(tmp_path):
         *inputs.decision_files,
         inputs.start.words,
         inputs.start.activity_map,
-        *inputs.source_files[0],
+        *(path for paths in inputs.source_files for path in paths),
     ):
         assert digest(path.read_bytes()) in public.values()
     assert str(tmp_path) not in str(document)
@@ -470,10 +475,11 @@ def test_t6_unreferenced_cache_hash_is_compared(tmp_path):
         build.prepare_world(replace(inputs, anchors=()))
 
 
+@pytest.mark.parametrize("place", range(3))
 @pytest.mark.parametrize("which", ["index", "receipt", "payload"])
-def test_t6_start_source_bytes(tmp_path, which):
+def test_t6_start_source_bytes(tmp_path, which, place):
     inputs = request(tmp_path)
-    path = inputs.source_files[0][("index", "receipt", "payload").index(which)]
+    path = inputs.source_files[place][("index", "receipt", "payload").index(which)]
     original = record(inputs)
     path.write_bytes(path.read_bytes() + b" ")
     if which == "index":
@@ -505,7 +511,7 @@ def test_t6_wrong_start_file(tmp_path, part):
     else:
         paths = list(inputs.source_files[0])
         paths[("index", "receipt", "body").index(part)] = inputs.start.words
-        changed = replace(inputs, source_files=(tuple(paths),))
+        changed = replace(inputs, source_files=(tuple(paths), *inputs.source_files[1:]))
     with pytest.raises(SealedWorldError, match=r"^RECORD_BINDING$"):
         build.prepare_world(changed)
 
@@ -540,6 +546,122 @@ def test_t6_source_is_required_even_when_caller_omits_it(tmp_path):
     start = replace(inputs.start, sources=(), required_sources=frozenset())
     with pytest.raises(WorldRefusal, match=r"^start_source$"):
         build.prepare_world(replace(inputs, start=start))
+
+
+def _dropped(inputs, place, *, asked):
+    """The request without one source; `asked` says whether the caller still names it."""
+    key = HANDED_OVER[place]
+    assert inputs.start.sources[place].key == key
+    left = [n for n in range(len(HANDED_OVER)) if n != place]
+    required = inputs.start.required_sources
+    return replace(
+        inputs,
+        start=replace(
+            inputs.start,
+            sources=tuple(inputs.start.sources[n] for n in left),
+            required_sources=required if asked else required - {key},
+        ),
+        source_files=tuple(inputs.source_files[n] for n in left),
+    )
+
+
+@pytest.mark.parametrize("asked", [True, False])
+@pytest.mark.parametrize("place", range(3), ids=HANDED_OVER)
+def test_t6_each_handed_over_source_is_required_alone(tmp_path, place, asked):
+    """The other two are whole and bound, so the missing one alone refuses."""
+    inputs = request(tmp_path)
+    build.prepare_world(inputs)
+    with pytest.raises(WorldRefusal, match=r"^start_source$"):
+        build.prepare_world(_dropped(inputs, place, asked=asked))
+
+
+@pytest.mark.parametrize("place", range(3), ids=HANDED_OVER)
+def test_t6_the_copy_of_another_source_does_not_stand_in(tmp_path, place):
+    inputs = request(tmp_path)
+    copies = list(inputs.start.sources)
+    other = copies[(place + 1) % len(copies)]
+    copies[place] = replace(other, key=HANDED_OVER[place])
+    with pytest.raises(WorldRefusal, match=r"^start_source$"):
+        build.prepare_world(
+            replace(inputs, start=replace(inputs.start, sources=tuple(copies)))
+        )
+
+
+def _with_copy(inputs, place, *, change=lambda bodies: bodies):
+    """The request whose cache also holds the files of one handed-over source."""
+    source = inputs.start.sources[place]
+    bodies = {
+        f"cache/{source.key}/{path.relative_to(source.folder).as_posix()}": (
+            path.read_bytes()
+        )
+        for path in inputs.source_files[place]
+    }
+    assert len(bodies) == 3
+    old = inputs.public_cache
+    files = dict(old.contents) | change(bodies)
+    members = tuple(
+        CacheEntry(name, digest(body))
+        for name, body in sorted(files.items())
+        if name.startswith("cache/")
+    )
+    changed = VerifiedPublicCache(
+        members,
+        old.dependencies,
+        public_cache_identity((*members, *old.dependencies)),
+        tuple(files.items()),
+    )
+    return replace(
+        inputs, public_cache=changed, public_cache_manifest=cache_manifest(changed)
+    )
+
+
+@pytest.mark.parametrize("place", range(3), ids=HANDED_OVER)
+def test_t6_the_cache_may_hold_the_very_copy_of_the_start(tmp_path, place):
+    inputs = request(tmp_path, anchored=False)
+    record(_with_copy(inputs, place))
+
+
+@pytest.mark.parametrize("place", range(3), ids=HANDED_OVER)
+@pytest.mark.parametrize("part", range(3), ids=["index", "receipt", "body"])
+@pytest.mark.parametrize("fault", ["byte", "name", "missing", "more"])
+def test_t6_the_cache_holds_no_other_copy_of_a_handed_over_source(
+    tmp_path, place, part, fault
+):
+    """The start would name one copy and the movement would read another."""
+
+    def change(bodies):
+        name = list(bodies)[part]
+        body = bodies[name]
+        if fault == "byte":
+            return bodies | {name: body + b" "}
+        if fault == "more":
+            return bodies | {name + ".other": body}
+        left = {key: value for key, value in bodies.items() if key != name}
+        return left if fault == "missing" else left | {name + ".other": body}
+
+    inputs = request(tmp_path, anchored=False)
+    with pytest.raises(SealedWorldError, match=r"^RECORD_BINDING$"):
+        build.prepare_world(_with_copy(inputs, place, change=change))
+
+
+@pytest.mark.parametrize("name", ["fc_register_file/index", "fc_register/file/index"])
+def test_t6_a_longer_key_is_another_source(tmp_path, name):
+    """Neither is a file of the source `fc_register`, though both begin like it."""
+    inputs = request(tmp_path, anchored=False)
+    record(_with_copy(inputs, 0, change=lambda _bodies: {"cache/" + name: b"invented"}))
+
+
+def test_t6_the_handed_over_keys_stand_in_the_registry():
+    """A key that the registry does not hold could never be handed over."""
+    keys = {
+        entry.key for entry in load_registry(ROOT / "custodian/publicdata/sources.yaml")
+    }
+    assert keys.issuperset(HANDED_OVER)
+    assert build.HANDED_OVER == frozenset(HANDED_OVER)
+    beneath = {
+        key for key in keys for above in HANDED_OVER if key.startswith(above + "/")
+    }
+    assert beneath == build.KEYS_BENEATH
 
 
 def assert_closed(error, word):
@@ -769,7 +891,12 @@ def test_t6_wrong_index_with_identical_contents(tmp_path):
     other = tmp_path / "other-index.json"
     other.write_bytes(index.read_bytes())
     with pytest.raises(SealedWorldError, match=r"^RECORD_BINDING$"):
-        build.prepare_world(replace(inputs, source_files=((other, receipt, body),)))
+        build.prepare_world(
+            replace(
+                inputs,
+                source_files=((other, receipt, body), *inputs.source_files[1:]),
+            )
+        )
 
 
 @pytest.mark.parametrize("damaged", [False, True])

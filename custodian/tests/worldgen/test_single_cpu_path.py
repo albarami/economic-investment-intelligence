@@ -3,6 +3,7 @@
 import ast
 import json
 import os
+import re
 import subprocess
 import sys
 from dataclasses import dataclass
@@ -182,9 +183,12 @@ def test_t4_no_accelerator_imports():
 def test_t5_same_check_and_linkage(build):
     for case, condition, run in _runs(build):
         contract = case.partition("-")[0] + ".v1"
-        checked, linked = (
-            ("scratch", "feed") if case in GENERATED else ("swap/bundle", "swap/bundle")
-        )
+        checked, linked = "scratch", "feed"
+        if case not in GENERATED:
+            # Both stages of a hand-over see one private bundle, gone at the end.
+            checked = linked = run.calls[0][2]
+            assert re.fullmatch(r"swap/[^/]+/bundle", checked), (case, condition)
+            assert not (run.output / checked).parent.exists(), (case, condition)
         assert run.calls == [
             ["check_feed", contract, checked],
             ["link", contract, linked],

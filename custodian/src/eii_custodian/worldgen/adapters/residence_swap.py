@@ -8,6 +8,9 @@ invented cell code, not a place name) and ``as_of_date``, plus any extra
 columns, are therefore an assumption. Open item: declared raw residence
 shape (data owner).
 
+Decision 0137 also admits invented zone, street and building fields. They end
+at the resolver. Only the adapter manifest carries the aggregate map receipt.
+
 The adapter manifest identifies the fixture. The generated feed independently
 states the residence contract marker at every level (DAT-173).
 
@@ -20,7 +23,7 @@ import csv
 import hashlib
 import json
 from collections.abc import Mapping, Sequence
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from pathlib import Path
 
 from eii_custodian.conformance.constants import (
@@ -33,15 +36,24 @@ from eii_custodian.conformance.feed import check_feed
 from eii_custodian.conformance.identifiers import DIGIT_RUN, classify
 from eii_custodian.conformance.marker import CONTRACT_MARKERS
 from eii_custodian.conformance.models import NationalityList, RegisterMonth
-from eii_custodian.conformance.schema_check import header_names, load_schema
+from eii_custodian.conformance.schema_check import (
+    header_names,
+    load_schema,
+    value_matches,
+)
 from eii_custodian.linkage.link import link
 from eii_custodian.linkage.link_report import LinkageReport
 from eii_custodian.worldgen.adapters.feed_binding import feed_binding
+from eii_custodian.worldgen.adapters.staged_output import staged_output
 from eii_custodian.worldgen.employment.constants import (
     BARE_EIGHT_LENGTH,
     BARE_ELEVEN_LENGTH,
+    CELL_TEXT_DIGITS,
+    FIELD_PAIR,
     STOCK_PERIOD,
 )
+from eii_custodian.worldgen.employment.inputs import WorldRefusal
+from eii_custodian.worldgen.residence import address
 
 CONTRACT = "residence.v1"
 TABLE = "residence"
@@ -84,6 +96,22 @@ class RawResidence:
     extra: tuple[tuple[str, str], ...] = ()
 
 
+@dataclass(frozen=True, repr=False, slots=True)
+class RawAddressResidence:
+    """One invented address at intake. Only the resolved cell can go onward."""
+
+    person_id: str
+    zone: str
+    street: str
+    building: str
+    property_type: str
+    as_of_date: str
+    extra: tuple[tuple[str, str], ...] = ()
+
+    def __repr__(self) -> str:
+        return "RawAddressResidence()"
+
+
 @dataclass(frozen=True)
 class OriginMarker:
     """Origin fields written only to the adapter manifest."""
@@ -107,7 +135,7 @@ class SwapLineage:
 class SwapRequest:
     """One swap through the feed check and linkage. Companions stay unchanged."""
 
-    raw_rows: tuple[RawResidence, ...]
+    raw_rows: tuple[RawResidence | RawAddressResidence, ...]
     seed: str
     reference_period: str
     marker: OriginMarker
@@ -122,6 +150,7 @@ class SwapRequest:
     link_key: bytes
     link_output: Path
     nationality_groups: NationalityList
+    address_map: address.AddressMap | None = None
 
 
 @dataclass(frozen=True)
@@ -195,29 +224,36 @@ def inject_residence_swap(request: SwapRequest) -> SwapResult:
     _guard_seed(request.seed)
     _guard_marker(request.marker)
     _guard_lineage(request.lineage)
-    rows = _screen_rows(request)
-    bundle = _write_bundle(request, rows)
-    report = check_feed(
-        bundle,
-        CONTRACT,
-        request.register_file,
-        request.fc_register_file,
-        request.cell_catalogue,
-    )
-    if report.verdict != "pass":
-        rule_ids = tuple(
-            entry.rule_id for entry in report.entries if entry.verdict == "refuse"
+    matches, receipt = _resolve_rows(request)
+    rows = _screen_rows(request, matches)
+    request = replace(request, raw_rows=(), address_map=None)
+
+    def build(output: Path, links: Path) -> SwapResult:
+        staged = replace(request, output_dir=output, link_output=links)
+        bundle = _write_bundle(staged, rows)
+        report = check_feed(
+            bundle,
+            CONTRACT,
+            request.register_file,
+            request.fc_register_file,
+            request.cell_catalogue,
         )
-        raise SwapRefusal("FEED_REFUSED", rule_ids)
-    linked = _link(request, bundle)
-    manifest = _write_adapter_manifest(request, bundle)
-    return SwapResult(
-        bundle=bundle,
-        adapter_manifest=manifest,
-        feed_verdict=report.verdict,
-        linked_resident_months=linked.linked_resident_months,
-        link_output=request.link_output,
-    )
+        if report.verdict != "pass":
+            rule_ids = tuple(
+                entry.rule_id for entry in report.entries if entry.verdict == "refuse"
+            )
+            raise SwapRefusal("FEED_REFUSED", rule_ids)
+        linked = _link(staged, bundle)
+        manifest = _write_adapter_manifest(staged, bundle, receipt)
+        return SwapResult(
+            bundle=request.output_dir / bundle.name,
+            adapter_manifest=request.output_dir / manifest.name,
+            feed_verdict=report.verdict,
+            linked_resident_months=linked.linked_resident_months,
+            link_output=request.link_output,
+        )
+
+    return staged_output(request.output_dir, request.link_output, CONTRACT, build)
 
 
 def _guard_seed(seed: str) -> None:
@@ -249,14 +285,23 @@ def _guard_lineage(lineage: SwapLineage) -> None:
         raise SwapRefusal("LINEAGE_BREAK")
 
 
-def _screen_rows(request: SwapRequest) -> tuple[dict[str, str], ...]:
+def _screen_rows(
+    request: SwapRequest, matches: tuple[address.Resolved, ...] = ()
+) -> tuple[dict[str, str], ...]:
     header = header_names(load_schema(CONTRACT, TABLE))
     screened: list[dict[str, str]] = []
+    resolved = iter(matches)
     for raw in request.raw_rows:
         _guard_identifier(raw.person_id)
-        _guard_address(raw.raw_address_text)
-        housing = _housing(raw.property_type)
-        composed = _compose(raw, housing)
+        if isinstance(raw, RawAddressResidence):
+            match = next(resolved)
+            cell = "" if match.cell is None else str(match.cell)
+            composed = _contract_row(
+                raw, _housing(raw.property_type), cell, match.status
+            )
+        else:
+            _guard_address(raw.raw_address_text)
+            composed = _compose(raw, _housing(raw.property_type))
         _guard_emitted(composed)
         if raw.extra:
             raise SwapRefusal("RAW_FIELD_REJECTED")
@@ -266,6 +311,60 @@ def _screen_rows(request: SwapRequest) -> tuple[dict[str, str], ...]:
     _guard_volume(screened, request.volume_envelope)
     screened.sort(key=lambda row: (row["as_of_date"], row["person_id"]))
     return tuple(screened)
+
+
+def _resolve_rows(
+    request: SwapRequest,
+) -> tuple[tuple[address.Resolved, ...], dict[str, object] | None]:
+    """One form per request. Keep address tokens out of the free-text metadata."""
+    # Both passes must see the same people in the same order.
+    if request.address_map is not None and type(request.raw_rows) is not tuple:
+        raise SwapRefusal("RAW_FIELD_REJECTED")
+    expected = RawResidence if request.address_map is None else RawAddressResidence
+    homes: list[address.RawHome] = []
+    for raw in request.raw_rows:
+        if type(raw) is not expected:
+            raise SwapRefusal("RAW_FIELD_REJECTED")
+        if isinstance(raw, RawAddressResidence):
+            homes.append(_screen_home(raw))
+    if request.address_map is None:
+        return (), None
+
+    try:
+        for text in (
+            request.seed,
+            request.marker.generator_name,
+            request.marker.generator_version,
+            request.lineage.fixture_name,
+            request.lineage.method,
+            request.lineage.method_version,
+        ):
+            address.refuse_raw_address(text)
+        return address.resolve_homes(homes, request.address_map)
+    except WorldRefusal as refusal:
+        raise SwapRefusal(str(refusal)) from refusal
+
+
+def _screen_home(raw: RawAddressResidence) -> address.RawHome:
+    parts = (raw.zone, raw.street, raw.building)
+    fields = (raw.person_id, *parts, raw.property_type, raw.as_of_date)
+    if (
+        any(type(value) is not str for value in fields)
+        or type(raw.extra) is not tuple
+        or any(
+            type(item) is not tuple
+            or len(item) != FIELD_PAIR
+            or any(type(value) is not str for value in item)
+            for item in raw.extra
+        )
+    ):
+        raise SwapRefusal("RAW_FIELD_REJECTED")
+    for part in parts:
+        _guard_address(part)
+    date = load_schema(CONTRACT, TABLE)["properties"]["as_of_date"]
+    if not value_matches(date, raw.as_of_date):
+        raise SwapRefusal("MONTH_COVERAGE")
+    return address.RawHome(*parts)
 
 
 def _guard_identifier(value: str) -> None:
@@ -293,12 +392,28 @@ def _housing(property_type: str) -> str:
 
 
 def _compose(raw: RawResidence, housing: str) -> dict[str, str]:
+    cell = load_schema(CONTRACT, TABLE)["properties"]["residence_cell"]
+    # A resolved cell needs a positive, canonical spelling. Bound the
+    # text before the shared schema checker converts it to a signed int64.
+    if not (
+        type(raw.region) is str
+        and 1 <= len(raw.region) <= CELL_TEXT_DIGITS
+        and raw.region[0] in "123456789"
+        and value_matches(cell, raw.region)
+    ):
+        raise SwapRefusal("CELL_FORM")
+    return _contract_row(raw, housing, raw.region, "resolved")
+
+
+def _contract_row(
+    raw: RawResidence | RawAddressResidence, housing: str, cell: str, status: str
+) -> dict[str, str]:
     row = {
         **CONTRACT_MARKERS[CONTRACT],
         "as_of_date": raw.as_of_date,
         "person_id": raw.person_id,
-        "residence_cell": raw.region,
-        "cell_status": "resolved",
+        "residence_cell": cell,
+        "cell_status": status,
         "housing_class": housing,
         "address_updated_on": "",
     }
@@ -402,7 +517,9 @@ def _link(request: SwapRequest, bundle: Path) -> LinkageReport:
     )
 
 
-def _write_adapter_manifest(request: SwapRequest, bundle: Path) -> Path:
+def _write_adapter_manifest(
+    request: SwapRequest, bundle: Path, receipt: dict[str, object] | None
+) -> Path:
     payload = {
         "seed": request.seed,
         "origin": request.marker.origin,
@@ -414,6 +531,8 @@ def _write_adapter_manifest(request: SwapRequest, bundle: Path) -> Path:
         "method": request.lineage.method,
         "method_version": request.lineage.method_version,
     }
+    if receipt is not None:
+        payload["address_receipt"] = receipt
     path = request.output_dir / "adapter_manifest.json"
     path.write_text(_dump(payload), encoding="utf-8")
     return path

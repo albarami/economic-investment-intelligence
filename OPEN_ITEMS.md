@@ -10194,6 +10194,8 @@ The following entry was copied verbatim from commit 9fce2d0c6857eb1ebd3e9aae63b1
 - NEEDED BY: the next train that adds product tests.
 - EVENT 2026-12-24: on the first hosted run of pull request 498 (head `cf9c08fd1760`) the suite `python-product-2` was stopped at 600.1 s, after it had printed its last file at 100 percent. No test failed. `python-product-1` took 354.2 s there. In the local whole test of the same head `python-product-2` took 483.7 s. The second hosted attempt passed 2,550 tests in 569.5 s, 94.9 percent of the limit.
 - STATUS 2026-12-24 (decision 0222): the suite runs in three parts by measured time in train thirteen; the limit is unchanged. Run side by side on the build machine on 24 December from 04:58, on commit `0e67f3e11c77`, they took 404.3 s, 290.4 s and 335.5 s: 1,687, 1,592 and 1,520 tests passed and 1 was skipped, 4,800 in all. A green repeat of the stopped job does not close this item. It closes when the hosted times of the three parts are on record.
+- EVENT 2026-12-30: on the hosted machine part two of the six took 422, 459, 509 and 595 s on nearly the same code, and once it was stopped at 600 s with no failed test. Fifteen product test files had no measured time and were placed by the fallback. They were measured, and the table was made anew by the generator from the green run of pull request 555: the largest part is estimated at 347.6 s hosted and 419.3 s on the build machine. The spread of the hosted machines stays: a slow one can still bring a part near its limit. The item stays open until the hosted times of the new parts are on record.
+- STATUS 2026-12-30: STAYS OPEN. The suite runs in six parts now (decision 0300) and part two still reaches its limit of 600 seconds. Hosted, it took 421.7 s in pull request 555 and was cut at 600 s in pull request 553 on the head `39ddcff5efec`; its one repeat on that head was green. On the build machine it took 428.8 s, 403.4 s and 383.6 s in the three whole tests before that of 553, was cut at 600 s in the whole test SIXREAL of 553, and passed 1,724 tests in 561.9 s in the repeat SIXREALB. The cuts of parts four and six and the cause: OI-571. No limit was raised.
 
 ## OI-538 — The Public release leaves out the population grid by age and sex
 
@@ -10637,6 +10639,13 @@ Disagreement D2 of the same December set, the digits of the Atlas finished measu
 - RULE UNTIL THE REPAIR: while a product part runs on the build machine, no other heavy work runs beside it. A part that was cut may be repeated; both results stay on record, and a green repeat alone does not close this item.
 - REPAIR: decision 0268 makes five parts of the four and adds a guard on the estimated hosted times. No limit, no test and no name of a required check changes. After its first hosted run the hosted times are written anew, with every test file of the tree.
 - SECOND REPAIR, 29 December: five parts cannot meet both machines, so decision 0300 makes six, measures the eleven files that had no time, and asks the four fifths of the hosted and of the local run. No six-part run exists yet. The file `product/tests/test_point_context_http.py` stands alone in part one with an estimated 473.7 seconds in the busiest run; its own preparation is the next repair.
+- STATUS 2026-12-30, STAYS OPEN. The runs with six parts:
+  - Nine whole tests on the build machine, from 29 December 11:52 to 30 December 06:58, ended with each product part green at its first try, in 300.6 to 462.8 seconds. The last three, in seconds for parts one to six: LABJOIN on `5d4a30e80503` 331.0, 428.8, 375.7, 408.6, 399.8 and 425.6; WEBTHR on `c34631adce7d` 300.6, 403.4, 379.7, 372.4, 327.7 and 408.6; REPOUT on `175876b424e5` 347.6, 383.6, 376.1, 425.9, 345.9 and 454.7. Hosted, pull request 555: 301.2, 421.7, 378.4, 306.7, 249.2 and 232.0.
+  - Whole test SIXREAL of the head `39ddcff5efec` of pull request 553, seed 1255322502: parts two, four and six were cut at 600 seconds with no failed test shown; parts one, three and five passed in 486.4, 493.3 and 446.6 seconds. The repeat SIXREALB, same head, seed and limit, passed in 561.9, 558.6 and 555.1 seconds, 92.5 to 93.6 per cent of the limit.
+  - Hosted run of pull request 553: part two was cut at 600 seconds with no failed test shown; its one repeat on the same head was green.
+- CAUSE of the three cuts in SIXREAL, as lead 1 measured it: two groups with 198 test files of another release ran beside the product parts and were bound to no cores; the load rose from about 30 to 121. The three parts that ended took 29 to 40 per cent longer than in REPOUT. This broke the rule above. In the repeat, part four stood for its first two minutes on cores that other work used. The hosted cut has no such cause on record.
+- WHY IT STAYS OPEN: the nine whole tests in a row meet one half of the closing line. The other half is not met: the table of the parts names 202 of the 217 product test files on main; 15 are missing. A commit that measures the 15 and divides the parts anew has been read and is not on main yet.
+- RULE SINCE 30 December: every batch of tests on the build machine is bound to cores of its own by the one who starts it.
 - NEEDED BY: the next pull request, since a cut on main holds up every release.
 - CLOSES: when decision 0300 is on main with a table that names every product test file of that tree, and two whole tests in a row end with each product part green at its first try.
 - OWNER: lead 1.
@@ -10648,18 +10657,20 @@ Disagreement D2 of the same December set, the digits of the Atlas finished measu
 - WHY: not proven. The test server and the check share the machine with the other parts of a whole test, and 0.3 seconds is the test's own number; the product's limits are longer and are not touched by this. A green repeat does not close a random failure (AGENTS.md rule 39).
 - NEEDED: the healthy items of this test wait on an event of the test server or get a limit that load cannot reach, while the planted item keeps its short one. The limits of `operations/remote_check.py` stay.
 - CLOSES: when that change is on main and the file has passed under the load of a whole test. A new failure at the same line keeps the row open.
+- STATUS 2026-12-30: STAYS OPEN, not repaired. The line `self.fast(read=0.3, item=0.9)` still stands in the test on main. In the whole test SIXREAL of pull request 553 (head `39ddcff5efec`, seed 1255322502) guards part one, which holds this file, passed 1,379 tests. A green repeat of the old test closes nothing.
 - OWNER: lead 1.
 
 ## OI-574 — A test of the plot index counts the settling call of another test's thread
 
 - ID: OI-574
-- TYPE: OPEN (a random failure; the cause is reproduced, the repair is ordered)
+- TYPE: CLOSED on 30 December 2026 (was OPEN: a random failure whose cause was reproduced)
 - RAISED BY: lead 1, 2026-12-29
 - CONCERNS: `product/tests/test_kept_for_life.py`, `test_the_plot_index_settles_when_its_tables_stand`
 - EVIDENCE: hosted run on the head `ba344d1e0e65` of pull request 541, product part five, 1,274 passed and this case failed: `[1, 1]` where `[1]` is right. The pull request changes no file of the product, the core or the web.
 - CAUSE: the test replaces `gc.freeze` for the whole process and counts every caller. The thread of a plot index that an earlier test started, and that is still building, ends inside this test and settles too. The product settles once for each index, as it should; nothing shows a fault of the page. Lane 2 reproduced it on 2026-12-29: one thread of an older index that settles between `serve_for_life` and the assertion gives exactly `[1, 1]`, and turns two neighbours red as well, the kept read and the failed index; without it all six cases pass.
 - NEEDED: that trial kept as a plant, then a count of the calls that come from the threads of the test itself, so that a second call of its own index is still found; the same for the two neighbours.
 - CLOSES: when the repair and its plants are on main. A green repeat alone does not close it.
+- CLOSED BY: pull request 545 (`2b977d17a057`), read in S3L2-SETTLECOUNTRD.rv3, OpenAI: APPROVED; the file on main has the bytes that were read. `product/tests/test_kept_for_life.py` counts only the calls of the test's own thread and of threads begun in the test. The older index stands as a case of its own for the plot index, the kept read and the failed index, and an index of the test that settles twice is still counted twice. Run on `51f9a8b04943` on 30 December: 12 passed. With every thread counted, the three cases with an older index are red; with at most one call counted, the case of the index that settles twice is red.
 - OWNER: lead 1.
 
 ## OI-575 — Tests and tools end programs by a number that the machine gives out again
@@ -10770,6 +10781,22 @@ Disagreement D2 of the same December set, the digits of the Atlas finished measu
 - CLOSES: when the three parts have ended green on the hosted machines and their times stand here.
 - HOSTED TIMES: `web-checks-1`, `-2` and `-3` ended green at the first attempt in 1,142, 632 and 1,604 seconds in pull request 556, and in 852, 664 and 1,263 seconds in pull request 555 on the head `175876b424e5`. The limit is 1,942 seconds. The time is that of the step that runs the suite.
 - OWNER: lead 1.
+
+## OI-584 — The memory test of the row writer reads a progress bar as a measurement, and four more reds of a bare clone are none
+
+- ID: OI-584
+- TYPE: OPEN for the memory test only. The other four are explained, and nothing in the program is to be repaired for them.
+- RAISED BY: lane two, 2026-12-30, while three commits on trade were moved onto `3910cbf343c9`. Each red was seen on that commit of main as well as on the moved head `e333d4249ddf`.
+- CONCERNS: `custodian/tests/test_release_public_only.py`, `test_spool_writer_memory_stays_within_the_row_ratio` and its helper `_measure`.
+- EVIDENCE: the helper starts a program of its own and expects exactly two words from its output, the seconds and the memory. On a loaded machine the output also held a progress bar with a percentage and the time left. The helper then stopped with `ValueError: too many values to unpack (expected 2, got 11)`, once with 27. The same program, started twice by hand on `3910cbf343c9`: 4.77 seconds with the bar, 11 words; 3.05 seconds without it, 2 words. The memory was 151,680 and 152,592 KiB. The case was red in five runs under load and green in two later runs on `e333d4249ddf`.
+- WHAT IT MEANS: in the red runs that were looked at, the test stopped before it compared any memory. They say nothing for or against the writer.
+- LIKELY SOURCE, not proved: the bar comes from the database engine, which draws it when a query takes long. The point at which it appears was not measured.
+- NEEDED: the helper takes its two values from a line or a file of their own, or the bar is switched off in that program; the ratio, the row counts and the limit stay as they are. A planted extra line in the output shows that the measurement is still read.
+- CLOSES: when the repair is on main and that planted case is green. A green repeat alone closes nothing.
+- OWNER: to be named by lead 1.
+- EXPLAINED, no repair of the program needed:
+  - `custodian/tests/test_operations_assembly.py`, `test_real_sandbox_writes_verified_public_export_and_removes_vault`, and `custodian/tests/test_release_producer.py`, `test_producer_reader_and_native_build_release_end_to_end` and `test_native_build_release_command_returns_success_and_verified_export`. All three answered `sandbox_enforcement_failed`. The cause is the bare clone: `data/engine_extensions`, which git does not hold, was missing, and the sandbox refused a mount source that is not there. With that folder in place, and nothing else changed, all three are green on `3910cbf343c9` and on `e333d4249ddf`.
+  - `custodian/tests/test_registers_intake.py`, `test_reserved_path_is_rejected_before_open`: an error after the test, in its clean-up; the test itself passes. The cause is an option of lane two's own test script, `tmp_path_retention_policy=failed`: the clean-up of the temporary folder then runs while the test's stand-in for `os.open` is still in place. Without that option the case is green on `3910cbf343c9`, and the whole file is green on `e333d4249ddf` (81 passed).
 
 ## OI-416 — Licence basis of `gis_address` is not confirmed
 
