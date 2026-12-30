@@ -531,6 +531,8 @@ def test_final_pay_adapter_keeps_pending_artifacts_and_stock_bytes(tmp_path):
     [
         "missing_fit",
         "estimator",
+        "population",
+        "period",
         "ratio",
         "tolerance",
         "removed_member",
@@ -543,9 +545,11 @@ def test_pay_adapter_plants(tmp_path, plant):
     e = pay_evidence(tmp_path)
     if plant == "missing_fit":
         e = replace(e, spec=None)
-    elif plant in {"estimator", "ratio", "tolerance"}:
+    elif plant in {"estimator", "population", "period", "ratio", "tolerance"}:
         field = {
             "estimator": "estimator",
+            "population": "population",
+            "period": "period",
             "ratio": "ratio_definition",
             "tolerance": "tolerance_ref",
         }[plant]
@@ -565,7 +569,8 @@ def test_pay_adapter_plants(tmp_path, plant):
     result = fit.pay_outcomes(e)
     expected = (
         "PAY_FIT_SPEC_MISSING"
-        if plant in {"missing_fit", "estimator", "ratio", "tolerance"}
+        if plant
+        in {"missing_fit", "estimator", "population", "period", "ratio", "tolerance"}
         else "FIT_EXACT_MISMATCH"
     )
     assert result["SPREAD"] == expected
