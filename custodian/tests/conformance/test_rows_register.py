@@ -102,6 +102,7 @@ def _act(shop="shop", date="jan", primary="true", **extra):
         "establishment_id": shop,
         "as_of_date": date,
         "is_primary": primary,
+        "activity_basis": "register",
         "activity_code": "code",
         **extra,
     }
@@ -280,6 +281,7 @@ def _seeded(seed, mapping):
             "is_primary": ("", "true", "false"),
         }
     )
+    activities = tuple({**row, "activity_basis": "register"} for row in activities)
     deps = FeedDependencies(
         activity_map=mapping,
         isic_classes=rng.choice((None, frozenset({"1234"}))),

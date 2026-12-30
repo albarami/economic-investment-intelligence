@@ -298,6 +298,7 @@ def test_T3_december_isolation(tmp_path, monkeypatch):
         "not_dormant_without_jobs": 7,
         "outside_frame": 1,
         "unmapped_activity": 1,
+        "pending_activity": 0,
         "unmapped_companies": 2,
         "with_jobs": 4,
         "without_usable_number": 4,

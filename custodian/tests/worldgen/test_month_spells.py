@@ -279,7 +279,7 @@ def test_t2_december_files_do_not_move(tmp_path: Path) -> None:
         import io
         import json
 
-        from eii_custodian.worldgen.employment.stock import _canonical
+        from custodian.tests.test_worldgen_stock import historical_activity_count_bytes
 
         stream = io.StringIO()
         with (out / "december_stock.csv").open(newline="") as handle:
@@ -299,8 +299,6 @@ def test_t2_december_files_do_not_move(tmp_path: Path) -> None:
         sidecar["tables"]["december_stock.csv"] = hashlib.sha256(
             stock_bytes
         ).hexdigest()
-        sidecar.pop("sha256")
-
         # Check the new source metadata's lineage before the historical projection.
         manifest = yaml.safe_load(MANIFEST.read_bytes())
         keys = (
@@ -321,13 +319,13 @@ def test_t2_december_files_do_not_move(tmp_path: Path) -> None:
         before = json.dumps(historical, sort_keys=True, separators=(",", ":")).encode()
         assert hashlib.sha256(current).hexdigest() != hashlib.sha256(before).hexdigest()
         sidecar["input_hashes"]["manifest"] = hashlib.sha256(before).hexdigest()
-        sidecar["sha256"] = hashlib.sha256(_canonical(sidecar)).hexdigest()
+        sidecar_bytes = historical_activity_count_bytes(sidecar)
         return {
             "december_stock.csv": hashlib.sha256(stock_bytes).hexdigest(),
             "december_salary_targets.csv": hashlib.sha256(
                 (out / "december_salary_targets.csv").read_bytes()
             ).hexdigest(),
-            "december.json": hashlib.sha256(_canonical(sidecar)).hexdigest(),
+            "december.json": hashlib.sha256(sidecar_bytes).hexdigest(),
         }
 
     assert digests() == expected

@@ -149,6 +149,7 @@ def registers_of(rows: tuple[RegisterCompany, ...]) -> RegisterInputs:
         "outside_frame": 0,
         "missing_activity": sum(1 for row in rows if row.activity_text is None),
         "unmapped_activity": 0,
+        "pending_activity": 0,
         "later_issue": sum(1 for row in rows if not row.eligible),
         "no_date": 0,
     }

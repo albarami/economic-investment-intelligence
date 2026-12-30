@@ -106,6 +106,7 @@ def test_insufficient_letters_fail_on_every_identifier_column(tmp_path: Path) ->
                             "establishment_id": ESTABLISHMENT,
                             "activity_text": "stand in",
                             "is_primary": "true",
+                            "activity_basis": "register",
                         }
                     ],
                 },
@@ -155,6 +156,7 @@ def test_financial_centre_only_registration_passes_and_an_absent_number_fails(
                         "activity_code": "1234",
                         "activity_text": "stand in",
                         "is_primary": "true",
+                        "activity_basis": "register",
                     }
                 ],
             },
@@ -200,6 +202,7 @@ def test_a_missing_register_file_refuses_the_number(tmp_path: Path) -> None:
                     "establishment_id": ESTABLISHMENT,
                     "activity_text": "stand in",
                     "is_primary": "true",
+                    "activity_basis": "register",
                 }
             ],
         },

@@ -22,6 +22,7 @@ from typing import Any, cast
 import pytest
 from builders import employment_row, ident, person, write_bundle
 from custodian.tests.test_worldgen_stock import (
+    historical_activity_count_bytes,
     sidecar_before,
     stock_inputs,
     stock_record,
@@ -674,9 +675,8 @@ def test_t4_the_four_present_kinds_and_the_december_files_keep_the_base_bytes(
     assert written["december.json"] == sidecar_bytes(sidecar)
     assert sidecar["input_hashes"]["manifest"] == declarations.sha256
     sidecar["input_hashes"]["manifest"] = BASE_DECLARATIONS
-    del sidecar["sha256"]
-    sidecar["sha256"] = hashlib.sha256(sidecar_bytes(sidecar)).hexdigest()
-    written["december.json"] = sidecar_bytes(sidecar)
+    # The count of companies that wait for a reviewed section is newer than the pin.
+    written["december.json"] = historical_activity_count_bytes(sidecar)
     assert {
         name: hashlib.sha256(body).hexdigest() for name, body in written.items()
     } == BASE_DECEMBER

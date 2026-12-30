@@ -23,7 +23,6 @@ import csv
 import hashlib
 from collections.abc import Iterator, Mapping, Sequence
 from contextlib import ExitStack
-from dataclasses import replace
 from pathlib import Path
 
 from eii_custodian.conformance.schema_check import load_schema
@@ -42,6 +41,7 @@ from eii_custodian.worldgen.register.snapshot import (
     _month_rows,
     _seal,
     _tables,
+    _verify_month,
     _write_documents,
 )
 from eii_custodian.worldgen.register.words import RegisterWords
@@ -57,7 +57,7 @@ CARRIED_GAP = (
     " the same in an earlier month; no move or change of a company is shown."
 )
 SCOPE = (
-    "Companies of both registers that publish an activity text, each in every month"
+    "Companies of both registers, including those whose register publishes no activity, each in every month"
     " from its registration on; one without a registration date stands in every month."
 )
 _STATES = {"legal_entity": "registration_status", "establishment": "licence_status"}
@@ -83,21 +83,16 @@ def write_register_window(
     assigned = _assign(registers, identifiers)
     present, counts = _month_rows(assigned, words, nationality_groups)
     counts["no_date"] = sum(not row.registration_issue_date for row, *_ in present)
-    finished = not (
-        counts["left_out_biz_register"]
-        or counts["left_out_fc_register"]
-        or counts["nationality_unsettled"]
-    )
+    finished = counts["nationality_unsettled"] == 0
     if not finished and not interim:
         raise WorldRefusal("register_month_unfinished")
-    companies = company_months(
-        replace(registers, rows=tuple(row for row, *_ in present)), identifiers
-    )
+    companies = company_months(registers, identifiers)
 
     def months() -> Iterator[Rows]:
         for month in company_lists(companies):
             standing = [item for item in present if item[1] in month.establishment_ids]
             tables = _tables(standing, _last_day(month.month))
+            _verify_month(assigned, tables, _last_day(month.month))
             if month.month != STOCK_PERIOD:
                 for table, field in _STATES.items():
                     for row in tables[table]:

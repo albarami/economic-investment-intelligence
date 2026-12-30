@@ -17,6 +17,11 @@ class Entry:
     count: int
     verdict: str
 
+    @property
+    def table(self) -> str:
+        """Name the closed activity table for its row and primary-row refusals."""
+        return "establishment_activity" if self.rule_id in {"DAT-21", "DAT-23"} else ""
+
 
 @dataclass(frozen=True)
 class Report:
@@ -29,7 +34,17 @@ class Report:
     def text(self) -> str:
         """Render rule identifiers, reasons and counts only."""
         lines = [
-            f"{entry.rule_id} {entry.reason} {entry.count} {entry.verdict}"
+            " ".join(
+                part
+                for part in (
+                    entry.rule_id,
+                    entry.reason,
+                    entry.table,
+                    str(entry.count),
+                    entry.verdict,
+                )
+                if part
+            )
             for entry in self.entries
         ]
         lines.append(self.evidence_class)

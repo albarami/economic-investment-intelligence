@@ -336,6 +336,7 @@ def test_the_centre_publishes_no_licence_date(tmp_path: Path) -> None:
     gaps = json.loads((month / "coverage.json").read_text(encoding="utf-8"))
     centre = [line for line in gaps["known_gaps"] if "fc_register" in line]
     assert centre == [
+        "3 fc_register companies with an activity published by their register.",
         "3 fc_register companies, first licence date: not published there.",
         "3 fc_register companies, second licence date: not published there.",
     ]

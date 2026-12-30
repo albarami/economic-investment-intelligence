@@ -206,22 +206,37 @@ def test_the_coverage_names_all_months_and_the_companies_without_a_date(
     assert str(without) not in str(result)
 
 
-def test_a_company_without_an_activity_makes_every_month_unfinished(
+@pytest.mark.parametrize("interim", [False, True])
+def test_a_company_without_an_activity_stays_in_every_finished_month(
     tmp_path: Path,
+    interim: bool,
 ) -> None:
     rows = list(companies(tmp_path))
     rows[9] = replace(rows[9], activity_text=None, section=None)
     args = month_args(tmp_path, tuple(rows))
-    with pytest.raises(WorldRefusal, match="register_month_unfinished"):
-        write_register_window(*args, seed=SEED, interim=False)
-    assert not args[4].exists() and not args[5].exists()
-    result = write_register_window(*args, seed=SEED, interim=True)
-    assert not result.finished
+    result = write_register_window(*args, seed=SEED, interim=interim)
+    assert result.finished and result.report.verdict == "pass"
     months = json.loads((args[5] / "coverage.json").read_text("utf-8"))["months"]
-    assert {month["status"] for month in months} == {"incomplete"}
-    assert rows[9].key not in {
-        row["registration_number"] for row in read(args[5], "establishment")
-    }
+    assert {month["status"] for month in months} == {"complete"}
+    kept = [
+        row
+        for row in read(args[5], "establishment")
+        if row["registration_number"] == rows[9].key
+    ]
+    assert {row["as_of_date"] for row in kept} == set(DAYS)
+    eid = args[1][rows[9].source + ":" + rows[9].key][0]
+    marked = [
+        row
+        for row in read(args[5], "establishment_activity")
+        if row["establishment_id"] == eid
+    ]
+    assert len(marked) == len(kept)
+    assert all(
+        row["activity_basis"] == "not_published"
+        and row["activity_text"] == row["activity_code"] == ""
+        and row["is_primary"] == "true"
+        for row in marked
+    )
 
 
 def test_a_refused_window_is_not_published(tmp_path: Path) -> None:
@@ -251,8 +266,10 @@ def test_a_word_without_a_reviewed_row_stops_the_window(tmp_path: Path) -> None:
     assert not args[4].exists() and not args[5].exists()
 
 
+@pytest.mark.parametrize("interim", [False, True])
 def test_a_centre_company_without_an_activity_is_counted_as_its_own(
     tmp_path: Path,
+    interim: bool,
 ) -> None:
     rows = tuple(
         replace(row, activity_text=None, section=None)
@@ -261,20 +278,32 @@ def test_a_centre_company_without_an_activity_is_counted_as_its_own(
         for row in companies(tmp_path)
     )
     args = month_args(tmp_path, rows)
-    with pytest.raises(WorldRefusal, match="register_month_unfinished"):
-        write_register_window(*args, seed=SEED, interim=False)
-    result = write_register_window(*args, seed=SEED, interim=True)
-    assert not result.finished
-    left = (
-        result.counts["left_out_biz_register"],
-        result.counts["left_out_fc_register"],
+    result = write_register_window(*args, seed=SEED, interim=interim)
+    assert result.finished and result.report.verdict == "pass"
+    marked = (
+        result.counts["not_published_biz_register"],
+        result.counts["not_published_fc_register"],
     )
-    assert left == (0, 2)
-    assert not [
+    assert marked == (0, 2)
+    centre = [
         row
         for row in read(args[5], "establishment")
         if row["registration_number"].startswith("SYN-F")
     ]
+    assert len(centre) == 2 * len(MONTHS)
+    ids = {row["establishment_id"] for row in centre}
+    activities = [
+        row
+        for row in read(args[5], "establishment_activity")
+        if row["establishment_id"] in ids
+    ]
+    assert len(activities) == len(centre)
+    assert all(
+        row["activity_basis"] == "not_published"
+        and row["activity_text"] == row["activity_code"] == ""
+        and row["is_primary"] == "true"
+        for row in activities
+    )
 
 
 def test_an_unsettled_nationality_leaves_every_month_unfinished(tmp_path: Path) -> None:

@@ -1847,6 +1847,7 @@
 - CLOSED: 2026-11-20, decision 0074 items 7 and 8. Cause: how the financial centre's companies stand in the feed — no registration or establishment number is needed (item 7), and name, address, website and activity are taken from the public web under task S2-T48 (item 8). Owner: "for qfc its ok if he doesnt find a cr or eid number . the name and adress and wesbsite he can fetch the web and find their adress im sure we dicussed this before and even if not let him do it"
 - **CARRIED — OI-190, 2026-12-01.** Decision 0146 item 4 carries this item to S4-T02 (background S4).
 - STATUS 2026-12-26: answered by decision 0245, which is in force. It closes with the build that brings the field `activity_basis` and its tests.
+- BUILD 2026-12-30: the feed contract, shared conformance rule, set-aside step and month writers carry `activity_basis`; invented tests cover retained companies, register authority and separate missing, unmapped, pending and dormant populations without jobs. Independent review and closure remain with the lead; no box is ticked.
 
 ## OI-191 — Stating the calibration table's conditions in the repository
 

@@ -142,6 +142,7 @@ def reasons(bundle, contract, tmp_path):
         "feed",
         "pass",
         "refuse",
+        "establishment_activity",
         *(entry.rule_id for entry in report.entries),
         *(entry.reason for entry in report.entries),
         *(str(entry.count) for entry in report.entries),

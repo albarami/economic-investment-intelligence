@@ -480,3 +480,15 @@ def test_sidecar_before_asks_for_the_bytes_of_the_file(tmp_path, form):
     assert refused, "the old comparison passed bytes that the writer never wrote"
     path.write_bytes(written)
     assert sidecar_before(folder, args[1]) == before
+
+
+def historical_activity_count_bytes(sidecar):
+    """Check the added vault count, then compare all prior metadata bytes."""
+    import hashlib
+
+    from eii_custodian.worldgen.employment.stock import _canonical
+
+    assert sidecar["counts"].pop("pending_activity") == 0
+    sidecar.pop("sha256")
+    sidecar["sha256"] = hashlib.sha256(_canonical(sidecar)).hexdigest()
+    return _canonical(sidecar)

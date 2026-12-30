@@ -136,6 +136,7 @@ def _mapped_register(tmp_path: Path, status: str, reviewed_on: str):
                     "activity_code": "5610000",
                     "activity_text": "stand in title",
                     "is_primary": "true",
+                    "activity_basis": "register",
                 }
             ],
         },
@@ -255,6 +256,7 @@ def test_legacy_spare_parts_code_is_not_mapped_as_a_class(tmp_path: Path) -> Non
                     "activity_code": "561000",
                     "activity_text": "parts",
                     "is_primary": "true",
+                    "activity_basis": "register",
                 }
             ],
         },

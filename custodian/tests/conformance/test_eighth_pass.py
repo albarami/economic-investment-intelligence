@@ -239,6 +239,7 @@ def _register_rows(day: str) -> dict[str, list[dict[str, str]]]:
                 "activity_code": "561000",
                 "activity_text": "stand in",
                 "is_primary": "true",
+                "activity_basis": "register",
             }
         ],
     }

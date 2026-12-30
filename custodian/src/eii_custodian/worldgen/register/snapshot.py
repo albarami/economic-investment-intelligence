@@ -14,6 +14,7 @@ from pathlib import Path
 from eii_custodian.conformance.feed import check_feed
 from eii_custodian.conformance.models import FeedDependencies
 from eii_custodian.conformance.report import Report
+from eii_custodian.conformance.rules_register import activity_row_reason
 from eii_custodian.conformance.schema_check import load_schema
 from eii_custodian.worldgen.employment.constants import STOCK_DATE, STOCK_PERIOD
 from eii_custodian.worldgen.employment.identifiers import IdentifierSequence
@@ -78,13 +79,11 @@ def write_december_month(
     assigned = _assign(registers, identifiers)
     month, counts = _month_rows(assigned, words, nationality_groups)
     counts["no_date"] = registers.counts.get("no_date", 0)
-    finished = (
-        counts["left_out_biz_register"] == 0 and counts["left_out_fc_register"] == 0
-    )
-    finished = finished and counts["nationality_unsettled"] == 0
+    finished = counts["nationality_unsettled"] == 0
     if not finished and not interim:
         raise WorldRefusal("register_month_unfinished")
     tables = _tables(month)
+    _verify_month(assigned, tables, STOCK_DATE)
     _write_bundle(scratch, tables, counts, finished, seed)
     report = _checked(registers, scratch, cell_catalogue, nationality_groups)
     result = MonthResult(report, finished, counts)
@@ -133,9 +132,8 @@ def _month_rows(
         if not row.eligible:
             counts["later_issue"] += 1
             continue
-        if not row.activity_text:
-            counts["left_out_" + row.source] += 1
-            continue
+        basis = "register" if row.activity_text else "not_published"
+        counts[basis + "_" + row.source] += 1
         mapped = _mapped_fields(row, words, allowed, counts)
         month.append((row, eid, lid, mapped))
         counts["in_month"] += 1
@@ -167,8 +165,10 @@ def _empty_counts() -> dict[str, int]:
     return {
         "in_month": 0,
         "later_issue": 0,
-        "left_out_biz_register": 0,
-        "left_out_fc_register": 0,
+        "register_biz_register": 0,
+        "register_fc_register": 0,
+        "not_published_biz_register": 0,
+        "not_published_fc_register": 0,
         "no_cell": 0,
         "no_point": 0,
         "outside_frame": 0,
@@ -297,9 +297,47 @@ def _tables(
                 activity_code="",
                 activity_text=row.activity_text or "",
                 is_primary="true",
+                activity_basis="register" if row.activity_text else "not_published",
             )
         )
     return tables
+
+
+def _verify_month(
+    assigned: list[tuple[RegisterCompany, str, str]],
+    tables: dict[str, list[dict[str, str]]],
+    as_of_date: str,
+) -> None:
+    """Hold the output against the original registers, never its filtered rows."""
+    expected = {
+        eid: (company, lid)
+        for company, eid, lid in assigned
+        if company.eligible
+        and (
+            not company.registration_issue_date
+            or company.registration_issue_date.rpartition("-")[0]
+            <= as_of_date.rpartition("-")[0]
+        )
+    }
+    establishments = tables["establishment"]
+    activities = tables["establishment_activity"]
+    for rows in (establishments, activities):
+        ids = [row["establishment_id"] for row in rows]
+        if len(ids) != len(expected) or set(ids) != expected.keys():
+            raise WorldRefusal("register_month_incomplete")
+        if any(row["as_of_date"] != as_of_date for row in rows):
+            raise WorldRefusal("register_month_incomplete")
+    if {row["legal_entity_id"] for row in tables["legal_entity"]} != {
+        lid for _company, lid in expected.values()
+    }:
+        raise WorldRefusal("register_month_incomplete")
+    for row in activities:
+        company, _lid = expected[row["establishment_id"]]
+        basis = "register" if company.activity_text else "not_published"
+        if row.get("activity_basis") != basis or activity_row_reason(row):
+            raise WorldRefusal("activity_basis_disagrees")
+        if row.get("is_primary") != "true":
+            raise WorldRefusal("register_month_incomplete")
 
 
 def _write_bundle(
@@ -374,7 +412,8 @@ def _coverage(counts: dict[str, int], finished: bool, period: str) -> dict[str, 
         contract=CONTRACT,
         reference_period=period,
         in_scope=(
-            "December-eligible companies of both registers that publish an activity text."
+            "December-eligible companies of both registers, including those whose"
+            " register publishes no activity."
         ),
         exclusions=exclusions,
         exclusions_none_reason=None if exclusions else "none",
@@ -387,16 +426,17 @@ def _coverage(counts: dict[str, int], finished: bool, period: str) -> dict[str, 
 
 def _gaps(counts: dict[str, int]) -> list[str]:
     sentences: list[str] = []
-    _gap(
-        sentences,
-        counts["left_out_biz_register"],
-        "biz_register companies left out for want of an activity",
-    )
-    _gap(
-        sentences,
-        counts["left_out_fc_register"],
-        "fc_register companies left out for want of an activity",
-    )
+    for source in SOURCES:
+        _gap(
+            sentences,
+            counts["register_" + source],
+            source + " companies with an activity published by their register",
+        )
+        _gap(
+            sentences,
+            counts["not_published_" + source],
+            source + " companies whose register publishes no activity",
+        )
     if counts["no_cell"]:
         for reason, meaning in (
             ("no_point", "no registered point"),

@@ -23,6 +23,7 @@ _COUNT_KEYS = (
     "outside_frame",
     "missing_activity",
     "unmapped_activity",
+    "pending_activity",
     "later_issue",
     "no_date",
 )
@@ -88,18 +89,18 @@ def _load(bundle: Path, pin: Path, cells: frozenset[int]) -> Bundle:
         raise WorldRefusal("register_input") from None
 
 
-def _activity_map(path: Path) -> tuple[dict[str, str], str]:
+def _activity_map(path: Path) -> tuple[dict[str, str | None], str]:
     try:
         body = path.read_bytes()
         parsed = json.loads(body)
     except (OSError, ValueError, TypeError, UnicodeError):
         raise WorldRefusal("register_input") from None
     if not isinstance(parsed, dict) or any(
-        not isinstance(key, str) or not isinstance(value, str)
+        not isinstance(key, str) or (value is not None and not isinstance(value, str))
         for key, value in parsed.items()
     ):
         raise WorldRefusal("source_shape")
-    folded: dict[str, str] = {}
+    folded: dict[str, str | None] = {}
     for key, value in parsed.items():
         word = " ".join(key.casefold().split())
         if word in folded:
@@ -164,7 +165,7 @@ def _cell(
 
 
 def _companies(
-    loaded: Bundle, activity_map: dict[str, str], map_hash: str
+    loaded: Bundle, activity_map: dict[str, str | None], map_hash: str
 ) -> RegisterInputs:
     counts = {key: 0 for key in _COUNT_KEYS}
     rows: list[RegisterCompany] = []
@@ -185,9 +186,15 @@ def _companies(
                 counts["missing_activity"] += 1
                 section = None
             else:
-                section = activity_map.get(" ".join(activity.casefold().split()))
+                word = " ".join(activity.casefold().split())
+                section = activity_map.get(word)
                 if section is None:
-                    counts["unmapped_activity"] += 1
+                    reason = (
+                        "pending_activity"
+                        if word in activity_map
+                        else "unmapped_activity"
+                    )
+                    counts[reason] += 1
             english = raw.get("name_en")
             arabic = raw.get("name_ar")
             latin_list, arabic_list = names.setdefault(source, ([], []))

@@ -555,6 +555,7 @@ def test_a_pending_activity_row_beside_a_reviewed_row_is_not_a_refusal(
                     "activity_code": "5610000",
                     "activity_text": "stand in title",
                     "is_primary": "true",
+                    "activity_basis": "register",
                 }
             ],
         },

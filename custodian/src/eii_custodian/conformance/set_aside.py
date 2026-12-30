@@ -68,6 +68,7 @@ from eii_custodian.conformance.quality import share_exceeds
 from eii_custodian.conformance.readers import sha256_file
 from eii_custodian.conformance.release_bind import canonical
 from eii_custodian.conformance.report import Entry, Report, scrub
+from eii_custodian.conformance.rules_register import activity_row_reason
 from eii_custodian.release import pinned
 
 Row = dict[str, str]
@@ -1120,8 +1121,7 @@ def _count_faults(
             for index, _header, row in _rows(path):
                 found[("DAT-02", "PLACEHOLDER")] += _placeholder_hits(row)
                 if name == "establishment_activity" and (
-                    row.get("activity_code", "") == ""
-                    and row.get("activity_text", "") == ""
+                    activity_row_reason(row) == "ACTIVITY_BOTH_NULL"
                 ):
                     found[("DAT-21", "ACTIVITY_BOTH_NULL")] += 1
                 if log is not None and name == "salary_record":
@@ -1246,7 +1246,7 @@ def _row_faults(
     if _placeholder_hits(row):
         faults.append("PLACEHOLDER")
     if name == "establishment_activity" and (
-        row.get("activity_code", "") == "" and row.get("activity_text", "") == ""
+        activity_row_reason(row) == "ACTIVITY_BOTH_NULL"
     ):
         faults.append("ACTIVITY_BOTH_NULL")
     action = groups.get(index)
