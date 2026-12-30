@@ -174,8 +174,8 @@ def _jobs(
             prior = pending.pop(key, None)
             sector = row["employer_sector"]
             if (
-                (prior is None and start[:7] != month)
-                or (end and (end[:7] != month or end < start))
+                (prior is None and start[: len(STOCK_PERIOD)] != month)
+                or (end and (end[: len(STOCK_PERIOD)] != month or end < start))
                 or (
                     prior is not None
                     and (
@@ -237,7 +237,11 @@ def _levels(inputs: WageMonthInputs, path: Path) -> tuple[list[_Row], _Levels, i
         inputs.rates,
         inputs.level_rates,
     )
-    donors = sum(1 for job in paid if job["end"] and job["end"][:7] < STOCK_PERIOD)
+    donors = sum(
+        1
+        for job in paid
+        if job["end"] and job["end"][: len(STOCK_PERIOD)] < STOCK_PERIOD
+    )
     return (
         jobs,
         {(r.person_id, r.establishment_id, r.spell_start): r for r in levels},

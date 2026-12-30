@@ -38,7 +38,7 @@ _OPEN = {
     "pub_property_quarter": (
         "13 as_of:date? as_of_prop_sales:date? as_of_prop_resi_units:date? -> 13 as_of:string as_of_prop_sales:string as_of_prop_resi_units:string",
     ),
-    "pub_land_price": ("8 as_of:date -> 8 as_of:string",),
+    "pub_land_price": ("10 as_of:date -> 10 as_of:string",),
     "pub_tender": ("10 text_cleaned:bool -> 10 text_cleaned:string",),
     "fdi_projects": (
         "52 caveat_keys:list of strings -> 52 caveat_keys:string",
