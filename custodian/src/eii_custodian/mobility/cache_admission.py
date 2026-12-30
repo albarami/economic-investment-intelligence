@@ -442,6 +442,12 @@ class HourlyShapeWeatherDeclaration:
     version: str = "SYN-86"
     production_tolerance_gap: str = "MISSING_TOLERANCE"
     comparison_treatment: str = "post_rules_weather_off"
+    numerator: str = "simulated discretionary visits of the hour"
+    denominator: str = "category_day_type_daily_visits_weather_off"
+    population: str = (
+        "simulated discretionary visits by category group and day type, "
+        "each group with a pooled shape"
+    )
 
 
 def declare_hourly_shape_weather(

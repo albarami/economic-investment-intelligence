@@ -624,6 +624,32 @@ def test_actual_part_b_constructor_is_used_by_fit(kind, flow):
     )
 
 
+def test_the_hourly_check_declares_method_denominator_and_population(tmp_path):
+    """Box of S4-T09: the producer says all three before the fit sees a visit."""
+    from custodian.tests.cache_admission_fixtures import busyness_cache
+
+    from eii_custodian.mobility.cache_admission import declare_hourly_shape_weather
+
+    d = declare_hourly_shape_weather(
+        tmp_path / "cache", tmp_path / "repo", busyness_cache(tmp_path)
+    )
+    (row,) = (entry for entry in fit.load_roster() if entry.check_id == "F21")
+    assert row.required_declaration[0] == d.name
+    assert (d.method, d.version) == ("C26", "SYN-86")
+    assert d.denominator == row.denominator
+    assert d.numerator == "simulated discretionary visits of the hour"
+    assert d.population == (
+        "simulated discretionary visits by category group and day type, "
+        "each group with a pooled shape"
+    )
+    assert fit.hourly_outcome(d, d.public_cache_identity) == "MISSING_TOLERANCE"
+    for missing in ("method", "version", "numerator", "denominator", "population"):
+        assert (
+            fit.hourly_outcome(replace(d, **{missing: ""}), d.public_cache_identity)
+            == "MISSING_DECLARATIONS"
+        ), missing
+
+
 def test_actual_hourly_handoff_constructor_is_consumed(tmp_path):
     from custodian.tests.cache_admission_fixtures import busyness_cache, weather_cache
 
