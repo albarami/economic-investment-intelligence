@@ -1117,8 +1117,9 @@ def land(ctx: LayerRead) -> dict[str, Any]:
     ) -> dict[str, list[dict[str, str]]]:
         result = {"name_segments": segments(district["name_en"], record)}
         arabic = _arabic_name(district, record)
-        # The guide only carries a district's Arabic name without digits.
-        if arabic is not None and not any(c.isdigit() for c in district["name_ar"]):
+        # An Arabic name that holds a digit travels whole, as a reference of the
+        # same record; `_arabic_name` leaves out what the rule does not admit.
+        if arabic is not None:
             result["name_ar"] = arabic
         return result
 
