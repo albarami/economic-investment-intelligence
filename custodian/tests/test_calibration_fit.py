@@ -593,10 +593,7 @@ def test_missing_fixed_declaration_never_passes_and_independent_check_runs():
         needed_mounts=frozenset({"invented"}),
         needed_role="invented",
     )
-    assert (
-        next(g for g in summary.gaps if g.check_id == "F11").gap_reason
-        == "MISSING_DECLARATIONS"
-    )
+    assert fit.FitGapRow("F11", "MISSING_DECLARATIONS") in summary.gaps
 
 
 @pytest.mark.parametrize("flow", [False, True])
