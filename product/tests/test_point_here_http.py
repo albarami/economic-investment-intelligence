@@ -300,7 +300,8 @@ def widen(tables, leave_out=()):
             twin = {**rows[0], "fsq_place_id": "INVENTED-fsq-twin"}
             twin |= {"name": "INVENTED-shop-twin", "lat": Decimal("0.5170")}
             twin |= {"lon": Decimal("0.1402")}
-            rows = [{**row, "source_id": ZONE_SOURCE} for row in (*rows, twin)]
+            own = {"source_id": ZONE_SOURCE, "date_closed": None}
+            rows = [{**row, **own} for row in (*rows, twin)]
         changed.append(_rows(table, rows))
     return tuple(changed)
 
@@ -348,6 +349,8 @@ def fsq_building(tmp_path_factory):
             rows[0],
             fsq_place_id="INVENTED-open",
             name="INVENTED Open",
+            name_ar=None,
+            date_closed=None,
             category_ids=CAFE,
             category_labels="INVENTED Cafe",
             source_release=EDITION,

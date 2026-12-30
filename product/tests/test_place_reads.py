@@ -30,6 +30,7 @@ def listed(store, key="INVENTED-cafe", **changes):
         "category_ids": CAFE,
         "category_labels": "INVENTED Cafe",
         "source_release": EDITION,
+        "date_closed": None,
         "lon": Decimal("1"),
         "lat": Decimal("1"),
         **changes,
@@ -715,6 +716,7 @@ def page_tables(*, absent=False, context="outside"):
 
     def second(rows):
         row = dict(rows[0], **point, source_id=ZONE_SOURCE, source_release=EDITION)
+        row["date_closed"] = None
         return [
             dict(
                 row, fsq_place_id=SECOND_ID, category_ids=COFFEE, name="INVENTED Cafe 7"

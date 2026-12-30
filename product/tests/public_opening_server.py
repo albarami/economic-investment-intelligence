@@ -3,10 +3,12 @@
 from __future__ import annotations
 
 import argparse
+from collections.abc import Callable
+from dataclasses import replace
 from decimal import Decimal
 from importlib import import_module
 from pathlib import Path
-from typing import NoReturn, cast
+from typing import Any, NoReturn, cast
 
 import uvicorn
 from fastapi import FastAPI
@@ -25,12 +27,24 @@ from eii_product.store.release_check import check_release, manifest_rows
 HOST = "127.0.0.1"
 
 
+def with_an_open_place(tables: tuple[Any, ...]) -> tuple[Any, ...]:
+    """The shared invented place is closed; the browser needs one that is open."""
+    return tuple(
+        replace(table, rows=tuple({**row, "date_closed": None} for row in table.rows))
+        if table.name == "pub_place_fsq"
+        else table
+        for table in tables
+    )
+
+
 def build_fixture_app(
-    work: Path, web: Path
+    work: Path,
+    web: Path,
+    change: Callable[[tuple[Any, ...]], tuple[Any, ...]] | None = None,
 ) -> tuple[FastAPI, EmbeddedStore, LocalLedger]:
     """Load the invented S3 resolver and cards through the real loader."""
     folder = work / "release"
-    identity = build_fixture(folder, s3_opening=True)
+    identity = build_fixture(folder, s3_opening=True, change=change)
     checked = check_release(folder)
     rows = {
         entry["name"]: _parquet_rows(
@@ -102,7 +116,7 @@ def main() -> None:
     parser.add_argument("--port", type=int, required=True)
     parser.add_argument("--web", type=Path, required=True)
     args = parser.parse_args()
-    app, store, ledger = build_fixture_app(args.work, args.web)
+    app, store, ledger = build_fixture_app(args.work, args.web, with_an_open_place)
     try:
         uvicorn.run(app, host=HOST, port=args.port, log_level="error", access_log=False)
     finally:

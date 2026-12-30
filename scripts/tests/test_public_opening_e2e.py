@@ -85,7 +85,9 @@ def test_opening_fixture_main_binds_only_loopback_and_closes(
                 public_opening_server.main()
         else:
             public_opening_server.main()
-        build.assert_called_once_with(tmp_path, Path("web/dist"))
+        build.assert_called_once_with(
+            tmp_path, Path("web/dist"), public_opening_server.with_an_open_place
+        )
         run.assert_called_once_with(
             app, host="127.0.0.1", port=1234, log_level="error", access_log=False
         )
