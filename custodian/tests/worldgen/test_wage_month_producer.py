@@ -981,6 +981,7 @@ def test_t8_the_pay_for_the_homes_keeps_the_refusals(tmp_path, change, code):
         case = replace(case, employment=replace(source, registers=registers))
     else:
         case = replace(case, employers=None)
+    caught: Exception = Exception("nothing refused")
     try:
         home_pay(case)
     except Exception as error:

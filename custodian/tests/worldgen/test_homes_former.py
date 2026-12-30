@@ -165,6 +165,7 @@ def test_the_site_is_drawn_among_all_sites_of_the_former_employer():
         ("other_employer", "homes_former_employer"),
         ("not_opened", "homes_former_site"),
         ("not_eligible", "homes_former_cell"),
+        ("a_stranger_at_an_opened_site", "homes_site_person"),
     ],
 )
 def test_the_recount_sees_a_planted_fault(fault, code):
@@ -186,11 +187,15 @@ def test_the_recount_sees_a_planted_fault(fault, code):
         homes["SYN-m1"] = SECOND
     elif fault == "not_opened":
         opened = ()
+    elif fault == "a_stranger_at_an_opened_site":
+        # Every mover still has the right home; only the site's own count is off.
+        crowd = (*opened[0].persons, ("SYN-stranger", D))
+        opened = (replace(opened[0], persons=crowd),)
+        homes["SYN-m3"] = opened[0]
     else:
         cells = {Z1: (102,), Z2: (201,)}
-    with pytest.raises(WorldRefusal) as caught:
-        checked(FormerHomes(homes, opened, frozenset()), cells=cells)
-    assert caught.value.args == (code,)
+    planted = FormerHomes(homes, opened, frozenset())
+    assert refusal(checked, planted, cells=cells) == (code,)
 
 
 def test_an_opened_site_may_not_share_a_number_with_december():
@@ -373,6 +378,10 @@ def test_the_recount_replays_who_had_room(fault, code):
 def test_a_stale_person_who_did_not_move_and_an_unknown_zone_refuse(stale, zones, code):
     given = place()
     assert refusal(assigned, given, stale, room(9, 9), zones=zones) == (code,)
+
+
+def test_a_stale_person_who_is_no_mover_is_refused_before_the_placing():
+    assert refusal(place, stale=("SYN-a",)) == ("homes_former_person",)
 
 
 def test_the_chosen_movers_stay_and_a_shared_cell_is_counted_apart():

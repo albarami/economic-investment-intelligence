@@ -463,6 +463,16 @@ def test_a_cell_that_is_no_whole_number_is_refused(cell):
         check_sites(placed, labour, totals, cells, parameters, seed)
 
 
+@pytest.mark.parametrize("cell", ["101", True, 101.0, None])
+def test_an_eligible_cell_that_nobody_uses_must_be_a_whole_number_too(cell):
+    """The finished sites are right; one more entry of the eligible cells is not."""
+    labour, totals, cells, parameters, seed = _world()
+    placed = place_sites(labour, totals, cells, parameters, seed)
+    cells = {**cells, Z2: (*cells[Z2], cell)}
+    with pytest.raises(WorldRefusal, match=r"^homes_site_cell$"):
+        check_sites(placed, labour, totals, cells, parameters, seed)
+
+
 @pytest.mark.parametrize("cell", [1.0, True])
 def test_a_finished_cell_that_equals_a_whole_number_is_refused(cell):
     """The eligible cells stay whole numbers; the finished field alone differs."""
