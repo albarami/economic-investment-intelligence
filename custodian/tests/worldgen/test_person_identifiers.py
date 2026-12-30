@@ -21,7 +21,6 @@ from custodian.tests.worldgen.test_window_linkage import (
     invented_walk,
 )
 
-from eii_custodian.conformance.identifiers import classify
 from eii_custodian.worldgen.employment.identifiers import IdentifierSequence
 from eii_custodian.worldgen.employment.stock import build_december_stock
 
@@ -29,6 +28,7 @@ from eii_custodian.worldgen.employment.stock import build_december_stock
 # as another letter. Written here, so that a change of the program is seen.
 FORM = re.compile(r"SYN-P-[0-9A-HJKMNP-TV-Z]{8}")
 OF_THE_REGISTER = ("registration_number", "establishment_id", "legal_entity_id")
+TWO_LETTERS = re.compile(r"[A-Z].*[A-Z]")
 LONG_RUN = re.compile(r"\d{5}")
 
 
@@ -51,10 +51,27 @@ def judge(persons: set[str], register: set[str]) -> None:
     assert persons
     assert register
     assert [value for value in persons if FORM.fullmatch(value) is None] == []
-    assert [value for value in persons if classify("P", value) is not None] == []
-    assert [value for value in persons if LONG_RUN.search(value)] == []
+    assert [body for body in bodies(persons) if not TWO_LETTERS.search(body)] == []
+    assert [body for body in bodies(persons) if LONG_RUN.search(body)] == []
     assert persons & register == set()
     assert bodies(persons) & bodies(register) == set()
+
+
+@pytest.mark.parametrize(
+    "bad",
+    [
+        "SYN-P-1234A567",  # one letter
+        "SYN-P-12345ABC",  # five digits in a row
+        "SYN-P-1234ABC",  # seven signs
+        "SYN-P-1234ABCI",  # a letter that reads as a digit
+        "SYN-E-1234ABCD",  # another kind
+        "SYN-P-1234REGS",  # the body of a number of the register
+    ],
+)
+def test_the_rules_of_the_form_are_held_here(bad: str) -> None:
+    judge({"SYN-P-1234ABCD"}, {"SYN-E-1234REGS"})
+    with pytest.raises(AssertionError):
+        judge({"SYN-P-1234ABCD", bad}, {"SYN-E-1234REGS"})
 
 
 @pytest.fixture(scope="module")
