@@ -11034,6 +11034,9 @@ Disagreement D2 of the same December set, the digits of the Atlas finished measu
 | `custodian/src/eii_custodian/publicdata/dated_events.py` | `dated_event_rows` | due | due |
 | `custodian/src/eii_custodian/publicdata/dated_events.py` | `check_event_sources` | S3L2-R15PARTGARD.rv1, Google, 56da973b3fc8 | due |
 | `custodian/src/eii_custodian/publicdata/dated_events.py` | `emit_table` | S3L1-R15GEVEMIT.rv2, Google, 4563d02d562c | due |
+| `custodian/src/eii_custodian/publicdata/dated_events.py` | `_EVENT_STAMP` | S3L2-R15PARTGARD.rv1, Google, 56da973b3fc8 | due |
+| `custodian/src/eii_custodian/publicdata/dated_events.py` | `_event_instant` | S3L2-R15PARTGARD.rv1, Google, 56da973b3fc8 | due |
+| `custodian/src/eii_custodian/publicdata/dated_events.py` | `_check_event_dates` | S3L2-R15PARTGARD.rv1, Google, 56da973b3fc8 | due |
 | `custodian/src/eii_custodian/release/producer.py` | `_DATED_EVENT_TABLE` | S3L1-R15GEVEMIT.rv2, Google, 4563d02d562c | due |
 | `custodian/src/eii_custodian/release/producer.py` | `_DATED_EVENT_METHOD` | S3L1-R15GEVEMIT.rv2, Google, 4563d02d562c | due |
 | `custodian/src/eii_custodian/release/producer.py` | `_DATED_EVENT_WRITER` | S3L1-R15GEVEMIT.rv2, Google, 4563d02d562c | due |
