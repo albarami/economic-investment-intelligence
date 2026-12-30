@@ -16,6 +16,10 @@ MUSEUM_SOURCE_ID = (
 )
 HEALTH_SOURCE_ID = "visits_phcc/phcc-patient-visits-by-health-center-and-region"
 HOTEL_SOURCE_ID = "hotels_muni/hotels-and-hotel-apartments-by-municipality"
+# The roster's own word for each population. The declaration carries it beside the
+# population that this task declares (decision 0062), and the outcome checks it.
+DECLARED_GRAIN = "producer_declared_permitted_grain"
+SOURCE_GRAIN = "source_own_geography"
 
 
 @dataclass(frozen=True)
@@ -37,6 +41,7 @@ class MunicipalShareDeclaration:
     comparison: str
     denominator: str
     population: str
+    population_rule: str
     municipality_count: int
     units: str
     estimator: str
@@ -84,6 +89,7 @@ def declare_municipal_shares(
             "places that use all their public places; both shares use only this same "
             "set, with public facilities and simulated visitors each summed over it"
         ),
+        population_rule=DECLARED_GRAIN,
         municipality_count=len(levels.supply_shares),
         units="share",
         estimator="exact",
@@ -111,6 +117,7 @@ def municipal_share_outcome(declaration: object) -> str:
             declaration.comparison,
             declaration.denominator,
             declaration.population,
+            declaration.population_rule,
             declaration.municipality_count,
             declaration.units,
             declaration.estimator,
@@ -120,6 +127,7 @@ def municipal_share_outcome(declaration: object) -> str:
     if (
         declaration.name != "inputs.visitor_municipal_shares"
         or declaration.source_id != HOTEL_SOURCE_ID
+        or declaration.population_rule != DECLARED_GRAIN
     ):
         return "FIT_SPEC_MISSING"
     return "MISSING_INPUT"
@@ -144,6 +152,7 @@ class VisitorMonthDeclaration:
     numerator: str
     denominator: str
     population: str
+    population_rule: str
     units: str
     estimator: str
 
@@ -167,6 +176,7 @@ class HealthPresenceDeclaration:
     comparison: str
     denominator: str
     population: str
+    population_rule: str
     zone_count: int
     units: str
     estimator: str
@@ -213,6 +223,7 @@ def declare_visitor_month_shape(
             "public visits of the complete years, each year a row of twelve shares; "
             "simulated visitor presence by month of the simulated year"
         ),
+        population_rule=DECLARED_GRAIN,
         units="shares",
         estimator="loo_median_gap",
     )
@@ -244,6 +255,7 @@ def declare_health_presence(
         comparison="simulated annual mean presence of the same zone and period",
         denominator="paired_eligible_zones",
         population="zones that hold a centre",
+        population_rule=SOURCE_GRAIN,
         zone_count=len(health.totals),
         units="rank_correlation",
         estimator="average_rank_spearman",
@@ -271,6 +283,7 @@ def visitor_month_outcome(declaration: object) -> str:
             declaration.numerator,
             declaration.denominator,
             declaration.population,
+            declaration.population_rule,
             declaration.units,
             declaration.estimator,
         )
@@ -279,6 +292,7 @@ def visitor_month_outcome(declaration: object) -> str:
     if (
         declaration.name != "inputs.visitor_month_shape"
         or declaration.source_id != MUSEUM_SOURCE_ID
+        or declaration.population_rule != DECLARED_GRAIN
     ):
         return "FIT_SPEC_MISSING"
     if len(declaration.years) < FIT_MIN_SHAPE_ROWS:
@@ -307,6 +321,7 @@ def health_presence_outcome(declaration: object) -> str:
             declaration.comparison,
             declaration.denominator,
             declaration.population,
+            declaration.population_rule,
             declaration.zone_count,
             declaration.units,
             declaration.estimator,
@@ -316,6 +331,7 @@ def health_presence_outcome(declaration: object) -> str:
     if (
         declaration.name != "inputs.health_presence_pairs"
         or declaration.source_id != HEALTH_SOURCE_ID
+        or declaration.population_rule != SOURCE_GRAIN
     ):
         return "FIT_SPEC_MISSING"
     return "MISSING_TOLERANCE"

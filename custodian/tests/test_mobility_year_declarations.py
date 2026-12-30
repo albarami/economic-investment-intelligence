@@ -67,6 +67,7 @@ VISITOR_FIELDS = (
     "numerator",
     "denominator",
     "population",
+    "population_rule",
     "units",
     "estimator",
 )
@@ -86,6 +87,7 @@ HEALTH_FIELDS = (
     "comparison",
     "denominator",
     "population",
+    "population_rule",
     "zone_count",
     "units",
     "estimator",
@@ -180,6 +182,7 @@ def test_visitor_declaration_words_and_lineage(visitor_input) -> None:
     assert declaration.year == SIMULATED_YEAR
     for name in ("method", "version", "denominator", "units", "estimator"):
         assert getattr(declaration, name) == row[name]
+    assert declaration.population_rule == row["population"]
     assert declaration.numerator == "visits of the month, summed over venues"
     assert declaration.population == (
         "public visits of the complete years, each year a row of twelve shares; "
@@ -203,6 +206,7 @@ def test_health_declaration_words_and_lineage(health_input) -> None:
     assert declaration.zone_count == len(health.totals)
     for name in ("method", "version", "denominator", "units", "estimator"):
         assert getattr(declaration, name) == row[name]
+    assert declaration.population_rule == row["population"]
     assert declaration.numerator == "patient visits of the latest year summed by zone"
     assert (
         declaration.comparison
@@ -259,7 +263,7 @@ def test_other_declaration_type_is_missing(visitor_input, health_input) -> None:
     assert health_presence_outcome(visitor) == "MISSING_DECLARATIONS"
 
 
-@pytest.mark.parametrize("name", ["name", "source_id"])
+@pytest.mark.parametrize("name", ["name", "source_id", "population_rule"])
 def test_wrong_visitor_identity_is_spec_missing(visitor_input, name: str) -> None:
     declaration = declare_visitor_month_shape(*visitor_input, YEARS, SIMULATED_YEAR)
     assert (
@@ -268,7 +272,7 @@ def test_wrong_visitor_identity_is_spec_missing(visitor_input, name: str) -> Non
     )
 
 
-@pytest.mark.parametrize("name", ["name", "source_id"])
+@pytest.mark.parametrize("name", ["name", "source_id", "population_rule"])
 def test_wrong_health_identity_is_spec_missing(health_input, name: str) -> None:
     declaration = declare_health_presence(*health_input)
     assert (
@@ -545,6 +549,7 @@ MUNICIPAL_FIELDS = (
     "comparison",
     "denominator",
     "population",
+    "population_rule",
     "municipality_count",
     "units",
     "estimator",
@@ -583,6 +588,7 @@ def test_municipal_declaration_words_and_lineage(municipal_input) -> None:
     assert declaration.period == "2024"
     for name in ("method", "version", "denominator", "units", "estimator"):
         assert getattr(declaration, name) == row[name]
+    assert declaration.population_rule == row["population"]
     assert declaration.numerator == (
         "hotel and hotel-apartment facilities in each municipality"
     )
@@ -627,7 +633,7 @@ def test_wrong_municipal_outcome_type_is_missing(value) -> None:
     assert municipal_share_outcome(value) == "MISSING_DECLARATIONS"
 
 
-@pytest.mark.parametrize("name", ["name", "source_id"])
+@pytest.mark.parametrize("name", ["name", "source_id", "population_rule"])
 def test_wrong_municipal_identity_is_spec_missing(municipal_input, name) -> None:
     declaration = declare_municipal_shares(*municipal_input, "2024")
     assert (
@@ -804,3 +810,23 @@ def test_the_plan_refuses_wrong_municipal_type(
     ):
         with pytest.raises(fit.CalibrationFitError, match=r"^FIT_SPEC_MISSING$"):
             fit.prepare_fit(fit.load_roster(), visitor_municipal_shares=wrong)
+
+
+def test_the_two_words_of_the_roster_are_not_taken_for_each_other(
+    visitor_input, health_input, municipal_input
+) -> None:
+    visitor = declare_visitor_month_shape(*visitor_input, YEARS, SIMULATED_YEAR)
+    health = declare_health_presence(*health_input)
+    municipal = declare_municipal_shares(*municipal_input, "2024")
+    assert visitor.population_rule == municipal.population_rule
+    assert visitor.population_rule != health.population_rule
+    swapped = (
+        visitor_month_outcome(replace(visitor, population_rule=health.population_rule)),
+        municipal_share_outcome(
+            replace(municipal, population_rule=health.population_rule)
+        ),
+        health_presence_outcome(
+            replace(health, population_rule=visitor.population_rule)
+        ),
+    )
+    assert swapped == ("FIT_SPEC_MISSING",) * 3
