@@ -66,8 +66,15 @@ from eii_custodian.worldgen.employment.constants import (
 )
 from eii_custodian.worldgen.employment.inputs import WorldRefusal
 from eii_custodian.worldgen.employment.stock import StockResult
+from eii_custodian.worldgen.residence.margins import KINDS
+from eii_custodian.worldgen.residence.parameters import HomesParameters
 from eii_custodian.worldgen.residence.people import PeopleTable
-from eii_custodian.worldgen.residents import LEVEL_YEAR, level_targets
+from eii_custodian.worldgen.residents import (
+    LEVEL_YEAR,
+    SHARE_YEAR,
+    level_targets,
+    municipal_part,
+)
 from eii_custodian.worldgen.wages.coverage import (
     CoveragePolicy,
     Employer,
@@ -149,9 +156,10 @@ WITHHELD = frozenset(
         "OTHER_CORRELATIONS",
     }
 )
-# These two pass only on PeopleEvidence, which holds the published rows.
-PEOPLE_CHECKS = ("F1", "F2")
+# These pass only on PeopleEvidence, which holds the published rows.
+PEOPLE_CHECKS = ("F1", "F2", "F3")
 PEOPLE_SOURCE = "pop_muni"
+CENSUS_SOURCE = "census_hh_type_2020"
 DRAWN_FAMILIES = (
     "NATIONALITY",
     "EMPLOYMENT_GENDER",
@@ -1851,6 +1859,15 @@ def pay_outcomes(evidence: PayEvidence) -> dict[str, str]:
 
 
 @dataclass(frozen=True, repr=False)
+class HousingRows:
+    """Census rows, their source chain and the homes parameters. No target."""
+
+    rows: tuple[Mapping[str, object], ...]
+    source: SourceChain | None
+    parameters: HomesParameters
+
+
+@dataclass(frozen=True, repr=False)
 class PeopleEvidence:
     """The people table of the world and the published rows that judge it."""
 
@@ -1860,11 +1877,15 @@ class PeopleEvidence:
     source: SourceChain | None
     declarations: tuple[CheckEntry, ...]
     compatibility: Compatibility = Compatibility()
+    housing: HousingRows | None = None
 
 
 def people_outcomes(evidence: PeopleEvidence) -> dict[str, str]:
-    """F1 and F2: people counted in the world against the rows, never a handed target."""
+    """F1, F2 and F3 from the rows. F3 proves the arithmetic and is no independent check of the split."""
     if type(evidence) is not PeopleEvidence:
+        raise CalibrationFitError("FIT_INPUT")
+    housing = evidence.housing
+    if housing is not None and type(housing) is not HousingRows:
         raise CalibrationFitError("FIT_INPUT")
     gap = compatibility_gap(evidence.compatibility)
     if not _complete_chain(evidence.source, PEOPLE_SOURCE):
@@ -1872,7 +1893,10 @@ def people_outcomes(evidence: PeopleEvidence) -> dict[str, str]:
     elif evidence.source.period != LEVEL_YEAR:
         gap = "MISMATCHED_PERIOD"
     if gap is not None:
-        return dict.fromkeys(PEOPLE_CHECKS, gap)
+        outcomes = dict.fromkeys(("F1", "F2"), gap)
+        if housing is not None:
+            outcomes["F3"] = "UNCONFIRMED_MAPPING" if "F3" in WITHHELD else gap
+        return outcomes
     rows = evidence.population_rows
     if (
         type(evidence.table) is not PeopleTable
@@ -1882,9 +1906,11 @@ def people_outcomes(evidence: PeopleEvidence) -> dict[str, str]:
         raise CalibrationFitError("FIT_INPUT")
     residents, employed, zones = level_targets(rows, evidence.zone_rows)
     living, working = dict.fromkeys(residents, 0), dict.fromkeys(employed, 0)
+    housed = {(place, kind): 0 for place in residents for kind in KINDS}
     for cell in _residents(evidence.table, set(zones)):
         place = zones[cell.zone]
         living[place] += cell.people
+        housed[place, cell.housing] += cell.people
         if cell.activity == "employed":
             working[place] += cell.people
     entries = {e.check_id: e for e in load_roster()}
@@ -1902,7 +1928,46 @@ def people_outcomes(evidence: PeopleEvidence) -> dict[str, str]:
             if entries[check_id] in evidence.declarations
             else entries[check_id].gap
         )
+    if housing is not None:
+        outcomes["F3"] = _housing_outcome(evidence, housing, housed, entries)
     return outcomes
+
+
+def _housing_outcome(
+    evidence: PeopleEvidence,
+    housing: HousingRows,
+    housed: dict[tuple[str, str], int],
+    entries: dict[str, CheckEntry],
+) -> str:
+    """Work the F3 target out from the census rows, the drift and the 2025 residents."""
+    rows = housing.rows
+    if (
+        type(rows) is not tuple
+        or type(housing.parameters) is not HomesParameters
+        or any(row["source_id"] != CENSUS_SOURCE for row in rows)
+    ):
+        raise CalibrationFitError("FIT_INPUT")
+    if "F3" in WITHHELD:
+        return "UNCONFIRMED_MAPPING"
+    if not _complete_chain(housing.source, CENSUS_SOURCE):
+        return "MISSING_DECLARATIONS"
+    if housing.source.period != SHARE_YEAR:
+        return "MISMATCHED_PERIOD"
+    part = municipal_part(
+        evidence.population_rows,
+        rows,
+        housing.parameters.housing_split_drift,
+    )
+    if entries["F3"] not in evidence.declarations:
+        return entries["F3"].gap
+    places = tuple(part.capacities)
+    return fixed_outcome(
+        "F3",
+        tuple(Fraction(housed[place, kind]) for place in places for kind in KINDS),
+        tuple(
+            Fraction(part.capacities[place][kind]) for place in places for kind in KINDS
+        ),
+    )
 
 
 @dataclass(frozen=True, repr=False)
