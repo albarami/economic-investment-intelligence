@@ -697,7 +697,7 @@ def _pinned_roster(
             )
             for row in rows
         )
-    except OSError, ValueError, TypeError, KeyError, yaml.YAMLError:
+    except (OSError, ValueError, TypeError, KeyError, yaml.YAMLError):
         raise CalibrationFitError("FIT_SPEC_MISSING") from None
 
 
@@ -824,7 +824,7 @@ def employment_gender_family(spec: EmploymentGenderSpec) -> ShareFamily | str:
         # reading weights or candidate observations. Missing metadata stays a gap.
         try:
             periods = {row[columns["period"]] for row in table.rows}
-        except KeyError, TypeError:
+        except (KeyError, TypeError):
             return "MISSING_DECLARATIONS"
         if not periods or any(type(p) is not str or not p for p in periods):
             return "MISSING_DECLARATIONS"
@@ -865,7 +865,7 @@ def employment_gender_family(spec: EmploymentGenderSpec) -> ShareFamily | str:
             targets = shares(values)
             _check_share(cell.n, targets[0])
             cells.append(ShareCellSpec(cell.n, targets))
-    except KeyError, ValueError, TypeError, ArithmeticError:
+    except (KeyError, ValueError, TypeError, ArithmeticError):
         return "MISSING_DECLARATIONS"
     return ShareFamily(
         "EMPLOYMENT_GENDER",
@@ -1567,7 +1567,7 @@ def evaluate_fit(
         raise
     except CalibrationError as exc:
         raise CalibrationFitError(exc.args[0] if exc.args else "FIT_INPUT") from None
-    except ValueError, TypeError, KeyError, AttributeError, ArithmeticError, OSError:
+    except (ValueError, TypeError, KeyError, AttributeError, ArithmeticError, OSError):
         raise CalibrationFitError("FIT_INPUT") from None
 
 
@@ -1661,7 +1661,7 @@ def matched_outcome(
         return "MISSING_DECLARATIONS"
     except CalibrationFitError as exc:
         return str(exc.args[0])
-    except ValueError, TypeError, ArithmeticError:
+    except (ValueError, TypeError, ArithmeticError):
         return "FIT_INPUT"
 
 

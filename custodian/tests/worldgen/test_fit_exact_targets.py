@@ -194,10 +194,11 @@ def test_an_incomplete_source_leaves_both_checks_open(change, reason):
     assert _verdict(_evidence(**change)) == {"F1": reason, "F2": reason}
 
 
-def test_a_check_without_its_declaration_stays_open_alone():
-    assert _verdict(_evidence(declarations=_entries("F1"))) == {
-        "F1": True,
-        "F2": "MISSING_DECLARATIONS",
+@pytest.mark.parametrize("missing,held", [("F1", "F2"), ("F2", "F1")])
+def test_a_check_without_its_declaration_stays_open_alone(missing, held):
+    assert _verdict(_evidence(declarations=_entries(held))) == {
+        held: True,
+        missing: "MISSING_DECLARATIONS",
     }
 
 
