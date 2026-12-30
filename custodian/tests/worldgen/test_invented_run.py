@@ -1,0 +1,392 @@
+"""The finished producers called in their order, on invented inputs alone."""
+
+from __future__ import annotations
+
+import csv
+import json
+from collections import Counter
+from collections.abc import Iterator
+from dataclasses import replace
+from fractions import Fraction
+from pathlib import Path
+
+import pytest
+from custodian.tests import test_worldgen_wages_guards as reference_fixture
+from custodian.tests.test_worldgen_stock import stock_inputs
+from custodian.tests.worldgen import test_month_producer as employment
+from custodian.tests.worldgen.month_support import (
+    month_rows,
+    write_catalogue,
+    write_words,
+)
+from custodian.tests.worldgen.test_homes_months import (
+    CELL_A,
+    CELL_B,
+    FAMILY,
+    LABOUR,
+    RESOLVED,
+    with_share,
+)
+from custodian.tests.worldgen.test_month_spells import rates
+from custodian.tests.worldgen.test_wage_month_rows import (
+    invented_level_rates,
+    invented_wage_rates,
+)
+from linkage_fixtures import INVENTED_LINK_KEY
+
+from eii_custodian.worldgen import build, invented_run
+from eii_custodian.worldgen.employment.inputs import WorldRefusal
+from eii_custodian.worldgen.employment.month_producer import ConformanceFailure
+from eii_custodian.worldgen.invented_run import (
+    FEEDS,
+    HandedHomes,
+    InventedInputs,
+    InventedRun,
+    run_invented,
+)
+from eii_custodian.worldgen.register.reader import RegisterInputs
+from eii_custodian.worldgen.register.words import read_register_words
+from eii_custodian.worldgen.residence.months import DecemberHome, PreviousHome, movers
+from eii_custodian.worldgen.wages.coverage import CoveragePolicy
+from eii_custodian.worldgen.wages.feed import WINDOW
+
+SEED = "SYN-stock"
+PEOPLE = 200
+# Handed by the run itself, never by the caller.
+RUN_KEYS = (
+    "stock_folder",
+    "register_keys",
+    "destination",
+    "seed",
+    "employers",
+    "policy",
+)
+
+
+def people(walk) -> list[str]:
+    return sorted({spell.row["person_id"] for spell in walk.spells})
+
+
+def policy(walk) -> CoveragePolicy:
+    return CoveragePolicy(
+        True, {"A": False, "B": False}, dict.fromkeys(people(walk), False)
+    )
+
+
+def homes(walk, _pay) -> HandedHomes:
+    december = [
+        DecemberHome(person, CELL_A, RESOLVED, FAMILY if index % 2 else LABOUR)
+        for index, person in enumerate(people(walk))
+    ]
+    return HandedHomes(
+        december,
+        [PreviousHome(person, CELL_B, RESOLVED) for person in movers(walk, december)],
+    )
+
+
+def clean_register(root: Path) -> RegisterInputs:
+    """62 invented companies that the quality rules accept, some registered late."""
+    issued = {3: "2024-01-31", 4: "2024-02-01", 5: "2025-07-15", 6: "2025-12-31"}
+    rows = tuple(
+        replace(row, registration_issue_date=issued.get(int(row.key[-2:])))
+        if row.source == "biz_register"
+        else row
+        for row in month_rows(root / "rows", later=False)
+    )
+    return replace(employment._full_window(root / "earlier"), rows=rows)
+
+
+def words_of(folder: Path, registers) -> Path:
+    """One reviewed row for each word that the invented register publishes."""
+    rows = set()
+    for row in registers.rows:
+        for field, value in (
+            ("registration_status", "active"),
+            ("licence_status", "active"),
+            ("establishment_nationality", "syn_a"),
+        ):
+            published = getattr(row, field)
+            if published:
+                rows.add(
+                    (
+                        field,
+                        row.source,
+                        published,
+                        "SYN list",
+                        value,
+                        "mapped",
+                        "2026-12-01",
+                    )
+                )
+    return write_words(folder / "words.csv", sorted(rows))
+
+
+def inputs_of(root: Path, monkeypatch, **changes: object) -> InventedInputs:
+    registers = clean_register(root)
+    handed: list[object] = []
+
+    def stock(folder: Path):
+        args = stock_inputs(folder)
+        return (registers, *args[1:])
+
+    def december(*args, **_kwargs):
+        handed[:] = args
+        return real(*args, **_kwargs)
+
+    # The fixture of the pay reference makes its own tables; the run takes them.
+    real = reference_fixture.build_december_stock
+    with monkeypatch.context() as patch:
+        patch.setattr(reference_fixture, "stock_inputs", stock)
+        patch.setattr(reference_fixture, "build_december_stock", december)
+        (root / "sample").mkdir()
+        pay = reference_fixture.fixture(root / "sample")
+    _registers, table, parameters, mapping, groups, lineage = handed
+    table = replace(
+        table,
+        companies=(replace(table.companies[0], companies=40),),
+        workforce=(replace(table.workforce[0], employees=PEOPLE),),
+    )
+    return replace(
+        InventedInputs(
+            registers=registers,
+            words=read_register_words(words_of(root, registers)),
+            cell_catalogue=write_catalogue(root / "cells.csv"),
+            table=table,
+            parameters=parameters,
+            size_mapping=mapping,
+            groups=groups,
+            lineage=lineage,
+            interim_register=False,
+            rates=rates("0.05", "0.05", "0.5"),
+            titles={"1": "SYN Weaver"},
+            policy=policy,
+            pay={key: value for key, value in pay.items() if key not in RUN_KEYS},
+            homes=homes,
+            homes_parameters=with_share("1"),
+            wage_rates=invented_wage_rates(),
+            level_rates=invented_level_rates(),
+            late_filing_rate=Fraction(0),
+            link_key=INVENTED_LINK_KEY,
+            seed=SEED,
+            scratch=root / "building",
+            destination=root / "world",
+        ),
+        **changes,
+    )
+
+
+@pytest.fixture(scope="module")
+def ready(tmp_path_factory) -> Iterator[InventedInputs]:
+    with pytest.MonkeyPatch.context() as patch:
+        yield inputs_of(tmp_path_factory.mktemp("run"), patch)
+
+
+@pytest.fixture(scope="module")
+def world(ready) -> InventedRun:
+    return run_invented(ready)
+
+
+def rows(folder: Path, name: str) -> list[dict[str, str]]:
+    with (folder / f"{name}.csv").open(newline="", encoding="utf-8") as handle:
+        return list(csv.DictReader(handle))
+
+
+def test_the_four_feeds_hold_the_same_people_in_every_month(world):
+    jobs = Counter(
+        (row["reference_month"], row["person_id"])
+        for row in rows(world.feeds["employment.v1"], "employment_spell")
+    )
+    lived = Counter(
+        (row["as_of_date"][:7], row["person_id"])
+        for row in rows(world.feeds["residence.v1"], "residence")
+    )
+    assert {month for month, _person in jobs} == set(WINDOW)
+    assert jobs == lived
+
+
+def test_the_record_says_what_was_handed_in_and_what_was_not_called(world, ready):
+    record = json.loads((ready.destination / "run_record.json").read_text("utf-8"))
+    assert record == dict(world.record)
+    assert record["homes"] == invented_run.HOMES_HANDED_IN
+    assert record["standing"] == invented_run.NO_WORLD
+    assert record["steps_not_called"] == [
+        "december_homes",
+        "movement",
+        "vehicle_trips",
+        "calibration_fit",
+        "fidelity_report",
+    ]
+    assert record["register"] == "finished"
+    assert set(record["feeds"]) == set(FEEDS)
+    assert str(ready.destination.parent) not in json.dumps(record)
+
+
+def again(ready: InventedInputs, folder: Path, **changes: object) -> InventedInputs:
+    return replace(
+        ready, scratch=folder / "building", destination=folder / "world", **changes
+    )
+
+
+def nothing_left(inputs: InventedInputs) -> bool:
+    return not inputs.scratch.exists() and not inputs.destination.exists()
+
+
+def test_every_job_finds_its_home_its_pay_and_its_company(world):
+    assert {name: count for name, count in world.linkage.unlinked if count} == {}
+    jobs = rows(world.feeds["employment.v1"], "employment_spell")
+    # Without a past, leavers and movers the join would be shown on nothing hard.
+    december = {r["person_id"] for r in jobs if r["reference_month"] == WINDOW[-1]}
+    assert len(december) == PEOPLE
+    assert {row["person_id"] for row in jobs} > december
+    assert any(row["spell_end"] for row in jobs)
+    companies = {
+        (row["as_of_date"][:7], row["establishment_id"])
+        for row in rows(world.feeds["business_register.v1"], "establishment")
+    }
+    assert {(row["reference_month"], row["establishment_id"]) for row in jobs} <= (
+        companies
+    )
+
+
+def test_two_runs_of_one_seed_write_the_same_bytes(ready, world, tmp_path):
+    second = again(ready, tmp_path)
+    run_invented(second)
+    names = sorted(p.relative_to(second.destination) for p in files(second.destination))
+    assert names == sorted(
+        p.relative_to(ready.destination) for p in files(ready.destination)
+    )
+    for name in names:
+        assert (second.destination / name).read_bytes() == (
+            ready.destination / name
+        ).read_bytes(), name
+
+
+def files(folder: Path) -> list[Path]:
+    return [path for path in folder.rglob("*") if path.is_file()]
+
+
+def test_a_register_with_one_unmarked_name_is_refused_before_a_file(ready, tmp_path):
+    first, *others = ready.registers.rows
+    named = replace(first, name="Unmarked Trading")
+    inputs = again(
+        ready, tmp_path, registers=replace(ready.registers, rows=(named, *others))
+    )
+    with pytest.raises(WorldRefusal, match=r"^invented_run_real_register$") as caught:
+        run_invented(inputs)
+    assert nothing_left(inputs) and "Unmarked" not in str(caught.value)
+
+
+def test_an_empty_register_is_refused(ready, tmp_path):
+    inputs = again(ready, tmp_path, registers=replace(ready.registers, rows=()))
+    with pytest.raises(WorldRefusal, match=r"^invented_run_real_register$"):
+        run_invented(inputs)
+
+
+def test_a_seed_without_the_mark_is_refused(ready, tmp_path):
+    inputs = again(ready, tmp_path, seed="stock")
+    with pytest.raises(WorldRefusal, match=r"^invented_run_seed$"):
+        run_invented(inputs)
+    assert nothing_left(inputs)
+
+
+@pytest.mark.parametrize("standing", ["scratch", "destination"])
+def test_a_standing_folder_is_refused_and_kept(ready, tmp_path, standing):
+    inputs = again(ready, tmp_path)
+    folder = getattr(inputs, standing)
+    folder.mkdir()
+    (folder / "kept.txt").write_text("SYN kept", encoding="utf-8")
+    with pytest.raises(WorldRefusal, match=r"^destination_exists$"):
+        run_invented(inputs)
+    assert [path.name for path in folder.iterdir()] == ["kept.txt"]
+
+
+def test_a_person_without_a_handed_home_stops_the_run_and_leaves_nothing(
+    ready, tmp_path
+):
+    def one_short(walk, pay) -> HandedHomes:
+        handed = homes(walk, pay)
+        return replace(handed, december=handed.december[1:])
+
+    inputs = again(ready, tmp_path, homes=one_short)
+    with pytest.raises(WorldRefusal, match=r"^homes_month_home_missing$"):
+        run_invented(inputs)
+    assert nothing_left(inputs)
+
+
+def test_homes_that_the_feed_check_refuses_stop_the_run(ready, tmp_path):
+    def nowhere(walk, pay) -> HandedHomes:
+        handed = homes(walk, pay)
+        lost = [replace(h, cell=None, status="unresolved") for h in handed.december]
+        return replace(handed, december=lost)
+
+    inputs = again(ready, tmp_path, homes=nowhere)
+    with pytest.raises(WorldRefusal, match=r"^invented_run_refused:homes$"):
+        run_invented(inputs)
+    assert nothing_left(inputs)
+
+
+def test_companies_that_the_feed_check_refuses_stop_the_run(ready, tmp_path):
+    lost = tuple(replace(row, cell=None) for row in ready.registers.rows)
+    inputs = again(ready, tmp_path, registers=replace(ready.registers, rows=lost))
+    with pytest.raises(WorldRefusal, match=r"^invented_run_refused:register$"):
+        run_invented(inputs)
+    assert nothing_left(inputs)
+
+
+@pytest.mark.parametrize(
+    ("step", "producer"), [("jobs", "produce_months"), ("pay", "produce_wage_months")]
+)
+def test_a_feed_refused_inside_its_producer_stops_the_run(
+    ready, tmp_path, monkeypatch, step, producer
+):
+    monkeypatch.setattr(
+        invented_run, producer, lambda _inputs: ConformanceFailure("DAT-00")
+    )
+    inputs = again(ready, tmp_path)
+    with pytest.raises(WorldRefusal, match=rf"^invented_run_refused:{step}:DAT-00$"):
+        run_invented(inputs)
+    assert nothing_left(inputs)
+
+
+def test_an_unfinished_register_needs_the_open_word_and_is_named(ready, tmp_path):
+    first, *others = ready.registers.rows
+    bare = replace(first, activity_text=None, section=None)
+    registers = replace(ready.registers, rows=(bare, *others))
+    inputs = again(ready, tmp_path, registers=registers)
+    with pytest.raises(WorldRefusal, match=r"^register_month_unfinished$"):
+        run_invented(inputs)
+    assert nothing_left(inputs)
+
+
+def test_the_homes_are_asked_with_the_walk_and_the_pay_reference(ready, tmp_path):
+    asked = []
+
+    def noting(walk, pay) -> HandedHomes:
+        asked.append((people(walk), {row["person_id"] for row in pay.reference}))
+        return homes(walk, pay)
+
+    run_invented(again(ready, tmp_path, homes=noting))
+    ((walked, paid),) = asked
+    assert len(paid) == PEOPLE and paid < set(walked)
+
+
+def test_the_world_build_keeps_its_refusals_and_does_not_call_this_run():
+    with pytest.raises(WorldRefusal):
+        build.build_sealed_world()
+    assert "WORLD_RESIDENCE_PRODUCER_UNFINISHED" in build.unfinished_world_producers()
+    package = Path(build.__file__).parents[1]
+    callers = [
+        path.name
+        for path in package.rglob("*.py")
+        if "invented_run" in path.read_text(encoding="utf-8")
+        and path.name != "invented_run.py"
+    ]
+    assert callers == []
+
+
+def test_an_unfinished_register_runs_through_with_the_open_word(ready, tmp_path):
+    first, *others = ready.registers.rows
+    bare = replace(first, activity_text=None, section=None)
+    registers = replace(ready.registers, rows=(bare, *others))
+    inputs = again(ready, tmp_path, registers=registers, interim_register=True)
+    assert run_invented(inputs).record["register"] == "interim"
