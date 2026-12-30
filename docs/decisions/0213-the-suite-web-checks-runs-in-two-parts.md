@@ -10,6 +10,10 @@
 | Purpose | Run the web checks in two parts beside each other, so that each part has more room inside its limit on a slow machine and a pull request waits less. |
 | Read first | AGENTS.md rules 12, 36, 37 and 44; decisions 0156 and 0206; document 12 section 2.1 |
 
+## Amendment — decision 0312
+
+[Decision 0312](0312-the-opening-browser-run-is-a-web-part-of-its-own.md) moves the opening browser run `web/scripts/tests/opening-browser.node-test.mjs` out of `web-checks-2` into `web-checks-3`. The contract file `opening-browser-contract.node-test.mjs` stays in `web-checks-2`. It amends items 1 and 2 below. The text below remains historical.
+
 ## Amendment — decision 0215
 
 [Decision 0215](0215-two-test-files-join-the-web-checks.md) puts the two files of `web/tests/node/` into `web-checks-1` and into `npm run test:checks`. It amends items 1, 2 and 6 below, and the sentence of item 5 that `npm run test:checks` is unchanged. The text below remains historical.

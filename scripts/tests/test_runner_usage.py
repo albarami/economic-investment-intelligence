@@ -76,13 +76,18 @@ class RunnerUsage(unittest.TestCase):
         # Each part names its longest browser run first, and Node's test-file
         # concurrency is bounded to two, in the suite table and the npm
         # script both (S2-T10 part B). test_web_parts.py proves which files
-        # the two parts and the script select.
+        # the three parts and the script select.
         bound = "--test-concurrency=2"
         browser = "spikes/performance/tests/run.node-test.mjs"
         remote = "scripts/tests/remote-check-browser.node-test.mjs"
+        opening = "scripts/tests/opening-browser.node-test.mjs"
         self.assertEqual(
             [(suite.name, *suite.args[:2]) for suite in web],
-            [("web-checks-1", bound, browser), ("web-checks-2", bound, remote)],
+            [
+                ("web-checks-1", bound, browser),
+                ("web-checks-2", bound, remote),
+                ("web-checks-3", bound, opening),
+            ],
         )
         self.assertEqual(words[:4], ["node", "--test", bound, browser])
         spike = "spikes/glyphs/tests/*.node-test.mjs"
@@ -110,6 +115,7 @@ class RunnerUsage(unittest.TestCase):
             "python-product-6",
             "web-checks-1",
             "web-checks-2",
+            "web-checks-3",
             "web-unit",
         )
         self.assertEqual(tuple(names), expected)
@@ -234,7 +240,7 @@ class RunnerUsage(unittest.TestCase):
         parts = [
             suite for suite in run_tests.SUITES if suite.name.startswith("web-checks-")
         ]
-        self.assertEqual(len(parts), 2)
+        self.assertEqual(len(parts), 3)
         rows: tuple[tuple[dict[str, str], int], ...] = (
             ({}, 1942),
             (

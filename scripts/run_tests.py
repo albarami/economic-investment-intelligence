@@ -98,13 +98,14 @@ SUITES: tuple[Suite, ...] = (
         for part in range(1, 7)
     ),
     # Each of the five test folders belongs to one web part, except five small
-    # files of scripts/tests that part 1 takes so that the opening browser run of
-    # part 2 starts sooner (decision 0213, item 4). A new file there falls into
-    # part 2 by itself. At most one other test file is in flight beside a browser
-    # run, so the renderer keeps the processors of a four-processor timing run
-    # while the part's other files drain alongside it (S2-T10 part B). Node sorts
-    # the files that the words select, so the file named first is not the file
-    # started first.
+    # files of scripts/tests that part 1 takes, and except the opening browser
+    # run, which is part 3 of its own (decision 0312). A new file in
+    # scripts/tests falls into part 2 by itself, unless it is that opening run.
+    # The contract file of the opening stays in part 2. At most one other test
+    # file is in flight beside a browser run, so the renderer keeps the
+    # processors of a four-processor timing run while the part's other files
+    # drain alongside it (S2-T10 part B). Node sorts the files that the words
+    # select, so the file named first is not the file started first.
     Suite(
         "web-checks-1",
         "node",
@@ -131,8 +132,18 @@ SUITES: tuple[Suite, ...] = (
         (
             "--test-concurrency=2",
             "scripts/tests/remote-check-browser.node-test.mjs",
-            "scripts/tests/!(format|lint-fe11|lint-rules|map-browser|typecheck)"
-            ".node-test.mjs",
+            "scripts/tests/!(format|lint-fe11|lint-rules|map-browser|typecheck|"
+            "opening-browser).node-test.mjs",
+        ),
+        1942,
+    ),
+    Suite(
+        "web-checks-3",
+        "node",
+        "web",
+        (
+            "--test-concurrency=2",
+            "scripts/tests/opening-browser.node-test.mjs",
         ),
         1942,
     ),
