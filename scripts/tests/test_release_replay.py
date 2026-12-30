@@ -2170,10 +2170,12 @@ def test_census_select_refuses_wrong_identity_or_hash(
         ({"drop": "previous_identity"}, "inputs_shape"),
         ({"drop": "release"}, "inputs_shape"),
         ({"extra": "no"}, "inputs_shape"),
-        ({"decision": "0204", "ruling": "L-7333"}, "ruling"),
+        ({"decision": "0204", "ruling": "L-7333"}, "inputs_shape"),
         ({"decision": "0321", "ruling": "L-7276"}, "ruling"),
-        ({"decision": "0203"}, "decision"),
+        ({"decision": "0203"}, "inputs_shape"),
         ({"old_pair_extra": True}, "inputs_shape"),
+        ({"ruling": ["L-7333"]}, "ruling"),
+        ({"drop": "decision"}, "inputs_shape"),
     ],
 )
 def test_census_load_inputs_refuses(
@@ -2192,6 +2194,30 @@ def test_census_load_inputs_refuses(
             del body[str(mutate["drop"])]
         else:
             body.update({key: value for key, value in mutate.items() if key != "drop"})
+    digest = _write_raw_inputs(world, body)
+    _refused(capsys, reason, _run(world, "source", digest))
+
+
+@pytest.mark.parametrize(
+    "mutate,reason",
+    [
+        ({"ruling": "L-7333"}, "ruling"),
+        ({"decision": ["0204"]}, "decision"),
+        ({"decision": {"id": "0204"}}, "decision"),
+        ({"ruling": ["L-7276"]}, "ruling"),
+        ({"ruling": {"id": "L-7276"}}, "ruling"),
+        ({"extra": "no", "decision": "0203"}, "inputs_shape"),
+        ({"extra": "no", "ruling": "L-7234"}, "inputs_shape"),
+    ],
+)
+def test_main_fields_load_inputs_refuses(
+    world: World,
+    capsys: pytest.CaptureFixture[str],
+    mutate: dict[str, Any],
+    reason: str,
+) -> None:
+    body = world.payload()
+    body.update(mutate)
     digest = _write_raw_inputs(world, body)
     _refused(capsys, reason, _run(world, "source", digest))
 

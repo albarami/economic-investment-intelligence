@@ -40,7 +40,6 @@ PAIR_KEYS = {
     ("0204", "L-7276"): "bnd_hdx",
     ("0321", "L-7333"): "census_hh_type_2020",
 }
-KNOWN_DECISIONS = frozenset({"0204", "0321"})
 BUILD_LOG_KEYS = ("lines", "lines_sha256", "output_sha256", "sha256")
 DERIVED_LOG = "build-log.json"
 LINE_PREFIXES = (
@@ -155,12 +154,13 @@ def load_inputs(path: Path, expected: str) -> dict[str, Any]:
         doc = _json(body)
     except (UnicodeError, json.JSONDecodeError, ValueError):
         _refuse("inputs_shape")
-    _require(set(INPUT_KEYS) <= doc.keys(), "inputs_shape")
-    _require(doc["decision"] in KNOWN_DECISIONS, "decision")
-    pair = (doc["decision"], doc["ruling"])
-    _require(pair in PAIR_KEYS, "ruling")
-    extra = CENSUS_INPUT_KEYS if doc["decision"] == "0321" else ()
+    extra = CENSUS_INPUT_KEYS if doc.get("decision") == "0321" else ()
     _require(doc.keys() == set(INPUT_KEYS) | set(extra), "inputs_shape")
+    _require(doc["decision"] == "0204" or doc["decision"] == "0321", "decision")
+    if doc["decision"] == "0204":
+        _require(doc["ruling"] == "L-7276", "ruling")
+    else:
+        _require(doc["ruling"] == "L-7333", "ruling")
     if extra:
         _require(doc["release"] == "sixteen", "release")
         _require(_hex(doc["previous_identity"]), "inputs_shape")
