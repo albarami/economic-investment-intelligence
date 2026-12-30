@@ -70,6 +70,8 @@ MEMORY_LOW = 4000
 MEMORY_HIGH = 12000
 MEMORY_SHARE = 10
 MEMORY_RUN_BYTES = 300_000
+ONE_KEY_RUN = 30  # bytes for each row: as many runs, each with a buffer, for any count
+ONE_KEY_BYTES = 16  # for each further row: less than one held number needs
 ROW_PAD = "n" * 256
 WALK_ROWS_SMALL = 5
 WALK_ROWS_LARGE = 40
@@ -374,6 +376,42 @@ def test_memory_of_more_rows_stays_far_below_the_old_rules(tmp_path: Path) -> No
     )
     assert old_delta > 0
     assert new_delta < old_delta / MEMORY_SHARE
+
+
+def _one_key_end_peak(count: int, folder: Path) -> int:
+    """The most memory of the closing walk when all rows of a pair repeat one key."""
+    tally = Tally()
+    with MobilityRows(
+        CATALOGUE, NAT, work_folder=folder, run_bytes=ONE_KEY_RUN * count
+    ) as checker:
+        for index in range(count):
+            odd = f"invented-{index}"
+            segment = ("resident", "worker", "visitor", odd)[index % 4]
+            kind = ("age_band", "gender", "nationality_group", odd)[index % 4]
+            for table, row in (
+                ("presence_hourly", _presence(segment=segment)),
+                ("od_hourly", _flow(segment=odd)),
+                ("presence_split_hourly", _split(kind, "other", "1")),
+                ("od_split_hourly", _split(kind, "other", "1", flow=True)),
+            ):
+                checker.row(tally, table, index, row)
+        assert len(_files(folder)) >= 12
+        gc.collect()
+        tracemalloc.start()
+        checker.end(tally)
+        _current, peak = tracemalloc.get_traced_memory()
+        tracemalloc.stop()
+    assert _report(tally.entries()) == [
+        ("DAT-169", "SPLIT_SUM_MISMATCH", 1, "refuse"),
+    ]
+    return peak
+
+
+def test_memory_does_not_grow_with_the_rows_of_one_key(tmp_path: Path) -> None:
+    growth = _one_key_end_peak(MEMORY_HIGH, tmp_path) - _one_key_end_peak(
+        MEMORY_LOW, tmp_path
+    )
+    assert growth < ONE_KEY_BYTES * (MEMORY_HIGH - MEMORY_LOW)
 
 
 def _crafted() -> list[
@@ -1157,6 +1195,76 @@ def test_hand_cases_write_the_whole_report(
     )
     assert _report(new_entries) == report
     assert new_marks == old_marks
+
+
+# Rows that repeat one key, and the total that the old rules hold the splits against.
+REPEATED_KEYS = {
+    "a later row of the same segment wins": (
+        "presence_hourly",
+        (
+            _presence(expanded_presence="1"),
+            _presence(segment="worker"),
+            _presence(segment="visitor"),
+            _presence(segment="invented", expanded_presence="500", panel_devices="1"),
+            _presence(expanded_presence="7"),
+        ),
+        "47",
+    ),
+    "the later row drops the group": (
+        "presence_hourly",
+        (*_presence_group(), _presence(panel_devices="")),
+        None,
+    ),
+    "the first segment of a flow wins with its latest row": (
+        "od_hourly",
+        (
+            _flow(segment="b", expanded_trips="3"),
+            _flow(segment="a", expanded_trips="99"),
+            _flow(segment="b", expanded_trips="40"),
+            _flow(segment="a", expanded_trips="98"),
+        ),
+        "40",
+    ),
+}
+
+
+@pytest.mark.parametrize("name,run_bytes", SETTINGS)
+@pytest.mark.parametrize("case", REPEATED_KEYS)
+def test_a_repeated_key_is_judged_as_by_the_old_rules(
+    tmp_path: Path, case: str, name: str, run_bytes: int | None
+) -> None:
+    table, counts, total = REPEATED_KEYS[case]
+    flow = table == "od_hourly"
+    split_table = "od_split_hourly" if flow else "presence_split_hourly"
+    # The kinds are mixed and each comes twice; a kind of no list adds no reason.
+    kinds = ("gender", "invented", "age_band", "nationality_group")
+    splits = tuple(
+        _split(kind, "other", count, flow=flow)
+        for count in ("1", str(int(total or "47") - 1))
+        for kind in kinds
+    )
+    tables = _as_tables({table: counts, split_table: splits})
+    old_entries, old_marks = _old(tables, CATALOGUE, NAT)
+    reasons = {entry.reason for entry in old_entries} - {"PANEL_BELOW_MINIMUM"}
+    assert reasons == (set() if total else {"SPLIT_ORPHAN_CELL"})
+    assert _new(
+        tables,
+        CATALOGUE,
+        NAT,
+        work_folder=None if name == "memory" else tmp_path,
+        run_bytes=run_bytes or 20_000_000,
+    ) == (old_entries, old_marks)
+
+
+def test_the_sum_of_an_unknown_kind_fails_as_today() -> None:
+    kinds = [_split("invented", "other", text) for text in ("Infinity", "-Infinity")]
+    tables = _as_tables(
+        {"presence_hourly": _presence_group(), "presence_split_hourly": kinds}
+    )
+    with pytest.raises(InvalidOperation):
+        _old(tables, CATALOGUE, NAT)
+    with pytest.raises(InvalidOperation):
+        _new(tables, CATALOGUE, NAT, work_folder=None, run_bytes=20_000_000)
 
 
 def _walk_count(groups: int) -> tuple[int, int, int]:

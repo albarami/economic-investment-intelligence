@@ -7,8 +7,6 @@ from pathlib import Path
 from typing import Self
 
 from eii_custodian.conformance.constants import (
-    ORDINARY_DAY_TYPES,
-    PANEL_MINIMUM,
     PRESENCE_SEGMENTS,
     TABLE_ORDINALS,
     Step,
@@ -19,17 +17,20 @@ from eii_custodian.conformance.rules_mobility import (
     SPLIT_KINDS,
     Row,
     _amount,
-    _date,
-    _integer,
+    _group_total,
     _key,
     _nationality_value,
+    _observation_reversed,
+    _panel_refused,
+    _range_reasons,
+    _resolution_reason,
     _value_allowed,
 )
 from eii_custodian.conformance.tally import Tally
 
 COUNT_TABLES = {
-    "presence_hourly": (("cell",), "expanded_presence", True),
-    "od_hourly": (("origin_cell", "destination_cell"), "expanded_trips", False),
+    "presence_hourly": (("cell",), "expanded_presence"),
+    "od_hourly": (("origin_cell", "destination_cell"), "expanded_trips"),
 }
 SPLIT_OF = {
     "presence_split_hourly": ("presence_hourly", ("cell",)),
@@ -64,8 +65,28 @@ VALUE_PART = 0
 NEGATIVE_PART = 1
 ORPHAN_PART = 2
 NATIONALITY_PART = 3
+# The last field of a log key: in one group the counts come before the splits, and
+# the splits come kind by kind.
 COUNT_MARK = "c"
 SPLIT_MARK = "s"
+
+
+class _Group:
+    """What the end walk holds of one group, however many rows repeat its key."""
+
+    def __init__(self, first: int) -> None:
+        self.first = first  # its first count row
+        self.members: dict[str, Row] = {}  # the last row of each deciding segment
+        self.judged = False
+        self.total: Decimal | None = None  # None: no kept group
+        self.kind = ""
+        self.sum = Decimal("0")  # of the kind that is being read
+        self.sums: dict[str, Decimal] = {}  # of the finished kinds of SPLIT_KINDS
+
+    def close_kind(self) -> None:
+        if self.kind in SPLIT_KINDS:
+            self.sums[self.kind] = self.sum
+        self.sum = Decimal("0")
 
 
 class MobilityRows:
@@ -94,8 +115,10 @@ class MobilityRows:
     def __enter__(self) -> Self:
         return self
 
-    def __exit__(self, kind: object, *raised: object) -> None:
-        self._logs.__exit__(kind, *raised)
+    def __exit__(
+        self, kind: object, problem: BaseException | None, trace: object
+    ) -> None:
+        self._logs.__exit__(kind, problem, trace)
 
     def row(self, tally: Tally, table: str, index: int, row: Row) -> None:
         """Say what this row tells alone, write its log line and keep no row."""
@@ -115,7 +138,11 @@ class MobilityRows:
             raise ValueError("the table is not of the contract")
 
     def forget(self, table: str) -> None:
-        """Drop every line, count and flag kept from a refused table."""
+        """Drop every line, count and flag kept from a refused table.
+
+        What `row` already said stays in its tally. The caller must discard the
+        draft tally that took the hits of the refused table, and start again.
+        """
         with self._logs.closed_on_error():
             self._check_table(table)
             self._logs.renew(table)
@@ -141,33 +168,17 @@ class MobilityRows:
     def _count_row(self, tally: Tally, table: str, index: int, row: Row) -> None:
         row_step, _group_step = GROUP_STEPS[table]
         tally.at(row_step, TABLE_ORDINALS[table])
-        panel = row.get("panel_devices", "")
-        parsed = _integer(panel)
-        if parsed is None and panel != "":
-            parsed = PANEL_MINIMUM - 1
-        if parsed is not None and parsed < PANEL_MINIMUM:
+        if _panel_refused(row):
             tally.hit("DAT-60", "PANEL_BELOW_MINIMUM", table, index)
         tally.at(RANGE_STEPS[table], TABLE_ORDINALS[table])
-        factor = row.get("expansion_factor", "")
-        parsed_factor = _amount(factor) if factor else None
-        if parsed_factor is not None and parsed_factor < 1:
-            tally.once("DAT-64", "EXPANSION_FACTOR", index)
-        hour = row.get("hour", "")
-        parsed_hour = _integer(hour)
-        if parsed_hour is not None and parsed_hour not in range(24):
-            tally.once("DAT-64", "HOUR_OUT_OF_RANGE", index)
-        if (
-            row.get("summer") == "true"
-            and row.get("day_type") not in ORDINARY_DAY_TYPES
-        ):
-            tally.once("DAT-64", "SUMMER_EVENT_DAY", index)
-        area, total_field, _presence = COUNT_TABLES[table]
+        for reason in _range_reasons(row):
+            tally.once("DAT-64", reason, index)
+        area, total_field = COUNT_TABLES[table]
         self._logs[table].add(
-            _key(row, area),
+            (*_key(row, area), COUNT_MARK),
             index,
-            COUNT_MARK,
             row.get("segment", ""),
-            panel,
+            row.get("panel_devices", ""),
             row.get(total_field, ""),
         )
 
@@ -184,10 +195,8 @@ class MobilityRows:
             tally.once("DAT-169", "NEGATIVE_COUNT", index)
         area = SPLIT_OF[table][1]
         self._logs[table].add(
-            _key(row, area),
+            (*_key(row, area), SPLIT_MARK + kind),
             index,
-            SPLIT_MARK,
-            kind,
             value,
             row.get("count", ""),
         )
@@ -196,7 +205,7 @@ class MobilityRows:
         tally.at(Step.MOBILITY_WINDOW_ROWS, TABLE_ORDINALS[table])
         start = row.get("observation_start", "")
         end = row.get("observation_end", "")
-        if _date(start) is not None and _date(end) is not None and start > end:
+        if _observation_reversed(start, end):
             tally.hit("DAT-05", "OBSERVATION_REVERSED", table, index)
         if start or end:
             pair = (start, end)
@@ -218,18 +227,9 @@ class MobilityRows:
                 self._missing_cell[table] = True
                 continue
             tally.at(Step.MOBILITY_CELL_DETAILS, TABLE_ORDINALS[table], part)
-            resolution, in_greater_doha = self._catalogue[cell]
-            if resolution not in {"7", "8", "9"} or in_greater_doha not in {
-                "true",
-                "false",
-            }:
-                tally.once("DAT-62", "CATALOGUE_RESOLUTION_MISSING", index)
-                continue
-            if role == "od":
-                if resolution != "7":
-                    tally.once("DAT-62", "CELL_RESOLUTION", index)
-            elif resolution not in {"8", "9"}:
-                tally.once("DAT-62", "CELL_RESOLUTION", index)
+            reason = _resolution_reason(self._catalogue[cell], role)
+            if reason is not None:
+                tally.once("DAT-62", reason, index)
 
     def _catalogue_end(self, tally: Tally) -> None:
         tally.at(Step.MOBILITY_CELL_CHECK, TABLE_ORDINALS["presence_hourly"])
@@ -259,147 +259,92 @@ class MobilityRows:
             tally.once("DAT-05", "OBSERVATION_WINDOWS")
 
     def _pair_end(self, tally: Tally, count_table: str, split_table: str) -> None:
-        _area, total_field, presence = COUNT_TABLES[count_table]
-        _row_step, group_step = GROUP_STEPS[count_table]
         current: tuple[str, ...] | None = None
-        count_lines: list[tuple[int, tuple[str, ...]]] = []
-        split_lines: list[tuple[int, tuple[str, ...]]] = []
+        group = _Group(0)
         for key, index, rest in walk(self._logs[count_table], self._logs[split_table]):
-            if current is not None and key != current:
-                self._finish_group(
-                    tally,
-                    count_table,
-                    split_table,
-                    count_lines,
-                    split_lines,
-                    total_field,
-                    presence,
-                    group_step,
-                )
-                count_lines = []
-                split_lines = []
-            current = key
-            if rest[0] == COUNT_MARK:
-                count_lines.append((index, rest))
+            if key[:-1] != current:
+                if current is not None:
+                    self._finish_group(tally, count_table, split_table, group)
+                current = key[:-1]
+                group = _Group(index)
+            if key[-1] == COUNT_MARK:
+                self._keep_count(count_table, group, rest)
             else:
-                split_lines.append((index, rest))
+                self._judge_group(tally, count_table, group)
+                kind = key[-1].removeprefix(SPLIT_MARK)
+                self._judge_split(tally, split_table, group, index, kind, rest)
         if current is not None:
-            self._finish_group(
-                tally,
-                count_table,
-                split_table,
-                count_lines,
-                split_lines,
-                total_field,
-                presence,
-                group_step,
-            )
+            self._finish_group(tally, count_table, split_table, group)
         _row_step, list_step, _totals_step = SPLIT_STEPS[split_table]
         tally.at(list_step, TABLE_ORDINALS[split_table])
         if self._list_needed[split_table] and self._no_group.refusal is not None:
             tally.once("DAT-169", self._no_group.refusal)
 
-    def _finish_group(
+    @staticmethod
+    def _keep_count(table: str, group: _Group, rest: tuple[str, ...]) -> None:
+        """Keep the last row of a segment that can decide the group, and no other."""
+        segment, panel, amount = rest
+        if table == "presence_hourly":
+            deciding = segment in PRESENCE_SEGMENTS
+        else:  # a flow is judged by the first segment that came
+            deciding = not group.members or segment in group.members
+        if deciding:
+            _area, total_field = COUNT_TABLES[table]
+            group.members[segment] = {"panel_devices": panel, total_field: amount}
+
+    @staticmethod
+    def _judge_group(tally: Tally, table: str, group: _Group) -> None:
+        """Find the total once, when the last count row of the group is read."""
+        if group.judged:
+            return
+        group.judged = True
+        if not group.members:
+            return
+        _area, total_field = COUNT_TABLES[table]
+        group.total, negative = _group_total(group.members, table, total_field)
+        if negative:
+            _row_step, group_step = GROUP_STEPS[table]
+            tally.at(group_step, TABLE_ORDINALS[table])
+            tally.once("DAT-169", "NEGATIVE_COUNT")
+
+    def _judge_split(
         self,
         tally: Tally,
-        count_table: str,
-        split_table: str,
-        count_lines: list[tuple[int, tuple[str, ...]]],
-        split_lines: list[tuple[int, tuple[str, ...]]],
-        total_field: str,
-        presence: bool,
-        group_step: int,
+        table: str,
+        group: _Group,
+        index: int,
+        kind: str,
+        rest: tuple[str, ...],
     ) -> None:
-        total: Decimal | str | None = None
-        first = 0
-        if count_lines:
-            first = min(index for index, _rest in count_lines)
-            members_rows = [
-                (
-                    index,
-                    {
-                        "segment": rest[1],
-                        "panel_devices": rest[2],
-                        total_field: rest[3],
-                    },
-                )
-                for index, rest in count_lines
-            ]
-            total = self._kept_total(members_rows, total_field, presence)
-            tally.at(group_step, TABLE_ORDINALS[count_table])
-            if total == "negative":
-                tally.once("DAT-169", "NEGATIVE_COUNT")
-        kept = isinstance(total, Decimal)
-        row_step, _list_step, totals_step = SPLIT_STEPS[split_table]
-        sums: dict[str, Decimal] = {}
-        seen: set[str] = set()
-        for index, rest in split_lines:
-            if not kept:
-                tally.at(row_step, TABLE_ORDINALS[split_table], ORPHAN_PART)
-                tally.once("DAT-169", "SPLIT_ORPHAN_CELL", index)
-                continue
-            kind = rest[1]
-            value = rest[2]
-            count = _amount(rest[3])
-            if count is not None:
-                sums[kind] = sums.get(kind, Decimal("0")) + count
-            seen.add(kind)
-            if kind == "nationality_group":
-                self._list_needed[split_table] = True
-                tally.at(row_step, TABLE_ORDINALS[split_table], NATIONALITY_PART)
-                if value not in self._groups:  # the list is prepared once, not here
-                    _nationality_value(tally, value, self._no_group, index)
-        if not kept or not isinstance(total, Decimal):
+        row_step, _list_step, _totals_step = SPLIT_STEPS[table]
+        if group.total is None:
+            tally.at(row_step, TABLE_ORDINALS[table], ORPHAN_PART)
+            tally.once("DAT-169", "SPLIT_ORPHAN_CELL", index)
             return
+        if kind != group.kind:
+            group.close_kind()
+            group.kind = kind
+        value, text = rest
+        count = _amount(text)
+        if count is not None:
+            group.sum += count
+        if kind == "nationality_group":
+            self._list_needed[table] = True
+            tally.at(row_step, TABLE_ORDINALS[table], NATIONALITY_PART)
+            if value not in self._groups:  # the list is prepared once, not here
+                _nationality_value(tally, value, self._no_group, index)
+
+    def _finish_group(
+        self, tally: Tally, count_table: str, split_table: str, group: _Group
+    ) -> None:
+        self._judge_group(tally, count_table, group)
+        if group.total is None:
+            return
+        group.close_kind()
+        _row_step, _list_step, totals_step = SPLIT_STEPS[split_table]
         for part, kind in enumerate(SPLIT_KINDS):
             tally.at(totals_step, TABLE_ORDINALS[split_table], part)
-            if kind not in seen:
-                tally.once("DAT-169", "SPLIT_KIND_MISSING", first)
-            elif sums.get(kind, Decimal("0")) != total:
-                tally.once("DAT-169", "SPLIT_SUM_MISMATCH", first)
-
-    def _kept_total(
-        self,
-        members_rows: list[tuple[int, Row]],
-        total_field: str,
-        presence: bool,
-    ) -> Decimal | str | None:
-        members: dict[str, Row] = {}
-        for _index, row in members_rows:
-            members[row.get("segment", "")] = row
-        if presence:
-            if not all(name in members for name in PRESENCE_SEGMENTS):
-                return None
-            panels = [
-                members[name].get("panel_devices", "") for name in PRESENCE_SEGMENTS
-            ]
-            if any(
-                not panel.isdigit() or int(panel) < PANEL_MINIMUM for panel in panels
-            ):
-                return None
-            amounts = [
-                _amount(members[name].get("expanded_presence", ""))
-                for name in PRESENCE_SEGMENTS
-            ]
-            if any(value is None for value in amounts):
-                return None
-            if any(value < 0 for value in amounts if value is not None):
-                return "negative"
-            return sum(
-                (
-                    Decimal(members[name]["expanded_presence"])
-                    for name in PRESENCE_SEGMENTS
-                ),
-                Decimal("0"),
-            )
-        row = next(iter(members.values()))
-        parsed_total = _amount(row.get(total_field, ""))
-        if (
-            row.get("panel_devices", "").isdigit()
-            and int(row["panel_devices"]) >= PANEL_MINIMUM
-            and parsed_total is not None
-        ):
-            if parsed_total < 0:
-                return "negative"
-            return Decimal(row[total_field])
-        return None
+            if kind not in group.sums:
+                tally.once("DAT-169", "SPLIT_KIND_MISSING", group.first)
+            elif group.sums[kind] != group.total:
+                tally.once("DAT-169", "SPLIT_SUM_MISMATCH", group.first)
