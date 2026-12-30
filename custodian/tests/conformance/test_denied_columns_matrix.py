@@ -52,6 +52,7 @@ ONE_OF_EACH = (
     "gender",
     "age",
     "nationality",
+    "citizenship",
     "ethnicity",
     "religion",
     "language",

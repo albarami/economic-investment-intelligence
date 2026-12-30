@@ -387,6 +387,53 @@ def test_only_a_partition_can_become_weights() -> None:
             pooled_shape_weights(changed)
 
 
+HALF = Fraction(1, 2)
+FLAT = PooledDayShape("retail", "weekday", (HALF, HALF), (Fraction(1),) * 2, 1, False)
+UNEVEN = replace(
+    FLAT,
+    shares=(Fraction(1, 4), Fraction(3, 4)),
+    weights=(HALF, Fraction(3, 2)),
+)
+
+
+@pytest.mark.parametrize(
+    "day",
+    [
+        pytest.param(replace(FLAT, shares=(), weights=()), id="no hour"),
+        pytest.param(replace(FLAT, shares=(Fraction(1),)), id="an hour missing"),
+        pytest.param(replace(FLAT, kept_venues=-1), id="fewer than no venue"),
+        pytest.param(replace(FLAT, kept_venues=2), id="flat with enough venues"),
+        pytest.param(UNEVEN, id="flat by name and uneven"),
+        pytest.param(
+            replace(UNEVEN, shares=(HALF, HALF), pooled=True, kept_venues=2),
+            id="weights of other shares",
+        ),
+        pytest.param(
+            PooledDayShape(
+                "retail",
+                "weekday",
+                (HALF, Fraction(1, 4)),
+                (Fraction(1), HALF),
+                2,
+                True,
+            ),
+            id="shares below one",
+        ),
+    ],
+)
+def test_a_day_that_contradicts_itself_becomes_no_weight(day: PooledDayShape) -> None:
+    """Each day breaks one rule; the flat day and the uneven pooled day are good."""
+
+    def shapes(one: PooledDayShape) -> PooledShapes:
+        entry = cache_bytes("invented.bin", b"fixture")
+        return PooledShapes((one,), 2, ("invented",), POOLED_LINEAGE, entry, ())
+
+    assert pooled_shape_weights(shapes(FLAT))
+    assert pooled_shape_weights(shapes(replace(UNEVEN, pooled=True, kept_venues=2)))
+    with pytest.raises(MobilityRefusal, match=r"^missing_calibration$"):
+        pooled_shape_weights(shapes(day))
+
+
 def test_profiles_expose_only_two_typical_days() -> None:
     profiles = typical_weather_profiles(
         weather_payload(), history_rule(), ((6, 1), (8, 31))
