@@ -821,7 +821,12 @@ def test_t6_wrong_index_with_identical_contents(tmp_path):
     other = tmp_path / "other-index.json"
     other.write_bytes(index.read_bytes())
     with pytest.raises(SealedWorldError, match=r"^RECORD_BINDING$"):
-        build.prepare_world(replace(inputs, source_files=((other, receipt, body),)))
+        build.prepare_world(
+            replace(
+                inputs,
+                source_files=((other, receipt, body), *inputs.source_files[1:]),
+            )
+        )
 
 
 @pytest.mark.parametrize("damaged", [False, True])
