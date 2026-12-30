@@ -27,7 +27,7 @@ def _share(text: str) -> Fraction:
     return share
 
 
-def ordered[T: str | tuple[str, str]](
+def ordered[T: str | int | tuple[str, str]](
     items: Iterable[T], seed: str, name: str
 ) -> list[T]:
     sequence = sorted(items)
