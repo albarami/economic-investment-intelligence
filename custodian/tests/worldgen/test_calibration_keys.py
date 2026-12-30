@@ -151,10 +151,30 @@ WAITING = {
 }
 # Each entry of the manifest that no row of the table names, with what brought it.
 _PART_A = "eii_custodian.worldgen.employment.inputs:read_parameters"
+_RULES = "eii_custodian.mobility.published_rules:load_published_rules"
 BROUGHT = {
     "emp.financial_centre_jobs": _PART_A,
     "emp.pooled_spread": _PART_A,
     "emp.input_activity_mix": _PART_A,
+    "sched.government_arrival": _RULES,
+    "sched.government_work": _RULES,
+    "sched.metro": _RULES,
+    "sched.metro_friday": _RULES,
+    "sched.tram": _RULES,
+    "sched.tram_friday": _RULES,
+    "sched.outdoor_ban": _RULES,
+    "sched.doha_bus_passengers_over": _RULES,
+    "sched.doha_morning": _RULES,
+    "sched.doha_midday": _RULES,
+    "sched.doha_evening": _RULES,
+    "sched.ramadan_work_year": _RULES,
+    "sched.ramadan_government": _RULES,
+    "sched.ramadan_private_daily_hours": _RULES,
+    "sched.ramadan_private_weekly_hours": _RULES,
+    "sched.ramadan_rail_year": _RULES,
+    "sched.ramadan_metro": _RULES,
+    "sched.ramadan_metro_friday_start": _RULES,
+    "sched.ramadan_tram_friday": _RULES,
 }
 BORROWED = frozenset(NOT_CARRIED) | frozenset(UNWRITTEN)
 

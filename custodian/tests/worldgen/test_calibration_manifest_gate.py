@@ -212,8 +212,8 @@ def test_whole_committed_manifest_and_each_entry():
     assert tuple(key for key, word in EXPECTED.items() if word == DERIVED) == (
         DERIVED_WAITING
     )
-    assert len(EXPECTED) == 93
-    assert sum(word not in {METADATA, DERIVED} for word in EXPECTED.values()) == 84
+    assert len(EXPECTED) == 112
+    assert sum(word not in {METADATA, DERIVED} for word in EXPECTED.values()) == 103
     with pytest.raises(ManifestError, match=f"^{DERIVED}$"):
         validate_manifest(body, sources)
 
