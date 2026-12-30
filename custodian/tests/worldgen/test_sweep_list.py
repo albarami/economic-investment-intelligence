@@ -8,15 +8,23 @@ from pathlib import Path
 import pytest
 import yaml
 from custodian.tests.repository_root import repository_root
+from custodian.tests.worldgen.test_calibration_manifest_gate import (
+    DERIVED,
+    EXPECTED,
+    METADATA,
+)
 from custodian.tests.worldgen.test_sealed_world_manifest import anchor
 
 from eii_custodian.worldgen.calibration.manifest import (
+    Manifest,
     ManifestError,
+    Parameter,
     validate_manifest,
 )
 from eii_custodian.worldgen.calibration.sweep import (
     SweepError,
     SweepRun,
+    _proof,
     settings_for_run,
     sweep_runs,
 )
@@ -340,6 +348,24 @@ def test_t8_alias_and_block_never_change_another_setting():
             settings_for_run(body, (), run)
         held = validate_manifest(body, ()).parameter("test.hold").value
         assert held == "keep"
+    anchored = b""""test.hold":
+  status: ASSUMED
+  value: "keep"
+  range: ["keep", "held"]
+  sweep: ["keep", "held"]
+"test.anchored":
+  status: ASSUMED
+  value: &v "mid"
+  range: ["low", "mid"]
+  sweep: ["low", "mid"]
+"""
+    manifest = validate_manifest(anchored, ())
+    runs, _pinned = sweep_runs(manifest)
+    run = next(
+        item for item in runs if item.key == "test.anchored" and not item.is_default
+    )
+    with pytest.raises(SweepError, match=r"^SWEEP_REPLACE$"):
+        settings_for_run(anchored, (), run)
     twin = b""""test.hold":
   status: ASSUMED
   value: "low"
@@ -370,21 +396,25 @@ def test_t9_tracked_parts_run_count_and_each_run_file():
     document = yaml.compose(text, Loader=yaml.SafeLoader)
     assert isinstance(document, yaml.MappingNode)
     expected_runs = 0
+    actual_runs = 0
     for key, row in document.value:
         part = text[key.start_mark.index : row.end_mark.index].encode()
+        expected = EXPECTED[key.value]
+        if expected in {METADATA, DERIVED}:
+            with pytest.raises(ManifestError, match=f"^{expected}$"):
+                validate_manifest(part, sources)
+            continue
+        manifest = validate_manifest(part, sources)
+        assert [(item.key, item.status) for item in manifest.parameters] == [
+            (key.value, expected)
+        ]
+        runs, pinned = sweep_runs(manifest)
+        listed = manifest.parameter(key.value).sweep
+        assert len(runs) == len(listed)
+        expected_runs += len(listed)
+        actual_runs += len(runs)
         loaded = yaml.safe_load(part)
         entry = loaded[key.value]
-        if type(entry) is dict and type(entry.get("sweep")) is list:
-            expected_runs += len(entry["sweep"])
-        try:
-            manifest = validate_manifest(part, sources)
-        except ManifestError:
-            continue
-        runs, pinned = sweep_runs(manifest)
-        counted = 0
-        if type(entry) is dict and type(entry.get("sweep")) is list:
-            counted = len(entry["sweep"])
-        assert len(runs) == counted
         if type(entry) is dict and "pinned_to" in entry:
             assert pinned == (key.value,)
         else:
@@ -395,17 +425,8 @@ def test_t9_tracked_parts_run_count_and_each_run_file():
             assert after.parameter(run.key).value == run.value
             if run.is_default:
                 assert changed == part
-    whole = 0
-    loaded_whole = yaml.compose(text, Loader=yaml.SafeLoader)
-    assert isinstance(loaded_whole, yaml.MappingNode)
-    for key, row in loaded_whole.value:
-        part = text[key.start_mark.index : row.end_mark.index].encode()
-        loaded = yaml.safe_load(part)
-        entry = loaded.get(key.value) if type(loaded) is dict else None
-        if type(entry) is dict and type(entry.get("sweep")) is list:
-            whole += len(entry["sweep"])
-    assert expected_runs == whole
-    assert expected_runs > 0
+    assert actual_runs == expected_runs
+    assert actual_runs > 0
 
 
 def test_t10_refusal_hides_key_and_value():
@@ -496,3 +517,631 @@ def test_decimal_duplicate_uses_numeric_equality():
 """
     with pytest.raises(SweepError, match=r"^SWEEP_DUPLICATE$"):
         sweep_runs(_manifest(body, ()))
+
+
+def _assert_sweep(error: BaseException, word: str) -> None:
+    assert isinstance(error, SweepError)
+    assert error.args == (word,)
+    assert error.__cause__ is None
+    assert error.__context__ is None
+    shown = _refusal_text(error)
+    assert "MANIFEST_" not in shown
+
+
+def _nondefault(body: bytes, sources: tuple = ()) -> SweepRun:
+    manifest = _manifest(body, sources)
+    runs, _pinned = sweep_runs(manifest)
+    return next(run for run in runs if not run.is_default)
+
+
+def _default(body: bytes, sources: tuple = ()) -> SweepRun:
+    manifest = _manifest(body, sources)
+    runs, _pinned = sweep_runs(manifest)
+    return next(run for run in runs if run.is_default)
+
+
+@pytest.mark.parametrize(
+    "body,expected",
+    [
+        (
+            b""""test.alpha":
+  status: ASSUMED
+  value: "mid"
+  range: ["R&D", "mid"]
+  sweep: ["R&D", "mid"]
+""",
+            b""""test.alpha":
+  status: ASSUMED
+  value: "R&D"
+  range: ["R&D", "mid"]
+  sweep: ["R&D", "mid"]
+""",
+        ),
+        (
+            b""""test.alpha":
+  status: ASSUMED
+  value: "mid"
+  range: ["a*b", "mid"]
+  sweep: ["a*b", "mid"]
+""",
+            b""""test.alpha":
+  status: ASSUMED
+  value: "a*b"
+  range: ["a*b", "mid"]
+  sweep: ["a*b", "mid"]
+""",
+        ),
+        (
+            b""""test.alpha":
+  status: ASSUMED
+  value: "mid"
+  range: ['R&D', "mid"]
+  sweep: ['R&D', "mid"]
+""",
+            b""""test.alpha":
+  status: ASSUMED
+  value: 'R&D'
+  range: ['R&D', "mid"]
+  sweep: ['R&D', "mid"]
+""",
+        ),
+        (
+            b""""test.alpha":
+  status: ASSUMED
+  value: "mid"
+  range: ["&x", "mid"]
+  sweep: ["&x", "mid"]
+""",
+            b""""test.alpha":
+  status: ASSUMED
+  value: "&x"
+  range: ["&x", "mid"]
+  sweep: ["&x", "mid"]
+""",
+        ),
+        (
+            b""""test.alpha":
+  status: ASSUMED
+  value: mid
+  range: [R&D, mid]
+  sweep: [R&D, mid]
+""",
+            b""""test.alpha":
+  status: ASSUMED
+  value: R&D
+  range: [R&D, mid]
+  sweep: [R&D, mid]
+""",
+        ),
+        (
+            b""""test.alpha":
+  status: ASSUMED
+  value: mid
+  range: [a*b, mid]
+  sweep: [a*b, mid]
+""",
+            b""""test.alpha":
+  status: ASSUMED
+  value: a*b
+  range: [a*b, mid]
+  sweep: [a*b, mid]
+""",
+        ),
+        (
+            b""""test.alpha":
+  status: ASSUMED
+  value: "R&D"
+  range: ["R&D", "mid"]
+  sweep: ["R&D", "mid"]
+""",
+            b""""test.alpha":
+  status: ASSUMED
+  value: "mid"
+  range: ["R&D", "mid"]
+  sweep: ["R&D", "mid"]
+""",
+        ),
+    ],
+)
+def test_t11_quoted_and_plain_ampersand_star_are_ordinary(body, expected):
+    run = _nondefault(body)
+    assert settings_for_run(body, (), run) == expected
+    assert settings_for_run(body, (), _default(body)) == body
+
+
+T12_COMMENT = b""""test.alpha":
+  status: ASSUMED
+  value: !!str # keep
+    "mid"
+  range: ["low", "mid"]
+  sweep: ["low", "mid"]
+"""
+T12_BREAK = b""""test.alpha":
+  status: ASSUMED
+  value: !!str
+    "mid"
+  range: ["low", "mid"]
+  sweep: ["low", "mid"]
+"""
+T12_LIST = b""""test.alpha":
+  status: ASSUMED
+  value: "mid"
+  range: ["low", "mid"]
+  sweep: [!!str # c
+    "low", "mid"]
+"""
+T12_LINE = b""""test.alpha":
+  status: ASSUMED
+  value: !!str "mid"
+  range: ["low", "mid"]
+  sweep: ["low", "mid"]
+"""
+T12_LINE_OUT = b""""test.alpha":
+  status: ASSUMED
+  value: "low"
+  range: ["low", "mid"]
+  sweep: ["low", "mid"]
+"""
+
+
+@pytest.mark.parametrize("body", [T12_COMMENT, T12_BREAK, T12_LIST])
+def test_t12_comment_or_break_between_tag_and_value_refused(body):
+    assert settings_for_run(body, (), _default(body)) == body
+    with pytest.raises(SweepError, match=r"^SWEEP_REPLACE$") as caught:
+        settings_for_run(body, (), _nondefault(body))
+    _assert_sweep(caught.value, "SWEEP_REPLACE")
+
+
+def test_t12_tag_and_text_on_one_line_gives_exact_bytes():
+    assert settings_for_run(T12_LINE, (), _default(T12_LINE)) == T12_LINE
+    assert settings_for_run(T12_LINE, (), _nondefault(T12_LINE)) == T12_LINE_OUT
+
+
+T13_BODY = b""""test.alpha":
+  status: ASSUMED
+  value: mid
+  range: ["lo w", mid]
+  sweep: [lo
+ w, mid]
+"""
+
+
+def test_t13_plain_list_item_over_two_lines_refused():
+    assert settings_for_run(T13_BODY, (), _default(T13_BODY)) == T13_BODY
+    with pytest.raises(SweepError, match=r"^SWEEP_REPLACE$") as caught:
+        settings_for_run(T13_BODY, (), _nondefault(T13_BODY))
+    _assert_sweep(caught.value, "SWEEP_REPLACE")
+
+
+T14_BODY = b""""test.n":
+  status: ASSUMED
+  value: 0
+  range: [0, 1]
+  sweep: [0, 1]
+"""
+T14_OUT = b""""test.n":
+  status: ASSUMED
+  value: 1
+  range: [0, 1]
+  sweep: [0, 1]
+"""
+
+
+def test_t14_boolean_true_is_not_listed_integer_one():
+    manifest = _manifest(T14_BODY, ())
+    runs, _pinned = sweep_runs(manifest)
+    run = next(item for item in runs if item.place == 1)
+    assert run.value == 1
+    assert type(run.value) is int
+    assert settings_for_run(T14_BODY, (), run) == T14_OUT
+    with pytest.raises(SweepError, match=r"^SWEEP_PLACE$") as caught:
+        settings_for_run(T14_BODY, (), replace(run, value=True))
+    _assert_sweep(caught.value, "SWEEP_PLACE")
+
+
+T15_BODY = b""""test.a": &row
+  status: ASSUMED
+  value: "low"
+  range: ["low", "mid"]
+  sweep: ["low", "mid"]
+"test.b": *row
+"""
+
+
+def test_t15_shared_row_that_would_change_two_settings_refused():
+    manifest = _manifest(T15_BODY, ())
+    runs, _pinned = sweep_runs(manifest)
+    run = next(item for item in runs if item.key == "test.a" and not item.is_default)
+    with pytest.raises(SweepError, match=r"^SWEEP_PROOF$") as caught:
+        settings_for_run(T15_BODY, (), run)
+    _assert_sweep(caught.value, "SWEEP_PROOF")
+    held = validate_manifest(T15_BODY, ()).parameter("test.b").value
+    assert held == "low"
+    parent = _man(
+        PARENT_SHA,
+        _param(),
+        _param(key="test.beta", value="left", sweep=("left", "right")),
+    )
+    changed = _man(
+        PARENT_SHA,
+        _param(),
+        _param(key="test.beta", value="low", sweep=("left", "right")),
+    )
+    with pytest.raises(SweepError, match=r"^SWEEP_PROOF$") as other:
+        _proof(parent, changed, RUN_LOW)
+    _assert_sweep(other.value, "SWEEP_PROOF")
+
+
+def _param(
+    key: str = "test.alpha",
+    status: str = "ASSUMED",
+    value: str | int | bool = "mid",
+    sources: tuple[str, ...] = (),
+    sweep: tuple[str | int | bool, ...] = ("low", "mid"),
+) -> Parameter:
+    return Parameter(key, status, value, sources, sweep)
+
+
+def _man(sha: str, *entries: Parameter) -> Manifest:
+    return Manifest(sha, entries)
+
+
+PARENT_SHA = "a" * 64
+OTHER_SHA = "b" * 64
+RUN_LOW = SweepRun("test.alpha", 0, "low", False, PARENT_SHA)
+RUN_MID = SweepRun("test.alpha", 1, "mid", True, PARENT_SHA)
+
+
+def test_t16_proof_compares_each_field_alone():
+    parent = _man(PARENT_SHA, _param())
+    changed = _man(PARENT_SHA, _param(value="low"))
+    _proof(parent, changed, RUN_LOW)
+    with pytest.raises(SweepError, match=r"^SWEEP_PROOF$") as caught:
+        _proof(parent, _man(PARENT_SHA, _param(), _param(key="test.beta")), RUN_LOW)
+    _assert_sweep(caught.value, "SWEEP_PROOF")
+    with pytest.raises(SweepError, match=r"^SWEEP_PROOF$") as caught:
+        _proof(parent, _man(PARENT_SHA, _param(key="test.other", value="low")), RUN_LOW)
+    _assert_sweep(caught.value, "SWEEP_PROOF")
+    with pytest.raises(SweepError, match=r"^SWEEP_PROOF$") as caught:
+        _proof(
+            parent, _man(PARENT_SHA, _param(status="ANCHORED", value="low")), RUN_LOW
+        )
+    _assert_sweep(caught.value, "SWEEP_PROOF")
+    with pytest.raises(SweepError, match=r"^SWEEP_PROOF$") as caught:
+        _proof(
+            parent,
+            _man(PARENT_SHA, _param(value="low", sources=("src",))),
+            RUN_LOW,
+        )
+    _assert_sweep(caught.value, "SWEEP_PROOF")
+    with pytest.raises(SweepError, match=r"^SWEEP_PROOF$") as caught:
+        _proof(
+            parent,
+            _man(PARENT_SHA, _param(value="low", sweep=("low", "mid", "high"))),
+            RUN_LOW,
+        )
+    _assert_sweep(caught.value, "SWEEP_PROOF")
+    with pytest.raises(SweepError, match=r"^SWEEP_PROOF$") as caught:
+        _proof(
+            _man(
+                PARENT_SHA,
+                _param(),
+                _param(key="test.beta", value="left", sweep=("left", "right")),
+            ),
+            _man(
+                PARENT_SHA,
+                _param(value="low"),
+                _param(key="test.beta", value="right", sweep=("left", "right")),
+            ),
+            RUN_LOW,
+        )
+    _assert_sweep(caught.value, "SWEEP_PROOF")
+    with pytest.raises(SweepError, match=r"^SWEEP_PROOF$") as caught:
+        _proof(parent, parent, RUN_LOW)
+    _assert_sweep(caught.value, "SWEEP_PROOF")
+    with pytest.raises(SweepError, match=r"^SWEEP_PROOF$") as caught:
+        _proof(parent, _man(OTHER_SHA, _param()), RUN_MID)
+    _assert_sweep(caught.value, "SWEEP_PROOF")
+    with pytest.raises(SweepError, match=r"^SWEEP_PROOF$") as caught:
+        _proof(parent, _man(PARENT_SHA, _param(value="low")), RUN_MID)
+    _assert_sweep(caught.value, "SWEEP_PROOF")
+    with pytest.raises(SweepError, match=r"^SWEEP_PROOF$") as caught:
+        _proof(
+            _man(PARENT_SHA, _param(value="low")),
+            _man(PARENT_SHA, _param(value="mid")),
+            RUN_MID,
+        )
+    _assert_sweep(caught.value, "SWEEP_PROOF")
+    with pytest.raises(SweepError, match=r"^SWEEP_PROOF$") as caught:
+        _proof(
+            parent,
+            _man(PARENT_SHA, _param(value="high", sweep=("low", "mid", "high"))),
+            RUN_LOW,
+        )
+    _assert_sweep(caught.value, "SWEEP_PROOF")
+    with pytest.raises(SweepError, match=r"^SWEEP_PROOF$") as caught:
+        _proof(parent, _man(PARENT_SHA, _param(value="other")), RUN_LOW)
+    _assert_sweep(caught.value, "SWEEP_PROOF")
+
+
+def test_t16_malformed_run_fields_are_shape():
+    body = T1_BODY
+    run = _nondefault(body, SOURCE)
+    with pytest.raises(SweepError, match=r"^SWEEP_SHAPE$"):
+        settings_for_run(body, SOURCE, object())  # type: ignore[arg-type]
+    with pytest.raises(SweepError, match=r"^SWEEP_SHAPE$"):
+        settings_for_run(body, SOURCE, replace(run, key=1))  # type: ignore[arg-type]
+    with pytest.raises(SweepError, match=r"^SWEEP_SHAPE$"):
+        settings_for_run(body, SOURCE, replace(run, place=True))  # type: ignore[arg-type]
+    with pytest.raises(SweepError, match=r"^SWEEP_SHAPE$"):
+        settings_for_run(body, SOURCE, replace(run, is_default=1))  # type: ignore[arg-type]
+
+
+@pytest.mark.parametrize(
+    "body,expected",
+    [
+        (
+            b""""test.alpha":
+  status: ASSUMED
+  value: "keep"
+  range: ["a # b", "keep"]
+  sweep: ["a # b", "keep"]
+""",
+            b""""test.alpha":
+  status: ASSUMED
+  value: "a # b"
+  range: ["a # b", "keep"]
+  sweep: ["a # b", "keep"]
+""",
+        ),
+        (
+            b""""test.alpha":
+  status: ASSUMED
+  value: "keep"
+  range: ["!!str x", "keep"]
+  sweep: ["!!str x", "keep"]
+""",
+            b""""test.alpha":
+  status: ASSUMED
+  value: "!!str x"
+  range: ["!!str x", "keep"]
+  sweep: ["!!str x", "keep"]
+""",
+        ),
+        (
+            b""""test.alpha":
+  status: ASSUMED
+  value: 'here'
+  range: ['it''s', 'here']
+  sweep: ['it''s', 'here']
+""",
+            b""""test.alpha":
+  status: ASSUMED
+  value: 'it''s'
+  range: ['it''s', 'here']
+  sweep: ['it''s', 'here']
+""",
+        ),
+        (
+            b""""test.alpha":
+  status: ASSUMED
+  value: "keep"
+  range: ["a: b", "keep"]
+  sweep: ["a: b", "keep"]
+""",
+            b""""test.alpha":
+  status: ASSUMED
+  value: "a: b"
+  range: ["a: b", "keep"]
+  sweep: ["a: b", "keep"]
+""",
+        ),
+        (
+            b""""test.alpha":
+  status: ASSUMED
+  value: keep
+  range: [a#b, keep]
+  sweep: [a#b, keep]
+""",
+            b""""test.alpha":
+  status: ASSUMED
+  value: a#b
+  range: [a#b, keep]
+  sweep: [a#b, keep]
+""",
+        ),
+        (
+            b""""test.alpha":
+  status: ASSUMED
+  value: keep
+  range: ["?x", keep]
+  sweep: ["?x", keep]
+""",
+            b""""test.alpha":
+  status: ASSUMED
+  value: "?x"
+  range: ["?x", keep]
+  sweep: ["?x", keep]
+""",
+        ),
+        (
+            b""""test.alpha":
+  status: ASSUMED
+  value: "keep"
+  range: ["x]y", "keep"]
+  sweep: ["x]y", "keep"]
+""",
+            b""""test.alpha":
+  status: ASSUMED
+  value: "x]y"
+  range: ["x]y", "keep"]
+  sweep: ["x]y", "keep"]
+""",
+        ),
+        (T12_LINE, T12_LINE_OUT),
+        (
+            b""""test.alpha":
+  status: ASSUMED
+  value: ! mid
+  range: [low, mid]
+  sweep: [low, mid]
+""",
+            b""""test.alpha":
+  status: ASSUMED
+  value: low
+  range: [low, mid]
+  sweep: [low, mid]
+""",
+        ),
+        (
+            b""""test.alpha":
+  status: ASSUMED
+  value: "5"
+  range: ["4", "5"]
+  sweep: [!!str 4, "5"]
+""",
+            b""""test.alpha":
+  status: ASSUMED
+  value: !!str 4
+  range: ["4", "5"]
+  sweep: [!!str 4, "5"]
+""",
+        ),
+        (
+            b""""test.alpha":
+  status: ASSUMED
+  value: "keep"
+  range: ["keep", "sw ap"]
+  sweep:
+    - "keep"
+    - "sw
+      ap"
+""",
+            b""""test.alpha":
+  status: ASSUMED
+  value: "sw
+      ap"
+  range: ["keep", "sw ap"]
+  sweep:
+    - "keep"
+    - "sw
+      ap"
+""",
+        ),
+        (
+            b""""test.alpha":
+  status: ASSUMED
+  value: "mi
+    d"
+  range: ["low", "mi d"]
+  sweep: ["low", "mi d"]
+""",
+            b""""test.alpha":
+  status: ASSUMED
+  value: "low"
+  range: ["low", "mi d"]
+  sweep: ["low", "mi d"]
+""",
+        ),
+        (
+            b""""test.alpha":
+  status: ASSUMED
+  value: "mid" # keep
+  range: ["low", "mid"]
+  sweep: ["low", "mid"]
+""",
+            b""""test.alpha":
+  status: ASSUMED
+  value: "low" # keep
+  range: ["low", "mid"]
+  sweep: ["low", "mid"]
+""",
+        ),
+        (
+            b""""test.alpha":
+  status: ASSUMED
+  value:
+    # keep
+    "mid"
+  range: ["low", "mid"]
+  sweep: ["low", "mid"]
+""",
+            b""""test.alpha":
+  status: ASSUMED
+  value:
+    # keep
+    "low"
+  range: ["low", "mid"]
+  sweep: ["low", "mid"]
+""",
+        ),
+        (
+            b"""%YAML 1.1
+---
+"test.alpha":
+  status: ASSUMED
+  value: "mid"
+  range: ["low", "mid"]
+  sweep: ["low", "mid"]
+""",
+            b"""%YAML 1.1
+---
+"test.alpha":
+  status: ASSUMED
+  value: "low"
+  range: ["low", "mid"]
+  sweep: ["low", "mid"]
+""",
+        ),
+        (
+            b""""test.alpha": {status: ASSUMED, value: "mid", range: ["low", "mid"], sweep: ["low", "mid"]}
+""",
+            b""""test.alpha": {status: ASSUMED, value: "low", range: ["low", "mid"], sweep: ["low", "mid"]}
+""",
+        ),
+        (
+            b""""test.alpha": {status: ASSUMED, "value":"mid", range: ["low", "mid"], sweep: ["low", "mid"]}
+""",
+            b""""test.alpha": {status: ASSUMED, "value":"low", range: ["low", "mid"], sweep: ["low", "mid"]}
+""",
+        ),
+        (
+            b'"test.alpha":\r\n  status: ASSUMED\r\n  value: "mid"\r\n  range: ["low", "mid"]\r\n  sweep: ["low", "mid"]\r\n',
+            b'"test.alpha":\r\n  status: ASSUMED\r\n  value: "low"\r\n  range: ["low", "mid"]\r\n  sweep: ["low", "mid"]\r\n',
+        ),
+        (
+            b""""test.hold":
+  status: ASSUMED
+  value: "keep"
+  range: ["keep"]
+  sweep: ["keep"]
+"test.alpha":
+  status: ASSUMED
+  value: "mid"
+  range: &l ["low", "mid"]
+  sweep: *l
+""",
+            b""""test.hold":
+  status: ASSUMED
+  value: "keep"
+  range: ["keep"]
+  sweep: ["keep"]
+"test.alpha":
+  status: ASSUMED
+  value: "low"
+  range: &l ["low", "mid"]
+  sweep: *l
+""",
+        ),
+    ],
+)
+def test_t17_right_today_and_to_stay_right(body, expected):
+    run = next(
+        item
+        for item in sweep_runs(_manifest(body, ()))[0]
+        if item.key == "test.alpha" and not item.is_default
+    )
+    assert settings_for_run(body, (), run) == expected
+    defaults = [item for item in sweep_runs(_manifest(body, ()))[0] if item.is_default]
+    for item in defaults:
+        assert settings_for_run(body, (), item) == body

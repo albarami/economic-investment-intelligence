@@ -12,15 +12,16 @@ from dataclasses import dataclass
 from decimal import Decimal, InvalidOperation
 
 import yaml
+from yaml.tokens import AliasToken, AnchorToken, ScalarToken, TagToken
 
 from eii_custodian.worldgen.calibration.manifest import (
     Manifest,
+    ManifestError,
     Parameter,
     PublicAnchor,
     validate_manifest,
 )
 from eii_custodian.worldgen.employment.inputs import WorldRefusal
-from eii_custodian.worldgen.sealed import sha256
 
 REFUSALS = frozenset(
     {
@@ -37,6 +38,8 @@ REFUSALS = frozenset(
     }
 )
 _BLOCK = frozenset({"|", ">"})
+_SPAN_TOKENS = (AliasToken, AnchorToken, ScalarToken, TagToken)
+_BLANKS = " \t"
 
 
 class SweepError(WorldRefusal):
@@ -119,10 +122,15 @@ def sweep_runs(manifest: Manifest) -> tuple[tuple[SweepRun, ...], tuple[str, ...
 
 
 def _entry(manifest: Manifest, key: str) -> Parameter:
-    for item in manifest.parameters:
-        if item.key == key:
-            return item
-    raise SweepError("SWEEP_KEY")
+    missing = False
+    found: Parameter | None = None
+    try:
+        found = manifest.parameter(key)
+    except ManifestError:
+        missing = True
+    if missing or found is None:
+        raise SweepError("SWEEP_KEY")
+    return found
 
 
 def _nodes(document: yaml.MappingNode, key: str) -> tuple[yaml.Node, yaml.SequenceNode]:
@@ -165,14 +173,53 @@ def _shared(node: yaml.Node, root: yaml.Node) -> bool:
     return hits > 1
 
 
-def _scalar_text(text: str, node: yaml.Node) -> str:
+def _inside(token: yaml.Token, start: int, end: int) -> bool:
+    token_start = int(token.start_mark.index)
+    token_end = int(token.end_mark.index)
+    return token_start >= start and token_end <= end
+
+
+def _span_tokens(text: str, start: int, end: int) -> tuple[yaml.Token, ...]:
+    found: list[yaml.Token] = []
+    for token in yaml.scan(text, Loader=yaml.SafeLoader):
+        if isinstance(token, _SPAN_TOKENS) and _inside(token, start, end):
+            found.append(token)
+    return tuple(found)
+
+
+def _only_blanks(gap: str) -> bool:
+    return all(char in _BLANKS for char in gap)
+
+
+def _plain_span(text: str, node: yaml.Node) -> str:
     if not isinstance(node, yaml.ScalarNode) or node.style in _BLOCK:
         raise SweepError("SWEEP_REPLACE")
-    raw = text[node.start_mark.index : node.end_mark.index]
-    stripped = raw.lstrip()
-    if not raw or stripped.startswith(("&", "*")) or "&" in raw or "*" in raw:
+    start, end = node.start_mark.index, node.end_mark.index
+    raw = text[start:end]
+    if not raw:
+        raise SweepError("SWEEP_REPLACE")
+    tokens = _span_tokens(text, start, end)
+    if any(isinstance(token, (AnchorToken, AliasToken)) for token in tokens):
+        raise SweepError("SWEEP_REPLACE")
+    kinds = tuple(type(token) for token in tokens)
+    if kinds == (ScalarToken,):
+        return raw
+    if kinds != (TagToken, ScalarToken):
+        raise SweepError("SWEEP_REPLACE")
+    tag, scalar = tokens
+    if tag.start_mark.line != scalar.start_mark.line:
+        raise SweepError("SWEEP_REPLACE")
+    if not _only_blanks(text[tag.end_mark.index : scalar.start_mark.index]):
         raise SweepError("SWEEP_REPLACE")
     return raw
+
+
+def _copy_item(text: str, node: yaml.Node) -> str:
+    return _plain_span(text, node)
+
+
+def _ready_value(text: str, node: yaml.Node) -> None:
+    _plain_span(text, node)
 
 
 def _proof(
@@ -209,8 +256,6 @@ def settings_for_run(
         raise SweepError("SWEEP_SHAPE")
     if type(run.place) is not int or type(run.is_default) is not bool:
         raise SweepError("SWEEP_SHAPE")
-    if type(run.sha256) is not str or sha256(body) != run.sha256:
-        raise SweepError("SWEEP_PARENT")
     if parent.sha256 != run.sha256:
         raise SweepError("SWEEP_PARENT")
     entry = _entry(parent, run.key)
@@ -224,7 +269,7 @@ def settings_for_run(
     if run.place < 0 or run.place >= len(entry.sweep):
         raise SweepError("SWEEP_PLACE")
     listed = entry.sweep[run.place]
-    if not _same_listed(listed, run.value):
+    if type(listed) is not type(run.value) or listed != run.value:
         raise SweepError("SWEEP_PLACE")
     if run.is_default != (listed == entry.value or _same_listed(listed, entry.value)):
         raise SweepError("SWEEP_PLACE")
@@ -242,9 +287,9 @@ def settings_for_run(
         item = sweep_node.value[run.place]
         if _shared(value_node, document) or _shared(item, document):
             raise SweepError("SWEEP_REPLACE")
-        replacement = _scalar_text(text, item)
+        replacement = _copy_item(text, item)
         start, end = value_node.start_mark.index, value_node.end_mark.index
-        _scalar_text(text, value_node)
+        _ready_value(text, value_node)
         changed_text = text[:start] + replacement + text[end:]
         changed = changed_text.encode()
     except SweepError:
@@ -252,7 +297,14 @@ def settings_for_run(
     except (UnicodeError, yaml.YAMLError, TypeError, ValueError, AttributeError):
         pass
     else:
-        after = validate_manifest(changed, sources)
+        bad_new = False
+        after = parent
+        try:
+            after = validate_manifest(changed, sources)
+        except ManifestError:
+            bad_new = True
+        if bad_new:
+            raise SweepError("SWEEP_REPLACE")
         _proof(parent, after, run)
         return changed
     raise SweepError("SWEEP_REPLACE")
