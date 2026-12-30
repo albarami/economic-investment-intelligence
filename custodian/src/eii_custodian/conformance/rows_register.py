@@ -3,7 +3,6 @@
 from contextlib import closing
 from itertools import groupby
 from operator import itemgetter
-from pathlib import Path
 from typing import Self
 
 from eii_custodian.conformance.constants import (
@@ -86,7 +85,7 @@ class RegisterRows:
         nationality: NationalityList,
         catalogue: dict[str, tuple[str, str]] | None,
         *,
-        work_folder: Path | None = None,
+        work_folder: int | None = None,
         run_bytes: int = 20_000_000,
     ) -> None:
         self._dependencies = dependencies

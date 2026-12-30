@@ -122,8 +122,8 @@ def test_wrong_candidate_writes_failure_or_existing_gap(tmp_path, check):
     def run():
         return _run(root, frozen, lambda: _wrong(entry), output)
 
-    # A handed target proves nothing for these: F1 and F2 need the rows
-    # (test_fit_exact_targets), the others have no evidence of their own yet.
+    # A handed target proves nothing for these: F1, F2 and F16 need their
+    # own evidence, and F3, F4, F5 and F20 have no evidence of their own yet.
     handed = {"F1", "F2", "F3", "F4", "F5", "F16", "F20"}
     if check in handed | {"F19", "F21", "X1"}:
         assert fit.FitGapRow(check, entry.gap) in run().gaps
@@ -533,3 +533,22 @@ def test_weather_pin_alone_changes_the_seal(tmp_path):
     with pytest.raises(SealedWorldError, match=r"^SPEC_CHANGED$"):
         _run(root, frozen, candidate, tmp_path / "out.json")
     assert list(tmp_path.iterdir()) == [root]
+
+
+def test_written_scorecard_records_road_count_coverage_without_numbers(tmp_path):
+    root = tmp_path / "repo"
+    _, head = history(root)
+    frozen = fidelity.prepare_fidelity(root, head, ())
+    output = tmp_path / "fit.json"
+    _run(root, frozen, fit.FitInputs, output)
+    sections = json.loads(output.with_suffix(".fidelity.json").read_bytes())[
+        "scorecard"
+    ]
+    assert "not_measured" in sections
+    assert sections["not_measured"] == [
+        {
+            "check_id": "ROAD_COUNT",
+            "gap_reason": "NO_PUBLIC_ROAD_COUNT_HELD",
+            "counts_toward_claim": False,
+        }
+    ]

@@ -194,8 +194,10 @@ def test_read_of_an_absent_leaf_is_none_and_reads_nothing(tmp_path, monkeypatch)
     cache.mkdir()
     with pinned.root(cache, "INVENTED_refused") as root:
         with pinned.target(root, "a/leaf") as leaf:
-            monkeypatch.setattr(os, "open", lambda *a, **k: pytest.fail("opened"))
-            assert pinned.read(leaf) is None
+            # The refusal ends here: pytest's own clean-up of tmp_path opens too.
+            with monkeypatch.context() as patch:
+                patch.setattr(os, "open", lambda *a, **k: pytest.fail("opened"))
+                assert pinned.read(leaf) is None
 
 
 def test_exchange_rollback_is_withheld_when_the_name_changed(tmp_path, monkeypatch):

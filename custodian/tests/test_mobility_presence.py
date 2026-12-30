@@ -14,6 +14,7 @@ from custodian.tests.mobility_fixtures import (
     MUNICIPALITY,
     ZONE_A,
     ZONE_B,
+    clear_commute,
     frame_cell,
     one_zone_request,
     request_for,
@@ -189,8 +190,13 @@ def test_event_days_cover_every_segment_and_slot_and_differ(tmp_path: Path) -> N
     assert _people(
         result, "weekday", "regular", 26, CELL_B, "outdoor_worker"
     ) == Decimal("4000")
+    # At 13:00 the short working day is over. Their bus runs back from 15:00.
     assert _people(
         result, "weekday", "ramadan", 26, CELL_B, "outdoor_worker"
+    ) == Decimal("4000")
+    clear = build_presence(clear_commute(two_zone_request(tmp_path), tmp_path))
+    assert _people(
+        clear, "weekday", "ramadan", 26, CELL_B, "outdoor_worker"
     ) == Decimal("3.5307475834170520240351299")
     assert _people(result, "match_day", "regular", 38, CELL_B, "visitor") > _people(
         result, "weekday", "regular", 38, CELL_B, "visitor"
@@ -215,8 +221,14 @@ def test_published_rules_move_the_named_groups_only(tmp_path: Path) -> None:
     assert friday_closure_weight(
         "retail", "friday", 22, Decimal("6"), schedule
     ) == Decimal("6")
-    assert outdoor_work_place("summer", 24, "job-cell", "home-cell") == "home-cell"
-    assert outdoor_work_place("regular", 24, "job-cell", "home-cell") == "job-cell"
+    assert (
+        outdoor_work_place("summer", 24, "job-cell", "home-cell", schedule)
+        == "home-cell"
+    )
+    assert (
+        outdoor_work_place("regular", 24, "job-cell", "home-cell", schedule)
+        == "job-cell"
+    )
     assert schedule_state("office_worker", "weekday", "regular", 26, schedule) == "work"
     assert schedule_state("office_worker", "weekday", "ramadan", 26, schedule) == "home"
     assert (
@@ -225,16 +237,25 @@ def test_published_rules_move_the_named_groups_only(tmp_path: Path) -> None:
     )
     assert work_window("shift_worker", "saturday", "regular", schedule) is not None
     assert work_window("office_worker", "saturday", "regular", schedule) is None
-    result = build_presence(two_zone_request(tmp_path))
+    request = two_zone_request(tmp_path)
+    clear = build_presence(clear_commute(request, tmp_path))
+    assert _people(clear, "weekday", "summer", 24, CELL_A, "outdoor_worker") == Decimal(
+        "3997.588810491856672408120204"
+    )
+    result = build_presence(request)
+    # The trips of the day are the same. They fall on 39 half hours at home, not 41.
     assert _people(
         result, "weekday", "summer", 24, CELL_A, "outdoor_worker"
-    ) == Decimal("3997.588810491856672408120204")
+    ) == Decimal("3997.465238960369506356005929")
     assert _people(
         result, "weekday", "regular", 24, CELL_B, "outdoor_worker"
     ) == Decimal("4000")
+    assert _people(clear, "weekday", "summer", 24, CELL_B, "outdoor_worker") == Decimal(
+        "2.41118950814332759187979601"
+    )
     assert _people(
         result, "weekday", "summer", 24, CELL_B, "outdoor_worker"
-    ) == Decimal("2.41118950814332759187979601")
+    ) == Decimal("2.53476103963049364399407128")
 
 
 def test_negative_counts_and_event_ramps_are_refused_or_partial() -> None:

@@ -1,6 +1,5 @@
 """Judge residence.v1 one row at a time, with the report of check_residence."""
 
-from pathlib import Path
 from typing import Self
 
 from eii_custodian.conformance.constants import TABLE_ORDINALS, Step
@@ -29,7 +28,7 @@ class ResidenceRows:
         self,
         catalogue: dict[str, tuple[str, str]] | None,
         *,
-        work_folder: Path | None = None,
+        work_folder: int | None = None,
         run_bytes: int = 20_000_000,
     ) -> None:
         self._catalogue = catalogue

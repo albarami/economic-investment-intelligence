@@ -44,7 +44,7 @@ from eii_custodian.conformance.schema_check import (
 from eii_custodian.linkage.link import link
 from eii_custodian.linkage.link_report import LinkageReport
 from eii_custodian.worldgen.adapters.feed_binding import feed_binding
-from eii_custodian.worldgen.adapters.staged_output import staged_output
+from eii_custodian.worldgen.adapters.staged_output import staged_output, unwritable
 from eii_custodian.worldgen.employment.constants import (
     BARE_EIGHT_LENGTH,
     BARE_ELEVEN_LENGTH,
@@ -423,6 +423,8 @@ def _contract_row(
 
 
 def _guard_emitted(row: Mapping[str, str]) -> None:
+    if any(unwritable(value) for value in row.values()):
+        raise SwapRefusal("RAW_FIELD_REJECTED")
     for name in row:
         if any(part in SEX_GENDER_COLUMNS for part in name.split("_")):
             raise SwapRefusal("GENDER_ATTRIBUTE")

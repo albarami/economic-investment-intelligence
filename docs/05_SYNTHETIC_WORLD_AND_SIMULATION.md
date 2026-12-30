@@ -235,7 +235,7 @@ Values below are the starting manifest. ANCHORED figures were retrieved on 2026-
 | `mob.movement_age_bands` | ASSUMED | fixed at slice S1 (closed list `15-24`, `25-34`, `35-44`, `45-54`, `55-64`, `65+`; band edges in one configuration value; OI-148) | five-year public age groups sum into these bands exactly; the generator's age split covers every person of the cell; the source's groups below 15 are summed into the value `other`; the six bands and the one configuration value stay (decision 0023 item 16; SYN-89) |
 | `mob.split_anchor.population_age_sex` | ANCHORED | municipality by age group and sex, summed over the source's own categories within each cell the generator writes | `pop_muni_age_sex` [S1]; anchors the movement generator's age and gender shares (SYN-89) |
 | `mob.split_anchor.visitor_arrivals` | ANCHORED | visitor arrivals, summed over the source's own categories | `visitors_markets` [S37]; anchors the share of `international_visitors` in each movement cell (SYN-89) |
-| `mob.split_nationality_from_simulated` | ASSUMED | fixed by the task that builds the movement generator (slice S4) | nationality-group split follows the groups of the simulated people behind a cell, aggregated before anything is written; no person-level row or joining key is written (SYN-89) |
+| `mob.split_nationality_from_simulated` | ASSUMED | simulated_people as the only choice | nationality-group split follows the groups of the simulated people behind a cell, aggregated before anything is written; no person-level row or joining key is written (SYN-89; decision 0023 item 16) |
 | `mob.split_shift_share` | ASSUMED | 20% (0% to 40%; sweep 0/20/40) of long-shift workers | no citable source was found [S16 research note] |
 | `mob.panel_penetration` | ASSUMED | 10% (5% to 20%; sweep 5/10/20) of people carry a panel device | stands in for a telecom market share |
 | `mob.range_multiple` | ASSUMED | fixed at slice S1, before any simulated row is read | multiple of the sampling spread that sets the ends of every presence range (section 13, SYN-77); a rule value of PRV-59, not a confidence level |
@@ -370,7 +370,7 @@ The people table is built as weighted cell counts (zone by housing class by sect
 
 The target of F3 is worked out for each municipality from the 2020 shares of every person counted, the drift and the total of every resident of 2025. It is rounded once to whole people: the whole parts first, then the people left over to the largest remainders, and at equal remainders in the order `family_housing`, `labour_accommodation`, `institution`. A drift that brings a share below zero or above one refuses the run ([decision 0219](decisions/0219-the-housing-drift-and-the-word-that-names-it.md) items 2 to 6). F3 uses the table that also sets these margins, so it proves the arithmetic and is no independent check of the split.
 
-A target that the caller hands in proves nothing. F1 and F2 pass only when the check itself reads the published rows of 2025, with their source, and counts the people of the table of all residents. F3, F4, F5, F16 and F20 stay a named gap until evidence of that kind stands for them; a number handed to one of them is a gap, whether it agrees or not.
+A target that the caller hands in proves nothing. F1 and F2 pass only when the check itself reads the published rows of 2025, with their source, and counts the people of the table of all residents. F16 reads the first calibration table itself and counts the attached records of the December stock, with each person's company, activity and headcount taken from the records. F3, F4, F5 and F20 stay a named gap until evidence of that kind stands for them; a number handed to one of them is a gap, whether it agrees or not.
 
 | ID | Requirement | Verified by |
 |---|---|---|
@@ -405,7 +405,7 @@ ASSUMPTION: the tolerances F7 to F15 are proposals from this document (F16 is ex
 
 ## 10. The planted layer and sealing
 
-The scenario file holds what is planted. Its schema is public and committed (`custodian/worldgen/scenario_schema.json`; ASSUMPTION: path). Its contents for the sealed world are not.
+The scenario file holds what is planted. Its schema is public and committed (`custodian/worldgen/scenario_schema.json`; ASSUMPTION: path). The scenario names the hash of the one public cache it was sealed for, so that this hash enters the scenario hash, and the build refuses another cache. Its contents for the sealed world are not.
 
 | Type | Purpose | Examples by type |
 |---|---|---|
@@ -488,6 +488,8 @@ The attraction of a category group is `mob.category_attraction.<group>` in every
 | Ramadan 2026 rail: metro Saturday to Thursday 05:30 to 01:30, Friday from 09:30; tram Friday from 14:30 to 02:00 | Ramadan rail hours | The Peninsula, 17 Feb 2026 [S29] |
 | School day | student schedule `sched.school_day_start` (06:30) to `sched.school_day_end` (13:30) | ASSUMPTION (manifest entries); no public school-hours source was found [S16] |
 
+Every bus that brings workers from an accommodation counts as a bus of over 25 passengers without a permit, and the rule is applied on every working day and to every such bus, also where a part of the way lies outside Doha (ASSUMPTION). The workers wait at their work place from the arrival of the bus until it may run back. Buses and heavy vehicles are no class of their own: the model counts trips of people, turns them into vehicles by one ratio that the caller supplies, and simulates no lorry. The value of that ratio for a real run is open under Q7. School holidays are no day type: a weekday is a school day in every season.
+
 | ID | Requirement | Verified by |
 |---|---|---|
 | SYN-49 | Each rule above must be one named function with a unit test that shows its effect on a small fixture, and its source id and every number it states (hours, windows, dates) as an ANCHORED manifest entry. | unit tests |
@@ -496,6 +498,8 @@ The attraction of a category group is `mob.category_attraction.<group>` in every
 ### 12.6 What the transport surveys do not give us
 
 The national transport surveys publish trip rates, mode shares and day-type traffic shapes [S30]. Summary documents readable as a visitor under PUB-12 may be used in version 1 whatever their reuse terms ([decision 0026](decisions/0026-public-sources-used-in-full-locally.md)); their source is not yet registered: its host, registry row and terms in the publisher's own words with the date read are to be added to document 04 (PUB-03, PUB-12), and any permission needed for real use to document 17, DHA-102. Fetched figures stay in the uncommitted cache; a manifest entry derived from them is read from the cache at build time and its value is never written into this document or a fixture. The mapping from published parameters to the manifest entries is not yet confirmed here; until it is, trip rates and the public-transport share remain explicitly ASSUMED with wide ranges, not excluded because of terms (Q1).
+
+One assumed share, `mob.pt_share`, stands for bus, metro and tram together and is not fitted for each means. Only the summer level of discretionary trips is fitted to a public figure, from the metro riders through `mob.summer_discretionary_proxy`.
 
 ### 12.7 Event days
 
@@ -650,6 +654,8 @@ Calibration anchors (section 3, ANCHORED) shape the world. Hold-outs are never r
 
 **Plausibility comparison (not a hold-out).** The evening-to-best-hour distance ratio of [S34], read from the uncommitted cache and computed by tested code, is compared with the ratio of the distance driven in 15 minutes on motorway and primary roads at the slowest simulated weekday hour to the distance at the fastest simulated weekday hour, within 0.10. The volume-delay rule and its parameters ([07_ECONOMIC_METHODS.md](07_ECONOMIC_METHODS.md)) are assumptions, not calibrated to the cited figure, so this checks assumed parameters for plausibility, not the model against independent evidence: it does not count as a hold-out and never counts toward the permitted claim. If the assignment is ever calibrated to the cited figure, that calibration must be declared explicitly and a genuinely independent congestion check obtained before any validation claim.
 
+No public road count is held, so no road-count error is given, and the scorecard records this as `ROAD_COUNT` in its `not_measured` section with reason `NO_PUBLIC_ROAD_COUNT_HELD`.
+
 **Annual cross-check X1 (not a hold-out).** The health-centre series (`visits_phcc` [S38]) is annual and gives no monthly shape, so it serves only as an annual cross-check ([decision 0017](decisions/0017-public-data-additions-and-public-splits.md)). Each centre is located to its zone through a committed, reviewed crosswalk. The centres' latest annual patient visits are summed by zone, and the Spearman rank correlation with the simulated annual mean presence by zone, over the zones that hold a centre, must reach the tolerance of [decision 0062](decisions/0062-the-tolerances-of-the-calibration-fit.md) item 16: Spearman's ρ with average ranks at least 0.60, compared exactly and inclusively. The minimum number of zones stays open, so X1 is the gap `MISSING_TOLERANCE` until it closes. The scorecard reports the coefficient and pass or fail only: never a simulated value beside a centre, and never a zone's visits beside a simulated figure. Patient visits relate to presence only indirectly (a centre's size and services shape them), so X1 is not a hold-out and never counts toward the permitted claim.
 
 What each hold-out can and cannot show:
@@ -756,7 +762,7 @@ Open questions:
 
 - Q1. Settled by [decision 0026](decisions/0026-public-sources-used-in-full-locally.md): publicly readable transport-survey summaries are used in version 1 without waiting for consent. The source is not yet registered: its host, registry row and terms in the publisher's own words with the date read are to be added to document 04 (PUB-03, PUB-12), and any permission needed for real use to document 17, DHA-102. A parameter taken from such a summary is read from the uncommitted cache at build time and its value is never written into a document, a manifest that is committed, or a fixture. OPEN: confirm the mapping of published parameters to the trip-rate and public-transport-share manifest entries and the scorecard benchmark; until then the manifest entries stay ASSUMED (section 12.6).
 - Q2. Who are the two long-term residents for H5? Default: the owner nominates them before slice S4.
-- Q3. Which complete years of the museum series form `mob.visitor_month_shape`? A year with a one-off event distorts the shape (2022 is a World Cup year, as [04_PUBLIC_DATA_PACK.md](04_PUBLIC_DATA_PACK.md) notes). Default: a stated rule, fixed at slice S1 and recorded with the manifest, never a choice made after a run.
+- Q3. Which complete years of the museum series form `mob.visitor_month_shape`? A year with a one-off event distorts the shape (2022 is a World Cup year, as [04_PUBLIC_DATA_PACK.md](04_PUBLIC_DATA_PACK.md) notes). Default: a stated rule, fixed at slice S1 and recorded with the manifest, never a choice made after a run. Answered by proposed [decision 0314](decisions/0314-the-years-of-the-museum-shape-follow-one-rule.md), which takes effect when it is accepted: complete years only, without 2022 and documented closure years, at least three, otherwise the gap `UNSUPPORTED_COVERAGE`.
 - Q4. Is there a citable national public source, never a venue's level, for movement on National Day or a match day? Default: none; the `event.*` entries stay ASSUMED.
 - Q5. Should the monthly occupancy of `hotel_segment`, which describes lodged visitors directly, join the museum shape as a second seasonal signal? Default: no; [decision 0017](decisions/0017-public-data-additions-and-public-splits.md) names the museum shape.
 - Q6. How does the assignment treat flows withheld by the disclosure controls, and traffic the cube does not model? Default: [07_ECONOMIC_METHODS.md](07_ECONOMIC_METHODS.md) states it; withheld flows are left out and the link speeds say so.

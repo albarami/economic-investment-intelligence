@@ -213,10 +213,12 @@ def test_changed_file_during_read_and_byte_bound(tmp_path, monkeypatch):
 
 
 def test_reserved_path_is_rejected_before_open(tmp_path, monkeypatch):
-    monkeypatch.setattr(os, "open", lambda *a, **k: pytest.fail("forbidden read"))
-    for part in (".private", "vault", "public_cache", ".env"):
-        with pytest.raises(RegisterError, match=r"^register_path$"):
-            read_file(tmp_path / part / "invented.csv", 1024)
+    # The refusal ends here: pytest's own clean-up of tmp_path opens too.
+    with monkeypatch.context() as patch:
+        patch.setattr(os, "open", lambda *a, **k: pytest.fail("forbidden read"))
+        for part in (".private", "vault", "public_cache", ".env"):
+            with pytest.raises(RegisterError, match=r"^register_path$"):
+                read_file(tmp_path / part / "invented.csv", 1024)
 
 
 def test_atomic_failure_preserves_entire_previous_set(tmp_path, monkeypatch):

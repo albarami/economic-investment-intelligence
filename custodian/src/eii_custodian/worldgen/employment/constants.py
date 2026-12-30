@@ -173,3 +173,13 @@ HOLDOUT_PRESENCE_RESOLUTIONS = (8, 9)
 HOLDOUT_FIRST_YEAR = 1000
 HOLDOUT_LAST_YEAR = 9999
 HOLDOUT_YEAR_END = (12, 31)
+
+# Linux /proc status labels kB as kibibytes: convert the process high-water mark to bytes.
+RUN_KIB_BYTES = 1024
+
+# After its exact VmHWM label, the process-status line has an integer and a unit.
+RUN_MEMORY_FIELDS = 2
+
+# Handed fixed-home keys contain zone, housing kind and cell; census reference year.
+RESIDENT_HOME_PARTS = 3
+HOLDOUT_CENSUS_YEAR = 2020

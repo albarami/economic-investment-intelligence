@@ -41,3 +41,30 @@ cross_check:
     # Gap: MISSING_TOLERANCE. No minimum is invented.
     tie_rule: average_ranks
     classification: "annual cross-check, not a hold-out"
+hold_out:
+  - identifier: H1
+    target: Spearman rank correlation at least 0.80
+    kind: hold_out
+    source_anchors:
+      - source_id: S6
+        section: "## 16. Validation scorecard"
+    tolerance: "0.80"
+    tie_rule: average_ranks
+    classification: "hold-out, not an anchor"
+  - identifier: H2
+    target: Spearman rank correlation at least 0.60
+    kind: hold_out
+    source_anchors:
+      - source_id: S33
+        section: "## 16. Validation scorecard"
+    tolerance: "0.60"
+    tie_rule: average_ranks
+    classification: "hold-out, not an anchor"
+  - identifier: H3
+    target: relative difference within 30 percent
+    kind: hold_out
+    source_anchors:
+      - source_id: S15
+        section: "## 16. Validation scorecard"
+    tolerance: "0.30"
+    classification: "hold-out, not an anchor"

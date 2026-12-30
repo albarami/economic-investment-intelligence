@@ -3,7 +3,6 @@
 from __future__ import annotations
 
 from decimal import Decimal
-from pathlib import Path
 from typing import Self
 
 from eii_custodian.conformance.constants import (
@@ -97,7 +96,7 @@ class MobilityRows:
         catalogue: dict[str, tuple[str, str]] | None,
         nationality: NationalityList,
         *,
-        work_folder: Path | None = None,
+        work_folder: int | None = None,
         run_bytes: int = 20_000_000,
     ) -> None:
         self._catalogue = catalogue

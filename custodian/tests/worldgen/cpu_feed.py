@@ -111,6 +111,105 @@ def _companions(folder, jobs, companies):
     )
 
 
+def _residence(inputs, output, seed):
+    from builders import write_bundle
+    from custodian.tests.worldgen.month_support import write_catalogue
+    from custodian.tests.worldgen.test_homes_months import BASE, CELL_A, CELL_B
+    from custodian.tests.worldgen.test_month_feed import TITLES, registers
+    from custodian.tests.worldgen.test_month_spells import GROUPS, SEED, rates, world
+
+    from eii_custodian.worldgen.employment.feed import _row
+    from eii_custodian.worldgen.employment.identifiers import IdentifierSequence
+    from eii_custodian.worldgen.employment.spells import derive_spells
+    from eii_custodian.worldgen.residence.classes import draw_classes
+    from eii_custodian.worldgen.residence.feed import write_residence_feed
+    from eii_custodian.worldgen.residence.months import (
+        DecemberHome,
+        PreviousHome,
+        monthly_homes,
+        movers,
+    )
+    from eii_custodian.worldgen.residence.sites import place_sites
+
+    # Hold upstream employment fixed so another seed must change the homes themselves.
+    december, companies = world(240)
+    legal = IdentifierSequence(SEED, "L")
+    companies = {
+        site: replace(company, legal_entity=legal.next())
+        for site, company in sorted(companies.items())
+    }
+    walk = derive_spells(december, companies, rates(), GROUPS, seed=SEED)
+    people = {
+        spell.row["person_id"]: spell.row
+        for spell in sorted(walk.spells, key=lambda spell: spell.first)
+    }
+    classes = draw_classes(
+        (
+            (
+                person,
+                row["occupation_group"]
+                if row["occupation_group"] != "0"
+                else "unmapped",
+            )
+            for person, row in sorted(people.items())
+        ),
+        BASE,
+        seed,
+    )
+    labour = [
+        (row.person_id, people[row.person_id]["establishment_id"])
+        for row in classes
+        if row.housing_class == "labour_accommodation"
+    ]
+    assert labour, "generated homes must exercise labour accommodation"
+    totals = {
+        "SYN-zone-a": len(labour) // 2,
+        "SYN-zone-b": len(labour) - len(labour) // 2,
+    }
+    land_cells = dict.fromkeys(totals, (str(CELL_A), str(CELL_B)))
+    sites = place_sites(labour, totals, land_cells, BASE, seed)
+    assert len(sites) >= 2, "generated homes must exercise multiple sites"
+    cells = {
+        person: int(site.cell) for site in sites for person, _employer in site.persons
+    }
+    # Family cells and movers' previous cells are handed from the invented frame.
+    homes = [
+        DecemberHome(
+            row.person_id,
+            cells.get(row.person_id, CELL_A),
+            "resolved",
+            row.housing_class,
+        )
+        for row in classes
+    ]
+    moved = movers(walk, homes)
+    assert moved, "generated homes must exercise movers"
+    previous = [PreviousHome(person, CELL_B, "resolved") for person in moved]
+    monthly = monthly_homes(walk, homes, previous, BASE, seed)
+    result = write_residence_feed(
+        monthly,
+        write_catalogue(inputs / "cells.csv"),
+        output / "scratch",
+        output / "feed",
+        seed=seed,
+    )
+    assert result.report.verdict == "pass", result.report.text()
+    jobs = [
+        _row(spell, TITLES, month)
+        for month in range(1, 25)
+        for spell in walk.spells
+        if spell.first <= month <= (spell.last or 24)
+    ]
+    bundles = _companions(inputs / "others", jobs, companies)
+    bundles["employment.v1"] = write_bundle(
+        bundles["employment.v1"],
+        "employment.v1",
+        {"employment_spell": jobs},
+        reference_period="2024-01/2025-12",
+    )
+    return bundles, registers(walk), GROUPS.keys
+
+
 def _generated(feed, status, inputs, output, seed):
     from linkage_fixtures import INVENTED_LINK_KEY
 
@@ -119,6 +218,8 @@ def _generated(feed, status, inputs, output, seed):
 
     if feed == "employment":
         bundles, months, groups = _employment(inputs, output, seed, status)
+    elif feed == "residence":
+        bundles, months, groups = _residence(inputs, output, seed)
     else:
         from custodian.tests.worldgen import test_wage_feed as wages
 

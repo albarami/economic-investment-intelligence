@@ -18,6 +18,7 @@ from custodian.tests.mobility_fixtures import (
     ZONE_A,
     ZONE_B,
     ZONE_C,
+    clear_commute,
     every_trip,
     frame_cell,
     one_zone_request,
@@ -26,7 +27,7 @@ from custodian.tests.mobility_fixtures import (
     two_zone_request,
     write_events,
 )
-from custodian.tests.test_mobility_joined import BASE, _fingerprints, _request
+from custodian.tests.test_mobility_joined import _fingerprints, fingerprint_case
 from custodian.tests.test_mobility_nobody_lost import _refusal
 from custodian.tests.test_mobility_second_half import _activity_totals
 from custodian.tests.visitor_fixtures import bound_month_shape
@@ -248,7 +249,8 @@ def test_t2_no_margin_no_job_and_the_same_evening(tmp_path, monkeypatch):
     assert checked.labour == base.labour
 
     # The same 40 people as placed office workers make the same free-time trips
-    # in every half hour. Only the way to work at 06:30 is theirs alone.
+    # in every half hour, where their bus may leave at 06:30. That way to work
+    # is theirs alone. The published windows move it: see the large vehicles.
     stocks = (
         stock(ZONE_A, "0", "0", "0", "0", "0"),
         stock(ZONE_B, "0", "400", "0", "0", "0"),
@@ -262,7 +264,7 @@ def test_t2_no_margin_no_job_and_the_same_evening(tmp_path, monkeypatch):
             labour=(LabourPlacement(ZONE_A, ZONE_B, OFFICE, Decimal(40)),),
         ),
     ):
-        checked = inputs.admit_inputs(request)
+        checked = inputs.admit_inputs(clear_commute(request, tmp_path))
         _, _, trips = every_trip(checked)
         evenings.append(
             [
@@ -591,9 +593,10 @@ def test_order_of_rows_changes_nothing(tmp_path):
     )
 
 
-def test_t4_stored_digests_hold_without_these_people(tmp_path):
-    request = _request(tmp_path, "fixture-seed", "A")
-    assert _fingerprints(request, tmp_path) == BASE["A", "fixture-seed"]
+@pytest.mark.parametrize("published", [False, True])
+def test_t4_stored_digests_hold_without_these_people(tmp_path, published):
+    request, expected = fingerprint_case(tmp_path, "fixture-seed", "A", published)
+    assert _fingerprints(request, tmp_path) == expected
 
 
 GOOD = HomeZoneCount(ZONE_A, FAMILY, 4321)

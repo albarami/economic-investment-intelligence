@@ -8,6 +8,7 @@ and scale. A keyword stated in a schema and ignored here would leave a hole.
 import datetime as dt
 import json
 import re
+import sys
 from decimal import Decimal
 from functools import cache
 from pathlib import Path
@@ -162,6 +163,23 @@ def _bound_defect(schema: Schema, raw: str) -> str | None:
     return None
 
 
+def too_long_for_int(text: str) -> bool:
+    """Whether this text of digits is longer than the interpreter converts."""
+    limit = sys.get_int_max_str_digits()
+    return 0 < limit < len(text.removeprefix("-"))
+
+
+def unsigned_whole(text: str) -> int | None:
+    """A count in digits that the interpreter can convert, else None.
+
+    The digits of another script give their number, as before; that such a cell is
+    no integer of the contract is DAT-08's to say.
+    """
+    if not text.isdecimal() or too_long_for_int(text):
+        return None
+    return int(text)
+
+
 def value_defect(schema: Schema, raw: str) -> str | None:
     """Return the keyword a cell violates, or None when the cell matches."""
     if "anyOf" in schema:
@@ -199,6 +217,8 @@ def value_defect(schema: Schema, raw: str) -> str | None:
         bound = _bound_defect(schema, raw)
         if bound is not None:
             return bound
+        if too_long_for_int(raw):
+            return "maximum" if not raw.startswith("-") else "minimum"
         value = int(raw)
         if value < (0 if schema.get("format") == "cell" else -(2**63)):
             return "minimum"

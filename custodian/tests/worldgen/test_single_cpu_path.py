@@ -1,4 +1,4 @@
-"""S4-T14/15/16. Fresh CPU processes on invented feeds. Residence is handed only."""
+"""S4-T14/15/16. Fresh CPU processes on generated and handed invented feeds."""
 
 import ast
 import json
@@ -28,7 +28,12 @@ ACCELERATORS = tuple(
         "cusparse nvrtc nccl tensorrt triton hip amdhip64 rocm vulkan libcuda libcudart"
     ).split()
 )
-GENERATED = ("employment-drawn", "employment-not_drawn", "wages-generated")
+GENERATED = (
+    "employment-drawn",
+    "employment-not_drawn",
+    "wages-generated",
+    "residence-generated",
+)
 CASES = (*GENERATED, "employment-handed", "wages-handed", "residence-handed")
 TABLES = {
     "employment": ("employment_spell.csv",),
