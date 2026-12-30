@@ -18,11 +18,14 @@ import yaml
 from eii_custodian.mobility.models import MobilityRefusal
 from eii_custodian.mobility.visitors import read_complete_years
 from eii_custodian.worldgen.calibration.fit import loo_median_gap
-from eii_custodian.worldgen.employment.constants import FIT_MIN_SHAPE_ROWS
+from eii_custodian.worldgen.employment.constants import (
+    FIT_MIN_SHAPE_ROWS,
+    MONTHS_PER_YEAR,
+)
 
 INCOMPLETE, EXCLUDED, CLOSURE = "INCOMPLETE", "EXCLUDED_YEAR", "CLOSURE"
 GAP = "UNSUPPORTED_COVERAGE"
-MONTHS = frozenset(f"{month:02d}" for month in range(1, 13))
+MONTHS = frozenset(f"{month:02d}" for month in range(1, MONTHS_PER_YEAR + 1))
 # These stand for no count and say nothing of a closure. Every other reviewed
 # text without a count is a note of the source that a venue was not open.
 DASHES = frozenset({"", "-", "--"})
