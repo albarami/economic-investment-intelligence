@@ -460,7 +460,12 @@ def write_beside(path: Path, data: bytes) -> Path:
     handle, name = tempfile.mkstemp(prefix=".review-", dir=path.parent)
     written = Path(name)
     try:
-        with os.fdopen(handle, "wb") as stream:
+        try:
+            stream = os.fdopen(handle, "wb")
+        except BaseException:
+            os.close(handle)
+            raise
+        with stream:
             stream.write(data)
         shutil.copymode(path, written)
     except BaseException:

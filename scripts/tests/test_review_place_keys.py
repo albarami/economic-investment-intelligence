@@ -1325,11 +1325,13 @@ class ExhaustiveFaults(Pair):
         self.write(self.valid())
         injector = Injector(plan)
         outcome: tuple[int, str] | str
+        opened = os.listdir("/proc/self/fd")
         with injector.patched():
             try:
                 outcome = self.run_tool()
             except KeyboardInterrupt:
                 outcome = "KeyboardInterrupt"
+        self.assertEqual(os.listdir("/proc/self/fd"), opened, "a file stays open")
         self.outcomes[frozenset(plan.items())] = outcome
         return outcome, injector
 
