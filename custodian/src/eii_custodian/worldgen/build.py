@@ -401,7 +401,7 @@ class _Admission:
         self.files.append(
             (
                 "public_anchors",
-                sha256(canonical(sorted((a.source_id, a.sha256) for a in anchors))),
+                sha256(canonical(sorted((a.file_key, a.sha256) for a in anchors))),
             )
         )
 

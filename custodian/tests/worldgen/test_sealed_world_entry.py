@@ -55,6 +55,7 @@ def anchored_cache():
     source = anchor()
     entry = replace(
         _entry(),
+        key=source.file_key,
         source_id=source.source_id,
         publisher=source.publisher,
         title_en=source.dataset,
@@ -246,7 +247,7 @@ def test_anchor_tuple_requires_payload_membership(tmp_path):
 
 def test_public_anchor_digest_is_in_build_identity(tmp_path):
     prepared = prepare_world(request(tmp_path, anchored=False))
-    expected = digest(canonical(sorted(((anchor().source_id, anchor().sha256),))))
+    expected = digest(canonical(sorted(((anchor().file_key, anchor().sha256),))))
     public = dict(json.loads(to_bytes(prepared.identity))["public_files"])
     assert public["/public/public_anchors"] == expected
 

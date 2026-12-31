@@ -73,8 +73,7 @@ def files_for(rows=None, *, body=None, digest=None):
         payload=payload,
         sha256=sha256_hex(payload) if digest is None else digest,
     )
-    fields = ("source_id", "publisher", "dataset", "url", "licence", "retrieved_on")
-    receipt = {name: getattr(source, name) for name in (*fields, "sha256")}
+    receipt = {name: getattr(source, name) for name in json.loads(source.receipt)}
     return ((entry, replace(source, receipt=canonical(receipt))),)
 
 

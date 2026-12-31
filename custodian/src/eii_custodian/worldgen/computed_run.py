@@ -130,11 +130,13 @@ def _files(files: tuple[PublicFile, ...], needed: set[str]) -> dict[str, PublicF
             anchor.verify()
         except Exception:
             failed = True
-        if failed or (entry.source_id, entry.publisher, entry.title_en) != (
-            anchor.source_id,
-            anchor.publisher,
-            anchor.dataset,
-        ):
+        # A right sum proves the bytes; the key proves which file they are.
+        if failed or (
+            entry.key,
+            entry.source_id,
+            entry.publisher,
+            entry.title_en,
+        ) != (anchor.file_key, anchor.source_id, anchor.publisher, anchor.dataset):
             raise ComputedRunError("COMPUTED_FILE")
         if entry.key not in needed:
             raise ComputedRunError("COMPUTED_FOREIGN_FILE")

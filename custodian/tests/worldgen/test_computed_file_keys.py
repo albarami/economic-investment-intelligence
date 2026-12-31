@@ -6,15 +6,14 @@ import json
 from dataclasses import replace
 
 import pytest
-import yaml
 from custodian.tests.worldgen import test_input_record as invented
-from custodian.tests.worldgen.test_computed_entries import ENTRY, row
-from custodian.tests.worldgen.test_computed_run import pair
+from custodian.tests.worldgen.test_computed_entries import row
+from custodian.tests.worldgen.test_computed_run import checked, pair
 from custodian.tests.worldgen.test_sealed_world_manifest import anchor
 
 from eii_custodian.publicdata.fetch.registry import load_registry
 from eii_custodian.worldgen import input_record as records
-from eii_custodian.worldgen.calibration.manifest import ManifestError, validate_manifest
+from eii_custodian.worldgen.calibration.manifest import ManifestError
 from eii_custodian.worldgen.calibration.public_entries import PUBLIC_ENTRIES
 from eii_custodian.worldgen.calibration.visitor_stay import VISITOR_STAY
 from eii_custodian.worldgen.computed_part import ComputedEntryRecord
@@ -26,16 +25,14 @@ REGISTRY = {entry.key: entry for entry in load_registry()}
 TWO = ("invented_split/first", "invented_split/second")
 
 
-def public_file(key, *, body=b"7", url=None):
-    """An invented file of one key, with an address of its own as a real one has."""
-    entry, public = pair(key, source=key.split("/")[0], body=body)
-    return entry, sealed(public, url=url or f"https://example.invalid/{key}")
+def public_file(key, *, body=b"7"):
+    return pair(key, source=key.split("/")[0], body=body)
 
 
 def sealed(public, **changes):
+    """An anchor whose own receipt fits it, whatever was changed."""
     public = replace(public, **changes)
-    names = ("source_id", "publisher", "dataset", "url", "licence", "retrieved_on")
-    fields = {name: getattr(public, name) for name in (*names, "sha256")}
+    fields = {name: getattr(public, name) for name in json.loads(public.receipt)}
     return replace(public, receipt=canonical(fields))
 
 
@@ -53,19 +50,8 @@ def split_row(**changes):
 
 
 def declare(declared, anchors):
-    entry = {
-        **ENTRY,
-        "computed_by": declared.computed_by,
-        "computed_version": declared.version,
-        "source_keys": list(declared.source_keys),
-        "source_ids": list(declared.source_ids),
-        "unit": declared.unit,
-    }
-    if declared.needs_complete_years:
-        entry["complete_years"] = [2031]
-    return validate_manifest(
-        yaml.safe_dump({declared.key: entry}).encode(), anchors, (declared,)
-    )
+    years = (2031,) if declared.needs_complete_years else ()
+    return checked(declared, years=years, anchors=anchors)
 
 
 def run(declared, files):
@@ -79,10 +65,9 @@ def test_f1_each_row_passes_check_and_run_with_its_registry_files(declared):
     for key in declared.files():
         entry = REGISTRY[key]
         public = sealed(
-            anchor(entry.source_id),
+            anchor(entry.source_id, key),
             publisher=entry.publisher,
             dataset=entry.title_en,
-            url=entry.url,
         )
         files.append((entry, public))
     handed = replace(declared, function=lambda *_args: 1, result="number")
@@ -120,6 +105,49 @@ def test_f4_the_same_file_twice_refuses_in_the_manifest_check():
             declare(split_row(), (first, twice))
 
 
+def crossed(files):
+    """Each entry beside the anchor of the other file."""
+    (first, held), (second, other) = files
+    return (first, other), (second, held)
+
+
+@pytest.mark.parametrize(
+    "change",
+    [
+        crossed,
+        lambda files: (files[0], (files[1][0], public_file("invented_split/third")[1])),
+        lambda files: (files[0], (files[1][0], files[0][1])),
+        lambda files: (
+            files[0],
+            (files[1][0], sealed(files[1][1], file_key=TWO[0])),
+        ),
+    ],
+    ids="crossed third reused relabelled".split(),
+)
+def test_f8_an_anchor_of_another_file_refuses_before_any_call(change):
+    calls = []
+
+    def note(*handed):
+        calls.append(handed)
+        return 1
+
+    files = two_files()
+    declared = replace(split_row(), function=note)
+    manifest = declare(declared, tuple(public for _entry, public in files))
+    with pytest.raises(ComputedRunError, match=r"^COMPUTED_FILE$"):
+        run_computed(manifest, change(files), {}, (declared,))
+    assert calls == []
+    assert run_computed(manifest, files, {}, (declared,))[0].value == 1
+    assert len(calls) == 1
+
+
+@pytest.mark.parametrize("key", ["invented_other", "invented_split_more/first", ""])
+def test_f9_an_anchor_whose_key_is_not_of_its_source_refuses(key):
+    (_entry, public), _second = two_files()
+    with pytest.raises(ManifestError, match=r"^MANIFEST_SOURCE_CHAIN$"):
+        sealed(public, file_key=key).verify()
+
+
 @pytest.mark.parametrize(
     "keys",
     [
@@ -155,23 +183,29 @@ def record_of(sources):
         "absent",
         sha256(b"7"),
     )
-    # Each file once, whatever the entry names, so that the entry alone can refuse.
-    hashes = tuple(
-        (f"/public/{digest}.json", digest)
-        for digest in dict.fromkeys(source.sha256 for source in sources)
+    files = {f"/public/{source.file_key}": source.sha256 for source in sources}
+    return records.to_bytes(
+        invented.build(public_files=tuple(files.items()), computed_entries=(entry,))
     )
-    body = records.to_bytes(
-        invented.build(public_files=hashes, computed_entries=(entry,))
-    )
-    return json.loads(body)["computed_entries"][0]["sources"]
 
 
-def test_f7_the_record_holds_both_files_in_one_order_and_none_twice():
-    first, second = (public for _entry, public in two_files())
+@pytest.mark.parametrize("bodies", [(b"3", b"4"), (b"4", b"3"), (b"3", b"3")])
+def test_f7_the_record_holds_both_files_in_one_order_and_none_twice(bodies):
+    first, second = (
+        public_file(key, body=body)[1] for key, body in zip(TWO, bodies, strict=True)
+    )
     held = record_of((first, second))
     assert held == record_of((second, first))
-    assert [source["sha256"] for source in held] == sorted(
-        [first.sha256, second.sha256]
-    )
+    sources = json.loads(held)["computed_entries"][0]["sources"]
+    assert [(row["file_key"], row["sha256"]) for row in sources] == [
+        (key, sha256(body)) for key, body in zip(TWO, bodies, strict=True)
+    ]
     with pytest.raises(SealedWorldError, match=r"^RECORD_SHAPE$"):
         record_of((first, first))
+
+
+def test_f10_two_files_of_the_same_bytes_run_and_are_recorded():
+    files = tuple(public_file(key, body=b"3") for key in TWO)
+    result = run(split_row(), files)
+    assert result.value == 6
+    assert record_of(result.record.sources) == record_of(result.record.sources[::-1])

@@ -463,6 +463,7 @@ def fidelity_document(summary: object, h4: ScoreRow | None = None) -> dict[str, 
                     key: getattr(row.source, key)
                     for key in (
                         "source_id",
+                        "file_key",
                         "publisher",
                         "dataset",
                         "url",

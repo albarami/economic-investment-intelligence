@@ -97,14 +97,13 @@ def files_for(rows=None, *, body=None, digest=None, entry=None):
         payload = json.dumps(table() if rows is None else rows).encode()
     entry = museum_entry() if entry is None else entry
     source = replace(
-        anchor("visits_museum"),
+        anchor("visits_museum", entry.key),
         publisher=entry.publisher,
         dataset=entry.title_en,
         payload=payload,
         sha256=sha256_hex(payload) if digest is None else digest,
     )
-    names = ("source_id", "publisher", "dataset", "url", "licence", "retrieved_on")
-    fields = {name: getattr(source, name) for name in (*names, "sha256")}
+    fields = {name: getattr(source, name) for name in json.loads(source.receipt)}
     return ((entry, replace(source, receipt=canonical(fields))),)
 
 

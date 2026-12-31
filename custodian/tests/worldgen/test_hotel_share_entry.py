@@ -114,7 +114,7 @@ def files_for(rows=None, *, body=None, digest=None):
         digest = hashed if body is None else sha256_hex(payload)
     entry = hotel_entry()
     source = replace(
-        anchor(entry.source_id),
+        anchor(entry.source_id, entry.key),
         publisher=entry.publisher,
         dataset=entry.title_en,
         payload=payload,
@@ -122,6 +122,7 @@ def files_for(rows=None, *, body=None, digest=None):
     )
     fields = {
         "source_id": source.source_id,
+        "file_key": source.file_key,
         "publisher": source.publisher,
         "dataset": source.dataset,
         "url": source.url,

@@ -317,6 +317,7 @@ def bound_files():
         ((entry, source),) = files_for(index)
         fields = {
             "source_id": entry.source_id,
+            "file_key": entry.key,
             "publisher": entry.publisher,
             "dataset": entry.title_en,
             "url": source.url,

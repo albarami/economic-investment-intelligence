@@ -36,10 +36,11 @@ def registry_body(entry):
     return canonical({"sources": [row]})
 
 
-def anchor(source_id="test_public"):
+def anchor(source_id="test_public", file_key=None):
     body = b"invented public payload"
     fields = dict(
         source_id=source_id,
+        file_key=file_key or source_id,
         publisher="Invented publisher",
         dataset="Invented dataset",
         url="https://example.invalid/test",
@@ -172,7 +173,7 @@ def test_real_receipt_shape_adapts_only_from_verified_cache_bytes():
     from eii_custodian.publicdata.fetch.receipts import sidecar_for
     from eii_custodian.worldgen.calibration.manifest import anchor_from_cache
 
-    entry = fixture_entry()
+    entry = replace(fixture_entry(), key="invented/first")
     payload = b"invented payload"
     side = sidecar_for(
         entry,
@@ -199,7 +200,8 @@ def test_real_receipt_shape_adapts_only_from_verified_cache_bytes():
         ), entries
 
     cache, entries = admitted(side)
-    assert anchor_from_cache(cache, entry, *entries).sha256 == digest(payload)
+    held = anchor_from_cache(cache, entry, *entries)
+    assert (held.sha256, held.file_key) == (digest(payload), "invented/first")
     with pytest.raises(ManifestError, match=r"^MANIFEST_SOURCE_CHAIN$"):
         anchor_from_cache(cache, replace(entry, publisher="changed"), *entries)
     with pytest.raises(ManifestError, match=r"^MANIFEST_SOURCE_CHAIN$"):

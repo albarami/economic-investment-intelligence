@@ -75,6 +75,7 @@ def test_t1_exact_computed_item() -> None:
         "sources": [
             {
                 "source_id": "invented_first",
+                "file_key": "invented_first",
                 "publisher": "Invented publisher",
                 "dataset": "Invented dataset",
                 "licence": "Invented test licence",
@@ -83,6 +84,7 @@ def test_t1_exact_computed_item() -> None:
             },
             {
                 "source_id": "invented_second",
+                "file_key": "invented_second",
                 "publisher": "Invented publisher",
                 "dataset": "Invented dataset",
                 "licence": "Invented test licence",
@@ -232,6 +234,7 @@ def test_t4_roundtrip() -> None:
             for n in (0, 1)
             for field in (
                 "source_id",
+                "file_key",
                 "publisher",
                 "dataset",
                 "licence",
@@ -251,14 +254,17 @@ def test_t4_each_field_binds_identity(path: tuple[Any, ...]) -> None:
         changed = ("a" if old[0] != "a" else "b") + old[1:]
     elif path[-1] == "retrieved_on":
         changed = old[:-1] + "8"
+    elif path[-1] == "file_key":
+        changed = old + "/other"
     else:
         changed = "x" + old[1:]
     selected[path[-1]] = changed
-    code = (
-        "RECORD_BINDING"
-        if path[-1] in {"reviewed_list_sha256", "sha256"}
-        else "RECORD_IDENTITY"
-    )
+    code = {
+        "reviewed_list_sha256": "RECORD_BINDING",
+        "sha256": "RECORD_BINDING",
+        # The source no longer begins the key of its file.
+        "source_id": "RECORD_SHAPE",
+    }.get(path[-1], "RECORD_IDENTITY")
     with invented.closed_raises(match=f"^{code}$"):
         read(item, keep_identity=True)
 
@@ -276,9 +282,7 @@ def test_t4_item_closed(field: str, operation: str) -> None:
         read(item)
 
 
-@pytest.mark.parametrize(
-    "field", ["source_id", "publisher", "dataset", "licence", "retrieved_on", "sha256"]
-)
+@pytest.mark.parametrize("field", list(document()["computed_entries"][0]["sources"][0]))
 @pytest.mark.parametrize("operation", ["extra", "missing"])
 def test_t4_source_closed(field: str, operation: str) -> None:
     item = document()
@@ -300,6 +304,7 @@ WIRE_FAULTS = (
     (("computed_entries", 0, "sources", 0), None, "RECORD_SHAPE"),
     (("computed_entries", 0, "sources", 0, "publisher"), " ", "RECORD_SHAPE"),
     (("computed_entries", 0, "sources", 0, "dataset"), None, "RECORD_SHAPE"),
+    (("computed_entries", 0, "sources", 0, "file_key"), "other/x", "RECORD_SHAPE"),
     (
         ("computed_entries", 0, "sources", 0, "retrieved_on"),
         "not-a-date",
