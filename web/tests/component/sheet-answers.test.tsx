@@ -529,6 +529,39 @@ function hold(sample: Population) {
 
 const pathOf = (id: string) => '/api/facts/' + id + '/lineage';
 
+it.each(['en', 'ar'] as const)(
+  'G12 names the first repeated year only beside a figure whose source is there in %s',
+  async (language) => {
+    const sample = answers['residents'];
+    const { waiting } = hold(sample as unknown as Population);
+    const rows = (kind: string) =>
+      sample.body.payload.entries.flatMap((e) =>
+        e.kind === kind && 'fact_id' in e && e.fact_id ? [e.fact_id] : [],
+      );
+    const [first, second, ...others] = rows('age_sex');
+    const late = [first!, second!, ...others];
+    await act(async () => {
+      render(<Card language={language} />);
+    });
+    const remarks = () => all('[data-repeated-since]');
+    expect(remarks()).toHaveLength(0);
+    for (let i = 0; i <= sample.body.facts.length; i++)
+      await waiting.find((r) => !late.includes(r.id))?.answer();
+    // The table by age has its sources; the one by age and sex still waits.
+    expect(waiting.map((r) => r.id)).toContain(first);
+    expect(remarks()).toHaveLength(1);
+    await waiting.find((r) => r.id === second)!.answer();
+    expect(waiting.map((r) => r.id)).toContain(first);
+    expect(remarks()).toHaveLength(2);
+    const year = remarks()[1]!.querySelector('[data-record]')!;
+    expect(year.getAttribute('data-record')).toBe(
+      sample.body.payload.sex_since,
+    );
+    fireEvent.click(year.closest('button')!);
+    expect(dialog()?.getAttribute('data-fact-id')).toBe(second);
+  },
+);
+
 it.each(places)(
   'G3 requests each figure once, four in flight in %s',
   async (name) => {

@@ -221,8 +221,7 @@
     "market.sheet.sizeBands": "حسب عدد الموظفين",
     "market.sheet.otherYears": "سنوات المسح الأخرى",
     "market.sheet.allSizes": "جميع فئات الحجم",
-    "market.sheet.repeatedSince": "ينشر المصدر العدد نفسه لكل سنة منذ عام",
-    "market.sheet.repeatedMeans": ". ولا تمثّل السنوات اللاحقة تعدادًا جديدًا."
+    "market.sheet.repeatedSince": "ينشر المصدر الأرقام نفسها لكل سنة منذ عام"
   },
   "review": {
     "market.loading": "pending-native-review",
@@ -446,7 +445,6 @@
     "market.sheet.sizeBands": "pending-native-review",
     "market.sheet.otherYears": "pending-native-review",
     "market.sheet.allSizes": "pending-native-review",
-    "market.sheet.repeatedSince": "pending-native-review",
-    "market.sheet.repeatedMeans": "pending-native-review"
+    "market.sheet.repeatedSince": "pending-native-review"
   }
 }

@@ -221,7 +221,6 @@
     "market.sheet.sizeBands": "By number of employees",
     "market.sheet.otherYears": "Other survey years",
     "market.sheet.allSizes": "All sizes",
-    "market.sheet.repeatedSince": "The source publishes the same count for every year since",
-    "market.sheet.repeatedMeans": ". The later years are not new counts."
+    "market.sheet.repeatedSince": "The source publishes the same figures for every year since"
   }
 }

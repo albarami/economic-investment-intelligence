@@ -6,7 +6,7 @@ import {
 import { text } from '../../../i18n';
 import type { AnswerPartProps } from '../contract';
 import { municipalityOf } from './choices';
-import { Read, Reference, type Display } from './Market';
+import { canShow, Read, Reference, type Display } from './Market';
 import { Line, Section, TownPicker, townName, Year } from './Sheet';
 
 function Subject({ row, d }: { row: Resident; d: Display }) {
@@ -27,7 +27,10 @@ function Subject({ row, d }: { row: Resident; d: Display }) {
   return row.kind === 'country_year' ? text(d.language, 'market.qatar') : null;
 }
 
-/** Shown only when the release compared every cell and found the same count. */
+/**
+ * Shown only when the release compared every cell and found the same figures,
+ * and beside a figure of the table whose source is there.
+ */
 function Repeated({
   since,
   rows,
@@ -37,13 +40,12 @@ function Repeated({
   rows: Resident[];
   d: Display;
 }) {
-  const shown = rows.find((r) => r.status === 'OK');
+  const shown = rows.find((r) => r.status === 'OK' && canShow(d, r.fact_id));
   if (!since || !shown) return null;
   return (
     <p className="market-remark" data-repeated-since="">
       {text(d.language, 'market.sheet.repeatedSince')}{' '}
       <Reference d={d} value={since} kind="calendar_year" row={shown} />
-      {text(d.language, 'market.sheet.repeatedMeans')}
     </p>
   );
 }

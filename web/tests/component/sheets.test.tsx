@@ -280,8 +280,10 @@ for (const language of langs) {
         ).toBe(kind);
         const mark = remark.querySelector('[data-kind="calendar_year"]')!;
         expect(mark.getAttribute('data-record')).toBe(year);
-        expect(remark.textContent).toContain(word(language, 'repeatedSince'));
-        expect(remark.textContent).toContain(word(language, 'repeatedMeans'));
+        // One sentence and its year: equal figures prove no more than that.
+        expect(remark.textContent).toBe(
+          word(language, 'repeatedSince') + ' ' + year,
+        );
         // The year of the rows stays the year the source gives.
         expect(
           row(kind)
