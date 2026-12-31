@@ -90,6 +90,7 @@ def fresh(tmp_path):
 
 
 def refusal_of(response):
+    assert set(response.json()) == {"error"}
     error = dict(response.json()["error"])
     error.pop("error_id")
     headers = {
@@ -133,6 +134,7 @@ def test_plain_page_answers_while_store_is_held(served):
     """T1: GET / answers while a worker holds the store; release and lineage wait."""
     client = Client(served.app)
     assert client.get("/api/layers/parcels").status_code == 200
+    plain = client.get("/")
     held = HeldFetch(served.store.fetch)
 
     async def scene():
@@ -165,7 +167,12 @@ def test_plain_page_answers_while_store_is_held(served):
 
     with patch.object(served.store, "fetch", held):
         page, release, lineage, worker = on_one_loop(scene)
-    assert page.status_code in {200, 404}
+    if plain.status_code == 200:
+        assert plain.content
+        assert (page.status_code, page.content) == (200, plain.content)
+    else:
+        assert plain.json()["error"]["code"] == "NOT_FOUND"
+        assert refusal_of(page) == refusal_of(plain)
     assert (release.status_code, release.content) == (200, GOOD_RELEASE_BODY)
     assert (lineage.status_code, lineage.content) == (200, GOOD_LINEAGE_BODY)
     assert worker.status_code == 200
