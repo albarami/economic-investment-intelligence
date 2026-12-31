@@ -428,8 +428,8 @@
   sweep: ["3", "4", "5"]
   rule: >-
     the smallest number of named venues for which a category group has a pooled
-    shape; three is also the least that leaves two venues when check F21 leaves one
-    out (decision 0334).
+    shape; three is also the least that leaves two venues when one is left out
+    (decision 0334).
 "mob.movement_age_bands":
   status: ASSUMED
   value: six_bands_from_15

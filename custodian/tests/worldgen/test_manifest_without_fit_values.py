@@ -52,6 +52,10 @@ METHODS = (
     "Exact tails",
     "district medians",
 )
+# One entry of document 05 holds the words of a label, "movement age", in its own name.
+# That name, whole and as the key of the entry, tells no value. Each word inside the
+# entry is judged as in every other.
+NAMED_BY_DOCUMENT_05 = frozenset({"mob.movement_age_bands"})
 HOUSING = ("pop.housing_split", "pop.housing_split_drift", "pop.municipal_total")
 
 
@@ -127,7 +131,12 @@ def texts(value: object):
 def carried(raw: dict) -> list[str]:
     """The entries that carry a name or a word of the record, in any place."""
     return sorted(
-        key for key, row in raw.items() if any(told(text) for text in texts({key: row}))
+        key
+        for key, row in raw.items()
+        if any(
+            told(text)
+            for text in texts(row if key in NAMED_BY_DOCUMENT_05 else {key: row})
+        )
     )
 
 
@@ -190,6 +199,27 @@ def test_each_part_of_each_label_is_seen_in_each_housing_entry(row: Value) -> No
         for key in HOUSING:
             more = {**raw[key], "rule": f"{raw[key]['rule']}; {mark}: 0.10"}
             assert carried({**raw, key: more}) == [key], (key, mark)
+
+
+def test_only_the_whole_name_of_document_05_is_let_through() -> None:
+    table = (ROOT / "docs/05_SYNTHETIC_WORLD_AND_SIMULATION.md").read_text("utf-8")
+    raw = loaded()
+    for name in NAMED_BY_DOCUMENT_05:
+        assert table.count(f"\n| `{name}` |") == 1
+        assert told(name)
+        assert name in raw
+        for near in (name[:-1], f"{name}.x", name.upper(), "mob.movement_age"):
+            assert carried({near: raw[name]}) == [near]
+        assert carried({"pop.housing_split": {**raw[name], "rule": name}})
+
+
+@pytest.mark.parametrize("row", values(), ids=lambda row: row.row)
+def test_each_part_of_each_label_is_seen_inside_the_named_entry(row: Value) -> None:
+    raw = loaded()
+    for mark in sorted(row.names | row.labels | row.codes):
+        for name in NAMED_BY_DOCUMENT_05:
+            more = {**raw[name], "rule": f"{raw[name]['rule']}; {mark}: 0.10"}
+            assert carried({**raw, name: more}) == [name], (name, mark)
 
 
 @pytest.mark.parametrize("word", METHODS)
