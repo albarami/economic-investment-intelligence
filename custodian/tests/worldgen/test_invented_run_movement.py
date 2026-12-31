@@ -7,6 +7,7 @@ import json
 from dataclasses import FrozenInstanceError, fields, replace
 from decimal import Decimal
 from fractions import Fraction
+from functools import partial
 from pathlib import Path
 
 import pytest
@@ -67,10 +68,11 @@ from eii_custodian.mobility.models import (
     FrameCell,
     MobilityRefusal,
     NationalityCount,
+    PresenceRequest,
 )
 from eii_custodian.mobility.traffic import VehicleConversion
-from eii_custodian.mobility.world_request import RunInputs
-from eii_custodian.worldgen import invented_run
+from eii_custodian.mobility.world_request import movement_request
+from eii_custodian.worldgen import invented_movement, invented_run
 from eii_custodian.worldgen.employment.inputs import WorldRefusal
 from eii_custodian.worldgen.invented_movement import InventedMovement, MovementPlaces
 from eii_custodian.worldgen.invented_run import FEEDS, InventedInputs, run_invented
@@ -255,17 +257,16 @@ def movement_of(directory: Path, groups: tuple[str, ...], **changed: object):
     held = InventedMovement(
         month=MONTH,
         residents=residents_of(),
-        frame=_flow_rows(directory),
         activities={("1", "A"): "office_worker"},
         sections={ACTIVITY: "A"},
-        run=RunInputs(
+        presence=PresenceRequest(
             rules_path=Path(__file__).resolve().parents[2]
             / "src"
             / "eii_custodian"
             / "privacy"
             / "rules.toml",
             gate_record=gate_record(),
-            manifest_path=run_manifest,
+            manifest_path=presence_manifest,
             events_path=_events(directory),
             metadata=BuildMetadata(
                 seed=SEED,
@@ -274,7 +275,36 @@ def movement_of(directory: Path, groups: tuple[str, ...], **changed: object):
                 observation_start=f"{MONTH}-01",
                 observation_end=f"{MONTH}-31",
             ),
+            frame=_flow_rows(directory),
+            stocks=(),
+            labour=(),
+            costs=costs((ZONE_A, ZONE_B)),
+            calibration=_calibration(),
+            nationality=_nationality(groups),
+            age_chain=chain(),
+            events={
+                "national_day": EventNumbers(
+                    attendance=Decimal("1"),
+                    start_slot=40,
+                    end_slot=44,
+                    arrival_slots=2,
+                    departure_slots=2,
+                ),
+                "match_day": EventNumbers(
+                    attendance=Decimal("1"),
+                    start_slot=36,
+                    end_slot=42,
+                    arrival_slots=2,
+                    departure_slots=2,
+                ),
+            },
+            visitor_seasons=bound_seasons(presence_manifest),
+            dated_events=EMPTY_EVENTS,
+            public_cache=bound_shapes(("other", "restaurant")).cache,
+            nationality_groups=groups,
+            arrivals_chain=None,
         ),
+        visitor_manifest=run_manifest,
         places=MovementPlaces(
             places_path=_places(directory),
             reviewed_categories=REVIEWED,
@@ -289,31 +319,6 @@ def movement_of(directory: Path, groups: tuple[str, ...], **changed: object):
             mapping=table(MAPPING_ROWS),
             sweep_points={},
         ),
-        costs=costs((ZONE_A, ZONE_B)),
-        calibration=_calibration(),
-        nationality=_nationality(groups),
-        age_chain=chain(),
-        events={
-            "national_day": EventNumbers(
-                attendance=Decimal("1"),
-                start_slot=40,
-                end_slot=44,
-                arrival_slots=2,
-                departure_slots=2,
-            ),
-            "match_day": EventNumbers(
-                attendance=Decimal("1"),
-                start_slot=36,
-                end_slot=42,
-                arrival_slots=2,
-                departure_slots=2,
-            ),
-        },
-        visitor_seasons=bound_seasons(run_manifest),
-        dated_events=EMPTY_EVENTS,
-        public_cache=bound_shapes(("other", "restaurant")).cache,
-        nationality_groups=groups,
-        arrivals_chain=None,
         catalogue=_catalogue(directory / "move-cells.csv"),
         register_file=registers,
         fc_register_file=centre,
@@ -321,9 +326,6 @@ def movement_of(directory: Path, groups: tuple[str, ...], **changed: object):
         roads=_roads(),
         parameters=_parameters(),
         published_ratio=PUBLISHED,
-        refused_keys=NARROWED,
-        presence_manifest=presence_manifest,
-        presence_seasons=bound_seasons(presence_manifest),
     )
     return replace(held, **changed) if changed else held
 
@@ -392,6 +394,9 @@ def ready_movement(root: Path, monkeypatch, **changes: object) -> InventedInputs
 @pytest.fixture(scope="module")
 def ready(tmp_path_factory) -> InventedInputs:
     with pytest.MonkeyPatch.context() as patch:
+        # The assumed entries are not written yet. Only a test may say so.
+        narrowed = partial(movement_request, refused_keys=NARROWED)
+        patch.setattr(invented_movement, "movement_request", narrowed)
         yield ready_movement(tmp_path_factory.mktemp("move-run"), patch)
 
 
@@ -697,9 +702,9 @@ def test_r7_another_seed_writes_another_movement_feed(ready, tmp_path):
         seed="SYN-418",
         movement=replace(
             ready.movement,
-            run=replace(
-                ready.movement.run,
-                metadata=replace(ready.movement.run.metadata, seed="SYN-418"),
+            presence=replace(
+                ready.movement.presence,
+                metadata=replace(ready.movement.presence.metadata, seed="SYN-418"),
             ),
         ),
         homes=homes_across(ready.registers, "SYN-418"),
@@ -857,3 +862,40 @@ def test_guard_feed_written_before_its_check(ready, tmp_path, monkeypatch):
 def test_guard_called_step_still_named_as_not_called(world):
     assert "movement" not in world.record["steps_not_called"]
     assert "vehicle_trips" not in world.record["steps_not_called"]
+
+
+def test_the_unwritten_entries_still_refuse_outside_a_test(
+    ready, tmp_path, monkeypatch
+):
+    """The step itself narrows nothing: with the real producer it refuses."""
+    monkeypatch.setattr(invented_movement, "movement_request", movement_request)
+    inputs = again(ready, tmp_path)
+    with pytest.raises(MobilityRefusal) as refused:
+        run_invented(inputs)
+    assert refused.value.reason == "s1_value_written"
+    assert nothing_left(inputs)
+
+
+@pytest.mark.parametrize(
+    "name,value",
+    [
+        ("stocks", ("SYN",)),
+        ("labour", ("SYN",)),
+        ("home_zone", ("SYN",)),
+        ("cell_weights", ("SYN",)),
+        ("plant_cells", frozenset({0})),
+        ("plants", ("SYN",)),
+        ("protected_total", Decimal(0)),
+        ("schedule_parts", ()),
+    ],
+)
+def test_people_or_plants_handed_in_beside_the_feeds_are_refused(
+    ready, tmp_path, name, value
+):
+    presence = replace(ready.movement.presence, **{name: value})
+    movement = replace(ready.movement, presence=presence)
+    inputs = again(ready, tmp_path, movement=movement)
+    with pytest.raises(WorldRefusal) as refused:
+        run_invented(inputs)
+    assert refused.value.args == ("invented_movement_handed",)
+    assert nothing_left(inputs)

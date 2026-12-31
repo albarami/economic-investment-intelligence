@@ -13,20 +13,13 @@ from eii_custodian.assignment_spike.inputs import Roads
 from eii_custodian.assignment_spike.params import Parameters
 from eii_custodian.mobility.cell_weights import CellCount, GroupTable
 from eii_custodian.mobility.cube import build_presence
-from eii_custodian.mobility.dated import BoundEvents
 from eii_custodian.mobility.feed import write_feed
 from eii_custodian.mobility.inputs import PRESENCE_RESOLUTIONS
 from eii_custodian.mobility.models import (
-    BoundSeasons,
-    Calibration,
-    EventNumbers,
     FrameCell,
     MobilityRefusal,
-    NationalityCount,
     PresenceRequest,
     SourceChain,
-    TravelCost,
-    VerifiedPublicCache,
 )
 from eii_custodian.mobility.traffic import (
     CongestionCheck,
@@ -90,26 +83,18 @@ class InventedMovement:
 
     ``residents`` holds the margins of all residents of the month. The residence
     feed has rows for the persons of the employment feed only, so it is never
-    the resident level (decision 0219 item 6).
+    the resident level (decision 0219 item 6). ``presence`` holds the public and
+    assumed inputs of the presence build; its people, homes and weights come from
+    this run only and must be empty.
     """
 
     month: str
     residents: PeopleInputs
-    frame: tuple[FrameCell, ...]
     activities: Mapping[tuple[str, str], Activity]
     sections: Mapping[str, str]
-    run: RunInputs
+    presence: PresenceRequest
+    visitor_manifest: Path
     places: MovementPlaces
-    costs: tuple[TravelCost, ...]
-    calibration: Calibration
-    nationality: tuple[NationalityCount, ...]
-    age_chain: SourceChain
-    events: dict[str, EventNumbers]
-    visitor_seasons: BoundSeasons | None
-    dated_events: BoundEvents | None
-    public_cache: VerifiedPublicCache | None
-    nationality_groups: tuple[str, ...] | None
-    arrivals_chain: SourceChain | None
     catalogue: Path
     register_file: Path
     fc_register_file: Path
@@ -117,9 +102,6 @@ class InventedMovement:
     roads: Roads
     parameters: Parameters
     published_ratio: Fraction | None
-    refused_keys: frozenset[str]
-    presence_manifest: Path
-    presence_seasons: BoundSeasons | None
 
     def __repr__(self) -> str:
         return "InventedMovement()"
@@ -147,7 +129,9 @@ def evaluate_invented_movement(
 def _evaluate(
     movement: InventedMovement, root: Path, titles: Mapping[str, str]
 ) -> CongestionCheck:
-    zones = _zones(movement.frame)
+    held = movement.presence
+    _refuse_handed(held)
+    zones = _zones(held.frame)
     homes = _month_rows(
         root / FEED_NAMES["residence.v1"], "residence", movement.month, "as_of_date"
     )
@@ -174,7 +158,13 @@ def _evaluate(
         movement, homes, jobs, companies, activities, titles, zones
     )
     asked = movement_request(
-        run=movement.run,
+        run=RunInputs(
+            rules_path=held.rules_path,
+            gate_record=held.gate_record,
+            manifest_path=movement.visitor_manifest,
+            events_path=held.events_path,
+            metadata=held.metadata,
+        ),
         places=PlaceInputs(
             places_path=movement.places.places_path,
             reviewed_categories=movement.places.reviewed_categories,
@@ -189,33 +179,33 @@ def _evaluate(
             jobs=counted_jobs,
             jobs_without_cell=counted_missing,
         ),
-        frame=movement.frame,
+        frame=held.frame,
         stocks=stocked.stocks,
         labour=stocked.labour,
-        costs=movement.costs,
-        calibration=movement.calibration,
-        nationality=movement.nationality,
-        age_chain=movement.age_chain,
-        events=movement.events,
-        visitor_seasons=movement.visitor_seasons,
-        dated_events=movement.dated_events,
+        costs=held.costs,
+        calibration=held.calibration,
+        nationality=held.nationality,
+        age_chain=held.age_chain,
+        events=held.events,
+        visitor_seasons=held.visitor_seasons,
+        dated_events=held.dated_events,
         home_zone=stocked.home_zone,
-        public_cache=movement.public_cache,
-        nationality_groups=movement.nationality_groups,
-        arrivals_chain=movement.arrivals_chain,
+        public_cache=held.public_cache,
+        nationality_groups=held.nationality_groups,
+        arrivals_chain=held.arrivals_chain,
         cell_weights=(),
-        refused_keys=movement.refused_keys,
     )
-    request = _presence_request(asked.request, movement)
+    # The presence build reads its own manifest, not the visitor stand-in.
+    request = replace(asked.request, manifest_path=held.manifest_path)
     built = build_presence(request)
     report = write_feed(
         built,
         root / FOLDER,
-        movement.run.metadata,
+        held.metadata,
         movement.catalogue,
         movement.register_file,
         movement.fc_register_file,
-        movement.nationality_groups,
+        held.nationality_groups,
     )
     if getattr(report, "verdict", None) != "pass":
         raise WorldRefusal("invented_movement_feed")
@@ -264,17 +254,21 @@ def _people(
     return counted_homes, counted_jobs, counted_missing, stocked
 
 
-def _presence_request(
-    request: PresenceRequest, movement: InventedMovement
-) -> PresenceRequest:
-    """Hand presence the manifest that the cube reads, not the visitor stand-in."""
-    if type(request) is not PresenceRequest or movement.presence_seasons is None:
-        raise WorldRefusal("invented_movement_refused")
-    return replace(
-        request,
-        manifest_path=movement.presence_manifest,
-        visitor_seasons=movement.presence_seasons,
-    )
+def _refuse_handed(held: PresenceRequest) -> None:
+    """People, homes, weights and plants are never handed in beside the feeds."""
+    if type(held) is not PresenceRequest or any(
+        (
+            held.stocks,
+            held.labour,
+            held.home_zone,
+            held.cell_weights,
+            held.plant_cells,
+            held.plants,
+            held.protected_total is not None,
+            held.schedule_parts is not None,
+        )
+    ):
+        raise WorldRefusal("invented_movement_handed")
 
 
 def _zones(frame: tuple[FrameCell, ...]) -> dict[int, str]:
