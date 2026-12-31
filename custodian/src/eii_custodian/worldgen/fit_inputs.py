@@ -2,12 +2,17 @@
 
 The function opens no file and draws nothing. Private figures stay inside
 FitInputs; refusals carry a closed code only.
+
+Resident rows without a source cannot be distinguished by origin. Even
+with sourced rows, no run identifier links the people table to the stock.
+Indistinguishable whole-group exchanges: people with rows.
 """
 
 from __future__ import annotations
 
 from collections.abc import Mapping, Sequence
 from types import MappingProxyType
+from typing import cast
 
 from eii_custodian.worldgen.calibration.fit import (
     CalibrationFitError,
@@ -17,7 +22,7 @@ from eii_custodian.worldgen.calibration.fit import (
     PeopleEvidence,
     SourcePolicy,
 )
-from eii_custodian.worldgen.calibration.further import FurtherInputs, FurtherTable
+from eii_custodian.worldgen.calibration.further import FurtherInputs
 from eii_custodian.worldgen.calibration.selection import (
     Anchor,
     PrivateCheck,
@@ -25,10 +30,11 @@ from eii_custodian.worldgen.calibration.selection import (
     SourceChain,
 )
 from eii_custodian.worldgen.calibration.values import DeclaredFormat
-from eii_custodian.worldgen.employment.constants import SHA256_HEX_LENGTH
 from eii_custodian.worldgen.employment.stock import StockResult
 from eii_custodian.worldgen.register.reader import RegisterInputs
 from eii_custodian.worldgen.residence.people import PeopleTable
+from eii_custodian.worldgen.sealed import valid_hash
+from eii_custodian.worldgen.wages import reference
 from eii_custodian.worldgen.wages.coverage import CoveragePolicy, Employer
 from eii_custodian.worldgen.wages.levels import FitSpec, MeanAdmission, PayFormat
 from eii_custodian.worldgen.wages.reference import PayResult
@@ -71,9 +77,11 @@ def fit_inputs(
     _require_types(selection, further, stock, register, pay, people, public_rows)
     _refuse_record_join(public_rows)
     _refuse_public_sex(public_rows)
-    _refuse_nationality_subdivision(selection, further, public_rows)
-    _require_one_run(selection, further, stock, register, pay)
     matches = _matches(selection)
+    _refuse_nationality_subdivision(selection, public_rows)
+    _require_one_run(selection, further, stock, register, pay)
+    if public_rows is not None and people_source is not None:
+        _require_people_source(public_rows, people_source)
     return FitInputs(
         further=further if type(further) is FurtherInputs else None,
         pay=_pay_evidence(
@@ -145,46 +153,23 @@ def _refuse_public_sex(public_rows: Sequence[Mapping[str, object]] | None) -> No
 
 def _refuse_nationality_subdivision(
     selection: Selection | None,
-    further: FurtherInputs | None,
     public_rows: Sequence[Mapping[str, object]] | None,
 ) -> None:
     if selection is not None:
-        for check in selection.checks:
-            if type(check) is not PrivateCheck:
-                raise CalibrationFitError("FIT_INPUT")
-            if check.public.measure != "nationality_share":
-                continue
-            if check.public.group != check.private.group:
-                raise CalibrationFitError("FIT_UNSUPPORTED_NATIONALITY_SUBDIVISION")
-            if (
-                check.private.group
-                and check.private.group not in PUBLIC_NATIONALITY
-                and check.public.group in PUBLIC_NATIONALITY
-            ):
-                raise CalibrationFitError("FIT_UNSUPPORTED_NATIONALITY_SUBDIVISION")
         public_groups = {
             anchor.group
             for anchor in selection.anchors
             if anchor.measure == "nationality_share" and anchor.origin == "public"
         }
-        if (
-            public_groups
-            and public_groups <= PUBLIC_NATIONALITY
-            and further is not None
-        ):
-            if type(further.nationality) is FurtherTable:
-                held = {
-                    row.get("grp") or row.get("category") or row.get("group")
-                    for row in further.nationality.rows
-                }
-                extra = {
-                    item for item in held if item and item not in PUBLIC_NATIONALITY
-                }
-                if extra and any(
-                    check.public.measure == "nationality_share"
-                    for check in selection.checks
-                ):
-                    raise CalibrationFitError("FIT_UNSUPPORTED_NATIONALITY_SUBDIVISION")
+        for check in selection.checks:
+            if check.public.measure != "nationality_share":
+                continue
+            if check.public.group != check.private.group or (
+                public_groups
+                and public_groups <= PUBLIC_NATIONALITY
+                and check.public.group not in PUBLIC_NATIONALITY
+            ):
+                raise CalibrationFitError("FIT_UNSUPPORTED_NATIONALITY_SUBDIVISION")
     if public_rows is None:
         return
     for row in public_rows:
@@ -194,6 +179,38 @@ def _refuse_nationality_subdivision(
                 raise CalibrationFitError("FIT_UNSUPPORTED_NATIONALITY_SUBDIVISION")
 
 
+def _require_people_source(
+    rows: Sequence[Mapping[str, object]], source: SourceChain
+) -> None:
+    if type(source) is not SourceChain:
+        raise CalibrationFitError("FIT_INPUT")
+    for row in rows:
+        if "source" in row:
+            chain = row["source"]
+            if type(chain) is not SourceChain or (
+                chain.source_id,
+                chain.sha256,
+                chain.period,
+            ) != (source.source_id, source.sha256, source.period):
+                raise CalibrationFitError("FIT_INPUT")
+        if "source_id" in row or "source" in row:
+            if (
+                row.get("source_id", source.source_id) != source.source_id
+                or row.get("period", source.period) != source.period
+                or row.get("sha256", source.sha256) != source.sha256
+            ):
+                raise CalibrationFitError("FIT_INPUT")
+
+
+def calibration_digest(further: FurtherInputs) -> str:
+    # The pinned pay writer sorts by canonical row bytes, not input order.
+    salary = further.salary
+    rows = sorted(salary.rows, key=reference._canonical)
+    return reference._digest(
+        {"sha256": salary.sha256, "rows": rows, "columns": salary.columns}
+    )
+
+
 def _require_one_run(
     selection: Selection | None,
     further: FurtherInputs | None,
@@ -201,8 +218,16 @@ def _require_one_run(
     register: RegisterInputs | None,
     pay: PayResult | None,
 ) -> None:
-    if stock is not None and pay is not None:
-        _require_pay_stock(stock, pay)
+    if pay is not None and (stock is not None or further is not None):
+        hashes = pay.metadata.get("input_hashes")
+        if not isinstance(hashes, Mapping):
+            raise CalibrationFitError("FIT_INPUT")
+        if stock is not None:
+            _require_pay_stock(stock, hashes)
+        if further is not None and _digest(
+            hashes.get("calibration")
+        ) != calibration_digest(further):
+            raise CalibrationFitError("FIT_INPUT")
     if stock is not None and register is not None:
         _require_register_stock(stock, register)
     if selection is not None and further is not None:
@@ -210,15 +235,14 @@ def _require_one_run(
 
 
 def _digest(value: object) -> str:
-    if type(value) is not str or len(value) != SHA256_HEX_LENGTH:
+    if not valid_hash(value):
         raise CalibrationFitError("FIT_INPUT")
-    return value
+    return cast(str, value)
 
 
-def _require_pay_stock(stock: StockResult, pay: PayResult) -> None:
+def _require_pay_stock(stock: StockResult, hashes: Mapping[str, object]) -> None:
     tables = stock.sidecar.get("tables")
-    hashes = pay.metadata.get("input_hashes")
-    if not isinstance(tables, Mapping) or not isinstance(hashes, Mapping):
+    if not isinstance(tables, Mapping):
         raise CalibrationFitError("FIT_INPUT")
     if _digest(hashes.get("stock")) != _digest(tables.get(STOCK_TABLE)):
         raise CalibrationFitError("FIT_INPUT")

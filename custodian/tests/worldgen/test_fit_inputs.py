@@ -4,11 +4,13 @@ from __future__ import annotations
 
 import hashlib
 from dataclasses import replace
+from decimal import Decimal
 from fractions import Fraction as F
 from pathlib import Path
 from types import MappingProxyType
 
 import pytest
+from custodian.tests.test_calibration_fit_guards import CHECKS, OPEN
 from custodian.tests.worldgen.fit_people_support import _entries, _people, _row, _source
 from custodian.tests.worldgen.test_fit_exact_targets import MA, MB, Z1, Z2, Z3
 from custodian.tests.worldgen.test_residents_inputs import _zone
@@ -29,10 +31,16 @@ from eii_custodian.worldgen.calibration.selection import (
     Selection,
     SourceChain,
 )
-from eii_custodian.worldgen.calibration.values import ColumnDecl
+from eii_custodian.worldgen.calibration.values import ColumnDecl, DeclaredFormat
 from eii_custodian.worldgen.employment.stock import StockResult
 from eii_custodian.worldgen.register.reader import RegisterCompany, RegisterInputs
 from eii_custodian.worldgen.residence.people import PeopleTable
+from eii_custodian.worldgen.wages.coverage import (
+    CoveragePolicy,
+    Employer,
+    classify_coverage,
+)
+from eii_custodian.worldgen.wages.levels import FitSpec, MeanAdmission, PayFormat
 from eii_custodian.worldgen.wages.reference import PayResult
 
 GRANT = SandboxGrant(frozenset({"invented"}), "invented")
@@ -278,7 +286,13 @@ def _pay(stock_hash: str = STOCK_HASH) -> PayResult:
     return PayResult(
         (),
         rows,
-        {"input_hashes": {"stock": stock_hash, "targets": TARGET_HASH}},
+        {
+            "input_hashes": {
+                "stock": stock_hash,
+                "targets": TARGET_HASH,
+                "calibration": assembling.calibration_digest(_further()),
+            }
+        },
     )
 
 
@@ -348,6 +362,70 @@ def _run(**change: object) -> dict[str, object]:
     }
     held.update(change)
     return held
+
+
+def _complete_run() -> dict[str, object]:
+    stock = _stock()
+    employers = tuple(
+        Employer(row["establishment_id"], "A", "A") for row in stock.stock
+    )
+    policy = CoveragePolicy(
+        True, {"A": False}, {row["person_id"]: False for row in stock.stock}
+    )
+    targets = tuple(
+        {
+            "person_id": row["person_id"],
+            "occupation_group": "1",
+            "activity": "A",
+            "size_band": "s01_09",
+            "salary_target_qar": str(PRIVATE_MEAN),
+        }
+        for row in stock.stock
+    )
+    further = _further()
+    salary = further.salary
+    percentiles = ("p10", "p50", "p90")
+    spreads = tuple(
+        {**salary.rows[0], "basis": basis, "pct": pct}
+        for basis in ("basic", "net")
+        for pct in percentiles
+    )
+    further = replace(further, salary=replace(salary, rows=salary.rows + spreads))
+    pay = replace(_pay(), coverage=classify_coverage(stock.stock, employers, policy))
+    pay.metadata["input_hashes"]["calibration"] = assembling.calibration_digest(further)
+    selection = _selection()
+    mean = selection.checks[0].public
+    admission = MeanAdmission(
+        mean.source_id,
+        mean.group,
+        "net",
+        mean.population,
+        mean.period,
+        "occupation",
+        ("1",),
+        True,
+    )
+    sizes = ("micro", "small", "medium", "large")
+    return _run(
+        selection=replace(selection, anchors=(*selection.anchors, mean)),
+        stock=replace(stock, targets=targets),
+        further=further,
+        pay=pay,
+        employers=employers,
+        policy=policy,
+        pay_format=PayFormat(
+            Decimal(".01"), "QAR/month", percentiles, {s: s for s in sizes}
+        ),
+        spec=FitSpec(
+            "hyndman_fan_type7",
+            mean.population,
+            mean.period,
+            "Qhat(p)/Qstar(p)",
+            "fit.salary_spread.tolerance",
+        ),
+        admissions=(admission,),
+        declared=DeclaredFormat(1, 1, Decimal(1), "6" * 64),
+    )
 
 
 def _assembled(**change: object) -> fit.FitInputs:
@@ -515,7 +593,7 @@ def test_r6_no_private_value_in_refusal_text_or_repr() -> None:
     assert caught.value.args == ("FIT_INPUT",)
 
 
-def test_r6_nationality_subdivision_is_refused() -> None:
+def _nationality(private_group: str) -> Selection:
     public = _anchor(
         consumer="employment.stock._groups",
         source_id="comp_nat_act",
@@ -533,10 +611,14 @@ def test_r6_nationality_subdivision_is_refused() -> None:
         value=F(1, 4),
         origin="private_missing_detail",
         digest=NAT_HASH,
-        group="syn_group",
+        group=private_group,
         population="invented_paid",
     )
-    selection = Selection((public,), (), "not_drawn", (PrivateCheck(public, private),))
+    return Selection((public,), (), "not_drawn", (PrivateCheck(public, private),))
+
+
+def test_r6_nationality_subdivision_is_refused() -> None:
+    selection = _nationality("syn_group")
     with pytest.raises(
         fit.CalibrationFitError, match=r"^FIT_UNSUPPORTED_NATIONALITY_SUBDIVISION$"
     ):
@@ -561,11 +643,14 @@ def test_r7_fidelity_report_from_four_companies_holds_no_private_value(
     root = tmp_path / "repo"
     _, head = history(root)
     frozen = fidelity.prepare_fidelity(root, head, ())
-    held = _run()
+    held = _complete_run()
     destination = tmp_path / "fit.json"
+    received: list[fit.FitInputs] = []
 
     def callback() -> fit.FitInputs:
-        return assembling.fit_inputs(**held)
+        result = assembling.fit_inputs(**held)
+        received.append(result)
+        return result
 
     summary = fidelity.evaluate_fidelity(
         root,
@@ -576,7 +661,20 @@ def test_r7_fidelity_report_from_four_companies_holds_no_private_value(
         needed_mounts=MOUNTS,
         needed_role=ROLE,
     )
-    assembled = assembling.fit_inputs(**held)
+    (assembled,) = received
+    assert assembled.pay is not None
+    assert fit.pay_outcomes(assembled.pay) == {"SPREAD": "PASS", "MEANS": "PASS"}
+    # The private cells say "mean", not the public monthly_average_wage.
+    # The admitted pay mean passes, but the two pairs still leave MEANS open.
+    passed = {"F1", "F2", "SPREAD"}
+    assert {row.check_id: row.passed for row in summary.checks} == dict.fromkeys(
+        passed, True
+    )
+    assert summary.gaps == tuple(
+        fit.FitGapRow(name, OPEN.get(name, "MISSING_DECLARATIONS"))
+        for name in CHECKS
+        if name not in passed
+    )
     # By hand: two MEANS pairs; one unmapped census check; SIZE stays a gap
     # because public classes are not put into the four world bands.
     selection = held["selection"]
