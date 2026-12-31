@@ -28,7 +28,7 @@ PAGE = FOLDER / "WORKER_GROUPS.md"
 SOURCE_SHA256 = "356bdb8a2d981341cec4624bed58c4c7d63a58be8642a83c6fc627e365fa62a6"
 SOURCE_COLUMNS = ("m49", "item", "labelEn", "labelAr", "peopleEn")
 DATE = "2018-06-01"  # Invented test review, never a committed review.
-REVIEWED = "2026-12-29"  # The committed review; WORKER_GROUPS.md names it.
+REVIEWED = "2026-12-31"  # The committed review; WORKER_GROUPS.md names it.
 LONG_WORD = "A word for people that is much too long for the category code"
 
 
