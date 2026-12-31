@@ -3,6 +3,10 @@
 Document 03 sections 6.1, 6.2 and 6.5 admit the worker group, the published
 establishment nationality and the two one-way movement splits. These tests use
 only invented records and groups; they show no production group vocabulary.
+The closed list of modules covers the code that makes or joins synthetic records,
+and the release and privacy code, which names none. It shows which modules name a
+nationality, not what they do with it. Public tables and the checks of a feed name
+one too; the schema scan of DAT-141 holds those places.
 """
 
 from __future__ import annotations
@@ -45,8 +49,9 @@ IN_CONTRACTS = {
     ("mobility.v1/od_split_hourly.schema.json", f"{SPLIT}/nationality_group"),
     ("mobility.v1/presence_split_hourly.schema.json", f"{SPLIT}/nationality_group"),
 }
-# Each module's reason comes from its own text; document 03 DAT-141 governs the
-# placements, document 05 the draw/calibration and DAT-01/DAT-04 the linked jobs.
+# A note beside each module helps the reader; no test proves the note, only that the
+# module names a nationality. Document 03 DAT-141 governs the placements, document 05 the
+# draw/calibration and DAT-01/DAT-04 the linked jobs.
 GENERATED = {
     "worldgen/adapters/employment_swap.py": "hands the group list to job checking/linkage",
     "worldgen/adapters/residence_swap.py": "hands the group list to linkage, not homes",
@@ -84,6 +89,13 @@ GENERATED = {
     "linkage/link.py": "writes nationality_group on the linked job only",
     "linkage/schemas.py": "permits the exact linked-job group column only",
     "linkage/spells.py": "keeps the winning spell group with deterministic ties",
+    "mobility/declarations.py": "declares the movement split from the same zones",
+    "mobility/feed.py": "hands the group list to the movement feed checks",
+    "mobility/finalize.py": "carries the group counts into the finished split",
+    "mobility/inputs.py": "holds the counts by group and zone",
+    "mobility/models.py": "types the group counts, with no person row",
+    "mobility/splits.py": "makes the one-way split by group",
+    "mobility/swap.py": "hands the group list to the movement feed checks",
 }
 
 
@@ -104,6 +116,8 @@ def nationality_places(value: object, at: str = "") -> Iterator[str]:
                     yield f"{at}/{item}"
             else:
                 yield from nationality_places(item, at)
+    elif isinstance(value, str) and _denied_category(value) == "nationality":
+        yield f"{at}={value}"
 
 
 def in_contracts(root: Path) -> set[tuple[str, str]]:
@@ -133,6 +147,21 @@ def test_a_further_citizenship_place_is_seen(tmp_path: Path, relative: str) -> N
     _plant_property(contracts / relative, "other_citizenship_code")
     assert in_contracts(contracts) == IN_CONTRACTS | {
         (relative, "properties/other_citizenship_code")
+    }
+
+
+@pytest.mark.parametrize("keyword", ["const", "default"])
+def test_a_nationality_named_by_a_value_is_seen(tmp_path: Path, keyword: str) -> None:
+    contracts = _copy_contracts(tmp_path)
+    path = contracts / "wages.v1/salary_record.schema.json"
+    document = json.loads(path.read_text("utf-8"))
+    document["properties"]["payment_type"][keyword] = "citizenship"
+    path.write_text(json.dumps(document), "utf-8")
+    assert in_contracts(contracts) == IN_CONTRACTS | {
+        (
+            "wages.v1/salary_record.schema.json",
+            f"properties/payment_type/{keyword}=citizenship",
+        )
     }
 
 
@@ -239,10 +268,10 @@ def test_a_linked_table_holds_the_worker_group_on_the_job_alone(
     assert caught.value.reason == "FORBIDDEN_ATTRIBUTE"
 
 
-def test_the_modules_that_name_a_nationality_are_a_closed_list() -> None:
-    found = {
+def naming(*folders: str) -> set[str]:
+    return {
         str(path.relative_to(SOURCE))
-        for folder in ("worldgen", "linkage")
+        for folder in folders
         for path in (SOURCE / folder).rglob("*")
         if path.suffix in (".py", ".toml", ".json", ".sql")
         and any(
@@ -250,4 +279,13 @@ def test_the_modules_that_name_a_nationality_are_a_closed_list() -> None:
             for word in re.findall(r"[A-Za-z_]+", path.read_text("utf-8"))
         )
     }
-    assert found == set(GENERATED)
+
+
+def test_the_modules_that_make_or_join_records_and_name_one_are_a_closed_list() -> None:
+    assert naming("worldgen", "linkage", "mobility") == set(GENERATED)
+
+
+def test_nothing_that_builds_a_release_names_a_nationality() -> None:
+    for folder in ("release", "privacy"):
+        assert list((SOURCE / folder).rglob("*.py")), folder
+    assert naming("release", "privacy") == set()

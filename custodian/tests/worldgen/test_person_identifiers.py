@@ -6,7 +6,7 @@ write has the pinned form, and none is a number of the register: of a company, a
 establishment or a legal entity. The register and the walk are invented. Its
 column of groups is there and empty, as document 03 section 6.1 requires of the
 register program. The generator's own group sequence is checked separately.
-A case turns red when this window gets a group.
+The test of every person of the window turns red when this window gets a group.
 """
 
 from __future__ import annotations
