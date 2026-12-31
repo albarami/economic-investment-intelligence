@@ -78819,14 +78819,18 @@ The third column names the last read of each piece and the maker of the reader, 
 | `8b161292`, `aa3bb2c5` | a key for the plain map layers on the phone (S3-T39, S3-T40) | S3L3-PAGEFOURRD.rv1 (Moonshot AI) |
 | `3e3ab4cc`, `2fc3f6d2`, `964828a3` | the start check and the mount read all table files on one reader (S3-T28) | S3L3-ONEREADERRD.rv4 (Google) |
 | `793348e3` | the recorded card answers follow the words of the server on main | S4L2-THREECARDSRD.rv2 (Google) |
+| `6f978e4e`, `6d44c703`, `294648d9` and the commit after this table's first form | the age cards say since when the source repeats its count (S3-T39) | S4L2-AGEREMARKRD.rv3 (OpenAI), on `742c9ac79c95` |
 
 **Not read by another maker when this was written.** The first group goes to a read of its own, the others to the read of the join:
 
 - `c45b4d14`, `2f30e352`, `6907c0dd`, `f14ffb7b`: small and short windows, the guide's missing and done marks, and the link to the publisher's own page with decision 0304. Their builder's maker is OpenAI. Their read was planned on 30 December and never came back; I found this while writing this table, on 1 January. S3L2-SIXTEENJOINRD.rv1 saw only how `f14ffb7b` was joined. A read by a maker other than OpenAI and Anthropic comes before the merge.
 - `48cbd05f`, `457f82ef`: two small corrections after a read, the table of publisher pages and a list of test names.
-- `6f978e4e`, `6d44c703`, `294648d9`: the age cards say since when the source repeats its count. S4L2-AGEREMARKRD.rv1 and rv2 (OpenAI) are both REJECTED, and both findings were right. The first: the remark stood before any source had come, and its words said more than equal figures prove. The second: a share alone, with every count unreachable, showed no remark. Both are repaired. With the shares taken out again the new case is red in both languages; without the question for the source four cases are red.
 - `cd876d11`, the commit that refuses an empty or a repeated declared key (OI-593), with its test file.
 - `d1d5baa6`, `96ecbeaa`, `6a08530b`, the sentence on the joined view in decision 0321 item 5, and this record: made for the join.
+
+**The remark of the age cards.** S4L2-AGEREMARKRD.rv1 and rv2 (OpenAI) were both REJECTED, and both findings were right. The first: the remark stood before any source had come, and its words said more than equal figures prove. The second: a share alone, with every count unreachable, showed no remark. Two repairs of the second were made at the same time, one here (`294648d9`) and one in lane two. The one of lane two was read and APPROVED, so its lines stand here now in place of mine; only the pinned sum of the recorded answers is the one of the join, because those answers carry the field of decision 0304. 119 passed. With the shares taken out again exactly the new case is red, in both languages. Its one Arabic sentence waits for a signature and is shown as pending until then.
+
+**The publisher pages, decision 0304 item 6.** On 1 January lead 1 opened each of the 279 different addresses once. 274 came back as a page. Three, of figshare, the Humanitarian Data Exchange and NASA, answered 202 with an empty page to a program; that a browser shows them is not proven here. One, the ministry's list of awarded tenders, sends an incomplete certificate chain; with the missing public certificate added it came back as a page. One, `places_fsq`, is a listing of files and no page to read: it leaves the table, with its reason in the test's list of exceptions. 278 addresses remain.
 
 **The registry.** Against the commit of the assembly on hand, `3910cbf343c9`, 907 sources are common. In a field that a receipt carries exactly one differs, `census_hh_type_2020` in `release_tables`, as decision 0321 says. One note differs that no receipt carries, and one source is new without a receipt of its own. This is repeated on the exact merge commit before anything is written.
 
