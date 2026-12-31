@@ -8,6 +8,7 @@ import io
 import json
 import shutil
 import sys
+import tempfile
 from collections.abc import Iterator, Mapping, Sequence
 from contextlib import contextmanager
 from dataclasses import dataclass, field
@@ -108,8 +109,13 @@ class Case:
             self.seen.append(result)
             return result
 
+        # The door keeps the write folder of the first step in the temporary place.
+        # Away from `/tmp`, no mount point of it stands in the scratch of a step.
+        place = self.fx.base / "temporary"
+        place.mkdir(exist_ok=True)
         try:
             with (
+                patch.object(tempfile, "tempdir", str(place)),
                 patch.object(launch, "ROOT", self.fx.root),
                 patch.object(launch, "run_in_sandbox", observe),
             ):
@@ -250,6 +256,7 @@ class NearlyText(str):
         ("world_declare", "declaration_answer", b'{"code":"declared_format_shape"}'),
         ("world_confirm", "confirm", b"step_failed"),
     ),
+    ids=("declare", "confirm"),
 )
 def test_only_one_plain_closed_word_of_an_error_is_answered(
     name: str, step: str, answer: bytes, words: tuple[object, ...]

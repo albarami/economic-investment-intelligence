@@ -12,6 +12,7 @@ import tempfile
 import textwrap
 import time
 import unittest
+from collections import Counter
 from pathlib import Path
 from unittest.mock import patch
 
@@ -49,40 +50,62 @@ def _script(body: str) -> str:
 
 
 def marker_problems(texts: dict[str, str]) -> list[str]:
-    """Compare marker modules in source texts with the required case list."""
-    required = {
-        pair
-        for pair in ci_junit.required_cases()
-        if pair[0].startswith(ci_junit.MODULE_PREFIX)
-    }
+    """Compare the marked cases in source texts with the required case lists.
+
+    Counted are the test methods and test functions of a marked module and a
+    single marked test function; a marked class or method is named as a marker in
+    a place not foreseen. The parameters of a function are held by the proof.
+    """
+    prefix = ci_junit.MODULE_PREFIX
+    listed = [
+        (prefix + owner, method)
+        for owner, names in ci_junit.REQUIRED.items()
+        for method in names
+    ] + [
+        (prefix + module, name)
+        for module, cases in ci_junit.REQUIRED_FUNCTIONS.items()
+        for name in cases
+    ]
+    required = set(listed)
     found: set[tuple[str, str]] = set()
     others = []
     for name, text in sorted(texts.items()):
         tree = ast.parse(text)
-        marked = any(_marker_assign(node) for node in tree.body)
-        if marked:
-            stem = name[:-3] if name.endswith(".py") else name
-            for node in tree.body:
-                if isinstance(node, ast.ClassDef):
-                    owner = f"scripts.tests.{stem}.{node.name}"
-                    for item in node.body:
-                        if isinstance(item, ast.FunctionDef) and item.name.startswith(
-                            "test"
-                        ):
-                            found.add((owner, item.name))
-        elif _decorated(tree):
+        owner = prefix + name.removesuffix(".py")
+        whole = any(_marker_assign(node) for node in tree.body)
+        single = [
+            node.name
+            for node in tree.body
+            if isinstance(node, ast.FunctionDef)
+            and any(_sandbox(item) for item in node.decorator_list)
+        ]
+        found |= {
+            (owner, case) for case in (_functions(tree.body) if whole else single)
+        }
+        for node in tree.body:
+            if whole and isinstance(node, ast.ClassDef):
+                found |= {
+                    (f"{owner}.{node.name}", case) for case in _functions(node.body)
+                }
+        uses = sum(isinstance(n, ast.expr) and _sandbox(n) for n in ast.walk(tree))
+        if uses != len(single) + whole:
             others.append(name)
-    seen: list[tuple[str, str]] = []
-    duplicates = []
-    for owner, names in ci_junit.REQUIRED.items():
-        for method in names:
-            pair = (ci_junit.MODULE_PREFIX + owner, method)
-            if pair in seen:
-                duplicates.append(f"duplicate: {pair[0]}::{pair[1]}")
-            seen.append(pair)
+    duplicates = [
+        f"duplicate: {owner}::{name}"
+        for (owner, name), count in sorted(Counter(listed).items())
+        if count > 1
+    ]
     missing = [f"missing: {owner}::{name}" for owner, name in sorted(required - found)]
     beyond = [f"beyond: {owner}::{name}" for owner, name in sorted(found - required)]
     return missing + beyond + duplicates + [f"marker: {name}" for name in others]
+
+
+def _functions(body: list[ast.stmt]) -> list[str]:
+    return [
+        node.name
+        for node in body
+        if isinstance(node, ast.FunctionDef) and node.name.startswith("test")
+    ]
 
 
 def elsewhere_problems(texts: dict[str, str]) -> list[str]:
@@ -127,14 +150,6 @@ def _marker_assign(node: ast.stmt) -> bool:
         and target.id == "pytestmark"
         and _sandbox(node.value)
     )
-
-
-def _decorated(tree: ast.AST) -> bool:
-    for node in ast.walk(tree):
-        decorators = getattr(node, "decorator_list", [])
-        if any(_sandbox(item) for item in decorators):
-            return True
-    return False
 
 
 def _sandbox(node: ast.expr) -> bool:
@@ -334,6 +349,66 @@ class ProveRules(unittest.TestCase):
         plants.append(marker_problems(decorated) == ["marker: test_sandbox_argv.py"])
         self.assertEqual(plants, [True] * 4)
 
+    def test_marked_functions_are_held_by_name(self) -> None:
+        texts = {
+            path.name: path.read_text(encoding="utf-8")
+            for path in sorted((ROOT / "scripts/tests").glob("test_*.py"))
+        }
+        steps, places = "test_world_steps.py", "test_register_places.py"
+        swapped = f"{MARK}def test_swapped_source_is_not_mounted"
+        self.assertEqual(texts[places].count(swapped), 1)
+        plants = {
+            "a new function in a marked module": (
+                steps,
+                texts[steps] + "\n\ndef test_extra() -> None:\n    pass\n",
+                ["beyond: scripts.tests.test_world_steps::test_extra"],
+            ),
+            "a function of a marked module renamed": (
+                steps,
+                texts[steps].replace("def test_good_set", "def test_good_set_2", 1),
+                [
+                    "missing: scripts.tests.test_world_steps::test_good_set",
+                    "beyond: scripts.tests.test_world_steps::test_good_set_2",
+                ],
+            ),
+            "a new marked function": (
+                places,
+                texts[places] + f"\n\n{MARK}def test_extra() -> None:\n    pass\n",
+                ["beyond: scripts.tests.test_register_places::test_extra"],
+            ),
+            "a function that loses its marker": (
+                places,
+                texts[places].replace(swapped, swapped.removeprefix(MARK)),
+                [
+                    "missing: scripts.tests.test_register_places::"
+                    "test_swapped_source_is_not_mounted"
+                ],
+            ),
+            "a marker on a parameter": (
+                places,
+                texts[places]
+                + "\n\nCASE = pytest.param(1, marks=pytest.mark.sandbox)\n",
+                [f"marker: {places}"],
+            ),
+        }
+        for label, (name, text, reason) in plants.items():
+            with self.subTest(label):
+                self.assertNotEqual(text, texts[name])
+                self.assertEqual(marker_problems({**texts, name: text}), reason)
+
+    def test_a_parameter_that_did_not_run_is_missing(self) -> None:
+        owner = "scripts.tests.test_world_steps"
+        lost = (owner, "test_exact_tolerance[58]", "passed")
+        self.assertIn(lost, GOOD)
+        cases = [case for case in GOOD if case != lost]
+        self.assertEqual(
+            ci_junit.case_problems(cases, 0),
+            [
+                "FAIL sandbox-tests: required test case missing: "
+                f"{owner}::test_exact_tolerance[58]"
+            ],
+        )
+
     def test_marked_cases_outside_the_marker_modules_are_named(self) -> None:
         listed = subprocess.run(
             ["git", "ls-files", "-z", "--", "*test_*.py"],
@@ -459,15 +534,28 @@ class ProveRules(unittest.TestCase):
             tests = root / "scripts" / "tests"
             tests.mkdir(parents=True)
             (root / "pyproject.toml").write_text(_STUB_PROJECT, encoding="utf-8")
+            bodies: dict[str, str] = {}
             for owner, names in ci_junit.REQUIRED.items():
                 module, class_name = owner.split(".")
                 methods = "".join(
                     f"    def {name}(self) -> None:\n        pass\n" for name in names
                 )
+                bodies[module] = (
+                    bodies.get(module, "")
+                    + f"\nclass {class_name}(unittest.TestCase):\n{methods}"
+                )
+            for module, given in ci_junit.REQUIRED_FUNCTIONS.items():
+                bodies[module] = "".join(
+                    f"\ndef {name}():\n    pass\n"
+                    if not cases
+                    else f"\n@pytest.mark.parametrize('one', {cases!r}, ids={cases!r})\n"
+                    f"def {name}(one):\n    pass\n"
+                    for name, cases in given.items()
+                )
+            for module, body in bodies.items():
                 text = (
                     "import pytest\nimport unittest\n\n"
-                    "pytestmark = pytest.mark.sandbox\n\n"
-                    f"class {class_name}(unittest.TestCase):\n{methods}"
+                    f"pytestmark = pytest.mark.sandbox\n{body}"
                 )
                 (tests / f"{module}.py").write_text(text, encoding="utf-8")
             for owner, names in ci_junit.REQUIRED_ELSEWHERE.items():
