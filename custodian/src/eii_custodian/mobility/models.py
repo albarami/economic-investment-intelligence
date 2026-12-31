@@ -97,11 +97,6 @@ CELL_KINDS = (
 S1_UNWRITTEN = frozenset(
     {
         "emp.municipal_share_census_weight",
-        "mob.rooms_per_hotel_facility",
-        "mob.guests_per_occupied_room",
-        "mob.hourly_shape_min_venues",
-        "mob.movement_age_bands",
-        "mob.range_multiple",
         "name.min_edit_distance",
     }
 )

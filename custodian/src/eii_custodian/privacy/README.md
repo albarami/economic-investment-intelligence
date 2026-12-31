@@ -12,7 +12,7 @@ The committed file fixes four entries of `rules_version` for task S1-T09, under 
 
 A rule code that is in the closed lists of DAT-129 and is not one of these three rules is accepted when it is present and is not required when it is absent. The task that builds the privacy engine adds those codes and applies the exact-set test of DAT-129.
 
-The two range values of SYN-77 are not fixed in this file; the first is the nominal expansion factor, one over `mob.panel_penetration`, whose starting value in the synthetic-world document is 10% (5% to 20%, swept); the second is `mob.range_multiple`, which has no value yet: its cell of the starting table reads "fixed at slice S1", and until it has a value the world build refuses to start (SYN-69).
+The two range values of SYN-77 are not fixed in this file; the first is the nominal expansion factor, one over `mob.panel_penetration`, whose starting value in the synthetic-world document is 10% (5% to 20%, swept); the second is `mob.range_multiple`, whose starting value there is 2 (1 to 3, swept; decision 0334). Both are fixed before a simulated row is read.
 
 This task cannot prove that no world is built with another file. No world build exists yet. The tasks that build the world and the release are where that is tested (PRV-120, TST-193).
 

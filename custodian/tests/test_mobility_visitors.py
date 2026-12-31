@@ -983,18 +983,21 @@ def test_a_zone_in_two_municipalities_is_refused(tmp_path: Path) -> None:
     assert mixed.value.reason == "mixed_municipality"
 
 
-def test_default_guard_refuses_room_entries_and_a_narrowed_set_reads_them(
+def test_default_guard_reads_room_entries_and_refuses_an_unwritten_key(
     tmp_path: Path,
 ) -> None:
-    """Production refuses the two keys. A test-only set may read a stand-in."""
+    """Decision 0334 wrote the two keys. A key without a record still refuses."""
     path = _manifest(tmp_path)
+    assert read_room_guest(path).rooms == 1
+    with path.open("a", encoding="utf-8") as handle:
+        handle.write("name.min_edit_distance: 1\n")
     with pytest.raises(MobilityRefusal) as blocked:
         load_split_rule(path)
     assert blocked.value.reason == "s1_value_written"
     with pytest.raises(MobilityRefusal) as reader:
         read_room_guest(path)
     assert reader.value.reason == "s1_value_written"
-    read = read_room_guest(path, refused_keys=NARROWED)
+    read = read_room_guest(path, refused_keys=frozenset())
     assert read.rooms == 1
     assert read.guests == 1
 
@@ -1185,7 +1188,7 @@ def test_labels_subjects_and_the_report_keep_the_two_sections(tmp_path: Path) ->
 
 
 def test_committed_scorecard_and_manifest_refuse_the_unwritten_values() -> None:
-    """The committed files load. F19, X1, the years, the rooms and the guests stay absent."""
+    """The committed files load. F19, X1 and the years stay absent."""
     assert load_split_rule(MANIFEST)
     load_schedule(MANIFEST)
     assert visitor_entry_keys(MANIFEST) == (
@@ -1198,9 +1201,8 @@ def test_committed_scorecard_and_manifest_refuse_the_unwritten_values() -> None:
     with pytest.raises(MobilityRefusal) as years:
         read_complete_years(MANIFEST)
     assert years.value.reason == "missing_calibration"
-    with pytest.raises(MobilityRefusal) as rooms:
-        read_room_guest(MANIFEST)
-    assert rooms.value.reason == "missing_calibration"
+    assumed = read_room_guest(MANIFEST)
+    assert (assumed.rooms, assumed.guests) == (203, Fraction(7, 5))
     card = load_scorecard(SCORECARD)
     assert scorecard_row(card, "F19").year == 2025
     assert scorecard_row(card, "F19").tolerance is None

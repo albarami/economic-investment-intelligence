@@ -21,13 +21,8 @@ from eii_custodian.worldgen.calibration.computed import COMPUTED
 ROOT = Path(__file__).resolve().parents[2]
 DOCUMENT = ROOT / "docs/05_SYNTHETIC_WORLD_AND_SIMULATION.md"
 MANIFEST = ROOT / "custodian/worldgen/calibration_manifest.yaml"
-UNWRITTEN = {
-    "mob.rooms_per_hotel_facility": "fixed at slice S1",
-    "mob.guests_per_occupied_room": "fixed at slice S1",
-    "mob.hourly_shape_min_venues": "range and sweep fixed at slice S1",
-    "mob.movement_age_bands": "fixed at slice S1",
-    "mob.range_multiple": "fixed at slice S1, before any simulated row is read",
-}
+# Rows that the table names and no entry carries yet. Decision 0334 wrote the last five.
+UNWRITTEN: dict[str, str] = {}
 SPLIT_KEY = "mob.split_nationality_from_simulated"
 SPLIT_VALUE = "simulated_people"
 SPLIT_ENTRY = (

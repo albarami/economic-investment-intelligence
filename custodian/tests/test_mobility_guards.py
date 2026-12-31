@@ -172,10 +172,10 @@ def test_manifest_variants_and_the_empty_event_file(tmp_path: Path) -> None:
     """Quoted, upper-case, list and inline keys are refused. An empty event day is refused."""
     base = MANIFEST.read_text(encoding="utf-8")
     plants = {
-        "quoted": base + '\n"mob.range_multiple": 3\n',
-        "upper": base + "\nMOB.RANGE_MULTIPLE: 3\n",
-        "list": base + "\nextra:\n  - mob.range_multiple: 3\n",
-        "inline": base + "\nx: {mob.range_multiple: 3}\n",
+        "quoted": base + '\n"name.min_edit_distance": 3\n',
+        "upper": base + "\nNAME.MIN_EDIT_DISTANCE: 3\n",
+        "list": base + "\nextra:\n  - name.min_edit_distance: 3\n",
+        "inline": base + "\nx: {name.min_edit_distance: 3}\n",
     }
     for name, text in plants.items():
         path = tmp_path / f"{name}.yaml"

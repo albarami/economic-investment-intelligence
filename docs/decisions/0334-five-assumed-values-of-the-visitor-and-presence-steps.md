@@ -2,11 +2,11 @@
 
 | | |
 |---|---|
-| Status | Proposed, 2026-12-31. Nothing is written into the manifest or document 05 before this record is accepted, after a read by a maker other than its writer |
+| Status | Proposed, 2026-12-31; approved by a reader of another maker than its writer, 2027-01-01. The change that writes the values is joined only after the main advisor accepts them |
 | Date | 2026-12-31 |
 | Owner | Lead 1 |
 | Decided by | Open. The values are the writer's proposal and are put to the reader and the main advisor as such |
-| Would amend | [Document 05](../05_SYNTHETIC_WORLD_AND_SIMULATION.md): five rows of its parameter table that say "fixed at slice S1", and its open question 15 for these five |
+| Would amend | [Document 05](../05_SYNTHETIC_WORLD_AND_SIMULATION.md): five rows of its parameter table that say "fixed at slice S1", and its open question 15, which names four of them; the row of the age bands is the fifth |
 | Does not amend | SYN-08, SYN-76, SYN-77, SYN-86 and SYN-89; `mob.panel_penetration`; `mob.hotel_occupancy`; [decision 0330](0330-the-stay-of-a-visitor-and-two-forms-of-a-computed-entry.md); any tolerance; any box of TASKS.md |
 | Purpose | Give five entries that the programs ask for a value, a range and a sweep, and say for each what stands behind it |
 | Read first | Document 05 sections 3.1, 12.8 and 13, open question 15; decisions 0031, 0062 and 0325 |
@@ -25,9 +25,9 @@ All three were read on 2026-12-31 from the files of the registry; the last colum
 |---|---|---|---|
 | [Accommodation data by segment](https://www.data.gov.qa/explore/dataset/accommodation-data-by-segment-date-and-key-metrics-supply-demand-occupancy-adr-revpar/), key `hotel_segment` | Qatar Tourism | Row "Qatar+", census columns, April 2024 to March 2025: the rooms of the twelve months add up to 480,153 and the properties to 2,366, which is 202.9 rooms for each property. Over all 135 months from January 2014 the monthly quotient lies between 202.1 and 237.7. By class, in the same twelve months, it lies between 58 and 286 | `c0c4b44042b4` |
 | [Hotels, rooms and beds by hotel type](https://www.data.gov.qa/explore/dataset/number-of-hotels-rooms-and-beds-by-hotel-type/), of `hotel_ext` | National Planning Council | Beds for each room, all classes together, 2015 to 2022: between 1.37 and 1.55; 1.38 in 2022 | `6106ea832f21` |
-| [Hotel guests and nights of stay by month](https://www.data.gov.qa/explore/dataset/number-of-hotel-guests-and-nights-of-stay-by-month/), of `hotel_ext` | National Planning Council | Its nights, divided by the rooms sold of the first table, move from 0.71 in 2020 to 1.24 in 2023. No steady meaning of a night fits that. So it gives no number of guests in a room | `d151765dcb08` |
+| [Hotel guests and nights of stay by month](https://www.data.gov.qa/explore/dataset/number-of-hotel-guests-and-nights-of-stay-by-month/), of `hotel_ext` | National Planning Council | Its nights, divided by the rooms sold of the first table, move from 0.71 in 2020 to 1.24 in 2023. These ratios leave open whether the two tables count alike. So it gives no number of guests in a room | `d151765dcb08` |
 
-The classes of the first table do not add up to its row "Qatar+": the row holds a few properties more. The row is taken, not the sum.
+The row "Qatar+" is taken as it is published, not a sum of the classes.
 
 ## Decision
 
@@ -44,7 +44,7 @@ The classes of the first table do not add up to its row "Qatar+": the row holds 
 2. **Why the first entry stays ASSUMED although a table stands behind it.** The program multiplies the facilities of each municipality by one national number. The table says nothing on a municipality, and hotels differ much by class. That the number holds in each municipality is the assumption. Its source is named in the rule of the entry.
 3. **SYN-76 stays as it is.** It lets hotel supply into a generator only as facility counts by municipality. The public table grounds one assumed number of the whole country here; none of its rows enters a generator. If the reader finds that SYN-76 forbids this too, the value stays and its ground is struck out.
 4. **What the range multiple does.** With a panel of 10 people in 100 each device stands for ten. An estimate of 1,000 people then has a spread of 100, the square root of 1,000 times 10. With the multiple 2 the range runs from 800 to 1,200, before it is rounded outward. It describes sampling only. It is never called a probability or a confidence level (SYN-77).
-5. **The age word and the code must agree.** The bands stand in the code as a closed list already. A test compares that list with the list the word names. The manifest does not hold a second copy.
+5. **The age word and the code must agree.** The bands stand in the code as a closed list already. A test must compare that list with the list the word names. The manifest does not hold a second copy.
 6. **Fixed before a simulated row is read.** None of the five is changed after a look at a result. `mob.range_multiple` freezes together with `mob.panel_penetration`, as SYN-77 asks.
 
 ## Tests, in the change that builds it
@@ -58,7 +58,7 @@ The classes of the first table do not add up to its row "Qatar+": the row holds 
 ## Limits, said wherever the visitors are explained
 
 - Visitors who stay with family or in a private flat are not in a hotel room. These values say nothing about them.
-- Between the outer corners of the first two entries the number of hotel guests moves by a factor of 2.7. The proof page shows it.
+- Between the outer corners of the first two entries the number of hotel guests moves by a factor of 2.7. The proof page must show it.
 - One number of rooms for all municipalities gives too many guests to a place with small hotels and too few to one with large ones.
 
 ## Consequences
