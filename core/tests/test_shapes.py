@@ -457,6 +457,28 @@ def test_a_decoded_corner_three_times_counts_once() -> None:
     assert decode_geometry(_wkb_multi(((square_thrice, hole_thrice),))) == clean
 
 
+def test_a_decoded_outline_closed_twice_is_the_clean_outline() -> None:
+    """The close stands twice in a row, in the outer ring and in a hole."""
+    triangle = ((0.0, 0.0), (2.0, 0.0), (0.0, 2.0), (0.0, 0.0))
+    square = ((0.0, 0.0), (4.0, 0.0), (4.0, 4.0), (0.0, 4.0), (0.0, 0.0))
+    hole = ((1.0, 1.0), (1.0, 3.0), (3.0, 3.0), (3.0, 1.0), (1.0, 1.0))
+    for clean, twice in (
+        ((triangle,), ((*triangle, triangle[-1]),)),
+        ((square, hole), (square, (*hole, hole[-1]))),
+    ):
+        expected = decode_geometry(_wkb_polygon(clean))
+        assert decode_geometry(_wkb_polygon(twice)) == expected
+        assert decode_geometry(_wkb_multi((twice,))) == expected
+    outer = PreparedLand(
+        decode_geometry(_wkb_polygon(((*triangle, triangle[-1]),))),
+    )
+    assert outer.holds(exact_point(1.5, 1.5)) is False
+    holed = PreparedLand(
+        decode_geometry(_wkb_polygon((square, (*hole, hole[-1])))),
+    )
+    assert holed.holds(exact_point(2, 2)) is False
+
+
 def test_a_decoded_hole_with_two_corners_refuses() -> None:
     """A hole of two different corners refuses, repeated in a row or in turn."""
     square = ((0.0, 0.0), (4.0, 0.0), (4.0, 4.0), (0.0, 4.0), (0.0, 0.0))

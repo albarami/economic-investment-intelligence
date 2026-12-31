@@ -1196,6 +1196,16 @@ def test_a_corner_three_times_and_doubled_at_the_close() -> None:
     assert _held((2.0, 2.0), closed_twice) == _held((2.0, 2.0), (_SQUARE,))
 
 
+def test_an_outline_closed_twice_is_the_clean_outline() -> None:
+    """The close stands twice in a row: in a triangle, whose box is wider, and a hole."""
+    triangle = ((*_CLEAN_TRIANGLE[0], _CLEAN_TRIANGLE[0][-1]),)
+    assert _held((1.5, 1.5), triangle) == _held((1.5, 1.5), _CLEAN_TRIANGLE) == ()
+    assert _held((0.5, 0.5), triangle) == ("inv-zone-a",)
+    hole = (_SQUARE, (*_HOLE, _HOLE[-1]))
+    assert _held((2.0, 2.0), hole) == _held((2.0, 2.0), (_SQUARE, _HOLE)) == ()
+    assert _held((0.5, 0.5), hole) == ("inv-zone-a",)
+
+
 def test_a_doubled_corner_keeps_overlap_and_a_shared_edge() -> None:
     """T4: overlap keeps both keys; a genuine shared edge stays shared."""
     left = (((0.0, 0.0), (0.0, 2.0), (2.0, 2.0), (2.0, 2.0), (2.0, 0.0), (0.0, 0.0)),)
