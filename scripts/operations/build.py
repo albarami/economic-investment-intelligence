@@ -111,8 +111,16 @@ def build_release(
                         getattr(result, "stderr", "").strip(), "operation_failed"
                     )
                 )
-        except sandbox_launch.SandboxError:
-            raise Refusal("sandbox_enforcement_failed", 1) from None
+        except sandbox_launch.SandboxError as error:
+            cause = getattr(error, "cause", None)
+            if type(cause) is not str or cause not in sandbox_launch.SANDBOX_CAUSES:
+                cause = "sandbox_enforcement_failed"
+            refusal = Refusal(cause, 1)
+            try:
+                raise refusal from None
+            finally:
+                # Suppression alone leaves the private error on __context__.
+                refusal.__context__ = None
         finally:
             try:
                 cleanup(vault)

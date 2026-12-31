@@ -10892,6 +10892,8 @@ Disagreement D2 of the same December set, the digits of the Atlas finished measu
 - CLOSES: when that table is on main and two hosted runs show no custodian part above 80 per cent of the limit.
 - OWNER: lead 3, with train eighteen.
 - UPDATE 2026-12-30, evening: the new table is on train eighteen, `c3ecebff69ed`, made by the script from measured times. The item stays OPEN until two hosted runs show no custodian part above 80 per cent of the limit. The estimate before them puts part 1 at 1,956 seconds in the slow case, 81.5 per cent.
+- UPDATE 2026-12-31, request 561: the table of parts is on main. The seconds of the hosted custodian parts are not entered here, and one hosted run is not two, so the item stays OPEN. On the build machine part five was the longest, 3,026 of 3,600 seconds, 84.1 per cent.
+- UPDATE 2026-12-31, request 562: The seconds of the hosted custodian parts are not entered here, so OI-587 stays open. On the build machine part five was the longest, 2,919 of 3,600 seconds, 81.1 per cent.
 
 ## OI-588 — The last check of a pressed place lets a foreign figure and exchanged references through
 
@@ -10921,6 +10923,7 @@ Disagreement D2 of the same December set, the digits of the Atlas finished measu
 - OWNER: lead 1.
 - UPDATE 2026-12-30: the repair is written and approved and is not on main, so the item stays OPEN. `09ca2a8ab9e9` changes two test files alone, this one and `test_registers_intake.py`: each stand-in now ends before the clean-up. Before it the two tests gave two passed and two errors with the option, exit 1; after it both files are green with the option and without it, 240 passed each time. Planted openings inside the block still turn the tests red. Read: S4L1-PINCLEANRD.rv1, OpenAI, APPROVED at 15:51, no finding. It goes with a later train of slice four.
 - UPDATE 2026-12-30, evening: the repair goes with train eighteen as `6ee7ca9686cf`, the same patch as the approved `09ca2a8ab9e9`.
+- CLOSED 2026-12-31: merged with request 561, `27f4b1d17240`. Run again on that commit: `test_release_pinned.py` and `test_registers_intake.py` gave 240 passed without the option and 240 passed with it, exit 0 each time.
 
 ## OI-590 — The timing case of the places reader is never run
 
@@ -10935,6 +10938,8 @@ Disagreement D2 of the same December set, the digits of the Atlas finished measu
 - NEEDED: one choice. Either the file is removed with a line that names where its measurement stands, or its command and its purpose are written down as for the other tools with names of their own.
 - CLOSES: when that choice is on main.
 - OWNER: lead 1.
+
+- UPDATE 2026-12-30: keep `custodian/tests/places_read_timing.py` as a hand-run comparison with no timing bound; run `SYN_TIMING_OUTPUT=FILE uv run --locked python -m pytest custodian/tests/places_read_timing.py -q -p no:cacheprovider`; `custodian/tests/test_hand_run_cases.py` guards the closed hand-run list, command reference, early output refusal and one-sample hash parity. Closure is for the lead at merge.
 
 ## OI-591 — The release build says that the sandbox failed and drops the reason
 
@@ -11004,6 +11009,7 @@ Disagreement D2 of the same December set, the digits of the Atlas finished measu
 - OWNER: lane 3.
 - UPDATE 2026-12-30: the repair is `4dd6cd3eb37b` on `9eea18659e1a`, APPROVED by S4L3-ADDRSHAPERD.rv2 (OpenAI, 33 citations, no finding), not on main. Optional wish of that reader, left for later: two more planted faults, an import without "as" and a class named CHILD.
 - UPDATE 2026-12-30, evening: the repair goes with train eighteen as `ba2b33d958ef` and `4bf07371ce4e`, the same patches as the approved ones. The optional wish stays a wish.
+- CLOSED 2026-12-31: merged with request 561, `27f4b1d17240`. Run again on that commit: the ten cases of `test_address_twice.py` passed, exit 0. Its sixth case plants a changed start of the child and a planted text into the source and demands that each is refused.
 
 ## OI-596 — The movement step of the world build rides later than train eighteen
 
@@ -11017,6 +11023,28 @@ Disagreement D2 of the same December set, the digits of the Atlas finished measu
 - TABLE OF THE TEST PARTS: `scripts/custodian_part_table.json` keeps the row of `test_movement.py`, part 4. A row without its file changes no part, and the row is right when the piece comes.
 - MISSING UNTIL THEN: the step that joins residents and travel times to a movement feed for a world.
 - CLOSES: when the piece is on main with an approved read of another maker.
+- OWNER: lead 3.
+
+## OI-598 — Small remarks on tests and one check of train eighteen
+
+- ID: OI-598
+- TYPE: OPEN (none of them blocks)
+- RAISED BY: lead 3 and lead 1, 2026-12-30
+- CONCERNS AND NEEDED: (1) S4L3-HOLDOUTNAMEDRD.rv1: `test_holdouts_named.py` sets up the same four places as `test_holdout_districts.py` and `test_holdouts.py`; one shared helper would do. (2) `test_t32_a_destination_that_cannot_be_looked_at_counts_as_present` of `custodian/tests/conformance/test_set_aside.py` denies a look at every name `out` and is red when a run keeps its files below a folder of that name; it should name the one path that it means. (3) The linter at the later Python target is run by one guard test only, so a line that it refuses can pass a read and the custodian run; a lead runs `ruff check --target-version py314 .` before a read is packed. (4) S4L3-SWEEPLISTRD.rv2: the planted fault N8a of the sweep list ends in a `ValueError` of the program; the test should catch it and assert the closed reason. The check of the parent run in `custodian/src/eii_custodian/worldgen/calibration/sweep.py` lost its look at the type of the hash and should have it back, with a case. The length of the list that test T9 expects should come from the settings file itself. The names of the anchors stand in two test files and belong in one. (5) `custodian/tests/conformance/test_set_aside.py` depends on the umask of its caller: below a folder that the group may write to, 215 of its 235 cases fail, because the step rightly refuses such a place with `PLACE_OPEN_TO_OTHERS`. The tests should make a closed folder of their own or say in one plain refusal what they need.
+- CLOSES: when each is mended the next time its file is touched.
+- OWNER: lead 3.
+
+## OI-599 — The release writer's one form of the geometry footer waits behind release fifteen
+
+- ID: OI-599
+- TYPE: OPEN (an approved piece that is not on main)
+- RAISED BY: lead 1, 2026-12-30, after the hosted suite `python-product-3` of request 561 was red
+- CONCERNS: `945fa1f9678d` (S4-T01, DAT-82), read as `7e1d08135909` by S4L3-RELSHAPERD.rv5 (Google, APPROVED), and the part of `28bcf2322005` that fits `test_nine_kinds_of_value.py` and `test_release_one_form.py` to it
+- WHAT IT DOES: the release writer names GeoParquet 1.1 in the footer, as document 03 asks, and the check of a release hashes the columns in the same form as the writer.
+- WHY IT WAITS: it changes the bytes of each table with a geometry, so each release gets another identity. Release fifteen is built from main, and its tables must stay the ones that were compared.
+- MEANWHILE ON MAIN: the writer names GeoParquet 1.0 and the check hashes another form of the columns than the writer. Two cases of `test_nine_kinds_of_value.py` hold both as they are.
+- NEEDED: after release fifteen, the piece on its own, with new pins in `product/tests/test_release_off_the_loop.py`, `product/tests` whole, and a read by another maker of these pins and of the change in the bytes of every map table.
+- CLOSES: when that is on main.
 - OWNER: lead 3.
 
 ## OI-597 — Event calendars remain off pending independent code reads
@@ -11060,27 +11088,201 @@ Disagreement D2 of the same December set, the digits of the Atlas finished measu
 | `custodian/src/eii_custodian/release/producer.py` | `_DATED_EVENT_TRANSFORM` | S3L1-R15GEVEMIT.rv2, Google, 4563d02d562c | due |
 | `custodian/src/eii_custodian/release/producer.py` | `dated_event_transform` | S3L1-R15EVENTS.rv1, Google, 207b2a3aeb57 | due |
 
-## OI-598 — Small remarks on tests and one check of train eighteen
+## OI-601 — Two tests of a cancelled request can fail by time alone on a busy machine
 
-- ID: OI-598
-- TYPE: OPEN (none of them blocks)
-- RAISED BY: lead 3 and lead 1, 2026-12-30
-- CONCERNS AND NEEDED: (1) S4L3-HOLDOUTNAMEDRD.rv1: `test_holdouts_named.py` sets up the same four places as `test_holdout_districts.py` and `test_holdouts.py`; one shared helper would do. (2) `test_t32_a_destination_that_cannot_be_looked_at_counts_as_present` of `custodian/tests/conformance/test_set_aside.py` denies a look at every name `out` and is red when a run keeps its files below a folder of that name; it should name the one path that it means. (3) The linter at the later Python target is run by one guard test only, so a line that it refuses can pass a read and the custodian run; a lead runs `ruff check --target-version py314 .` before a read is packed. (4) S4L3-SWEEPLISTRD.rv2: the planted fault N8a of the sweep list ends in a `ValueError` of the program; the test should catch it and assert the closed reason. The check of the parent run in `custodian/src/eii_custodian/worldgen/calibration/sweep.py` lost its look at the type of the hash and should have it back, with a case. The length of the list that test T9 expects should come from the settings file itself. The names of the anchors stand in two test files and belong in one. (5) `custodian/tests/conformance/test_set_aside.py` depends on the umask of its caller: below a folder that the group may write to, 215 of its 235 cases fail, because the step rightly refuses such a place with `PLACE_OPEN_TO_OTHERS`. The tests should make a closed folder of their own or say in one plain refusal what they need.
-- CLOSES: when each is mended the next time its file is touched.
-- OWNER: lead 3.
+- ID: OI-601
+- TYPE: OPEN (chance failure under load, project rule 39; test only)
+- RAISED BY: lead 1, 2026-12-30
+- CONCERNS: `product/tests/test_address_search_off_the_loop.py`, `test_a_cancelled_search_keeps_its_place_until_work_ends`; and `product/tests/test_release_off_the_loop.py`, `test_a_cancelled_request_keeps_its_place_until_work_ends`, built the same way. The first file is byte-equal on both heads named here.
+- EVIDENCE, 30 December 2026, on the old head `1e4aa3c5ec92` and on `dd4862e233cb`, which changes six other test files and no product code. Each red has the same message, "the place came back before the work ended", and is the only red case of its run.
+  - First seen at 20:36 on `dd4862e233cb`, beside other tests, load of the machine about 85, 32 processors: exit 1, 1 failed, 5 passed.
+  - The one case under a made load, six runs at once on two cores, three of each head, five rounds: old head red in 12 of 15 runs, new head red in 3 of 15.
+  - The whole file in turn on four cores, machine load between 46 and 138: new head green, green, red, red; old head green four times.
+  - Second test, under a made load, six runs at once on two cores: of 15 runs on each head, `1e4aa3c5ec92` was red in 5 with the same message and `541c68c0c07e` in none with it.
+- ANOTHER FAULT PICTURE, CAUSE NOT KNOWN: on `dd4862e233cb`, beside other tests, `test_release_off_the_loop.py` ended with exit 1, 14 passed and 1 error. When the second test, case `release`, was cleaned up, the store could not close: "connection is busy with another call". Seen a second time on `541c68c0c07e`, in 1 of the same 15 runs; not seen on `1e4aa3c5ec92` in 15 runs.
+  - A likely reading, not proved: the test cancels one request and then waits only for the others. The work of the cancelled one goes on in its thread, and the test closes the store without waiting for it. The test text of this case is the same on all heads.
+  - The heads: the shared fixture and all product code are byte-equal on `1e4aa3c5ec92` and `541c68c0c07e`; the store of this test differs only in its one invented place, which has a closing date and an Arabic name on the newer head.
+  - NEXT STEP that would prove or refute the reading: hold the thread of the cancelled request on purpose while the test ends. The error must then come every time. With a wait for that thread before the store closes it must never come.
+  - The product's own close path, by reading only: on a normal stop the server closes its store after the web server has returned, and the five routers with answer workers first wait for running work; but the health probe runs in a daemon thread that nobody waits for, so a probe that outlives its budget can still read the store while it is closed. That would be at the end of the process; it was not tried, and this test does not call the health route.
+- NOT EXPLAINED: why the old head was red more often under the made load. No meaning is given to the difference.
+- LIKELY CAUSE, read from the code and not measured: the invented transport lets go by itself 20 s after its start (`LIMIT * 2`), and the test then waits 10 s (`LIMIT`) for the search that must find no place. When the start and the filling of the places take more than about 10 s, the transport ends first and the place is rightly free.
+- WHAT IT MEANS: no fault of the address search is shown. A whole test or a hosted part can turn red by it on a slow machine.
+- NOT THE SAME AS: OI-537 and OI-571 (suites cut at 600 seconds), OI-590 (a timing file that no command runs), OI-594 (a property test of the pay table; the same kind of failure in another test).
+- OWED BEFORE THE MERGE: five runs of the whole file on each head with little load on the machine. Result: NOT RUN YET.
+- NEEDED: a test that ties the end of the invented work to the test's own signal and not to a clock, with a planted fault (the place given back at the cancel) that still turns it red. The test is not weakened and its limit is not raised to hide this.
+- CLOSES: when that change is on main and the case is green under a planted load.
+- OWNER: lead 1.
+- SEEN AGAIN, 2026-12-30 21:32, on `005d8e1f7dd5` (one test file of the custodian side on `e3b7ae6cf73e`, no program changed), beside a run of its base at the same time: the second test named above, case `lineage`, ended with "the place came back before the work ended". The same file passed this case in an earlier and in a later run. The cause is not proved. That it is the fault of this item is read from the same test and the same message alone.
+- THE OTHER FOUR RED CASES of those two runs are not of this item. They are the same on base and head and come from `27c1849f6c28`, the change of the release writer that train eighteen took back; with that change put back the file has 14 passed. On train nineteen's draft `655b31d81b04`, which holds the removal, the file has 14 passed, exit 0.
+- THE WHOLE FAILURE TEXTS of both runs. Paths and memory addresses are shortened; nothing else is left out.
 
-## OI-599 — The release writer's one form of the geometry footer waits behind release fifteen
+The base, exit 1, sum of the original log 27c3b28a395b:
 
-- ID: OI-599
-- TYPE: OPEN (an approved piece that is not on main)
-- RAISED BY: lead 1, 2026-12-30, after the hosted suite `python-product-3` of request 561 was red
-- CONCERNS: `945fa1f9678d` (S4-T01, DAT-82), read as `7e1d08135909` by S4L3-RELSHAPERD.rv5 (Google, APPROVED), and the part of `28bcf2322005` that fits `test_nine_kinds_of_value.py` and `test_release_one_form.py` to it
-- WHAT IT DOES: the release writer names GeoParquet 1.1 in the footer, as document 03 asks, and the check of a release hashes the columns in the same form as the writer.
-- WHY IT WAITS: it changes the bytes of each table with a geometry, so each release gets another identity. Release fifteen is built from main, and its tables must stay the ones that were compared.
-- MEANWHILE ON MAIN: the writer names GeoParquet 1.0 and the check hashes another form of the columns than the writer. Two cases of `test_nine_kinds_of_value.py` hold both as they are.
-- NEEDED: after release fifteen, the piece on its own, with new pins in `product/tests/test_release_off_the_loop.py`, `product/tests` whole, and a read by another maker of these pins and of the change in the bytes of every map table.
-- CLOSES: when that is on main.
-- OWNER: lead 3.
+```text
+FF.........FF.                                                           [100%]
+=================================== FAILURES ===================================
+_________________ test_plain_page_answers_while_store_is_held __________________
+product/tests/test_release_off_the_loop.py:120: in scene
+    await happens(held.third)
+product/tests/test_answers_in_a_thread.py:99: in happens
+    assert await asyncio.to_thread(event.wait, LIMIT), "the wait ran out"
+E   AssertionError: the wait ran out
+E   assert False
+
+During handling of the above exception, another exception occurred:
+product/tests/test_release_off_the_loop.py:139: in test_plain_page_answers_while_store_is_held
+    page, release, lineage, worker = on_one_loop(scene)
+                                     ^^^^^^^^^^^^^^^^^^
+product/tests/test_answers_in_a_thread.py:107: in on_one_loop
+    return asyncio.run(bounded())
+           ^^^^^^^^^^^^^^^^^^^^^^
+(path):205: in run
+    return runner.run(main)
+           ^^^^^^^^^^^^^^^^
+(path):128: in run
+    return self._loop.run_until_complete(task)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+(path):719: in run_until_complete
+    return future.result()
+           ^^^^^^^^^^^^^^^
+product/tests/test_answers_in_a_thread.py:105: in bounded
+    return await scene()
+           ^^^^^^^^^^^^^
+product/tests/test_release_off_the_loop.py:129: in scene
+    assert page_done, "the plain page did not answer"
+E   AssertionError: the plain page did not answer
+E   assert False
+----------------------------- Captured stdout call -----------------------------
+{"answer_id":null,"duration_ms":null,"engine":null,"error_code":"asset_missing","error_id":"5a38d879-7aa2-4bf1-8629-b3ee4ef578c4","event":"playbook_refused","level":"error","release_id":null,"seat_key":"","status":404,"tool":null,"ts":"2026-12-30T18:30:34.399014+00:00"}
+{"answer_id":null,"duration_ms":null,"engine":null,"error_code":"NOT_FOUND","error_id":"1f53851d-2b92-4b5e-83b3-a663fca83361","event":"playbook_refused","level":"error","release_id":null,"seat_key":"","status":404,"tool":null,"ts":"2026-12-30T18:30:34.400264+00:00"}
+_______________ test_good_answers_and_refusals_keep_their_bytes ________________
+product/tests/test_release_off_the_loop.py:153: in test_good_answers_and_refusals_keep_their_bytes
+    assert release.content == GOOD_RELEASE_BODY
+E   assert b'{"release_i...map.pmtiles"}' == b'{"release_i...map.pmtiles"}'
+E     
+E     At index 15 diff: b'a' != b'9'
+E     Use -v to get more diff
+__________ test_release_keeps_a_place_when_stories_and_tools_are_held __________
+product/tests/test_release_off_the_loop.py:461: in test_release_keeps_a_place_when_stories_and_tools_are_held
+    assert release.content == GOOD_RELEASE_BODY
+E   assert b'{"release_i...map.pmtiles"}' == b'{"release_i...map.pmtiles"}'
+E     
+E     At index 15 diff: b'a' != b'9'
+E     Use -v to get more diff
+__________ test_a_chain_opened_beside_a_register_is_one_right_answer ___________
+product/tests/test_release_off_the_loop.py:497: in test_a_chain_opened_beside_a_register_is_one_right_answer
+    assert later.status_code == 200
+E   assert 404 == 200
+E    +  where 404 = namespace(status_code=404, headers={'content-length': '106', 'content-type': 'application/json'}, content=b'{"error":{...cd596-9bc2-4863-89d0-8d675c6c2656"}}', json=<function Client.request.<locals>.run.<locals>.<lambda> at 0x..>).status_code
+----------------------------- Captured stdout call -----------------------------
+{"answer_id":null,"duration_ms":null,"engine":null,"error_code":"NOT_FOUND","error_id":"d8238b0c-d21e-43f3-8dce-5bf57b23bca2","event":"playbook_refused","level":"error","release_id":null,"seat_key":"","status":404,"tool":null,"ts":"2026-12-30T18:32:19.279365+00:00"}
+{"answer_id":null,"duration_ms":null,"engine":null,"error_code":"NOT_FOUND","error_id":"664cd596-9bc2-4863-89d0-8d675c6c2656","event":"playbook_refused","level":"error","release_id":null,"seat_key":"","status":404,"tool":null,"ts":"2026-12-30T18:32:19.281044+00:00"}
+=========================== short test summary info ============================
+FAILED product/tests/test_release_off_the_loop.py::test_plain_page_answers_while_store_is_held
+FAILED product/tests/test_release_off_the_loop.py::test_good_answers_and_refusals_keep_their_bytes
+FAILED product/tests/test_release_off_the_loop.py::test_release_keeps_a_place_when_stories_and_tools_are_held
+FAILED product/tests/test_release_off_the_loop.py::test_a_chain_opened_beside_a_register_is_one_right_answer
+4 failed, 10 passed in 115.36s (0:01:55)
+```
+
+The head, exit 1, sum of the original log 772ec9e4731a:
+
+```text
+FF........FFF.                                                           [100%]
+=================================== FAILURES ===================================
+_________________ test_plain_page_answers_while_store_is_held __________________
+product/tests/test_release_off_the_loop.py:120: in scene
+    await happens(held.third)
+product/tests/test_answers_in_a_thread.py:99: in happens
+    assert await asyncio.to_thread(event.wait, LIMIT), "the wait ran out"
+E   AssertionError: the wait ran out
+E   assert False
+
+During handling of the above exception, another exception occurred:
+product/tests/test_release_off_the_loop.py:139: in test_plain_page_answers_while_store_is_held
+    page, release, lineage, worker = on_one_loop(scene)
+                                     ^^^^^^^^^^^^^^^^^^
+product/tests/test_answers_in_a_thread.py:107: in on_one_loop
+    return asyncio.run(bounded())
+           ^^^^^^^^^^^^^^^^^^^^^^
+(path):205: in run
+    return runner.run(main)
+           ^^^^^^^^^^^^^^^^
+(path):128: in run
+    return self._loop.run_until_complete(task)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+(path):719: in run_until_complete
+    return future.result()
+           ^^^^^^^^^^^^^^^
+product/tests/test_answers_in_a_thread.py:105: in bounded
+    return await scene()
+           ^^^^^^^^^^^^^
+product/tests/test_release_off_the_loop.py:129: in scene
+    assert page_done, "the plain page did not answer"
+E   AssertionError: the plain page did not answer
+E   assert False
+----------------------------- Captured stdout call -----------------------------
+{"answer_id":null,"duration_ms":null,"engine":null,"error_code":"asset_missing","error_id":"f450d878-e1ba-406b-b8fb-821969381e94","event":"playbook_refused","level":"error","release_id":null,"seat_key":"","status":404,"tool":null,"ts":"2026-12-30T18:30:34.433337+00:00"}
+{"answer_id":null,"duration_ms":null,"engine":null,"error_code":"NOT_FOUND","error_id":"e49d9a8c-efa7-47f5-b271-3116cbc48c47","event":"playbook_refused","level":"error","release_id":null,"seat_key":"","status":404,"tool":null,"ts":"2026-12-30T18:30:34.434758+00:00"}
+_______________ test_good_answers_and_refusals_keep_their_bytes ________________
+product/tests/test_release_off_the_loop.py:153: in test_good_answers_and_refusals_keep_their_bytes
+    assert release.content == GOOD_RELEASE_BODY
+E   assert b'{"release_i...map.pmtiles"}' == b'{"release_i...map.pmtiles"}'
+E     
+E     At index 15 diff: b'a' != b'9'
+E     Use -v to get more diff
+______ test_a_cancelled_request_keeps_its_place_until_work_ends[lineage] _______
+product/tests/test_release_off_the_loop.py:413: in test_a_cancelled_request_keeps_its_place_until_work_ends
+    assert started is False, "the place came back before the work ended"
+E   AssertionError: the place came back before the work ended
+E   assert True is False
+----------------------------- Captured stdout call -----------------------------
+{"answer_id":null,"duration_ms":null,"engine":null,"error_code":"NOT_FOUND","error_id":"201d03da-a4b4-47e5-b05b-bdc0b2a6b44d","event":"playbook_refused","level":"error","release_id":null,"seat_key":"","status":404,"tool":null,"ts":"2026-12-30T18:32:19.051562+00:00"}{"answer_id":null,"duration_ms":null,"engine":null,"error_code":"NOT_FOUND","error_id":"11030f28-747b-4b0e-afda-eaa0284d81ff","event":"playbook_refused","level":"error","release_id":null,"seat_key":"","status":404,"tool":null,"ts":"2026-12-30T18:32:19.051669+00:00"}
+
+{"answer_id":null,"duration_ms":null,"engine":null,"error_code":"NOT_FOUND","error_id":"2f788a29-280d-44d7-bacb-8af4b97af508","event":"playbook_refused","level":"error","release_id":null,"seat_key":"","status":404,"tool":null,"ts":"2026-12-30T18:32:19.052562+00:00"}
+{"answer_id":null,"duration_ms":null,"engine":null,"error_code":"NOT_FOUND","error_id":"4ce652bf-b8d1-4ed3-99ed-c80ce00048f7","event":"playbook_refused","level":"error","release_id":null,"seat_key":"","status":404,"tool":null,"ts":"2026-12-30T18:32:19.052757+00:00"}
+{"answer_id":null,"duration_ms":null,"engine":null,"error_code":"NOT_FOUND","error_id":"0da8e95d-28fc-4210-8616-3c3b4e4056be","event":"playbook_refused","level":"error","release_id":null,"seat_key":"","status":404,"tool":null,"ts":"2026-12-30T18:32:19.053320+00:00"}
+__________ test_release_keeps_a_place_when_stories_and_tools_are_held __________
+product/tests/test_release_off_the_loop.py:461: in test_release_keeps_a_place_when_stories_and_tools_are_held
+    assert release.content == GOOD_RELEASE_BODY
+E   assert b'{"release_i...map.pmtiles"}' == b'{"release_i...map.pmtiles"}'
+E     
+E     At index 15 diff: b'a' != b'9'
+E     Use -v to get more diff
+__________ test_a_chain_opened_beside_a_register_is_one_right_answer ___________
+product/tests/test_release_off_the_loop.py:497: in test_a_chain_opened_beside_a_register_is_one_right_answer
+    assert later.status_code == 200
+E   assert 404 == 200
+E    +  where 404 = namespace(status_code=404, headers={'content-length': '106', 'content-type': 'application/json'}, content=b'{"error":{...526ea-a606-4501-b377-6d9b38188dde"}}', json=<function Client.request.<locals>.run.<locals>.<lambda> at 0x..>).status_code
+----------------------------- Captured stdout call -----------------------------
+{"answer_id":null,"duration_ms":null,"engine":null,"error_code":"NOT_FOUND","error_id":"761336ef-52e8-46e9-8832-f60ac259e5c1","event":"playbook_refused","level":"error","release_id":null,"seat_key":"","status":404,"tool":null,"ts":"2026-12-30T18:32:19.280924+00:00"}
+{"answer_id":null,"duration_ms":null,"engine":null,"error_code":"NOT_FOUND","error_id":"c9f526ea-a606-4501-b377-6d9b38188dde","event":"playbook_refused","level":"error","release_id":null,"seat_key":"","status":404,"tool":null,"ts":"2026-12-30T18:32:19.282384+00:00"}
+=========================== short test summary info ============================
+FAILED product/tests/test_release_off_the_loop.py::test_plain_page_answers_while_store_is_held
+FAILED product/tests/test_release_off_the_loop.py::test_good_answers_and_refusals_keep_their_bytes
+FAILED product/tests/test_release_off_the_loop.py::test_a_cancelled_request_keeps_its_place_until_work_ends[lineage]
+FAILED product/tests/test_release_off_the_loop.py::test_release_keeps_a_place_when_stories_and_tools_are_held
+FAILED product/tests/test_release_off_the_loop.py::test_a_chain_opened_beside_a_register_is_one_right_answer
+5 failed, 9 passed in 115.36s (0:01:55)
+```
+- THE FIVE PAIRS, 2026-12-31, owed above: Five runs of `product/tests/test_address_search_off_the_loop.py` on each of the heads `541c68c0c07e` and `1e4aa3c5ec92`, in turn, 31 December, 02:35 to 02:41: all ten ended with exit 0, 6 passed each, in 31 to 38 s. They were not all quiet: the load of the machine rose while they ran, from 2.4 to 16.0, and the light checks of the next train ran beside pair 2. The test file has the same bytes on both heads and on the merged head. This result supersedes the words "NOT RUN YET" above; the old line stays as it was written.
+  - NOT REPEATED IN PAIRS: the second file that this item names, `product/tests/test_release_off_the_loop.py`. It differs between the two paired heads, so a pair would compare two forms of the test; request 562 does not change it, and it passed in the whole test of that request. It is to be run in pairs at the next quiet time.
+  - ITS OWN FAULT, CAUSE NOT KNOWN: the store that could not close, "connection is busy with another call", told above, is another fault than the one of this item's title. Nothing in these runs explains it, and it stays open.
+  - THE WORD OF THE TWO WHO WATCH THE BUILD, 02:51: the main advisor and the observer agreed that this item does not hold request 562 at `0f4636cea9b0`, and that both tests and the unexplained fault stay OPEN with lead 1, for a repair by a signal and not by a clock, a planted early return that turns red, and a proof under load, without weakening a test.
+  - The item stays OPEN. Green runs do not close it.
+- SEEN AGAIN, 2026-12-31 05:40, on `dcb1c4e655b2`, whole test TWENTYB, seed 3085541753, part `python-product-4`: exit 1, 1,283 passed, 1 failed in 457.2 s. The first test of this item, line 358, "the place came back before the work ended". The five searches of the case took 10,001, 10,001, 10,002, 9,994 and 10,002 ms. The one reading of the load, 6 seconds after the part ended, was 20.0 over one minute and 24.3 over five. The run stays red in the record.
+- THE CAUSE, MEASURED, 2026-12-31, on `dcb1c4e655b2` with the product unchanged, in a copy that prints the times. This supersedes "LIKELY CAUSE" above; the old line stays as it was written.
+  - CORRECTION: the hold that lets go after 20 s (`LIMIT * 2`) belongs to the helper `Waiting`. Both tests of this item use `Held`, which let go after `LIMIT`, 10 s. The test itself waits 10 s too, and starts that wait later. So the hold always ended first, and the colour of the test hung on which of two events, about a millisecond or some tens of milliseconds apart, was seen first.
+  - A planted head start of 1 s before the cancel: the first test red in five of five runs; the second test, both cases, red in five of five. In each of these runs "ran out" stands in the hold's own list before the answer.
+  - Nothing planted: the first test red in 2 of 5 runs, the second green in 3 of 3. In every green run the hold had run out as well. SO A GREEN OF THESE TWO TESTS PROVED NOTHING EITHER: at the end of the wait the place was free or about to be, and the green runs named above, the five pairs included, do not show that a cancelled request keeps its place.
+- THE REPAIR, in this commit, test files only: `product/tests/test_answers_in_a_thread.py`, `test_address_search_off_the_loop.py` and `test_release_off_the_loop.py`. The hold ends by the signal of the test, one worker at a time, and its own bound (120 s) lies above the limit of the whole scene (60 s). `LIMIT` is unchanged, every other use of `Held` keeps its bound of 10 s, and what was asserted before is still asserted.
+  - The order is written down and checked: four calls inside, one cancelled, one more asks for a place, the cancelled one's work let go, its end, and only then the start of the new one's work, while the three others are still held. The new one is seen waiting for a place, and no worker is left at the end.
+  - A hold that runs out by its own clock is red with words of its own: "a hold ran out by its own clock; nothing is proved". With a planted bound of 1 s all three cases are red with them.
+  - Five of five runs green, three cases each, and five of five green with the head start of 1 s, while the load of the machine stood between 37 and 72.
+  - A planted fault of the product, the place given back at the cancel, in `workers.py`: all three cases red in five of five runs, by "the place came back before the work ended".
+- WHAT THIS SHOWS OF THE PRODUCT: with the repaired tests, a cancelled request keeps its place until its work has ended, on both routes of the second test and on the address search. No fault of the product was found.
+- STILL OPEN: the store that could not close, "connection is busy with another call". The repaired test waits for the cancelled one's work before the store closes, which fits the likely reading above; nobody has proved it.
+- CLOSES, as said above, when this change is on main. A green run alone closes nothing.
 
 ## OI-602 — The list of code changes before a release build leaves out the reviewed name lists and the source list
 
@@ -11108,6 +11310,34 @@ Disagreement D2 of the same December set, the digits of the Atlas finished measu
 - NEEDED, in the next train: the function names each of the five forms as a fault, each with a planted query that is red before the repair. The first plant is `WITH s AS (SELECT p.period FROM pub_population_age_sex AS p) SELECT p.municipality_code, p.period, p.age_group, p.indicator FROM pub_population_age AS p WHERE p.source_id = 'x'`, grouped and ordered by the four selected columns, with `source_id` left out of the contract of `pub_population_age` alone; the answer must be that table and that column. The second is the `UNION ALL` of both tables with one alias.
 - OWNER: lead 1.
 - BLOCKS: no merge.
+
+## OI-606 — The page audit of the opening runs close to its own limit of 600 seconds on slow hosted machines
+
+- ID: OI-606
+- TYPE: OPEN (chance failure by time, project rule 39; test only)
+- RAISED BY: lead 1, 2026-12-30
+- CONCERNS: the hosted suite `web-checks-3` and its wrapper `web/scripts/browser-suite.mjs`, the time branch "no result within 600,000 ms"
+- EVIDENCE: request 561, head `57ee8f98c6a9`, first hosted run of 30 December: 3 passed, 1 failed after 1,706.5 seconds. The shown part of the log ends after audit test 67; every test shown had passed and no assertion of a test had failed. The train changes no file under `web/`. The same part was green in the earlier hosted runs of requests 555 to 560, in 1,262.6 to 1,622.8 seconds, in the whole test of this head on the build machine, in 1,395.4 seconds, and in the one hosted repeat.
+- LIMIT: the log does not show how many tests of the audit had not run. The green repeat does not close this item.
+- NEEDED: the audit file is split into two parts, each under its own limit, with every test kept. The limit is not made longer and no test is left out.
+- CLOSES: when that split is on main and its hosted runs are green.
+- OWNER: lead 1.
+- SEEN AGAIN 2026-12-31, ended 01:29, in the whole test WT-NINETEEN of request 562 on the build machine, head `0f4636cea9b0`, seed 1927097074: the page audit was cut at its limit. First run, `results/WT-NINETEEN.web-checks-3`, 31 December, ended 01:29: RED, 3 passed, 1 failed, 1,665 s for the whole part. The page audit of the opening is two runs, each with a limit of 600 s. The run "en" took 524 s. The run "rest", 71 cases, was cut at 600 s. The shown part of its log ends after case 28: 27 had passed, and one, 3840x2160 Arabic dark, had failed after 30.2 s, just over the limit of 30 s that each case has. The load of the machine was near 45. A runaway helper script ran until 01:14:19, a product test of another lane ran on the same cores from about 01:17 to 01:20, and light checks for the next train ran on other cores. That this made it slow is likely and not proved.
+- SEEN AGAIN 2026-12-31, ended 02:01, in the whole test WT-NINETEEN of request 562 on the build machine, head `0f4636cea9b0`, the same seed, another clone: cut at its limit once more, an entry of its own. Second run, the same seed 1927097074 and the same commit in another clone, ended 02:01: RED again, 3 passed, 1 failed, 1,627 s. "rest" was cut at 600 s, after case 69 of 71. The shown part of the log holds cases 15 to 69, all passed; the results of cases 1 to 14 are not in it; the case that had failed in the first run passed in 22.1 s. On the 14 cases that both logs show, this run took 245 s and the first 324 s.
+- THIRD RUN 2026-12-31, alone on a quiet machine: GREEN, ended 02:35, the same seed 1927097074 and the same commit: 4 passed, none failed, 783 s for the whole part, 40.3 per cent of its limit of 1,942 s. Its log holds no line for the runs "en" and "rest", so their seconds are not known.
+- AFTER THESE THREE RUNS: Earlier runs of the whole part in the last day took 1,123 to 1,671 s. This train changes no file under `web/`. No green run closes this item. The split of the run "rest" in two, each under the same limit and with every case kept, becomes a piece of its own for train twenty-one, owner lane two.
+
+## OI-608 — The turn from WorldRefusal to SwapRefusal, taken out, is noticed by crashes alone
+
+- ID: OI-608
+- TYPE: OPEN (test only)
+- RAISED BY: S4L1-ADDRAGAINRD.rv1 (Moonshot AI), 2026-12-31
+- CONCERNS: `custodian/src/eii_custodian/worldgen/adapters/residence_swap.py`, line 345, `raise SwapRefusal(str(refusal)) from refusal`
+- EVIDENCE: the line taken out whole on `623dcdb55d62`: 12 tests red, each by a TypeError, none at an assertion. With a wrong reason in place of the right one: 12 tests red at the assertion of the reason.
+- WHAT IT MEANS: no fault of the program is shown. The reader calls it a comment and no blocker for S4-T16 boxes 2 and 5 and S4-T05 box 17.
+- NEEDED: one test of the turn from WorldRefusal to SwapRefusal by itself, red at an assertion when the line is taken out.
+- CLOSES: when that test is on main with its planted fault.
+- OWNER: lead 3.
 
 ## OI-416 — Licence basis of `gis_address` is not confirmed
 

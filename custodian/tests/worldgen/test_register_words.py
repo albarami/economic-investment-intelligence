@@ -22,11 +22,38 @@ def _write(path: Path, body: str) -> Path:
     return path
 
 
-def test_committed_words_file_holds_the_header_alone() -> None:
-    text = COMMITTED.read_text(encoding="utf-8")
-    assert text == HEADER
+def test_committed_words_file_holds_the_three_reviewed_rows() -> None:
+    assert COMMITTED.read_text(encoding="utf-8").startswith(HEADER)
     table = read_register_words(COMMITTED)
-    assert table.rows == ()
+    assert [
+        (row.field, row.source, row.published, row.value, row.status)
+        for row in table.rows
+    ] == [
+        ("registration_status", "biz_register", "active", "active", "mapped"),
+        ("registration_status", "biz_register", "expired", None, "no_value"),
+        ("licence_status", "biz_register", "active", "active", "mapped"),
+    ]
+    for row in table.rows:
+        assert row.reviewed_on == "2026-12-30"
+        assert "; https://" in row.public_source
+        assert "; retrieved 2026-12-30; sha256 " in row.public_source
+        assert len(row.public_source.rsplit(" ", 1)[1]) == 64
+
+
+@pytest.mark.parametrize(
+    ("field", "source", "word"),
+    [
+        ("licence_status", "biz_register", "expired"),
+        ("registration_status", "biz_register", "\u0646\u0634\u0637\u0629"),
+        ("licence_status", "biz_register", "\u0646\u0634\u0637\u0629"),
+        ("registration_status", "biz_register", "suspended"),
+        ("registration_status", "fc_register", "active"),
+    ],
+)
+def test_words_without_a_reviewed_row_stay_open(
+    field: str, source: str, word: str
+) -> None:
+    assert read_register_words(COMMITTED).lookup(field, source, word) is None
 
 
 @pytest.mark.parametrize(
@@ -112,9 +139,9 @@ def test_reviewed_row_without_a_date_does_not_count(tmp_path: Path) -> None:
         read_register_words(path)
 
 
-def test_first_real_word_refuses_on_the_committed_header(tmp_path: Path) -> None:
+def test_first_unreviewed_word_refuses_on_the_committed_rows(tmp_path: Path) -> None:
     rows = month_rows(tmp_path, later=False, unresolved=0)
-    folder = tmp_path / "header-only"
+    folder = tmp_path / "committed-rows"
     folder.mkdir()
     args = list(month_args(folder, rows))
     args[2] = read_register_words(COMMITTED)

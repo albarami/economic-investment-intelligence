@@ -1,7 +1,9 @@
 """Invented places only: exact area counts and a value-free refusal boundary."""
 
+import ast
 import csv
 import json
+import re
 from collections.abc import Callable
 from dataclasses import FrozenInstanceError, fields, replace
 from pathlib import Path
@@ -9,6 +11,7 @@ from typing import Any, cast
 
 import pytest
 from custodian.tests.mobility_fixtures import frame_cell
+from custodian.tests.repository_root import repository_root
 from hypothesis import given, settings
 from hypothesis import strategies as st
 
@@ -322,3 +325,175 @@ def test_t6_all_reviewed_categories_admitted_unchanged(tmp_path: Path) -> None:
             frozenset({places[-1].category}),
         )
     assert str(caught.value) == "unknown_enum"
+
+
+_CALL_TARGETS = frozenset(
+    {
+        "eii_custodian.mobility.place_counts.PlaceRow",
+        "eii_custodian.mobility.place_counts.PlaceCount",
+        "eii_custodian.mobility.place_counts.read_places",
+        "eii_custodian.mobility.place_counts.count_places",
+        "eii_custodian.mobility.visitors.visitor_levels",
+    }
+)
+
+
+def _resolved_name(node: ast.expr, aliases: dict[str, str]) -> str:
+    if isinstance(node, ast.Name):
+        return aliases.get(node.id, node.id)
+    if isinstance(node, ast.Attribute):
+        return _resolved_name(node.value, aliases) + "." + node.attr
+    return ""
+
+
+def _mobility_calls(source: str, module: str) -> tuple[tuple[str, str], ...]:
+    """Resolve imported call names and keep their enclosing function names."""
+    found: list[tuple[str, str]] = []
+
+    def walk(node: ast.AST, aliases: dict[str, str], function: str) -> None:
+        if isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef, ast.ClassDef)):
+            aliases = aliases.copy()
+            function = ".".join(filter(None, (function, node.name)))
+        if isinstance(node, ast.Import):
+            for item in node.names:
+                aliases[item.asname or item.name.split(".")[0]] = (
+                    item.name if item.asname else item.name.split(".")[0]
+                )
+        elif isinstance(node, ast.ImportFrom):
+            base = node.module or ""
+            if node.level:
+                base = ".".join([*module.split(".")[: -node.level], base]).rstrip(".")
+            for item in node.names:
+                aliases[item.asname or item.name] = base + "." + item.name
+        elif isinstance(node, ast.Call):
+            name = _resolved_name(node.func, aliases)
+            if name in _CALL_TARGETS:
+                found.append((function, name))
+        for child in ast.iter_child_nodes(node):
+            walk(child, aliases, function)
+
+    tree = ast.parse(source)
+    defined = {
+        node.name: module + "." + node.name
+        for node in tree.body
+        if isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef, ast.ClassDef))
+    }
+    walk(tree, defined, "<module>")
+    return tuple(found)
+
+
+@pytest.mark.parametrize(
+    "source",
+    (
+        "from eii_custodian.mobility.place_counts import PlaceCount\n"
+        "from eii_custodian.mobility.visitors import visitor_levels\n"
+        "def outer():\n def inner():\n  PlaceCount(); visitor_levels()\n",
+        "from eii_custodian.mobility.place_counts import PlaceCount as tally\n"
+        "from eii_custodian.mobility.visitors import visitor_levels as visit\n"
+        "def outer():\n def inner():\n  tally(); visit()\n",
+        "import eii_custodian.mobility.place_counts\n"
+        "import eii_custodian.mobility.visitors\n"
+        "def outer():\n def inner():\n"
+        "  eii_custodian.mobility.place_counts.PlaceCount(); "
+        "eii_custodian.mobility.visitors.visitor_levels()\n",
+        "import eii_custodian.mobility.place_counts as counts\n"
+        "import eii_custodian.mobility.visitors as visits\n"
+        "def outer():\n def inner():\n  counts.PlaceCount(); visits.visitor_levels()\n",
+        "from .place_counts import PlaceCount as tally\n"
+        "from . import visitors as visits\n"
+        "def outer():\n def inner():\n  tally(); visits.visitor_levels()\n",
+    ),
+    ids=("plain_from", "renamed_from", "plain_module", "renamed_module", "relative"),
+)
+def test_call_inventory_resolves_all_five_import_forms(source: str) -> None:
+    assert _mobility_calls(source, "eii_custodian.mobility.invented") == (
+        ("<module>.outer.inner", "eii_custodian.mobility.place_counts.PlaceCount"),
+        ("<module>.outer.inner", "eii_custodian.mobility.visitors.visitor_levels"),
+    )
+
+
+def test_place_rows_counts_and_visitor_levels_have_only_the_one_production_route() -> (
+    None
+):
+    package = repository_root(Path(__file__)) / "custodian/src/eii_custodian/mobility"
+    actual = []
+    for path in sorted(package.rglob("*.py")):
+        module = "eii_custodian.mobility." + ".".join(
+            path.relative_to(package).with_suffix("").parts
+        )
+        actual.extend(
+            (path.relative_to(package).as_posix(), function, name)
+            for function, name in _mobility_calls(
+                path.read_text(encoding="utf-8"), module
+            )
+        )
+    creations = [
+        row
+        for row in actual
+        if row[2].endswith((".PlaceRow", ".PlaceCount", ".visitor_levels"))
+    ]
+    assert creations == [
+        (
+            "place_counts.py",
+            "<module>.read_places",
+            "eii_custodian.mobility.place_counts.PlaceRow",
+        ),
+        (
+            "place_counts.py",
+            "<module>.count_places",
+            "eii_custodian.mobility.place_counts.PlaceCount",
+        ),
+        (
+            "visitor_places.py",
+            "<module>.visitor_levels_from_places",
+            "eii_custodian.mobility.visitors.visitor_levels",
+        ),
+    ]
+    assert [row for row in actual if row[0] == "visitor_places.py"] == [
+        (
+            "visitor_places.py",
+            "<module>.visitor_levels_from_places",
+            "eii_custodian.mobility.place_counts.read_places",
+        ),
+        (
+            "visitor_places.py",
+            "<module>.visitor_levels_from_places",
+            "eii_custodian.mobility.place_counts.count_places",
+        ),
+        (
+            "visitor_places.py",
+            "<module>.visitor_levels_from_places",
+            "eii_custodian.mobility.visitors.visitor_levels",
+        ),
+    ]
+
+
+def test_no_other_source_file_names_the_makers_of_counts_and_visitor_levels() -> None:
+    source = repository_root(Path(__file__)) / "custodian/src/eii_custodian"
+    named = {
+        name: [
+            path.relative_to(source).as_posix()
+            for path in sorted(source.rglob("*.py"))
+            if re.search(rf"\b{name}\b", path.read_text(encoding="utf-8"))
+        ]
+        for name in ("PlaceCount", "visitor_levels")
+    }
+    assert named == {
+        "PlaceCount": ["mobility/place_counts.py"],
+        "visitor_levels": ["mobility/visitor_places.py", "mobility/visitors.py"],
+    }
+
+
+@settings(deadline=None, derandomize=True, max_examples=25)
+@given(st.text(alphabet="abcdefghijklmnopqrstuvwxyz", min_size=1, max_size=16))
+def test_import_alias_spelling_preserves_the_resolved_call_inventory(
+    suffix: str,
+) -> None:
+    alias = "syn_" + suffix
+    source = (
+        f"from .place_counts import PlaceRow as {alias}\n"
+        f"def {alias}_function():\n {alias}()\n"
+    )
+    assert _mobility_calls(source, "eii_custodian.mobility.invented") == (
+        (f"<module>.{alias}_function", "eii_custodian.mobility.place_counts.PlaceRow"),
+    )

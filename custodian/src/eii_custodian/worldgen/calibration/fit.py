@@ -1372,6 +1372,9 @@ def hourly_outcome(
             declaration.public_cache_identity,
             declaration.method,
             declaration.version,
+            declaration.numerator,
+            declaration.denominator,
+            declaration.population,
         )
     ):
         return "MISSING_DECLARATIONS"
@@ -1625,7 +1628,7 @@ CONTROL_DIGESTS = MappingProxyType(
         "custodian/src/eii_custodian/mobility/panel.py": "28431764294a61a92bbd57d6027a799c71df89fb9441397b4e56e097f8f69d88",
         "custodian/src/eii_custodian/mobility/visitors.py": "73d6849b2dd5ed0412b919333dea479b09b5d514ea1f60de1d2d05d02486fca5",
         "custodian/src/eii_custodian/mobility/declarations.py": "66f9361332df905a0c062add468d5c362bc1adb2de496b0fac3f8b2a165cd5e9",
-        "custodian/src/eii_custodian/mobility/cache_admission.py": "402a0855dca7c0533f2bc0bac558804ac9bdb5370e8140977ffbdc66237b4919",
+        "custodian/src/eii_custodian/mobility/cache_admission.py": "6cf412a595d309a770e714a31073650c4f0f409ec9c5528dccb1e64e6aedf8b0",
     }
 )
 

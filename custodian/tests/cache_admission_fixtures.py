@@ -19,19 +19,47 @@ def put(root: Path, name: str, body: bytes) -> CacheEntry:
     return CacheEntry(name, hashlib.sha256(body).hexdigest())
 
 
-def busyness_cache(root: Path, *, unmatched=False, venues=3, changed=False):
+def busyness_cache(
+    root: Path,
+    *,
+    unmatched=False,
+    venues=3,
+    changed=False,
+    categories=("retail",),
+    hours=None,
+    profiles=None,
+):
+    """``profiles`` names each venue with its kind and its own 24 hours."""
     from eii_custodian.mobility.cache_admission import BusynessCacheSpec
 
     rows = []
-    for venue, indexes in enumerate(((20, 40, 40), (10, 10, 30), (2, 3, 5))[:venues]):
+    indexes_by_venue = ((20, 40, 40), (10, 10, 30), (2, 3, 5))[:venues]
+    links = [
+        (
+            f"fixture-venue-{v}"
+            if categories == ("retail",)
+            else f"fixture-{category}-{v}",
+            category,
+            indexes,
+        )
+        for category in categories
+        for v, indexes in enumerate(indexes_by_venue)
+    ]
+    if profiles is not None:
+        links = [(name, *profiles[name]) for name in sorted(profiles)]
+    for name, category, indexes in links:
         for day in ("monday", "friday", "saturday"):
             for hour in range(24):
                 rows.append(
                     dict(
-                        place_id=f"fixture-venue-{venue}",
+                        place_id=name,
                         day_of_week=day,
                         hour=hour,
-                        busyness_index=indexes[hour % 3],
+                        busyness_index=indexes[hour % len(indexes)]
+                        if hours is None
+                        else (
+                            hours[(category, day)] if isinstance(hours, dict) else hours
+                        )[hour],
                         retrieved_on="2026-01-15",
                         provider_updated_on=None,
                         source_id="busy_besttime",
@@ -66,11 +94,12 @@ def busyness_cache(root: Path, *, unmatched=False, venues=3, changed=False):
         ),
     )
     review = "place_id,category_group,reviewer_role,reviewed_on\n" + "".join(
-        f"fixture-venue-{v},retail,Fixture reviewer,2026-01-15\n" for v in range(venues)
+        f"{name},{category},Fixture reviewer,2026-01-15\n"
+        for name, category, _ in links
     )
     cross = "place_id,venue_key,reviewer_role,reviewed_on,match\n" + "".join(
-        f"fixture-venue-{v},fixture-key-{v},Fixture reviewer,2026-01-15,{('no_match' if unmatched and v == 0 else 'matched')}\n"
-        for v in range(venues)
+        f"{name},fixture-key-{v},Fixture reviewer,2026-01-15,{('no_match' if unmatched and v == 0 else 'matched')}\n"
+        for v, (name, _, _) in enumerate(links)
     )
     venue_file = put(root, "repo/review/venues.csv", review.encode())
     crosswalk = put(root, "repo/review/crosswalk.csv", cross.encode())

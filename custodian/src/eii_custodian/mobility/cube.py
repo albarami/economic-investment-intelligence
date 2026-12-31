@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 from collections import defaultdict
+from dataclasses import replace
 from decimal import Context, Decimal, getcontext, localcontext
 from fractions import Fraction
 from functools import cache
@@ -29,6 +30,7 @@ from eii_custodian.mobility.models import (
     SHIFT_DAYS,
     SLOT_MINUTES,
     WORKER_ACTIVITIES,
+    BoundShapes,
     FlowCount,
     HalfHourPresence,
     LabourPlacement,
@@ -326,18 +328,105 @@ def discretionary_budget(
         return budget
 
 
-def _timing_attraction(inputs: CheckedInputs, day: str, slot: int) -> Fraction:
+def _weather_shapes(binding: BoundShapes) -> dict[tuple[str, str, int], Fraction]:
+    """SYN-87 once per park day type and profile; no Decimal conversion here."""
+    from eii_custodian.mobility.hourly import weather_factors
+
+    if binding.weather is None or binding.weather_constants is None:
+        return {}
+    weather = binding.weather
+    weights = {
+        (row.day_type, row.hour): row.weight
+        for row in binding
+        if row.category == "park"
+    }
+    moved: dict[tuple[str, str, int], Fraction] = {}
+    for day in sorted({day for day, _ in weights}):
+        shape = tuple(weights[day, hour] for hour in range(24))
+        for season in ("regular", "summer"):
+            factors = weather_factors(
+                shape, weather.profiles.for_season(season), binding.weather_constants
+            )
+            if all(factor == 1 for factor in factors):
+                continue
+            for hour, (weight, factor) in enumerate(zip(shape, factors, strict=True)):
+                moved[day, season, hour] = Fraction(weight) * factor
+    return moved
+
+
+def _discretionary_shape(
+    inputs: CheckedInputs, category: str, day: str, season: str, hour: int
+) -> Decimal | Fraction:
+    """One shape lookup for timing and destination, before the Friday closure."""
+    profile = "summer" if season == "summer" else "regular"
+    if category == "park" and (day, profile, hour) in inputs.weather_shapes:
+        return inputs.weather_shapes[day, profile, hour]
+    shape = inputs.shapes.get((category, day, hour))
+    if shape is None:
+        raise MobilityRefusal("missing_shape")
+    return shape
+
+
+def _timing_attraction(
+    inputs: CheckedInputs, day: str, slot: int, season: str = "regular"
+) -> Fraction:
     """Group levels times hourly shapes, each group once, after closure."""
     total = Fraction(0)
     for row in sorted(inputs.calibration.category_levels, key=lambda row: row.category):
-        shape = inputs.shapes.get((row.category, day, slot // 2))
-        if shape is None:
-            raise MobilityRefusal("missing_shape")
+        shape = _discretionary_shape(inputs, row.category, day, season, slot // 2)
         level = friday_closure_weight(
             row.category, day, slot, row.level, inputs.schedule
         )
         total += Fraction(level) * Fraction(shape)
     return total
+
+
+def _weather_ramadan_surplus(
+    inputs: CheckedInputs,
+    day: str,
+    count: Decimal,
+    budget: Decimal,
+    weights: tuple[tuple[str, Fraction], ...],
+    quantum: Decimal,
+) -> tuple[tuple[str, Decimal], ...] | None:
+    """Unheated evening surplus in person trips; None keeps the old path.
+
+    Called inside the allocation's exact Decimal context. The surplus quantum
+    includes every decimal place of the surplus, so allocate loses no rest.
+    """
+    unmoved = replace(inputs, weather_shapes={})
+    regular_weights = tuple(
+        (name, Fraction(count) * _timing_attraction(unmoved, day, int(name), "ramadan"))
+        for name, _ in weights
+    )
+    if regular_weights == weights:
+        return None
+    evening = tuple(
+        (name, weight)
+        for name, weight in weights
+        if _in_window(
+            int(name), inputs.schedule.evening_start, inputs.schedule.late_start
+        )
+    )
+    regular_evening = sum(
+        (
+            part
+            for name, part in allocate(budget, regular_weights, quantum)
+            if _in_window(
+                int(name), inputs.schedule.evening_start, inputs.schedule.late_start
+            )
+        ),
+        Decimal(0),
+    )
+    surplus = regular_evening * (inputs.calibration.ramadan_evening_factor - 1)
+    if surplus == 0:
+        return ()
+    if not any(weight > 0 for _, weight in evening):
+        raise MobilityRefusal("discretionary_no_eligible_slot")
+    surplus_quantum = Decimal(1).scaleb(
+        min(-2, cast("int", surplus.normalize().as_tuple().exponent))
+    )
+    return allocate(surplus, evening, surplus_quantum)
 
 
 def discretionary_slots(
@@ -364,7 +453,7 @@ def discretionary_slots(
     if count == 0 or budget == 0:
         return (Decimal(0),) * HALF_HOURS
     weights = tuple(
-        (str(slot), Fraction(count) * _timing_attraction(inputs, day, slot))
+        (str(slot), Fraction(count) * _timing_attraction(inputs, day, slot, season))
         for slot in range(HALF_HOURS)
         if slot not in closed
         and schedule_state(activity, day, season, slot, inputs.schedule, by_bus=by_bus)
@@ -381,15 +470,27 @@ def discretionary_slots(
         quantum = Decimal(1).scaleb(
             min(-2, cast("int", budget.normalize().as_tuple().exponent))
         )
+        additions = (
+            _weather_ramadan_surplus(inputs, day, count, budget, weights, quantum)
+            if season == "ramadan" and inputs.weather_shapes
+            else None
+        )
         for name, part in allocate(budget, weights, quantum):
             slot = int(name)
-            if season == "ramadan" and _in_window(
-                slot, inputs.schedule.evening_start, inputs.schedule.late_start
+            if (
+                season == "ramadan"
+                and additions is None
+                and _in_window(
+                    slot, inputs.schedule.evening_start, inputs.schedule.late_start
+                )
             ):
                 part += part * (factor - 1)
-            if part > count:
-                raise MobilityRefusal("invalid_probability")
             parts[slot] = part
+        if additions is not None:
+            for name, extra in additions:
+                parts[int(name)] += extra
+        if any(part > count for part in parts):
+            raise MobilityRefusal("invalid_probability")
     return tuple(parts)
 
 
@@ -708,8 +809,12 @@ def _send_discretionary(
 ) -> None:
     if count == 0:
         return
-    weights = _attractions(inputs, flow.home_zone, slot, schedule_day)
-    total = sum(weights.values(), Decimal(0))
+    weights = _attractions(inputs, flow.home_zone, slot, schedule_day, season)
+    total: Decimal | Fraction = (
+        sum((Fraction(weight) for weight in weights.values()), Fraction(0))
+        if any(isinstance(weight, Fraction) for weight in weights.values())
+        else sum(cast("dict[int, Decimal]", weights).values(), Decimal(0))
+    )
     if total == 0:
         raise MobilityRefusal("impossible_margin")
     context = _free_time_context(count)
@@ -735,10 +840,12 @@ def _send_discretionary(
 
 
 def _attractions(
-    inputs: CheckedInputs, home_zone: str, slot: int, day: str
-) -> dict[int, Decimal]:
+    inputs: CheckedInputs, home_zone: str, slot: int, day: str, season: str = "regular"
+) -> dict[int, Decimal | Fraction]:
     hour = slot // 2
-    weights: dict[int, Decimal] = {}
+    profile = "summer" if season == "summer" else "regular"
+    moved = (day, profile, hour) in inputs.weather_shapes
+    weights: dict[int, Decimal | Fraction] = {}
     for cell in sorted(inputs.attraction):
         categories = inputs.attraction[cell]
         zone = inputs.zone_of(cell)
@@ -747,15 +854,22 @@ def _attractions(
             raise MobilityRefusal("missing_cost")
         decay = (-inputs.calibration.discretionary_beta * minutes).exp()
         attraction = Decimal(0)
+        exact_attraction = Fraction(0)
         # A cell holds each category once, so the sorted order has one answer.
         for category, level in sorted(categories):
-            shape = inputs.shapes.get((category, day, hour))
-            if shape is None:
-                raise MobilityRefusal("missing_shape")
-            attraction += friday_closure_weight(
-                category, day, slot, level * shape, inputs.schedule
-            )
-        weights[cell] = attraction * decay
+            shape = _discretionary_shape(inputs, category, day, season, hour)
+            if moved:
+                open_level = friday_closure_weight(
+                    category, day, slot, level, inputs.schedule
+                )
+                exact_attraction += Fraction(open_level) * Fraction(shape)
+            else:
+                attraction += friday_closure_weight(
+                    category, day, slot, level * cast("Decimal", shape), inputs.schedule
+                )
+        weights[cell] = (
+            exact_attraction * Fraction(decay) if moved else attraction * decay
+        )
     return weights
 
 

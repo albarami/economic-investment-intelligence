@@ -7,6 +7,7 @@ import re
 import sqlite3
 import threading
 from contextlib import closing, contextmanager
+from contextvars import ContextVar, copy_context
 from dataclasses import replace
 from itertools import chain, groupby
 from operator import attrgetter, itemgetter
@@ -28,6 +29,7 @@ from product.tests.test_public_playbook import catalogue
 from eii_product.api import playbooks, results, tools
 from eii_product.api.area_context import RoutingSource
 from eii_product.api.session_store import SessionStore
+from eii_product.api.workers import AnswerWorkers
 from eii_product.assistant.playbooks import engine
 from eii_product.ledger import local
 from eii_product.ledger.local import LocalLedger, tool_entry
@@ -36,6 +38,10 @@ from eii_product.tools.make_area import ArgumentError, MakeAreaResult
 
 # Seconds that a held side waits before it notes that nothing let it go.
 LIMIT = 10
+# Seconds that a whole scene may take.
+SCENE = 6 * LIMIT
+# The name of the request that asks, seen in its worker thread too.
+ASKER: ContextVar[str] = ContextVar("ASKER", default="nobody")
 IDENTITY = re.compile(r"[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}")
 
 # The statements of the ledger before this change, as literal text.
@@ -62,9 +68,10 @@ class Together(Client):
 class Held:
     """Calls held inside the code under test until the event loop lets them go."""
 
-    def __init__(self, real, wanted=1):
+    def __init__(self, real, wanted=1, bound=LIMIT):
         self.real = real
         self.wanted = wanted
+        self.bound = bound
         self.order = []
         self.loop = threading.get_ident()
         self.threads = []
@@ -79,7 +86,7 @@ class Held:
             self.most = max(self.most, self.inside)
             if self.inside == self.wanted:
                 self.entered.set()
-        if threading.get_ident() != self.loop and not self.free.wait(LIMIT):
+        if threading.get_ident() != self.loop and not self.free.wait(self.bound):
             self.order.append("ran out")
             self.free.set()
         try:
@@ -101,10 +108,108 @@ async def happens(event):
 
 def on_one_loop(scene):
     async def bounded():
-        async with asyncio.timeout(6 * LIMIT):
+        async with asyncio.timeout(SCENE):
             return await scene()
 
     return asyncio.run(bounded())
+
+
+class FullPlaces:
+    """Every place taken; one request is cancelled and one more asks for a place.
+
+    Each held call ends by the test's own signal, one by one. What happens is written
+    down in order, so that no two clocks are compared.
+    """
+
+    ONE_MORE = "one more"
+
+    def __init__(self, real, places, bound=2 * SCENE):
+        self.real = real
+        self.held = {f"held {n}": Held(real, bound=bound) for n in range(places)}
+        self.order = []
+        self.asked = threading.Event()
+        self.worked = threading.Event()
+        self.limiter = None
+        self.queued = None
+
+    def __call__(self, *args, **kwargs):
+        who = ASKER.get()
+        self.order.append(f"{who} in")
+        try:
+            return self.held.get(who, self.real)(*args, **kwargs)
+        finally:
+            self.order.append(f"{who} out")
+            if who == self.ONE_MORE:
+                self.worked.set()
+
+    def ask(self, who, request):
+        """One request of its own name; its worker thread keeps the name."""
+        context = copy_context()
+        context.run(ASKER.set, who)
+        return asyncio.create_task(request(), context=context)
+
+    async def scene(self, request):
+        real_run = AnswerWorkers.run
+
+        async def run(workers, make):
+            if ASKER.get() == self.ONE_MORE:
+                self.limiter = workers.limiter
+                self.order.append(f"{self.ONE_MORE} asks for a place")
+                self.asked.set()
+            return await real_run(workers, make)
+
+        first, *others = self.held
+        try:
+            with patch.object(AnswerWorkers, "run", run):
+                tasks = {who: self.ask(who, request) for who in self.held}
+                for held in self.held.values():
+                    await happens(held.entered)
+                tasks[first].cancel()
+                await asyncio.gather(tasks[first], return_exceptions=True)
+                self.order.append(f"{first} cancelled")
+                waiting = self.ask(self.ONE_MORE, request)
+                await happens(self.asked)
+                started = False
+                try:
+                    await asyncio.wait_for(asyncio.shield(waiting), LIMIT)
+                    started = True
+                except TimeoutError:
+                    started = False
+                self.queued = self.limiter.statistics().tasks_waiting
+                # The cancelled request's worker alone ends; the others stay held.
+                self.order.append(f"{first} let go")
+                self.held[first].let_go()
+                await happens(self.worked)
+                await waiting
+                for who in others:
+                    self.held[who].let_go()
+                await asyncio.gather(*(tasks[who] for who in others))
+        finally:
+            for held in self.held.values():
+                held.free.set()
+        return started
+
+    def ends_by_the_test(self):
+        """A hold that its own clock ended proves nothing."""
+        ran_out = [who for who, held in self.held.items() if "ran out" in held.order]
+        assert ran_out == [], "a hold ran out by its own clock; nothing is proved"
+
+    def place_follows_the_work(self):
+        """The one more starts its work only after the cancelled one's has ended."""
+        first, *others = self.held
+        places = len(self.held)
+        assert sorted(self.order[:places]) == [f"{who} in" for who in self.held]
+        assert self.order[places : places + 6] == [
+            f"{first} cancelled",
+            f"{self.ONE_MORE} asks for a place",
+            f"{first} let go",
+            f"{first} out",
+            f"{self.ONE_MORE} in",
+            f"{self.ONE_MORE} out",
+        ]
+        assert sorted(self.order[places + 6 :]) == [f"{who} out" for who in others]
+        assert self.queued == 1, "the one more did not wait for a place"
+        assert self.limiter.borrowed_tokens == 0, "a worker is left behind"
 
 
 @contextmanager

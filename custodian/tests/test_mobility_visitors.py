@@ -2654,6 +2654,7 @@ _GUARDED_CALLS = {
     "load_split_rule": 1,
     "read_room_guest": 1,
     "visitor_levels": 5,
+    "visitor_levels_from_places": 7,
     "_read_room_guest": 1,
     "_document_after_guard": 1,
 }
@@ -2671,7 +2672,11 @@ def _guard_calls(root: Path) -> tuple[str, ...]:
 
 
 def _scan_guards(
-    node: ast.AST, params: set[str], source: str, found: list[str]
+    node: ast.AST,
+    params: set[str],
+    source: str,
+    found: list[str],
+    forwarding: bool = False,
 ) -> None:
     current = params
     if isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef)):
@@ -2683,26 +2688,70 @@ def _scan_guards(
                 *node.args.kwonlyargs,
             )
         }
-    if isinstance(node, ast.Call) and _call_narrows(node, current):
+        forwarding = (
+            node.name == "visitor_levels_from_places"
+            and any(
+                arg.arg == "refused_keys"
+                and isinstance(default, ast.Name)
+                and default.id == "S1_UNWRITTEN"
+                for arg, default in zip(
+                    node.args.kwonlyargs, node.args.kw_defaults, strict=True
+                )
+            )
+            and _bindings(node, "refused_keys") == 1
+        )
+    if isinstance(node, ast.Call) and _call_narrows(node, current, forwarding):
         segment = ast.get_source_segment(source, node)
         if segment is not None:
             found.append(" ".join(segment.split()))
     for child in ast.iter_child_nodes(node):
-        _scan_guards(child, current, source, found)
+        _scan_guards(child, current, source, found, forwarding)
 
 
-def _call_narrows(node: ast.Call, params: set[str]) -> bool:
+def _bindings(node: ast.AST, name: str) -> int:
+    """Every place inside a function that binds the name, its own parameter included.
+
+    A lambda, an except, an import, a match and a nested definition bind a
+    name without a stored `ast.Name`.
+    """
+    count = 0
+    for child in ast.walk(node):
+        if isinstance(child, ast.arg):
+            count += child.arg == name
+        elif isinstance(child, ast.Name):
+            count += child.id == name and not isinstance(child.ctx, ast.Load)
+        elif isinstance(child, ast.alias):
+            count += (child.asname or child.name.split(".")[0]) == name
+        elif isinstance(child, ast.Global | ast.Nonlocal):
+            count += name in child.names
+        else:
+            count += name in (
+                getattr(child, "name", None),
+                getattr(child, "rest", None),
+            )
+    return count
+
+
+def _call_narrows(node: ast.Call, params: set[str], forwarding: bool = False) -> bool:
     name = node.func.id if isinstance(node.func, ast.Name) else ""
     if isinstance(node.func, ast.Attribute):
         name = node.func.attr
     limit = _GUARDED_CALLS.get(name)
     if limit is None:
         return False
-    if any(
-        keyword.arg is None or keyword.arg in _GUARD_KEYWORDS
-        for keyword in node.keywords
-    ):
-        return True
+    for keyword in node.keywords:
+        if keyword.arg is None:
+            return True
+        if keyword.arg in _GUARD_KEYWORDS:
+            if (
+                forwarding
+                and name == "visitor_levels"
+                and keyword.arg == "refused_keys"
+                and isinstance(keyword.value, ast.Name)
+                and keyword.value.id == "refused_keys"
+            ):
+                continue
+            return True
     if len(node.args) <= limit:
         return False
     extra = node.args[limit]

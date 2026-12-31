@@ -7,22 +7,31 @@ import json
 from dataclasses import dataclass
 from decimal import Decimal
 from importlib import import_module
+from operator import attrgetter
 from pathlib import Path, PurePosixPath
-from typing import Any, cast
+from types import SimpleNamespace
+from typing import Any, Literal, cast
 
 import yaml
 
 from eii_custodian.mobility.door import read_yaml
-from eii_custodian.mobility.hourly import pool_hourly_shape, typical_weather_profiles
+from eii_custodian.mobility.hourly import (
+    pool_hourly_shape,
+    pooled_shape_weights,
+    typical_weather_profiles,
+)
 from eii_custodian.mobility.inputs import _weather_constants, read_cache_member
 from eii_custodian.mobility.models import (
+    BoundShapes,
     BusynessRow,
     CacheEntry,
     MobilityRefusal,
     PooledShapes,
+    PresenceRequest,
     ValidatedWeather,
     VenueGroupLink,
     VerifiedPublicCache,
+    WeatherConstants,
     WeatherHistoryRule,
     WeatherHourly,
     WeatherInput,
@@ -59,6 +68,34 @@ class _BytesFile:
 
     def open(self, *, encoding: str = "utf-8", newline: str = "") -> io.StringIO:
         return io.StringIO(self.body.decode(encoding), newline=newline)
+
+
+@dataclass(frozen=True)
+class _VerifiedPath:
+    """Read-only path view for the existing snapshot and receipt validators."""
+
+    cache: VerifiedPublicCache
+    name: PurePosixPath
+
+    def __truediv__(self, name: str) -> _VerifiedPath:
+        return _VerifiedPath(self.cache, self.name / name)
+
+    def exists(self) -> bool:
+        return any(key == str(self.name) for key, _ in self.cache.contents)
+
+    def resolve(self) -> PurePosixPath:
+        return self.name
+
+    def read_bytes(self) -> bytes:
+        return self.cache.read(str(self.name))
+
+    def open(self, mode: str) -> io.BytesIO:
+        if mode != "rb":
+            raise MobilityRefusal("cache_identity_mismatch")
+        return io.BytesIO(self.read_bytes())
+
+    def stat(self) -> SimpleNamespace:
+        return SimpleNamespace(st_size=len(self.read_bytes()))
 
 
 def _dependency(module: str) -> Any:
@@ -206,6 +243,7 @@ class WeatherCalibration:
     weather: WeatherInput
     source: WeatherSource
     attribution: str
+    constants: WeatherConstants
     method: str = "weather.v1"
     version: str = "SYN-87"
 
@@ -267,7 +305,9 @@ def read_weather_calibration(
         ):
             raise MobilityRefusal("cache_identity_mismatch")
         # This reader verifies the reviewed selection and immutable snapshot receipt.
-        checked_body, checked_side = grids.cached_bytes(cache_root, entry)
+        checked_body, checked_side = grids.cached_bytes(
+            cast("Path", _VerifiedPath(admitted, PurePosixPath("cache"))), entry
+        )
         if checked_body != body or checked_side != side:
             raise MobilityRefusal("cache_identity_mismatch")
         validated = validator.validate_weather(
@@ -310,6 +350,7 @@ def read_weather_calibration(
                 entry.source_id,
             ),
             validated["attribution"],
+            constants,
         )
     except (ValueError, KeyError, TypeError, AttributeError, yaml.YAMLError):
         raise MobilityRefusal("cache_schema") from None
@@ -401,6 +442,12 @@ class HourlyShapeWeatherDeclaration:
     version: str = "SYN-86"
     production_tolerance_gap: str = "MISSING_TOLERANCE"
     comparison_treatment: str = "post_rules_weather_off"
+    numerator: str = "simulated discretionary visits of the hour"
+    denominator: str = "category_day_type_daily_visits_weather_off"
+    population: str = (
+        "simulated discretionary visits by category group and day type, "
+        "each group with a pooled shape"
+    )
 
 
 def declare_hourly_shape_weather(
@@ -452,3 +499,57 @@ def _cache_union(entries: tuple[CacheEntry, ...]) -> tuple[CacheEntry, ...]:
             raise MobilityRefusal("cache_identity_mismatch")
         found[entry.name] = entry
     return tuple(found[name] for name in sorted(found))
+
+
+def bind_hourly_calibration(
+    verified: VerifiedPublicCache,
+    spec: BusynessCacheSpec,
+    weather_spec: WeatherCacheSpec | Literal["off"],
+) -> BoundShapes:
+    """The generator's one hourly-weight maker, using only already verified bytes."""
+    if type(verified) is not VerifiedPublicCache:
+        raise MobilityRefusal("cache_identity_mismatch")
+    pooled = read_hourly_calibration(Path("."), Path("."), spec, verified=verified)
+    weather = None
+    if weather_spec != "off":
+        weather = read_weather_calibration(
+            Path("."), Path("."), weather_spec, verified=verified
+        )
+    return BoundShapes(
+        pooled_shape_weights(pooled),
+        verified,
+        spec,
+        weather_spec,
+        weather.source if weather is not None else None,
+        weather.weather if weather is not None else None,
+        weather.constants if weather is not None else None,
+    )
+
+
+def require_hourly_binding(request: PresenceRequest) -> BoundShapes:
+    """Replay after value checks; input row order has no semantic meaning."""
+    binding = request.calibration.shape_binding
+    if type(binding) is not BoundShapes:
+        raise MobilityRefusal("hourly_binding_missing")
+    cache = request.public_cache
+    if (
+        type(cache) is not VerifiedPublicCache
+        or binding.public_cache_identity != cache.public_cache_identity
+    ):
+        raise MobilityRefusal("hourly_binding_cache")
+    if binding.projection != binding.busyness_spec.projection:
+        raise MobilityRefusal("hourly_binding_projection")
+    expected = bind_hourly_calibration(
+        cache, binding.busyness_spec, binding.weather_spec
+    )
+    if (
+        binding.weather_source != expected.weather_source
+        or binding.weather_status != expected.weather_status
+        or binding.weather != expected.weather
+        or binding.weather_constants != expected.weather_constants
+    ):
+        raise MobilityRefusal("hourly_binding_weather")
+    key = attrgetter("category", "day_type", "hour")
+    if sorted(request.calibration.shapes, key=key) != sorted(expected, key=key):
+        raise MobilityRefusal("hourly_binding_weights")
+    return expected

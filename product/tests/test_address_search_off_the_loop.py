@@ -29,6 +29,7 @@ from product.tests.address_search_support import (
 from product.tests.public_http_support import Client
 from product.tests.test_answers_in_a_thread import (
     LIMIT,
+    FullPlaces,
     Held,
     Together,
     area,
@@ -295,67 +296,25 @@ def test_shutdown_waits_for_cancelled_search(tmp_path):
 
 def test_a_cancelled_search_keeps_its_place_until_work_ends(tmp_path):
     """T12: a cancelled search keeps its place until the call has ended."""
-    started_work = 0
-    started_lock = threading.Lock()
-    filled = threading.Event()
 
     def real(text: str, lang: str, key: str):
         return hit(text, lang, key)
 
-    held = Held(real)
+    full = FullPlaces(real, SEARCH_PLACES)
+    app = search_app(tmp_path, full)
 
-    def watching(text: str, lang: str, key: str):
-        nonlocal started_work
-        with started_lock:
-            started_work += 1
-            n = started_work
-            if n >= SEARCH_PLACES:
-                filled.set()
-        if n <= SEARCH_PLACES:
-            return held(text, lang, key)
-        return real(text, lang, key)
-
-    app = search_app(tmp_path, watching)
-
-    async def scene():
-        asked = [
-            asyncio.create_task(
-                Together(app).request(
-                    "POST",
-                    "/api/address-search",
-                    json.dumps({"text": QUERY, "lang": "en"}).encode(),
-                    {"Content-Type": "application/json"},
-                )
-            )
-            for _ in range(SEARCH_PLACES)
-        ]
-        await happens(held.entered)
-        if not all(task.done() for task in asked):
-            await happens(filled)
-        asked[0].cancel()
-        await asyncio.gather(asked[0], return_exceptions=True)
-        waiting = asyncio.create_task(
-            Together(app).request(
-                "POST",
-                "/api/address-search",
-                json.dumps({"text": QUERY, "lang": "en"}).encode(),
-                {"Content-Type": "application/json"},
-            )
+    def request():
+        return Together(app).request(
+            "POST",
+            "/api/address-search",
+            json.dumps({"text": QUERY, "lang": "en"}).encode(),
+            {"Content-Type": "application/json"},
         )
-        started = False
-        try:
-            await asyncio.wait_for(asyncio.shield(waiting), LIMIT)
-            started = True
-        except TimeoutError:
-            started = False
-        held.let_go()
-        filled.set()
-        await waiting
-        await asyncio.gather(*asked[1:], return_exceptions=True)
-        return started
 
-    started = on_one_loop(scene)
+    started = on_one_loop(lambda: full.scene(request))
+    full.ends_by_the_test()
     assert started is False, "the place came back before the work ended"
+    full.place_follows_the_work()
 
 
 def test_search_keeps_a_place_when_tools_are_held(tmp_path):

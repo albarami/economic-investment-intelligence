@@ -169,12 +169,34 @@ class Anchor:
 
 
 @dataclass(frozen=True, slots=True, repr=False)
+class PrivateCheck:
+    """A private figure beside the public anchor that leads it; nothing is judged.
+
+    The private figure keeps its own cell and measure. Whether the two may be
+    compared, and under which tolerance, is decided by the fit check (S4-T12).
+    """
+
+    public: Anchor
+    private: Anchor
+
+    def __repr__(self) -> str:
+        return _hidden("PrivateCheck")
+
+    def __str__(self) -> str:
+        return _hidden("PrivateCheck")
+
+
+@dataclass(frozen=True, slots=True, repr=False)
 class Selection:
-    """Public anchors, private missing detail, and the gaps that were not filled."""
+    """Public anchors, private missing detail, and the gaps that were not filled.
+
+    The checks are private figures where a public one leads: never an anchor.
+    """
 
     anchors: tuple[Anchor, ...]
     gaps: tuple[CoverageGap, ...]
     gender_draw: str
+    checks: tuple[PrivateCheck, ...] = ()
 
     def __repr__(self) -> str:
         return _hidden("Selection")
@@ -298,34 +320,39 @@ def _take_wage(
     resolution: Resolution | None,
     gaps: list[CoverageGap],
     anchors: list[Anchor],
-) -> None:
+) -> frozenset[str] | None:
+    """Take the means of one pay table and say which activities it publishes.
+
+    None means that the table was not read whole, so nothing is known of what it
+    leaves out. An activity without a mean is among the published ones.
+    """
     if offer.source_id not in WAGE_SOURCES:
         _gap(gaps, offer.source_id, "mismatched_measure")
-        return
+        return None
     reason, loaded = _verified(offer)
     if reason is not None or loaded is None:
         _gap(gaps, offer.source_id, reason or "unreadable_public")
-        return
+        return None
     rows = _confirmed(offer, loaded)
     if rows is None:
         _gap(gaps, offer.source_id, "unreadable_public")
-        return
+        return None
     if _pay_withheld(offer.source_id, resolution):
         _gap(gaps, offer.source_id, "unresolved_pay")
-        return
+        return None
     dimension = "occupation" if offer.source_id == "wage_occ" else "economic_activity"
     buckets: dict[str, dict[str, Group]] = {}
-    saw_year = False
+    published: set[str] = set()
     for row in rows:
         if str(row["year"]) != request.period:
             continue
-        saw_year = True
+        published.add(str(row[dimension]))
         try:
             weight = worker_weight(row["paid_employment_workers"])
             wage = require_number(row["monthly_average_wage_qr"])
         except ValueError:
             _gap(gaps, offer.source_id, "unreadable_public")
-            return
+            return None
         if weight is None:
             continue
         group = str(row[dimension])
@@ -333,11 +360,13 @@ def _take_wage(
         slot = buckets.setdefault(group, {})
         if gender in slot:
             _gap(gaps, offer.source_id, "duplicate_public_group")
-            return
+            return None
         slot[gender] = (weight, wage)
     if not buckets:
-        _gap(gaps, offer.source_id, "zero_workers" if saw_year else "mismatched_period")
-        return
+        _gap(
+            gaps, offer.source_id, "zero_workers" if published else "mismatched_period"
+        )
+        return None
     for group, genders in buckets.items():
         _workers, mean = weighted_mean(genders)
         anchors.append(
@@ -355,6 +384,7 @@ def _take_wage(
                 chain=offer.chain,
             )
         )
+    return frozenset(published)
 
 
 def _take_size(
@@ -472,21 +502,23 @@ def _take_offer(
     relation: SizeRelation | None,
     gaps: list[CoverageGap],
     anchors: list[Anchor],
-) -> None:
+) -> frozenset[str] | None:
+    """Take one offer; a pay table answers with the activities it publishes."""
     if offer.source_id == SHARE_SOURCE:
         if request.measure != "nationality_share":
             _gap(gaps, offer.source_id, "mismatched_measure")
-        return
+        return None
     if not _compatible(offer, request, gaps):
-        return
+        return None
     if request.measure == "monthly_average_wage":
-        _take_wage(offer, request, resolution, gaps, anchors)
-    elif request.measure == "establishments" and offer.source_id == SIZE_SOURCE:
+        return _take_wage(offer, request, resolution, gaps, anchors)
+    if request.measure == "establishments" and offer.source_id == SIZE_SOURCE:
         _take_size(offer, request, relation, gaps, anchors)
     elif request.measure == "establishments" and offer.source_id == CENSUS_SOURCE:
         _take_census(offer, request, gaps, anchors)
     else:
         _gap(gaps, offer.source_id, "unsupported_coverage")
+    return None
 
 
 def select_calibration(
@@ -516,8 +548,14 @@ def select_calibration(
         log.append("select")
     gaps = [CoverageGap(name, "unsupported_coverage") for name in UNSUPPORTED]
     anchors: list[Anchor] = []
-    for offer in offers:
-        _take_offer(offer, request, resolution, size_relation, gaps, anchors)
+    checks: list[PrivateCheck] = []
+    read = [
+        (
+            offer.source_id,
+            _take_offer(offer, request, resolution, size_relation, gaps, anchors),
+        )
+        for offer in offers
+    ]
     if request.measure == "nationality_share":
         select_nationality_share(
             further,
@@ -530,5 +568,9 @@ def select_calibration(
             activity_map,
         )
     elif request.measure == "monthly_average_wage":
-        _private_pay(further, request, resolution, pay_map, anchors, gaps)
-    return Selection(tuple(anchors), tuple(gaps), further.gender.status)
+        _private_pay(further, request, read, pay_map, anchors, checks, gaps)
+    elif request.measure == "establishments":
+        # The further tables hold no count of companies by size, and a public class
+        # is not re-banded to meet the bands of another table (decision 0040).
+        _gap(gaps, "private_size_classes", "unsupported_coverage")
+    return Selection(tuple(anchors), tuple(gaps), further.gender.status, tuple(checks))

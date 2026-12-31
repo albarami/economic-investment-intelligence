@@ -6,9 +6,16 @@ from decimal import Context, Decimal
 from enum import Enum
 from fractions import Fraction
 from pathlib import Path
-from typing import Self
+from typing import TYPE_CHECKING, Literal, Self
 
 from eii_custodian.mobility.dated import EMPTY_EVENTS, BoundEvents
+
+if TYPE_CHECKING:
+    from eii_custodian.mobility.cache_admission import (
+        BusynessCacheSpec,
+        WeatherCacheSpec,
+        WeatherSource,
+    )
 
 # Decision 0026 item 11. One constant for both sets. The suite keeps its own floor of 20.
 ACTIVE_MINIMUM = {"A": 20, "B": 30}
@@ -409,6 +416,136 @@ class NationalityCount:
 
 
 @dataclass(frozen=True)
+class CacheEntry:
+    """One public-cache member: name and expected SHA-256 hex."""
+
+    name: str
+    sha256: str
+
+
+@dataclass(frozen=True)
+class VerifiedPublicCache:
+    """Name-sorted verified membership and immutable bytes, never a scenario seal."""
+
+    members: tuple[CacheEntry, ...]
+    dependencies: tuple[CacheEntry, ...]
+    public_cache_identity: str
+    contents: tuple[tuple[str, bytes], ...]
+
+    def __post_init__(self) -> None:
+        import hashlib
+        from pathlib import PurePosixPath
+
+        from eii_custodian.mobility.hourly import public_cache_identity
+
+        entries = (*self.members, *self.dependencies)
+        if (
+            not self.members
+            or not self.dependencies
+            or self.members != tuple(sorted(self.members, key=lambda e: e.name))
+            or self.dependencies
+            != tuple(sorted(self.dependencies, key=lambda e: e.name))
+            or public_cache_identity(entries) != self.public_cache_identity
+            or len(self.contents) != len(entries)
+        ):
+            raise MobilityRefusal("cache_identity_mismatch")
+        bodies = dict(self.contents)
+        if len(bodies) != len(entries):
+            raise MobilityRefusal("cache_identity_mismatch")
+        for entry in entries:
+            path = PurePosixPath(entry.name)
+            if (
+                len(path.parts) < 2
+                or path.parts[0] not in {"repo", "cache"}
+                or ".." in path.parts
+                or path.as_posix() != entry.name
+                or ":" in entry.name
+                or "\\" in entry.name
+                or type(bodies.get(entry.name)) is not bytes
+                or hashlib.sha256(bodies[entry.name]).hexdigest() != entry.sha256
+            ):
+                raise MobilityRefusal("cache_identity_mismatch")
+
+    def read(self, name: str) -> bytes:
+        """Consume the admitted bytes even if the underlying cache later changes."""
+        for key, body in self.contents:
+            if key == name:
+                return body
+        raise MobilityRefusal("cache_identity_mismatch")
+
+
+@dataclass(frozen=True)
+class SeasonalProfiles:
+    """Typical local hourly temperatures by season. No calendar date survives."""
+
+    regular: tuple[Decimal, ...]
+    summer: tuple[Decimal, ...]
+
+    def for_season(self, season: str) -> tuple[Decimal, ...]:
+        """Ramadan and the event days take the regular profile."""
+        if season == "summer":
+            return self.summer
+        return self.regular
+
+
+@dataclass(frozen=True)
+class WeatherConstants:
+    """The two manifest weather constants, ranges and declared sweeps."""
+
+    heat_threshold: Decimal
+    threshold_range: tuple[Decimal, Decimal]
+    threshold_sweep: tuple[Decimal, ...]
+    heat_reduction: Decimal
+    reduction_range: tuple[Decimal, Decimal]
+    reduction_sweep: tuple[Decimal, ...]
+
+
+@dataclass(frozen=True)
+class WeatherInput:
+    """The cube's weather input: profiles and the two manifest constants."""
+
+    profiles: SeasonalProfiles
+    heat_threshold: Decimal
+    heat_reduction: Decimal
+
+
+class BoundShapes(tuple[ShapeWeight, ...]):
+    """Hourly rows and their replay inputs, held independently of row ordering."""
+
+    cache: VerifiedPublicCache
+    public_cache_identity: str
+    busyness_spec: BusynessCacheSpec
+    weather_spec: WeatherCacheSpec | Literal["off"]
+    projection: CacheEntry
+    weather_source: WeatherSource | None
+    weather_status: Literal["used", "off"]
+    weather: WeatherInput | None
+    weather_constants: WeatherConstants | None
+
+    def __new__(
+        cls,
+        rows: tuple[ShapeWeight, ...],
+        cache: VerifiedPublicCache,
+        busyness_spec: BusynessCacheSpec,
+        weather_spec: WeatherCacheSpec | Literal["off"],
+        weather_source: WeatherSource | None,
+        weather: WeatherInput | None = None,
+        weather_constants: WeatherConstants | None = None,
+    ) -> Self:
+        instance = super().__new__(cls, rows)
+        instance.cache = cache
+        instance.public_cache_identity = cache.public_cache_identity
+        instance.busyness_spec = busyness_spec
+        instance.weather_spec = weather_spec
+        instance.projection = busyness_spec.projection
+        instance.weather_source = weather_source
+        instance.weather = weather
+        instance.weather_constants = weather_constants
+        instance.weather_status = "off" if weather_spec == "off" else "used"
+        return instance
+
+
+@dataclass(frozen=True)
 class Calibration:
     """Caller-supplied parameters. Slice S1 values are not filled in here."""
 
@@ -432,6 +569,7 @@ class Calibration:
     national_day_trip_factor: Decimal | None
     shapes: tuple[ShapeWeight, ...]
     category_levels: tuple[CategoryLevel, ...]
+    shape_binding: BoundShapes | None = None
 
 
 @dataclass(frozen=True)
@@ -547,6 +685,7 @@ class PresenceRequest:
     visitor_seasons: BoundSeasons = EMPTY_SEASONS
     dated_events: BoundEvents = EMPTY_EVENTS
     home_zone: tuple[HomeZoneCount, ...] = ()
+    public_cache: VerifiedPublicCache | None = None
 
 
 PresenceKey = tuple[int, str, bool, int]
@@ -624,14 +763,6 @@ class PooledDayShape:
 
 
 @dataclass(frozen=True)
-class CacheEntry:
-    """One public-cache member: name and expected SHA-256 hex."""
-
-    name: str
-    sha256: str
-
-
-@dataclass(frozen=True)
 class PooledShapes:
     """The one pooled result. No venue key and no venue-day shape survives.
 
@@ -693,92 +824,6 @@ class WeatherHistoryRule:
 
     years: tuple[int, ...] | None
     location: tuple[Decimal, Decimal] | None
-
-
-@dataclass(frozen=True)
-class SeasonalProfiles:
-    """Typical local hourly temperatures by season. No calendar date survives."""
-
-    regular: tuple[Decimal, ...]
-    summer: tuple[Decimal, ...]
-
-    def for_season(self, season: str) -> tuple[Decimal, ...]:
-        """Ramadan and the event days take the regular profile."""
-        if season == "summer":
-            return self.summer
-        return self.regular
-
-
-@dataclass(frozen=True)
-class WeatherConstants:
-    """The two manifest weather constants, ranges and declared sweeps."""
-
-    heat_threshold: Decimal
-    threshold_range: tuple[Decimal, Decimal]
-    threshold_sweep: tuple[Decimal, ...]
-    heat_reduction: Decimal
-    reduction_range: tuple[Decimal, Decimal]
-    reduction_sweep: tuple[Decimal, ...]
-
-
-@dataclass(frozen=True)
-class WeatherInput:
-    """The cube's weather input: profiles and the two manifest constants."""
-
-    profiles: SeasonalProfiles
-    heat_threshold: Decimal
-    heat_reduction: Decimal
-
-
-@dataclass(frozen=True)
-class VerifiedPublicCache:
-    """Name-sorted verified membership and immutable bytes, never a scenario seal."""
-
-    members: tuple[CacheEntry, ...]
-    dependencies: tuple[CacheEntry, ...]
-    public_cache_identity: str
-    contents: tuple[tuple[str, bytes], ...]
-
-    def __post_init__(self) -> None:
-        import hashlib
-        from pathlib import PurePosixPath
-
-        from eii_custodian.mobility.hourly import public_cache_identity
-
-        entries = (*self.members, *self.dependencies)
-        if (
-            not self.members
-            or not self.dependencies
-            or self.members != tuple(sorted(self.members, key=lambda e: e.name))
-            or self.dependencies
-            != tuple(sorted(self.dependencies, key=lambda e: e.name))
-            or public_cache_identity(entries) != self.public_cache_identity
-            or len(self.contents) != len(entries)
-        ):
-            raise MobilityRefusal("cache_identity_mismatch")
-        bodies = dict(self.contents)
-        if len(bodies) != len(entries):
-            raise MobilityRefusal("cache_identity_mismatch")
-        for entry in entries:
-            path = PurePosixPath(entry.name)
-            if (
-                len(path.parts) < 2
-                or path.parts[0] not in {"repo", "cache"}
-                or ".." in path.parts
-                or path.as_posix() != entry.name
-                or ":" in entry.name
-                or "\\" in entry.name
-                or type(bodies.get(entry.name)) is not bytes
-                or hashlib.sha256(bodies[entry.name]).hexdigest() != entry.sha256
-            ):
-                raise MobilityRefusal("cache_identity_mismatch")
-
-    def read(self, name: str) -> bytes:
-        """Consume the admitted bytes even if the underlying cache later changes."""
-        for key, body in self.contents:
-            if key == name:
-                return body
-        raise MobilityRefusal("cache_identity_mismatch")
 
 
 @dataclass(frozen=True)

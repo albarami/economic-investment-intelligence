@@ -97,12 +97,13 @@ def _with_cache_byte(inputs, name):
     bodies = dict(cache.contents)
     bodies[name] += b" "
     changed = updated_cache(cache, bodies.items())
-    entry, *_ = inputs.anchors[0]
+    entry, *used = inputs.anchors[0]
+    declared = {e.name: e for e in (*changed.members, *changed.dependencies)}
     return replace(
         inputs,
         public_cache=changed,
         public_cache_manifest=cache_manifest(changed),
-        anchors=((entry, *changed.members, *changed.dependencies),),
+        anchors=((entry, *(declared[e.name] for e in used)),),
     )
 
 
@@ -401,6 +402,157 @@ def record(inputs):
     return json.loads(to_bytes(build.prepare_world(inputs).identity))
 
 
+@pytest.mark.parametrize(
+    "place,code",
+    [
+        (0, "WORLD_CACHE_FC_REGISTER_MISSING"),
+        (1, "WORLD_CACHE_EVENTS_MISSING"),
+        (2, "WORLD_CACHE_WEATHER_MISSING"),
+    ],
+)
+def test_named_source_requires_its_cache_copy(tmp_path, place, code):
+    inputs = request(tmp_path)
+    for other in range(3):
+        if other != place:
+            inputs = _with_copy(inputs, other)
+    prefix = "cache/" + inputs.start.sources[place].key + "/"
+    old = inputs.public_cache
+    members = tuple(e for e in old.members if not e.name.startswith(prefix))
+    contents = tuple((n, b) for n, b in old.contents if not n.startswith(prefix))
+    cache = VerifiedPublicCache(
+        members,
+        old.dependencies,
+        public_cache_identity((*members, *old.dependencies)),
+        contents,
+    )
+    with pytest.raises(build.WorldBuildError, match=f"^{code}$"):
+        build.prepare_world(
+            resealed_for_cache(
+                replace(
+                    inputs,
+                    public_cache=cache,
+                    public_cache_manifest=cache_manifest(cache),
+                )
+            )
+        )
+
+
+def test_record_contains_exactly_one_cache_identity(tmp_path):
+    inputs = request(tmp_path)
+    for place in range(3):
+        inputs = _with_copy(inputs, place)
+    public = record(inputs)["public_files"]
+    assert [row for row in public if row[0] == "/public/cache_manifest"] == [
+        ["/public/cache_manifest", inputs.public_cache.public_cache_identity]
+    ]
+
+
+@pytest.mark.parametrize(
+    "field", ["projection", "receipt", "manifest", "venues", "crosswalk", "registry"]
+)
+@pytest.mark.parametrize("fault", ["missing", "changed", "present"])
+def test_used_busyness_requires_every_entry(tmp_path, field, fault):
+    from custodian.tests.cache_admission_fixtures import busyness_cache
+
+    inputs = request(tmp_path)
+    spec = busyness_cache(tmp_path / "hourly")
+    files = dict(inputs.public_cache.contents)
+    for item in fields(spec):
+        entry = getattr(spec, item.name)
+        files[entry.name] = (tmp_path / "hourly" / entry.name).read_bytes()
+    entry = getattr(spec, field)
+    if fault == "missing":
+        del files[entry.name]
+    elif fault == "changed":
+        files[entry.name] += b" "
+    entries = tuple(CacheEntry(n, digest(b)) for n, b in sorted(files.items()))
+    cache = VerifiedPublicCache(
+        tuple(e for e in entries if e.name.startswith("cache/")),
+        tuple(e for e in entries if e.name.startswith("repo/")),
+        public_cache_identity(entries),
+        tuple(files.items()),
+    )
+    inputs = resealed_for_cache(
+        replace(
+            inputs,
+            busyness=spec,
+            public_cache=cache,
+            public_cache_manifest=cache_manifest(cache),
+        )
+    )
+    if fault == "present":
+        assert "/public/start/off/busy_besttime" not in dict(
+            record(inputs)["public_files"]
+        )
+    else:
+        reason = (
+            "WORLD_CACHE_BUSYNESS_MISSING" if fault == "missing" else "RECORD_BINDING"
+        )
+        with pytest.raises(WorldRefusal, match=f"^{reason}$"):
+            build.prepare_world(inputs)
+
+
+def test_missing_additional_source_uses_a_closed_code(tmp_path):
+    from custodian.tests.worldgen import test_start_conditions as starts
+
+    inputs = request(tmp_path)
+    extra = starts._copy(tmp_path / "extra", "invented-source")
+    inputs = replace(
+        inputs,
+        start=replace(
+            inputs.start,
+            sources=(*inputs.start.sources, extra),
+            required_sources=inputs.start.required_sources | {extra.key},
+        ),
+        source_files=(
+            *inputs.source_files,
+            (starts._index(extra), starts._receipt(extra), starts._body(extra)),
+        ),
+    )
+    with pytest.raises(build.WorldBuildError, match=r"^WORLD_CACHE_SOURCE_MISSING$"):
+        build.prepare_world(inputs)
+
+
+def test_switched_off_source_is_named_in_the_record(tmp_path):
+    inputs = _dropped(request(tmp_path), 2, asked=True)
+    inputs = replace(
+        inputs, start=replace(inputs.start, switched_off=frozenset({HANDED_OVER[2]}))
+    )
+    public = dict(record(inputs)["public_files"])
+    assert "/public/start/off/" + HANDED_OVER[2] in public
+    assert "/public/start/off/busy_besttime" in public
+    assert public["/public/start/off/" + HANDED_OVER[2]] == digest(
+        json.dumps("off", sort_keys=True, separators=(",", ":")).encode()
+    )
+    assert (
+        public["/public/start/off/busy_besttime"]
+        == public["/public/start/off/" + HANDED_OVER[2]]
+    )
+
+
+@pytest.mark.parametrize(
+    "fault", ["type", "unknown", "still_supplied", "busyness_type"]
+)
+def test_source_declaration_is_closed(tmp_path, fault):
+    inputs = request(tmp_path)
+    if fault == "type":
+        inputs = replace(inputs, start=replace(inputs.start, switched_off=()))
+    elif fault == "unknown":
+        inputs = replace(
+            inputs,
+            start=replace(inputs.start, switched_off=frozenset({"invented-unknown"})),
+        )
+    elif fault == "still_supplied":
+        inputs = replace(
+            inputs,
+            start=replace(inputs.start, switched_off=frozenset({HANDED_OVER[2]})),
+        )
+    else:
+        inputs = replace(inputs, busyness=None)
+    with pytest.raises(build.WorldBuildError, match=r"^WORLD_SOURCE_DECLARATION$"):
+        build.prepare_world(inputs)
+
+
 def test_t6_record_uses_admitted_bytes(tmp_path):
     inputs = request(tmp_path)
     prepared = build.prepare_world(inputs)
@@ -530,8 +682,11 @@ def test_t6_start_source_bytes(tmp_path, which, place):
     original = record(inputs)
     path.write_bytes(path.read_bytes() + b" ")
     if which == "index":
+        with pytest.raises(SealedWorldError, match=r"^RECORD_BINDING$"):
+            record(inputs)
         assert (
-            record(inputs)["build_identity_sha256"] != original["build_identity_sha256"]
+            record(_with_copy(inputs, place))["build_identity_sha256"]
+            != original["build_identity_sha256"]
         )
     else:
         with pytest.raises(WorldRefusal, match=r"^start_source$"):
@@ -645,7 +800,10 @@ def _with_copy(inputs, place, *, change=lambda bodies: bodies):
     }
     assert len(bodies) == 3
     old = inputs.public_cache
-    files = dict(old.contents) | change(bodies)
+    prefix = f"cache/{source.key}/"
+    files = {
+        name: body for name, body in old.contents if not name.startswith(prefix)
+    } | change(bodies)
     members = tuple(
         CacheEntry(name, digest(body))
         for name, body in sorted(files.items())
@@ -697,7 +855,11 @@ def test_t6_the_cache_holds_no_other_copy_of_a_handed_over_source(
 def test_t6_a_longer_key_is_another_source(tmp_path, name):
     """Neither is a file of the source `fc_register`, though both begin like it."""
     inputs = request(tmp_path, anchored=False)
-    record(_with_copy(inputs, 0, change=lambda _bodies: {"cache/" + name: b"invented"}))
+    record(
+        _with_copy(
+            inputs, 0, change=lambda bodies: bodies | {"cache/" + name: b"invented"}
+        )
+    )
 
 
 def test_t6_the_handed_over_keys_stand_in_the_registry():
@@ -766,6 +928,7 @@ FIELD_CODES = {
     "places": "RECORD_SHAPE",
     "command": "RECORD_SHAPE",
     "scale": "RECORD_SCALE",
+    "busyness": "WORLD_SOURCE_DECLARATION",
 }
 
 
@@ -816,6 +979,12 @@ def test_t7_closed_build_words():
         MOUNTS,
         COLLISION,
         "WORLD_REDUCED_UNAVAILABLE",
+        "WORLD_SOURCE_DECLARATION",
+        "WORLD_CACHE_FC_REGISTER_MISSING",
+        "WORLD_CACHE_EVENTS_MISSING",
+        "WORLD_CACHE_WEATHER_MISSING",
+        "WORLD_CACHE_BUSYNESS_MISSING",
+        "WORLD_CACHE_SOURCE_MISSING",
     }
 
 

@@ -725,7 +725,6 @@ def test_the_committed_state_refuses_and_nothing_is_written(tmp_path: Path) -> N
     assert start.missing_conditions(committed) == (
         "activity_map",
         "nationality_words",
-        "status_words",
     )
     assert _refusal(committed).args == ("start_activity_map",)
     assert start.missing_conditions(invented) == ()

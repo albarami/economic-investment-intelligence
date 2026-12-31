@@ -11,6 +11,108 @@ from custodian.tests.cache_admission_fixtures import busyness_cache, dump, put, 
 from eii_custodian.mobility.models import MobilityRefusal
 
 
+def test_hourly_maker_requires_a_verified_cache(tmp_path, monkeypatch):
+    from eii_custodian.mobility.cache_admission import bind_hourly_calibration
+
+    spec = busyness_cache(tmp_path)
+
+    def forbidden(*args, **kwargs):
+        raise AssertionError("maker attempted an unverified read")
+
+    monkeypatch.setattr(Path, "read_bytes", forbidden)
+    with pytest.raises(MobilityRefusal, match=r"^cache_identity_mismatch$"):
+        bind_hourly_calibration(None, spec, "off")
+
+
+@pytest.mark.parametrize("field", ["bytes", "receipt_sha256", "source_modified"])
+def test_preverified_weather_keeps_snapshot_checks(tmp_path, field):
+    import json
+
+    from custodian.tests.cache_admission_fixtures import weather_cache
+
+    from eii_custodian.mobility.cache_admission import (
+        _admitted,
+        read_weather_calibration,
+    )
+
+    spec = weather_cache(tmp_path)
+    index = json.loads((tmp_path / spec.index.name).read_bytes())
+    index[field] = 1 if field == "bytes" else "invented-mismatch"
+    spec = replace(spec, index=put(tmp_path, spec.index.name, dump(index)))
+    cache = _admitted(tmp_path / "cache", tmp_path / "repo", spec, None)
+    with pytest.raises(MobilityRefusal, match=r"^cache_schema$"):
+        read_weather_calibration(
+            tmp_path / "cache", tmp_path / "repo", spec, verified=cache
+        )
+
+
+def test_verified_path_refuses_write_modes(tmp_path):
+    from pathlib import PurePosixPath
+
+    from eii_custodian.mobility.cache_admission import _admitted, _VerifiedPath
+
+    spec = busyness_cache(tmp_path)
+    cache = _admitted(tmp_path / "cache", tmp_path / "repo", spec, None)
+    view = _VerifiedPath(cache, PurePosixPath(spec.projection.name))
+    with pytest.raises(MobilityRefusal, match=r"^cache_identity_mismatch$"):
+        view.open("wb")
+
+
+def test_hourly_maker_replays_only_verified_bytes(tmp_path, monkeypatch):
+    from dataclasses import fields
+
+    from custodian.tests.cache_admission_fixtures import weather_cache
+
+    from eii_custodian.mobility.cache_admission import (
+        admit_public_cache,
+        bind_hourly_calibration,
+        read_hourly_calibration,
+        read_weather_calibration,
+    )
+    from eii_custodian.mobility.hourly import pooled_shape_weights
+
+    spec = busyness_cache(tmp_path)
+    weather_spec = weather_cache(tmp_path)
+    entries = {getattr(s, f.name) for s in (spec, weather_spec) for f in fields(s)}
+    members = tuple(e for e in entries if e.name.startswith("cache/"))
+    dependencies = tuple(e for e in entries if e.name.startswith("repo/"))
+    cache = admit_public_cache(
+        tmp_path / "cache",
+        tmp_path / "repo",
+        members,
+        dependencies,
+        required_members=tuple(e.name for e in members),
+        required_dependencies=tuple(e.name for e in dependencies),
+    )
+    expected = pooled_shape_weights(
+        read_hourly_calibration(
+            tmp_path / "cache", tmp_path / "repo", spec, verified=cache
+        )
+    )
+    source = read_weather_calibration(
+        tmp_path / "cache", tmp_path / "repo", weather_spec, verified=cache
+    ).source
+
+    def forbidden(*args, **kwargs):
+        raise AssertionError("verified replay reopened a folder")
+
+    with monkeypatch.context() as patch:
+        patch.setattr(Path, "open", forbidden)
+        patch.setattr(Path, "read_bytes", forbidden)
+        patch.setattr(Path, "exists", forbidden)
+        bound = bind_hourly_calibration(cache, spec, weather_spec)
+        assert tuple(bound) == expected
+        assert bound.public_cache_identity == cache.public_cache_identity
+        assert bound.projection == spec.projection
+        assert bound.weather_source == source
+        assert bound.weather_status == "used"
+        off = bind_hourly_calibration(cache, spec, "off")
+        assert off.weather_spec == "off"
+        assert off.weather_status == "off"
+        assert off.weather_source is None
+        assert tuple(off) == expected
+
+
 def test_cached_busyness_is_pooled_before_request(tmp_path: Path):
     from eii_custodian.mobility.cache_admission import read_hourly_calibration
 

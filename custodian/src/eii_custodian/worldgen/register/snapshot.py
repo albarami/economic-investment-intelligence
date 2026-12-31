@@ -235,6 +235,7 @@ def _nationality(
 
 def _tables(
     month: list[tuple[RegisterCompany, str, str, dict[str, str]]],
+    as_of_date: str = STOCK_DATE,
 ) -> dict[str, list[dict[str, str]]]:
     tables: dict[str, list[dict[str, str]]] = {name: [] for name in TABLES}
     emitted: set[str] = set()
@@ -243,7 +244,7 @@ def _tables(
             emitted.add(lid)
             tables["legal_entity"].append(
                 dict(
-                    as_of_date=STOCK_DATE,
+                    as_of_date=as_of_date,
                     legal_entity_id=lid,
                     group_id="",
                     registration_status=mapped["registration_status"],
@@ -251,7 +252,7 @@ def _tables(
             )
         tables["establishment"].append(
             dict(
-                as_of_date=STOCK_DATE,
+                as_of_date=as_of_date,
                 establishment_id=eid,
                 legal_entity_id=lid,
                 registration_number=row.key,
@@ -267,7 +268,7 @@ def _tables(
         )
         tables["establishment_activity"].append(
             dict(
-                as_of_date=STOCK_DATE,
+                as_of_date=as_of_date,
                 establishment_id=eid,
                 activity_code="",
                 activity_text=row.activity_text or "",
@@ -285,7 +286,7 @@ def _write_bundle(
     seed: str,
 ) -> None:
     scratch.mkdir(parents=True)
-    listed = []
+    listed: list[dict[str, object]] = []
     for name, rows in tables.items():
         columns = list(load_schema(CONTRACT, name)["properties"])
         handle = io.StringIO(newline="")
@@ -309,6 +310,16 @@ def _write_bundle(
             )
         )
     period = f"{STOCK_PERIOD}/{STOCK_PERIOD}"
+    _write_documents(scratch, listed, _coverage(counts, finished, period), period, seed)
+
+
+def _write_documents(
+    scratch: Path,
+    listed: list[dict[str, object]],
+    coverage: dict[str, object],
+    period: str,
+    seed: str,
+) -> None:
     manifest = dict(
         contract=CONTRACT,
         contract_revision="1",
@@ -318,7 +329,6 @@ def _write_bundle(
         seed=seed,
         tables=listed,
     )
-    coverage = _coverage(counts, finished, period)
     for name, value in (("feed_manifest.json", manifest), ("coverage.json", coverage)):
         (scratch / name).write_text(
             json.dumps(value, sort_keys=True, separators=(",", ":"))

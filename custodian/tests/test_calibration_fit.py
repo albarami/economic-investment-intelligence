@@ -531,6 +531,8 @@ def test_final_pay_adapter_keeps_pending_artifacts_and_stock_bytes(tmp_path):
     [
         "missing_fit",
         "estimator",
+        "population",
+        "period",
         "ratio",
         "tolerance",
         "removed_member",
@@ -543,9 +545,11 @@ def test_pay_adapter_plants(tmp_path, plant):
     e = pay_evidence(tmp_path)
     if plant == "missing_fit":
         e = replace(e, spec=None)
-    elif plant in {"estimator", "ratio", "tolerance"}:
+    elif plant in {"estimator", "population", "period", "ratio", "tolerance"}:
         field = {
             "estimator": "estimator",
+            "population": "population",
+            "period": "period",
             "ratio": "ratio_definition",
             "tolerance": "tolerance_ref",
         }[plant]
@@ -565,7 +569,8 @@ def test_pay_adapter_plants(tmp_path, plant):
     result = fit.pay_outcomes(e)
     expected = (
         "PAY_FIT_SPEC_MISSING"
-        if plant in {"missing_fit", "estimator", "ratio", "tolerance"}
+        if plant
+        in {"missing_fit", "estimator", "population", "period", "ratio", "tolerance"}
         else "FIT_EXACT_MISMATCH"
     )
     assert result["SPREAD"] == expected
@@ -588,10 +593,7 @@ def test_missing_fixed_declaration_never_passes_and_independent_check_runs():
         needed_mounts=frozenset({"invented"}),
         needed_role="invented",
     )
-    assert (
-        next(g for g in summary.gaps if g.check_id == "F11").gap_reason
-        == "MISSING_DECLARATIONS"
-    )
+    assert fit.FitGapRow("F11", "MISSING_DECLARATIONS") in summary.gaps
 
 
 @pytest.mark.parametrize("flow", [False, True])
@@ -617,6 +619,44 @@ def test_actual_part_b_constructor_is_used_by_fit(kind, flow):
         )
         == "MISSING_METHOD"
     )
+    # Box of S4-T09: method, denominator and population are there and are asked for.
+    for missing in (
+        "method",
+        "version",
+        "numerator",
+        "denominator",
+        "target_population",
+    ):
+        assert (
+            fit.movement_outcome(replace(d, **{missing: ""}), d.expected())
+            == "MISSING_DECLARATIONS"
+        ), missing
+
+
+def test_the_hourly_check_declares_method_denominator_and_population(tmp_path):
+    """Box of S4-T09: the producer says all three before the fit sees a visit."""
+    from custodian.tests.cache_admission_fixtures import busyness_cache
+
+    from eii_custodian.mobility.cache_admission import declare_hourly_shape_weather
+
+    d = declare_hourly_shape_weather(
+        tmp_path / "cache", tmp_path / "repo", busyness_cache(tmp_path)
+    )
+    (row,) = (entry for entry in fit.load_roster() if entry.check_id == "F21")
+    assert row.required_declaration[0] == d.name
+    assert (d.method, d.version) == ("C26", "SYN-86")
+    assert d.denominator == row.denominator
+    assert d.numerator == "simulated discretionary visits of the hour"
+    assert d.population == (
+        "simulated discretionary visits by category group and day type, "
+        "each group with a pooled shape"
+    )
+    assert fit.hourly_outcome(d, d.public_cache_identity) == "MISSING_TOLERANCE"
+    for missing in ("method", "version", "numerator", "denominator", "population"):
+        assert (
+            fit.hourly_outcome(replace(d, **{missing: ""}), d.public_cache_identity)
+            == "MISSING_DECLARATIONS"
+        ), missing
 
 
 def test_actual_hourly_handoff_constructor_is_consumed(tmp_path):
