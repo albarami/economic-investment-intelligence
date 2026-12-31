@@ -1145,9 +1145,14 @@ def share_outcome(
 def aggregate_outcomes(outcomes: Sequence[str]) -> str:
     if not outcomes:
         return "FIT_UNDEFINED"
-    # A missing stratum never masks a measured failure; both are incomplete.
+    # A refusal says that a value may not be judged at all, so a judgement that
+    # failed never hides it. A missing stratum in turn never masks a failure.
+    failed = (OUT, "FIT_EXACT_MISMATCH")
     for code in outcomes:
-        if code in REFUSALS:
+        if code in REFUSALS and code not in failed:
+            return code
+    for code in outcomes:
+        if code in failed:
             return code
     for code in outcomes:
         if code in GAPS:
