@@ -3,6 +3,8 @@
 Figures remain bound to their listed run and parent manifest. No figure is
 computed here: only exact, same-unit differences of handed-in figures. This
 module opens no file, starts no run and makes no release or quality judgement.
+One round per value does not show how far a figure moves with the seed alone, so
+the report says that this spread is not known and calls no difference an effect.
 """
 
 from __future__ import annotations
@@ -168,7 +170,7 @@ class Comparison:
 @dataclass(frozen=True, slots=True)
 class SettingMovement:
     key: str
-    text: Literal["figure moved", "no figure moved", "not known"]
+    text: Literal["figure moved", "no figure moved", "not known", "not compared"]
 
 
 @dataclass(frozen=True, slots=True)
@@ -189,6 +191,7 @@ class SweepReport:
     counts: RunCounts
     complete: bool
     visibility: Literal["internal only"] = field(default="internal only", init=False)
+    seed_spread: Literal["not known"] = field(default="not known", init=False)
 
 
 def _ordered_results(
@@ -286,6 +289,8 @@ def _comparisons(row: RunResult, default: RunResult) -> tuple[Comparison, ...]:
 
 def _movement(key: str, lines: tuple[Comparison, ...]) -> SettingMovement:
     own = tuple(line for line in lines if line.key == key)
+    if not own:
+        return SettingMovement(key, "not compared")
     if any(line.difference is None for line in own):
         return SettingMovement(key, "not known")
     if any(line.difference not in (0, "same") for line in own):

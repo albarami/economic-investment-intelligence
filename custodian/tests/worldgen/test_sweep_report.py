@@ -367,7 +367,7 @@ def test_t1_whole_report_by_hand():
         (
             SettingMovement("test.alpha", "figure moved"),
             SettingMovement("test.beta", "no figure moved"),
-            SettingMovement("test.gamma", "no figure moved"),
+            SettingMovement("test.gamma", "not compared"),
         ),
         RunCounts(6, 6, 0, 0),
         True,
@@ -623,7 +623,7 @@ def test_t8_movement_unknown_overrides_moved():
     assert report.settings == (
         SettingMovement("test.alpha", "not known"),
         SettingMovement("test.beta", "no figure moved"),
-        SettingMovement("test.gamma", "no figure moved"),
+        SettingMovement("test.gamma", "not compared"),
     )
     assert report.counts == RunCounts(6, 6, 0, 0)
     assert report.complete is True
@@ -750,6 +750,25 @@ def test_report_has_no_io(monkeypatch):
     report = sweep_report(parent, rows)
     assert report.sha256 == parent.sha256
     assert report.visibility == "internal only"
+
+
+def test_spread_between_seeds_is_not_known():
+    report = sweep_report(manifest(), results())
+    assert report.seed_spread == "not known"
+    with pytest.raises(TypeError):
+        replace(report, seed_spread="known")
+    with pytest.raises(FrozenInstanceError):
+        report.seed_spread = "known"
+    assert "effect" not in repr(report)
+
+
+def test_setting_with_only_its_default_is_not_compared():
+    texts = {row.key: row.text for row in sweep_report(manifest(), results()).settings}
+    assert texts == {
+        "test.alpha": "no figure moved",
+        "test.beta": "no figure moved",
+        "test.gamma": "not compared",
+    }
 
 
 @pytest.mark.parametrize("word", ["withheld", "incomplete", "not_comparable"])
