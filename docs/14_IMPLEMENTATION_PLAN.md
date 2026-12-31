@@ -1575,3 +1575,19 @@ pass mark and prerequisites. It adds no task, and no gate or release waits for a
 | Speech to text and voice, offline measurement only | S8-T10, after the final go-live |
 
 Serving and required tests stay on the CPU. A download or a training run needs its named-artifact record first.
+
+## Trials, their users and their deliveries — decision 0331
+
+[Decision 0331](decisions/0331-each-trial-has-a-comparison-a-user-and-a-delivery.md) stands beside the homes of decision 0291. It says for each of the 23 methods and sources what it is compared with, what decides,
+which task a visitor meets and by which delivery the trial is carried out or its missing prerequisite is written down. It adds no task, and no gate waits for a trial.
+
+| Tasks | What is added |
+|---|---|
+| S6-T17, S6-T27, S6-T29, S6-T30, S6-T31, S7-T31 | Proof that the graphics card was used, with a planted run on the CPU |
+| S6-T19, S6-T32, S7-T12, S7-T14, S7-T16, S7-T19, S7-T22, S7-T23 | The comparison or the missing prerequisite of their trial |
+| S6-T37, S6-T40 | One free unit, followed through a change of date and of building |
+| S5-T14, S6-T13, S7-T28 | One latest time of arrival through the reachable area and the route |
+| S3-T35, S7-T13, S10-T04 | One record for each release of what readers understood |
+| S4-T03, S4-T15, S6-T02, S6-T20, S7-T08 | Skills, vacancies and pay keep their meaning and their area |
+| S8-T05, S8-T12, S8-T13 | Aims by language, the matched collection of questions, the drawn list |
+| S8-T01, S8-T03, S8-T06, S9-T03, S11-T02, S11-T05 | Where a passed trial reaches a visitor, and what stays a duty after it |

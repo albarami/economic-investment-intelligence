@@ -2,7 +2,7 @@
 
 | | |
 |---|---|
-| Status | Proposed, 2026-12-31. It takes effect when it merges after an independent read by a maker other than its writer. It claims no code, run, measurement or passed check |
+| Status | Proposed, 2026-12-31. It takes effect when it merges after an independent read by a maker other than its writer. It claims no code, run, measurement or passed check. [Decision 0331](0331-each-trial-has-a-comparison-a-user-and-a-delivery.md) item 3 adds the proof that the card was used |
 | Date | 2026-12-31 |
 | Owner | Lead 1 |
 | Decided by | The owner's direction of 31 December 2026: use the graphics card wherever it helps, and add to the plan the items that were missing from it. The conditions, the homes and the two early trials are the lead's proposal |

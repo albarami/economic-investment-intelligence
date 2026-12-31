@@ -2,7 +2,7 @@
 
 | | |
 |---|---|
-| Status | Proposed, 2026-12-28. It takes effect when it merges after an independent read by a maker other than its writer. It claims no code, test, measurement or passed check. The graphics-card condition of row Q14 and the rows "A second ordering of what was found" and "Dated pictures from above" are amended by [decision 0329](0329-one-table-for-every-use-of-the-graphics-card.md) |
+| Status | Proposed, 2026-12-28. It takes effect when it merges after an independent read by a maker other than its writer. It claims no code, test, measurement or passed check. The graphics-card condition of row Q14 and the rows "A second ordering of what was found" and "Dated pictures from above" are amended by [decision 0329](0329-one-table-for-every-use-of-the-graphics-card.md). [Decision 0331](0331-each-trial-has-a-comparison-a-user-and-a-delivery.md) gives each row of "One home for each part and each source" from "Search by meaning in several languages" on a comparison, a user and a delivery |
 | Date | 2026-12-28 |
 | Owner | Lead 1 |
 | Decided by | The owner, 2026-12-28: the direction of items 1 to 4. The homes and the tests below are the lead's proposal |
