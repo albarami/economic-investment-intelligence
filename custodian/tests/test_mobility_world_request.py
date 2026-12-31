@@ -339,6 +339,31 @@ def test_r4_missing_dated_events_are_refused(tmp_path: Path) -> None:
     _refusal(tmp_path, "missing_calibration", dated_events=None)
 
 
+def test_r2_a_frame_zone_without_lodging_has_no_visitors_and_none_are_lost(
+    tmp_path: Path,
+) -> None:
+    places = tuple(row for row in FIRST_PLACES if row[0] != "SYN-a-lodge")
+    request = _make(tmp_path, places_path=_places(tmp_path, places))
+    by_zone = {row.zone: row.visitors for row in request.stocks}
+    # The three visitors all sleep in the two lodging places of zone beta.
+    assert by_zone == {ZONE_A: Decimal(0), ZONE_B: Decimal(3)}
+
+
+def test_r4_visitors_of_a_zone_without_a_stock_are_refused(tmp_path: Path) -> None:
+    _refusal(
+        tmp_path,
+        "missing_calibration",
+        stocks=STOCKS[:1],
+        homes=HOMES[:1],
+        jobs=JOBS[:1],
+    )
+
+
+def test_r4_a_stock_outside_the_frame_is_refused(tmp_path: Path) -> None:
+    outside = stock("SYN-zone-outside", "8", "4", "2", "0", "8")
+    _refusal(tmp_path, "missing_calibration", stocks=(*STOCKS, outside))
+
+
 def test_r4_an_unreadable_place_file_is_refused(tmp_path: Path) -> None:
     missing = tmp_path / "absent.jsonl"
     _refusal(tmp_path, "input_unreadable", places_path=missing)

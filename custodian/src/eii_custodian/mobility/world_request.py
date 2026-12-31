@@ -101,7 +101,7 @@ def movement_request(
     places = read_places(path)
     if _digest(path) != before:
         raise MobilityRefusal("source_hash")
-    filled = _stocks_with_visitors(stocks, levels.zone_visitors)
+    filled = _stocks_with_visitors(stocks, frame, levels.zone_visitors)
     pull = cell_pull(
         frame=frame,
         stocks=filled,
@@ -182,14 +182,24 @@ def _digest(path: Path) -> str:
 
 def _stocks_with_visitors(
     stocks: tuple[ZoneStock, ...],
+    frame: tuple[FrameCell, ...],
     zone_visitors: tuple[tuple[str, Fraction], ...],
 ) -> tuple[ZoneStock, ...]:
-    """Write each zone's visitors from the reader. A zone without a row refuses."""
+    """Write each zone's visitors from the reader, and lose none of them.
+
+    The reader counts every place of the frame and names only zones with lodging,
+    so a frame zone that it does not name has zero visitors by that count. A
+    stock outside the frame was never counted, and visitors of a zone without a
+    stock would vanish: both are refused.
+    """
     found = dict(zone_visitors)
-    filled: list[ZoneStock] = []
-    for stock in stocks:
-        visitors = found.get(stock.zone)
-        if visitors is None:
-            raise MobilityRefusal("missing_calibration")
-        filled.append(replace(stock, visitors=fraction_to_decimal(visitors)))
-    return tuple(filled)
+    held = {stock.zone for stock in stocks}
+    if held - {cell.zone for cell in frame} or found.keys() - held:
+        raise MobilityRefusal("missing_calibration")
+    return tuple(
+        replace(
+            stock,
+            visitors=fraction_to_decimal(found.get(stock.zone, Fraction(0))),
+        )
+        for stock in stocks
+    )
