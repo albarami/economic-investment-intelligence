@@ -2,7 +2,7 @@
 
 | | |
 |---|---|
-| Status | Proposed, 2026-12-28. It takes effect when it merges after an independent read by a maker other than its writer. It claims no code, test, measurement or passed check |
+| Status | Proposed, 2026-12-28. It takes effect when it merges after an independent read by a maker other than its writer. It claims no code, test, measurement or passed check. The graphics-card condition of row Q14 and the rows "A second ordering of what was found" and "Dated pictures from above" are amended by [decision 0329](0329-one-table-for-every-use-of-the-graphics-card.md) |
 | Date | 2026-12-28 |
 | Owner | Lead 1 |
 | Decided by | The owner, 2026-12-28: the direction of items 1 to 4. The homes and the tests below are the lead's proposal |
@@ -72,7 +72,7 @@ Decision 0266 holds the tests of Q1 to Q19, and its table stays. This table adds
 | Q11 | Tested code, one index, search by meaning and a graph lie under the model | S3-T41, S2-T04, S3-T03, S6-T30, S6-T38, S8-T01 | Nothing |
 | Q12 | A fast sorter and a second reader are tried offline | S8-T13 (corrected: not S8-T12) | Nothing |
 | Q13 | Thousands of questions are run when the system is complete | S8-T12, S8-T13 | Nothing |
-| Q14 | The model reaches all that is served and all methods | S3-T41, S6-T27, S6-T29, S6-T30, S6-T32 | Nothing in the plan with the new box of S6-T29. The input is missing: the hourly series of S4-T04, S4-T08 and S4-T17. Its condition for a graphics card stands, and no run is allowed by this record |
+| Q14 | The model reaches all that is served and all methods | S3-T41, S6-T27, S6-T29, S6-T30, S6-T32 | Nothing in the plan with the new box of S6-T29. The input is missing: the hourly series of S4-T04, S4-T08 and S4-T17. Its condition for a graphics card stands (amended by [decision 0329](0329-one-table-for-every-use-of-the-graphics-card.md) item 2: a missed CPU limit is no longer needed), and no run is allowed by this record |
 | Q15 | Travel and commuting can be asked | S4-T04, S4-T08, S4-T18, S5-T09, S5-T14, S6-T08, S6-T13, S6-T20, S7-T28 | Nothing in the plan with the new box of S5-T14. The input is missing: the speeds by hour of S5-T09 and a calculation towards a place |
 | Q16 | Held evidence is announced, and what no source gives is said plainly | S3-T42, S8-T01 | Nothing with I08 |
 | Q17 | Only the new design, read by several makers as visitors | S3-T35, S3-T10, decision 0266 item 5 | Nothing with the new box of S3-T35, which keeps the table of the readers to the end of slice S11 |
@@ -106,7 +106,7 @@ The task named here records the choice, and others use its evidence. Each of the
 | Part or source | Task that decides | What it is measured against, and what stays |
 |---|---|---|
 | Search by meaning in several languages | S6-T30 | Word search, search by meaning and both together, by language, on the same unseen families. Finding a similar place and finding what a question means are measured apart |
-| A second ordering of what was found | S8-T01 | The same list with and without it: relevant evidence at the top, wrong places, answers held back, time and memory |
+| A second ordering of what was found | S8-T01 (amended by [decision 0329](0329-one-table-for-every-use-of-the-graphics-card.md) item 5: S6-T30 measures it, S8-T01 alone uses it) | The same list with and without it: relevant evidence at the top, wrong places, answers held back, time and memory |
 | Search along the graph | S7-T19 | Search alone against search with verified Public paths. A link without evidence, a circle taken for a second proof and a figure counted twice fail |
 | A graph database | S7-T22 | Fixed queries first. OI-12 opens again only for a permitted feed that needs more than four steps; [decision 0005](0005-economic-graph-as-tables-neo4j-deferred.md) stands |
 | A vector extension of the database | S6-T30 | The exact index in the process first; an extension only after a measured miss and with a decision of its own |
@@ -125,7 +125,7 @@ The task named here records the choice, and others use its evidence. Each of the
 | Offers of premises | S6-T40 | Q9 |
 | Road traffic of the past | S6-T19 | A right of its own is needed for past figures; nothing of a live reply is stored; the simulation of S4-T08 stays apart |
 | The hotel market | S4-T07, shown in S7-T12 | By class, unit and period on the published geography; no national figure on one site, no plain mean of rates, and an empty refresh never replaces a full table |
-| Dated pictures from above | S7-T31 | Date, credit, resolution and right of use first; a picture alone shows neither building work nor use. No change is measured before a later decision |
+| Dated pictures from above | S7-T31 | Date, credit, resolution and right of use first; a picture alone shows neither building work nor use. No change is measured before a later decision (amended by [decision 0329](0329-one-table-for-every-use-of-the-graphics-card.md) item 7, which names what must exist first) |
 | Openings and closures | S6-T15, shown in S7-T10 | Licence events, stock and businesses at work are three things; the survival of one business is never derived |
 | What households spend | S7-T04, shown in S7-T12 | National, by group of goods; two tables that are never joined |
 
