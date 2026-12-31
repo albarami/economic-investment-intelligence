@@ -18,6 +18,7 @@ from collections.abc import Iterable, Mapping
 from dataclasses import dataclass
 from hashlib import sha256
 from pathlib import Path
+from typing import NoReturn
 
 _ROOT = Path(__file__).resolve().parents[1]
 _CUSTODIAN = str(_ROOT / "custodian" / "src")
@@ -40,6 +41,8 @@ ENTRY_KEYS = frozenset(
 )
 NEW_KEYS = ENTRY_KEYS | {"base"}
 HEX = re.compile(r"[0-9a-f]{64}")
+SEMANTICS = re.compile(r"contracts/[^/]+/SEMANTICS\.md")
+PLAIN_FILE = b"100644"
 RELEASE = re.compile(r"contracts/(release\.v[1-9][0-9]*)/")
 REGISTRY_NAME = re.compile(r"release_registry[^/]*\.json$")
 FROM_TABLE = re.compile(r"\bFROM\s+(?:app\.)?([A-Za-z_][A-Za-z0-9_]*)", re.I)
@@ -115,6 +118,25 @@ def names_at(repository: Path, commit: str) -> tuple[str, ...]:
     return tuple(os.fsdecode(name) for name in raw.split(b"\0") if name)
 
 
+def not_plain_files(repository: Path, commit: str) -> tuple[str, ...]:
+    """Contract paths that are no plain file: their own bytes are not a text."""
+    raw = git(repository, "ls-tree", "-r", "-z", commit)
+    found = []
+    for item in raw.split(b"\0"):
+        head, _tab, name = item.partition(b"\t")
+        if name and not head.startswith(PLAIN_FILE + b" "):
+            found.append(os.fsdecode(name))
+    return contract_paths(found)
+
+
+def content_at(repository: Path, commit: str, path: str) -> bytes | None:
+    """The bytes of a path, or None where the commit proves that it is absent."""
+    require_commit(repository, commit, "object_unreadable")
+    if path not in names_at(repository, commit):
+        return None
+    return blob_at(repository, commit, path)
+
+
 def blob_at(repository: Path, commit: str, path: str) -> bytes:
     return git(repository, "show", f"{commit}:{path}")
 
@@ -170,14 +192,16 @@ def name_base(
 
 
 def table_names(raw: bytes) -> frozenset[str]:
-    data = tomllib.loads(raw.decode())
-    tables = data.get("tables", [])
+    """The tables a stored-query file reads; another form is no evidence."""
+    tables = tomllib.loads(raw.decode()).get("tables")
     if not isinstance(tables, list):
         raise ValueError("tables")
-    names = []
+    names = set()
     for item in tables:
-        if isinstance(item, dict) and isinstance(item.get("name"), str):
-            names.append(item["name"])
+        name = item.get("name") if isinstance(item, dict) else None
+        if not isinstance(name, str) or not name:
+            raise ValueError("tables")
+        names.add(name)
     return frozenset(names)
 
 
@@ -202,7 +226,7 @@ def readers_at_base(repository: Path, base: str) -> frozenset[str] | None:
             found.update(table_names(blob_at(repository, base, path)))
         if ADDRESS_SQL in names:
             found.update(address_names(blob_at(repository, base, ADDRESS_SQL)))
-    except (CheckError, ValueError, UnicodeError, tomllib.TOMLDecodeError):
+    except (CheckError, ValueError, RecursionError):
         return None
     return frozenset(found)
 
@@ -273,7 +297,7 @@ def load_list(raw: bytes) -> tuple[Entry, ...]:
     """Read the closed list of a person's words, or refuse the list."""
     try:
         value = json.loads(raw, object_pairs_hook=once)
-    except (ValueError, UnicodeError) as error:
+    except (ValueError, RecursionError) as error:
         raise CheckError("list_missing_key") from error
     if not isinstance(value, list):
         raise CheckError("list_missing_key")
@@ -331,45 +355,64 @@ def file_digest(files: Mapping[str, bytes], path: str) -> str | None:
     return None if content is None else digest(content)
 
 
+def commits_of(repository: Path, commit: str, path: str) -> list[str]:
+    """Every commit up to this one that touched the path, on each line of history."""
+    return git_text(
+        repository, "log", "--full-history", "--format=%H", commit, "--", path
+    ).split()
+
+
+def descends(repository: Path, commit: str, ancestor: str) -> bool:
+    done = run_git(repository, "merge-base", "--is-ancestor", ancestor, commit)
+    if done.returncode not in {0, 1}:
+        raise CheckError("object_unreadable")
+    return done.returncode == 0
+
+
 def history_holds(repository: Path, candidate: str, entry: Entry) -> bool:
-    """Does a commit up to the candidate make exactly the change of this entry?"""
-    try:
-        commits = git_text(
-            repository, "log", "--format=%H", candidate, "--", entry.file
-        ).split()
-    except CheckError:
-        return False
-    for commit in commits:
-        try:
-            parents = git_text(repository, "log", "-1", "--format=%P", commit).split()
-            after = blob_at(repository, commit, entry.file)
-        except CheckError:
+    """Did the text go from the first to the second sum, up to the candidate?
+
+    A request may hold several commits, so other forms may stand in between.
+    What cannot be read is no proof of absence: it stops the check.
+    """
+    for commit in commits_of(repository, candidate, entry.file):
+        after = content_at(repository, commit, entry.file)
+        if after is None or digest(after) != entry.after_sha256:
             continue
-        if digest(after) != entry.after_sha256:
-            continue
-        if entry.before_sha256 is None:
-            if entry.base and commit_present(repository, entry.base):
-                try:
-                    names_at(repository, entry.base)
-                    blob_at(repository, entry.base, entry.file)
-                except CheckError:
-                    return True
-            continue
-        for parent in parents:
-            try:
-                before = blob_at(repository, parent, entry.file)
-            except CheckError:
-                continue
-            if digest(before) == entry.before_sha256:
-                return True
+        if stood_before(repository, commit, entry):
+            return True
+    if shallow(repository):
+        raise CheckError("history_short")
     return False
 
 
+def stood_before(repository: Path, commit: str, entry: Entry) -> bool:
+    if entry.before_sha256 is None:
+        if not commit_present(repository, entry.base):
+            return False
+        if entry.file in names_at(repository, entry.base):
+            return False
+        return descends(repository, commit, entry.base)
+    for older in commits_of(repository, commit, entry.file):
+        if older == commit:
+            continue
+        content = content_at(repository, older, entry.file)
+        if content is not None and digest(content) == entry.before_sha256:
+            return True
+    return False
+
+
+def shown_file(entry: Entry, known: Iterable[str]) -> str:
+    """The name of an entry's file; one that stands nowhere is not repeated."""
+    return entry.file if entry.file in known else "-"
+
+
 def check_list_stability(
-    before: tuple[Entry, ...], after: tuple[Entry, ...]
+    before: tuple[Entry, ...], after: tuple[Entry, ...], known: frozenset[str]
 ) -> list[str]:
     found: list[str] = []
     for entry in before:
+        name = shown_file(entry, known)
         matched = [
             item
             for item in after
@@ -378,9 +421,9 @@ def check_list_stability(
             and item.after_sha256 == entry.after_sha256
         ]
         if not matched:
-            found.append(line(LIST, entry.file, "-", "entry_removed"))
+            found.append(line(LIST, name, "-", "entry_removed"))
         elif any(item != entry for item in matched):
-            found.append(line(LIST, entry.file, "-", "entry_altered"))
+            found.append(line(LIST, name, "-", "entry_altered"))
     return found
 
 
@@ -425,6 +468,8 @@ def new_text_fault(
         return "new_text_beside_removal"
     if changes_major:
         return "new_text_beside_major"
+    if not SEMANTICS.fullmatch(entry.file):
+        return "new_text_not_semantics"
     return None
 
 
@@ -452,6 +497,8 @@ def judge(
         return _judge(repository, base, candidate)
     except CheckError as error:
         return 2, (line("-", "-", "-", error.reason),), 0
+    except Exception:
+        return 2, (line("-", "-", "-", "check_error"),), 0
 
 
 def _judge(
@@ -459,7 +506,12 @@ def _judge(
 ) -> tuple[int, tuple[str, ...], int]:
     before, after = read_versions(repository, base, candidate)
     compared = len(set(before) | set(after))
-    blocking = bind_registries(repository, candidate, after)
+    known = frozenset(before) | frozenset(after)
+    blocking = [
+        line(path, "-", "-", "not_a_plain_file")
+        for path in not_plain_files(repository, candidate)
+    ]
+    blocking.extend(bind_registries(repository, candidate, after))
     try:
         listed = entries_of(repository, candidate)
         previous = entries_of(repository, base)
@@ -467,7 +519,7 @@ def _judge(
         return 1, (line(LIST, "-", "-", error.reason),), compared
     # An entry that the base holds already has counted once.
     fresh = tuple(entry for entry in listed if entry not in previous)
-    blocking.extend(check_list_stability(previous, listed))
+    blocking.extend(check_list_stability(previous, listed, known))
     blocking.extend(
         entry_faults(repository, candidate, before, after, listed, previous)
     )
@@ -495,7 +547,7 @@ def added_tables(
     try:
         old = json.loads(before.get(REGISTRY, b"{}"))
         new = json.loads(after.get(REGISTRY, b"{}"))
-    except ValueError:
+    except (ValueError, RecursionError):
         return frozenset()
     if not isinstance(old, dict) or not isinstance(new, dict):
         return frozenset()
@@ -513,12 +565,14 @@ def entry_faults(
     found: list[str] = []
     seen: dict[tuple[str, str | None, str], Entry] = {}
     stated = {entry.file for entry in listed if is_current(entry, before, after)}
+    known = frozenset(before) | frozenset(after)
     for entry in listed:
+        name = shown_file(entry, known)
         key = (entry.file, entry.before_sha256, entry.after_sha256)
         if key in seen:
-            found.append(line(LIST, entry.file, "-", "entry_duplicate"))
+            found.append(line(LIST, name, "-", "entry_duplicate"))
             if seen[key].kind != entry.kind:
-                found.append(line(LIST, entry.file, "-", "entry_disagree"))
+                found.append(line(LIST, name, "-", "entry_disagree"))
             continue
         seen[key] = entry
         old = entry in previous
@@ -542,7 +596,7 @@ def entry_faults(
             ):
                 fault = "entry_used_again"
         if fault:
-            found.append(line(entry.file, "-", "-", fault))
+            found.append(line(name, "-", "-", fault))
     return found
 
 
@@ -560,6 +614,30 @@ def unasked_texts(
         path
         for path in sorted(set(after) - set(before) - named)
         if not path.endswith(".json")
+    ]
+
+
+def unasked_forms(
+    result: Comparison, before: Mapping[str, bytes], after: Mapping[str, bytes]
+) -> list[str]:
+    """Added forms that the comparison passes over: those of a new version.
+
+    A new version is the way for a major change and needs no word, but its forms
+    are held to what the check knows. A file set against itself has no change,
+    so everything the comparison names of it is an unknown form.
+    """
+    named = {change.path for change in result.changes}
+    added = {
+        path: after[path]
+        for path in set(after) - set(before) - named
+        if path.endswith(".json")
+    }
+    if not added:
+        return []
+    itself = compare(added, added, consumed=frozenset())
+    return [
+        line(change.path, change.record, change.field, "unknown_form")
+        for change in itself.changes
     ]
 
 
@@ -582,9 +660,11 @@ def change_lines(
     for entry in (item for item in fresh if item.before_sha256 is None):
         fault = new_text_fault(entry, repository, base, before, after, major, removed)
         if fault:
-            found.append(line(entry.file, "-", "-", fault))
+            known = frozenset(before) | frozenset(after)
+            found.append(line(shown_file(entry, known), "-", "-", fault))
         else:
             classified_new.add(entry.file)
+    found.extend(unasked_forms(result, before, after))
     for path in unasked_texts(result, before, after):
         if path not in classified_new:
             found.append(line(path, "-", "-", "unclassified"))
@@ -606,8 +686,15 @@ def change_lines(
     return found
 
 
+class Arguments(argparse.ArgumentParser):
+    """A wrong argument is answered with a closed reason and never repeated."""
+
+    def error(self, message: str) -> NoReturn:
+        raise CheckError("argument_unknown")
+
+
 def main(argv: list[str] | None = None) -> int:
-    parser = argparse.ArgumentParser(prog="contract_history.py")
+    parser = Arguments(prog="contract_history.py")
     parser.add_argument("--repository", default=".")
     parser.add_argument("--candidate", default="HEAD")
     parser.add_argument("--base", default="")
@@ -615,10 +702,7 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--on-base-branch", action="store_true")
     try:
         args = parser.parse_args(argv)
-    except SystemExit:
-        return 2
-    repository = Path(args.repository)
-    try:
+        repository = Path(args.repository)
         candidate = git_text(repository, "rev-parse", args.candidate)
         if args.base:
             base = git_text(repository, "rev-parse", args.base)
@@ -631,6 +715,9 @@ def main(argv: list[str] | None = None) -> int:
             )
     except CheckError as error:
         print(line("-", "-", "-", error.reason))
+        return 2
+    except Exception:
+        print(line("-", "-", "-", "check_error"))
         return 2
     code, lines, _count = judge(repository, base, candidate)
     for item in lines:

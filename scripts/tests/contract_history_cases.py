@@ -334,7 +334,7 @@ LIST = "scripts/contract_changes.json"
 def sql_toml(*names: str) -> bytes:
     """A stored-query file whose [[tables]] names are the readers of those tables."""
     blocks = [f'[[tables]]\nname = "{name}"\n' for name in names]
-    return ("\n".join(blocks) if blocks else "# nobody\n").encode()
+    return ("\n".join(blocks) if blocks else "tables = []\n").encode()
 
 
 def with_readers(files: Files, *names: str) -> Files:
@@ -367,6 +367,22 @@ def tree_differs_from_commit(folder: Path) -> Case:
         path.parent.mkdir(parents=True, exist_ok=True)
         path.write_bytes(content)
     return case
+
+
+def commit_with_a_link(folder: Path) -> Case:
+    """The text is replaced by a link whose own bytes are the bytes of the text."""
+    case = one_change(folder, start(), "refuse")
+    history = History(folder)
+    blob = history.git("rev-parse", f"{case.candidate}:{TEXT}")
+    history.git("update-index", "--cacheinfo", f"120000,{blob},{TEXT}")
+    history.git("commit", "-q", "--amend", "--no-edit")
+    return replace(case, candidate=history.git("rev-parse", "HEAD"))
+
+
+def drop_object(folder: Path, name: str) -> None:
+    """Take one object out of the store, so that reading it fails."""
+    blob = History(folder).git("rev-parse", name)
+    (folder / ".git" / "objects" / blob[:2] / blob[2:]).unlink()
 
 
 def commit_without_contracts(folder: Path) -> Case:

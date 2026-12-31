@@ -41,6 +41,10 @@ CLOSED = frozenset(
         "new_text_unreadable",
         "new_text_beside_removal",
         "new_text_beside_major",
+        "new_text_not_semantics",
+        "not_a_plain_file",
+        "argument_unknown",
+        "check_error",
         "readers_missing",
         "registry_unbound",
         "second_registry_unbound",
@@ -554,3 +558,218 @@ def test_every_error_of_the_comparison_refuses(
 
     monkeypatch.setattr(check, "compare", boom)
     refuse_with(case, "comparison_error")
+
+
+def test_a_link_in_the_place_of_a_text_refuses(tmp_path: Path) -> None:
+    case = cases.commit_with_a_link(tmp_path)
+    code, lines, _count = check.judge(tmp_path, case.base, case.candidate)
+    assert (code, lines) == (1, (f"{cases.TEXT} - - not_a_plain_file",))
+
+
+@pytest.mark.parametrize(
+    "content",
+    [
+        b"{",
+        b"[]",
+        cases.encoded({**cases.schema(), "inventedWord": 1}),
+    ],
+)
+def test_a_new_version_of_an_unknown_form_refuses(
+    tmp_path: Path, content: bytes
+) -> None:
+    path = "contracts/invented.v2/row.schema.json"
+    after = {**cases.start(), path: content}
+    ((code, lines, _count),) = judge_steps(tmp_path, cases.start(), after)
+    assert code == 1 and reasons(lines) == {"unknown_form"}
+    assert all(line.startswith(path + " ") for line in lines)
+
+
+def test_a_new_version_of_a_known_form_passes(tmp_path: Path) -> None:
+    """A major change goes into a new version, so that way has to stay open."""
+    path = "contracts/invented.v2/row.schema.json"
+    after = {**cases.start(), path: cases.start()[cases.SCHEMA]}
+    assert judge_steps(tmp_path, cases.start(), after)[0][:2] == (0, ())
+
+
+def null_entry_of_the_past(folder: Path, base_files: cases.Files) -> tuple[str, str]:
+    """The base of a past null entry, and the head of a request after it."""
+    history = cases.History(folder)
+    base = history.commit(base_files, "the base of the entry")
+    files = listed(text(cases.NEW_BYTES), cases.new_text_entry(base))
+    history.commit(files, "the new text")
+    return base, history.commit({**files, "other.txt": b"invented"}, "later")
+
+
+def test_a_past_null_entry_whose_text_cannot_be_read_does_not_pass(
+    tmp_path: Path,
+) -> None:
+    base, head = null_entry_of_the_past(tmp_path, cases.start())
+    cases.drop_object(tmp_path, f"{base}:{cases.TEXT}")
+    code, lines, _count = check.judge(tmp_path, f"{head}^", head)
+    assert code == 2 and reasons(lines) == {"object_unreadable"}
+
+
+def test_a_past_null_entry_whose_text_stood_at_its_base_refuses(
+    tmp_path: Path,
+) -> None:
+    _base, head = null_entry_of_the_past(tmp_path, cases.start())
+    code, lines, _count = check.judge(tmp_path, f"{head}^", head)
+    assert code == 1 and reasons(lines) == {"entry_unmatched"}
+
+
+def test_a_past_null_entry_whose_base_cannot_be_read_is_not_judged(
+    tmp_path: Path,
+) -> None:
+    absent = {name: body for name, body in cases.start().items() if name != cases.TEXT}
+    base, head = null_entry_of_the_past(tmp_path, absent)
+    assert check.judge(tmp_path, f"{head}^", head)[:2] == (0, ())
+    cases.drop_object(tmp_path, f"{base}^{{tree}}")
+    code, lines, _count = check.judge(tmp_path, f"{head}^", head)
+    assert code == 2 and reasons(lines) == {"object_unreadable"}
+
+
+def test_a_past_entry_is_not_judged_on_a_history_that_is_cut_off(
+    tmp_path: Path,
+) -> None:
+    entry = word(cases.FIRST_TEXT, cases.SECOND_TEXT)
+    files = listed(text(cases.SECOND_TEXT), entry)
+    judge_steps(
+        tmp_path / "whole",
+        listed(cases.start()),
+        files,
+        {**files, "other.txt": b"invented"},
+    )
+    whole = cases.History(tmp_path / "whole")
+    source = (tmp_path / "whole").as_uri()
+    whole.git("clone", "-q", "--depth", "2", source, "../copy")
+    copy = tmp_path / "copy"
+    code, lines, _count = check.judge(copy, "HEAD^", "HEAD")
+    assert code == 2 and reasons(lines) == {"history_short"}
+
+
+@pytest.mark.parametrize("merged", [False, True])
+def test_an_entry_over_several_commits_holds_in_the_next_request(
+    tmp_path: Path, merged: bool
+) -> None:
+    """The request goes from the first text over a second one to the third."""
+    history = cases.History(tmp_path)
+    base = history.commit(listed(cases.start()), "the base")
+    history.git("switch", "-q", "-c", "request")
+    history.commit(listed(text(cases.SECOND_TEXT)), "on the way")
+    entry = word(cases.FIRST_TEXT, cases.THIRD_TEXT)
+    files = listed(text(cases.THIRD_TEXT), entry)
+    head = history.commit(files, "the last form")
+    assert check.judge(tmp_path, base, head)[:2] == (0, ())
+    if merged:
+        history.git("switch", "-q", "main")
+        history.git("merge", "-q", "--no-ff", "-m", "the request", "request")
+        head = history.git("rev-parse", "HEAD")
+    later = history.commit({**files, "other.txt": b"invented"}, "later")
+    assert check.judge(tmp_path, head, later)[:2] == (0, ())
+
+
+def test_an_entry_against_the_order_of_the_history_has_no_ground(
+    tmp_path: Path,
+) -> None:
+    turned = word(cases.THIRD_TEXT, cases.FIRST_TEXT)
+    steps = (
+        listed(cases.start(), turned),
+        listed(text(cases.SECOND_TEXT), turned),
+        listed(text(cases.THIRD_TEXT), turned),
+        listed({**text(cases.THIRD_TEXT), "other.txt": b"invented"}, turned),
+    )
+    _code, lines, _count = judge_steps(tmp_path, *steps)[-1]
+    assert reasons(lines) == {"entry_unmatched"}
+
+
+@pytest.mark.parametrize(
+    "path", ["contracts/maps/invented_map.csv", "contracts/invented.v1/NOTES.md"]
+)
+def test_the_null_form_is_for_a_semantics_text_alone(tmp_path: Path, path: str) -> None:
+    history = cases.History(tmp_path)
+    before = {**cases.start(), "contracts/maps/other_map.csv": b"invented\n"}
+    base = history.commit(before, "the base")
+    files = listed({**before, path: cases.NEW_BYTES}, cases.new_text_entry(base, path))
+    candidate = history.commit(files, "a new file that is no semantics text")
+    code, lines, _count = check.judge(tmp_path, base, candidate)
+    assert code == 1
+    assert reasons(lines) == {"new_text_not_semantics", "unclassified"}
+
+
+@pytest.mark.parametrize(
+    "evidence",
+    [
+        b'tables = ["added"]\n',
+        b"[[tables]]\nanchor = 1\n",
+        b"[[tables]]\nname = 1\n",
+        b'tables = "added"\n',
+        b"# no word on the tables\n",
+        b"tables = " + b"[" * 100000,
+    ],
+)
+def test_readers_that_cannot_be_understood_are_missing_evidence(
+    tmp_path: Path, evidence: bytes
+) -> None:
+    before = {**cases.start(), cases.SQL: evidence}
+    tables = {"invented": cases.table(), "added": cases.table()}
+    after = {**before, cases.REGISTRY: cases.encoded(tables)}
+    ((code, lines, _count),) = judge_steps(tmp_path, before, after)
+    assert code == 1 and "readers_missing" in reasons(lines)
+
+
+def test_the_address_query_is_a_reader_too(tmp_path: Path) -> None:
+    query = b'QUERY = "SELECT key FROM app.added WHERE key = ?"\n'
+    before = {**cases.with_readers(cases.start()), cases.ADDRESS_SQL: query}
+    tables = {"invented": cases.table(), "added": cases.table()}
+    after = {**before, cases.REGISTRY: cases.encoded(tables)}
+    ((code, lines, _count),) = judge_steps(tmp_path, before, after)
+    assert code == 1 and "major" in reasons(lines)
+
+
+@pytest.mark.parametrize("removed", [False, True])
+def test_a_file_name_of_the_list_is_not_repeated_unless_it_stands(
+    tmp_path: Path, removed: bool
+) -> None:
+    entry = replace(cases.GOOD_ENTRY, file="INVENTED PROSE of a list")
+    before = listed(cases.start(), entry) if removed else cases.start()
+    after = listed(cases.start()) if removed else listed(cases.start(), entry)
+    ((code, lines, _count),) = judge_steps(tmp_path, before, after)
+    assert code == 1
+    assert reasons(lines) == {"entry_removed" if removed else "entry_unmatched"}
+    assert "PROSE" not in "".join(lines)
+
+
+def test_a_list_nested_too_deep_refuses(tmp_path: Path) -> None:
+    before = cases.start()
+    after = {**before, cases.LIST: b"[" * 100000}
+    ((code, lines, _count),) = judge_steps(tmp_path, before, after)
+    assert code == 1 and reasons(lines) == {"list_missing_key"}
+
+
+@pytest.mark.parametrize(
+    ("arguments", "reason"),
+    [
+        (["--INVENTED-WORD", "INVENTED-TEXT"], "argument_unknown"),
+        (["--repository"], "argument_unknown"),
+        (["--repository", "INVENTED-FOLDER"], "check_error"),
+    ],
+)
+def test_the_command_says_nothing_but_a_closed_reason(
+    capsys: pytest.CaptureFixture[str], arguments: list[str], reason: str
+) -> None:
+    assert check.main(arguments) == 2
+    shown = capsys.readouterr()
+    assert (shown.out, shown.err) == (f"- - - {reason}\n", "")
+
+
+def test_a_new_text_beside_a_base_that_cannot_be_read(tmp_path: Path) -> None:
+    case = with_list(cases.new_semantics(tmp_path, "good"))
+    before, after = check.read_versions(tmp_path, case.base, case.candidate)
+    entry = check.entries_of(tmp_path, case.candidate)[0]
+    cases.drop_object(tmp_path, f"{case.base}^{{tree}}")
+    fault = check.new_text_fault(
+        entry, tmp_path, case.base, before, after, False, False
+    )
+    assert fault == "new_text_unreadable"
+    code, lines, _count = check.judge(tmp_path, case.base, case.candidate)
+    assert code == 2 and reasons(lines) == {"object_unreadable"}
