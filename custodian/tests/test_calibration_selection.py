@@ -6,6 +6,7 @@ import csv
 import hashlib
 import json
 import re
+from dataclasses import replace
 from decimal import Decimal
 from pathlib import Path
 
@@ -17,7 +18,7 @@ from eii_custodian.publicdata.fetch.snapshots import publish_snapshot
 from eii_custodian.publicdata.series.parse import FIELD_MAP
 from eii_custodian.publicdata.series.reconcile import Resolution
 from eii_custodian.worldgen.calibration.declared import read_declaration
-from eii_custodian.worldgen.calibration.fit import matched_outcome
+from eii_custodian.worldgen.calibration.fit import PASS, matched_outcome
 from eii_custodian.worldgen.calibration.further import load_further
 from eii_custodian.worldgen.calibration.sandbox import SandboxGrant
 from eii_custodian.worldgen.calibration.selection import (
@@ -369,7 +370,6 @@ def test_T3_missing_marked_group() -> None:
 
 
 def test_T3_exact_code_boundary() -> None:
-    from dataclasses import replace
 
     from custodian.tests.test_calibration_groups import confirm, group_case, refusal
     from custodian.tests.worldgen.further_support import table_bytes
@@ -1077,6 +1077,38 @@ def test_a_private_mean_stays_beside_the_public_one_as_an_unjudged_check(
         )
 
 
+def test_the_kept_pair_is_a_gap_and_is_never_judged(tmp_path: Path) -> None:
+    """The public mean is of a whole activity, the private one of one cell in it.
+
+    Decision 0040 item 5: a mismatch is a gap, not permission to override a
+    tolerance. Each difference refuses on its own, so bending one guard is no way in.
+    """
+    result = _pay_selection(tmp_path, ("wage_occ", "wage_act"))
+    assert len(result.checks) == 2
+    for item in result.checks:
+        public, private = item.public, item.private
+        assert public.class_label == "" and private.class_label == "s01_09"
+        assert matched_outcome(public, private, "MEANS") == "INCOMPATIBLE_CLASS"
+        # The amounts are made equal: a pair that were judged would pass.
+        alike = replace(
+            private,
+            value=public.value,
+            class_label=public.class_label,
+            group=public.group,
+            activity=public.activity,
+            measure=public.measure,
+        )
+        assert matched_outcome(public, alike, "MEANS") == PASS
+        for field, reason in (
+            ("class_label", "INCOMPATIBLE_CLASS"),
+            ("group", "UNCONFIRMED_MAPPING"),
+            ("activity", "UNCONFIRMED_MAPPING"),
+            ("measure", "MISSING_DECLARATIONS"),
+        ):
+            pair = replace(alike, **{field: getattr(private, field)})
+            assert matched_outcome(public, pair, "MEANS") == reason
+
+
 @pytest.mark.parametrize(
     "order", [("wage_occ", "wage_act"), ("wage_act", "wage_occ")], ids="-".join
 )
@@ -1343,3 +1375,65 @@ def test_public_split_by_sex_never_reaches_the_gender_state(
     for item in with_offer.anchors:
         shown = {item.activity, item.group, item.class_label, item.percentile}
         assert not shown & sexes
+
+
+@pytest.mark.parametrize("bad_period", ["2018", "2017"])
+@pytest.mark.parametrize("bad_index", [0, 1, 2], ids=["first", "middle", "last"])
+@pytest.mark.parametrize("value", [-1, -0.5])
+def test_negative_census_count_withholds_source_anchor(
+    tmp_path: Path, bad_period: str, bad_index: int, value: int | float
+) -> None:
+    row = {
+        "period": "2018",
+        "indicator": "establishments",
+        "value": 4,
+        "unit": "establishments",
+    }
+    records = [
+        dict(row, period="2016" if bad_period == "2018" else "2018"),
+        dict(row, period="2019"),
+    ]
+    records.insert(bad_index, dict(row, period=bad_period, value=value))
+    offer = _offer(
+        "est_census",
+        "establishments",
+        tuple(records),
+        population="invented_sites",
+        release=("pub_census_national",),
+        cache=tmp_path / "pub",
+    )
+    result = _select(
+        _further(tmp_path), (offer,), _request("establishments", "invented_sites")
+    )
+    assert [
+        (gap.table, gap.reason) for gap in result.gaps if gap.table == "est_census"
+    ] == [("est_census", "unreadable_public")]
+    assert not any(item.source_id == "est_census" for item in result.anchors)
+
+
+def test_zero_census_count_keeps_source_anchor(tmp_path: Path) -> None:
+    offer = _offer(
+        "est_census",
+        "establishments",
+        (
+            {
+                "period": "2018",
+                "indicator": "establishments",
+                "value": 0,
+                "unit": "establishments",
+            },
+        ),
+        population="invented_sites",
+        release=("pub_census_national",),
+        cache=tmp_path / "pub",
+    )
+    result = _select(
+        _further(tmp_path), (offer,), _request("establishments", "invented_sites")
+    )
+    chosen = [item for item in result.anchors if item.source_id == "est_census"]
+    assert len(chosen) == 1
+    assert chosen[0].value == Decimal(0)
+    assert chosen[0].period == "2018"
+    assert chosen[0].origin == "public"
+    assert chosen[0].chain == offer.chain
+    assert not any(gap.table == "est_census" for gap in result.gaps)

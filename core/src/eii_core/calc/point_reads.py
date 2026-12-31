@@ -379,7 +379,9 @@ def _different_corner_count(ring: tuple[tuple[float, float], ...]) -> int:
 def _checked(rings: object) -> tuple[_Rings, _Box]:
     """The checked corners of an outline and the box of its outer ring."""
     try:
-        return _checked_once(rings)
+        # Equality alone aliases nested bool/Decimal corners with int/float ones.
+        # Retaining rings in the key prevents reuse of its identity while cached.
+        return _checked_once(rings, id(rings))
     except TypeError:
         # A list in the place of a tuple cannot be kept and is no outline.
         raise ValueError("position_invalid") from None
@@ -393,7 +395,7 @@ def check_outline(rings: object) -> None:
 
 
 @lru_cache(maxsize=16_384)
-def _checked_once(rings: object) -> tuple[_Rings, _Box]:
+def _checked_once(rings: object, _identity: int) -> tuple[_Rings, _Box]:
     """Check every corner of an outline; the outlines of a release do not change.
 
     A corner is a float, which is exact: a point outside the closed box of the

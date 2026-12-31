@@ -78484,6 +78484,167 @@ No task is finished by this, and no gate and no release is claimed. No real reco
 - After the repair, on `2ddfa8f0b2ec`: the 1,427 custodian tests and the 238 script tests of all files found in that way for `scripts/check_docs.py` pass; so do the type check, ruff for both Python versions, both guard files, the document check, the tree check and the secret scan.
 - S4L1-CONFIRMTWENTYRD.rv3 (Google, APPROVED, six of six boxes) confirmed `962911da947f`, before this repair. The six lines and this entry are in no read yet; S4L1-CONFIRMTWENTYRD.rv4 is asked for them.
 
+## Train twenty of slice four is merged (2026-12-31)
+
+| Field | Value |
+|---|---|
+| Merge | Pull request 563, merged 31 December 2026, 08:16:20 (the time that GitHub wrote into the commit, UTC+3), `b8f9a422d7ec`, tree `86776f508e48`, the tree of its head `9d7fe9194a78`. |
+| Boxes of slice four | 79 of 170 ticked before, 85 after: S4-T04 one, S4-T05 one, S4-T09 one, S4-T13 one, S4-T16 two. In all of TASKS.md 731 before, 737 after. The reads and the limits of each box stand in the entry of train twenty. |
+| Commits after that entry | `2ddfa8f0b2ec`, six lines in one custodian test; `dcb1c4e655b2`, the record of it; `9d7fe9194a78`, the repair of the two tests of OI-601, three test files and its entry in OPEN_ITEMS.md. |
+| Whole test, first run | On `962911da947f`, seed 3598033917: RED in `python-custodian-7`, 2 failed. The cause and the repair stand in the entry of train twenty. The run was not finished and counts for nothing. |
+| Whole test, TWENTYB | On `dcb1c4e655b2`, seed 3085541753: RED in `python-product-4`, 1 failed, 1,283 passed (OI-601). 19 parts were green; `web-checks-3` was NOT RUN. The run counts for nothing. |
+| Whole test on the merge result, TWENTYC | On `9d7fe9194a78`, whose tree is the merge result, seed 1629242123, 31 December, 06:11 to 08:14. Every one of the 21 parts has a green result: 64,023 cases passed, none failed, 1 skipped (OI-10, it needs a database). 17 parts were green in the first run. FOUR WERE NOT: they were cut at their time limit and passed in one repeat each, told below. |
+| Hosted checks | 28 of 28 green on `9d7fe9194a78`, as lead 1 read them on the request. |
+| Confirmation | S4L1-CONFIRMTWENTYRD.rv3 on `962911da947f`, rv4 on `dcb1c4e655b2` and rv5 on `9d7fe9194a78`: all three Google, APPROVED, every box TICK, no finding. Each later one judges what came after the one before. None of them ran anything. |
+| Items | OI-590 and OI-591 are closed, their changes are on main. OI-601: the fault of the clock is closed, the store that could not close stays open. OI-571 gets the four cuts and stays open. OI-606 and OI-608 stay open. OI-609 is new: one place that hands out cores. |
+| Not claimed | No task finished, no gate and no release. No real record was read, no world was built. |
+
+**The four parts that were cut in TWENTYC.** No failed test is shown in the four logs; what had not run at the cut is not known from them. Each was repeated once, with the same head, seed and limit, on cores that no other part of this run used at that time. The red logs are kept beside the green ones. No limit was raised and no test was left out.
+
+- `python-custodian-1`, `-2` and `-3`: cut at 3,600 seconds at 90, 99 and 99 per cent. The one repeat of each passed: 5,330 tests in 1,855.6 seconds, 6,066 in 1,768.6 and 6,604 in 1,710.1.
+- `python-product-1`: cut at 600 seconds at 51 per cent. Its one repeat passed 1,548 tests in 432.3 seconds.
+- `python-product-2` was green in the first run with 589.2 of 600 seconds, 98.2 per cent of its limit.
+- Likely cause, not proved: tests and checks of other work ran on the same cores, and the load of the machine stood at 44 to 48.
+
+**The open box of train nineteen is answered.** S4L1-CONFIRMNINETEENRD.rv2 left its box 2 open, because the only read of `9e2f33f67efb` had a fault of form. That read was asked again, whole: S4L3-TYPENAMESRD.rv3 (Moonshot AI, APPROVED, on `9e2f33f67efb`, 31 December, 03:49), six of six boxes TICK, no finding, two comments on the wording of a paper. It counts in place of rv2.
+
+**Still owed.** S4L1-TWOFIXESRD.rv1, the read of the last two test commits of train eighteen, has the same fault of form. Its questions are packed again as S4L1-TWOFIXESRD.rv2; that read had not been started when this entry was written.
+
+## The train after twenty of slice four: 81 commits (2026-12-31)
+
+| Read commit | Here | What | Read by |
+|---|---|---|---|
+| `0675d8a9df7d` | `0688b5089ab2` | test(s4): a folder above the repository, a role or name twice, a seen object and another device are each refused at the private input door (S4-T02) | S4L3-DOORFIXRD.rv1 (Google, all but one point, which is repaired) and S4L3-DOORPIPERD.rv1 (OpenAI, APPROVED, that point and the look at the empty folder) |
+| `1f11b8cf44ea` | `38c54aca32da` | fix(s4): the door for the private inputs keeps nothing of a step in an error, leaves nothing on the disk and touches no foreign descriptor (S4-T02, decision 0241 item 7) | S4L3-DOORFIXRD.rv1 (Google, all but one point, which is repaired) and S4L3-DOORPIPERD.rv1 (OpenAI, APPROVED, that point and the look at the empty folder) |
+| `a04c79cf8048` | `abdafdd4a129` | fix(s4): the removal of the first step's folder needs no call for each level, and a failed step keeps its closed cause (S4-T02) | S4L3-DOORFIXRD.rv1 (Google, all but one point, which is repaired) and S4L3-DOORPIPERD.rv1 (OpenAI, APPROVED, that point and the look at the empty folder) |
+| `2a05181a1047` | `967035392a48` | fix(s4): a pipe end that cannot be moved is closed once and never again (S4-T02) | S4L3-DOORFIXRD.rv1 (Google, all but one point, which is repaired) and S4L3-DOORPIPERD.rv1 (OpenAI, APPROVED, that point and the look at the empty folder) |
+| `8cdf1a003e4c` | `424153c3b061` | refactor(s4): the look at the empty folder changes no rights (S4-T02) | S4L3-DOORFIXRD.rv1 (Google, all but one point, which is repaired) and S4L3-DOORPIPERD.rv1 (OpenAI, APPROVED, that point and the look at the empty folder) |
+| `0a3b7ce842a2` | `baa1a7ce66f4` | feat(s4): the two programs inside the closed world build, and their two public files (S4-T02) | S4L3-WORLDSTEPSRD.rv1 (Google, APPROVED) |
+| `47f5b2dc2822` | `aa41874d3102` | test(s4): the scratch look runs after each step, and a third public file that exists is refused (S4-T02) | S4L3-WORLDSTEPSRD.rv1 (Google, APPROVED) |
+| `8285846d42ae` | `a5d7b4765edc` | docs(s4): how the register bundle enters the world build (record 0323, proposed) | S4L3-REGRECRD.rv2 (Google, seven of nine points) and S4L3-REGPOINTSRD.rv2 (OpenAI, APPROVED, the two repaired points), on `3baf5ce4c848`, the same text |
+| `99661261a3e0` | `58165501592a` | docs(s4): record 0323 names its addition to decision 0102 and one more test case | S4L3-REGRECRD.rv2 (Google, seven of nine points) and S4L3-REGPOINTSRD.rv2 (OpenAI, APPROVED, the two repaired points), on `3baf5ce4c848`, the same text |
+| `2b93de3f5ea5` | `2575eabf97ec` | feat(s4): the read-only places of the register bundle and its sealed snapshot in the world build (S4-T02, OI-185) | S4L3-REGPLACESRD.rv1 (Google, all but two points, which are repaired) and S4L3-REGPLACETWORD.rv2 (OpenAI, APPROVED, that repair) |
+| `2bf30489432b` | `0d94ebff705f` | test(s4): each role of the register set is demanded, and the bound folders are looked at again (S4-T02, OI-185) | S4L3-REGPLACESRD.rv1 (Google, all but two points, which are repaired) and S4L3-REGPLACETWORD.rv2 (OpenAI, APPROVED, that repair) |
+| `c1154876fc5b` | `f115ac59a119` | fix(s4): the bound folders are looked at once, on the open handles, and a run without the register keeps its old answer (S4-T02, OI-185) | S4L3-REGPLACESRD.rv1 (Google, all but two points, which are repaired) and S4L3-REGPLACETWORD.rv2 (OpenAI, APPROVED, that repair) |
+| `e08767329656` | `e2efa1d25960` | test(s4): an error of the closed steps leaves by one plain closed word, and a pipe keeps its own error (S4-T02) | NOT YET READ BY A READER WHO COUNTS: S4L3-DOORLISTRD.rv1 (OpenAI) and, for the lines OpenAI directed, a second maker |
+| `e2277f620d79` | `39fcba022afa` | test(s4): the tests of the register places carry their types, so the whole type check passes (S4-T02, OI-185) | NOT YET READ BY A READER WHO COUNTS: S4L3-DOORLISTRD.rv1 (OpenAI) and, for the lines OpenAI directed, a second maker |
+| `b5e9dfd55959` | `6c7adad565a9` | test(s4): the closed list of the sandbox proof names every case of the world door, its two steps and the register places (S4-T02, OI-185) | NOT YET READ BY A READER WHO COUNTS: S4L3-DOORLISTRD.rv1 (OpenAI) and, for the lines OpenAI directed, a second maker |
+| `ce7c969aa305` | `704515038c8e` | test(s4): a run without the register keeps its cause, and the stand-in cases of the proof stand in a template (S4-T02, OI-185) | NOT YET READ BY A READER WHO COUNTS: S4L3-DOORLISTRD.rv1 (OpenAI) and, for the lines OpenAI directed, a second maker |
+| `85439f6cbe1a` | `4b9b80181369` | fix(s4): each refusal of a missing origin marker names its level, and rows, status and gap list that agree pass (S4-T01, S4-T13) | S4L3-MARKLEVELRD.rv1 (OpenAI, APPROVED) |
+| `2cb318ef1b95` | `53a3c8c21be3` | test(s4): an empty table without marker columns names the record level (S4-T01) | S4L3-MARKLEVELRD.rv1 (OpenAI, APPROVED) |
+| `9aba4dfaab4d` | `af1eb5b4896c` | test(s4): a header names the records only when markers alone are missing (S4-T01) | S4L3-MARKLEVELRD.rv1 (OpenAI, APPROVED) |
+| `00134768844d` | `e0a52af32af0` | test(s4): two exact reports name the level of the missing marker (S4-T01) | S4L3-MARKLEVELRD.rv1 (OpenAI, APPROVED) |
+| `1d80baa57f94` | `9692db2857f8` | test(s4): invented histories for the check of contract changes (S4-T01, DAT-120 to DAT-122) | S4L3-CONTRACTRD.rv3 (Google, APPROVED) and S4L3-CONTRACTRD.rv4 (OpenAI, APPROVED), each for the lines the other one had directed |
+| `b3cac9321ab0` | `25b7f6783a8e` | feat(s4): a check compares the contracts of two commits and refuses what no person has classified (S4-T01, DAT-120 to DAT-122) | S4L3-CONTRACTRD.rv3 (Google, APPROVED) and S4L3-CONTRACTRD.rv4 (OpenAI, APPROVED), each for the lines the other one had directed |
+| `7966304355e9` | `337034b34414` | fix(s4): the check reads the list from the commit alone, lets a text change again, and asks for the text of a new version (S4-T01, DAT-120) | S4L3-CONTRACTRD.rv3 (Google, APPROVED) and S4L3-CONTRACTRD.rv4 (OpenAI, APPROVED), each for the lines the other one had directed |
+| `f7f5d85beb92` | `1e1fa81406b5` | test(s4): a new text names the base it is judged against (S4-T01, DAT-120) | S4L3-CONTRACTRD.rv3 (Google, APPROVED) and S4L3-CONTRACTRD.rv4 (OpenAI, APPROVED), each for the lines the other one had directed |
+| `d69516cb9634` | `60d097fbb1d2` | fix(s4): the contract check refuses links and unknown forms of a new version, holds an entry over several commits and repeats no text it was given (S4-T01, decision 0311) | S4L3-CONTRACTRD.rv3 (Google, APPROVED) and S4L3-CONTRACTRD.rv4 (OpenAI, APPROVED), each for the lines the other one had directed |
+| `a02ed0c013f9` | `c565c8ab8bb4` | feat(s4): call the finished producers in their order on invented inputs (S4-T05) | the reads S4L3-WORLDRUNRD.rv1 to rv4, whose findings are repaired, and S4L3-WORLDFOLDRD.rv1 (OpenAI, APPROVED) |
+| `43a2b67d9263` | `10bd0de6fef7` | test(s4): the invented run shows that pay reads the housing class of each person (S4-T05) | the reads S4L3-WORLDRUNRD.rv1 to rv4, whose findings are repaired, and S4L3-WORLDFOLDRD.rv1 (OpenAI, APPROVED) |
+| `8c51e02123d2` | `c5a2da8569ac` | fix(s4): the seed of the invented run is a short number and can carry no text (S4-T05) | the reads S4L3-WORLDRUNRD.rv1 to rv4, whose findings are repaired, and S4L3-WORLDFOLDRD.rv1 (OpenAI, APPROVED) |
+| `d410b343b8d5` | `f31dec111542` | fix(s4): the invented run names the gender of its walk and pays by the checked homes (S4-T03, SYN-33) | the reads S4L3-WORLDRUNRD.rv1 to rv4, whose findings are repaired, and S4L3-WORLDFOLDRD.rv1 (OpenAI, APPROVED) |
+| `3a6e3ea2215c` | `3102fe13bc66` | test(s4): the closed list of modules that name a gender knows the invented run (S4-T02, decision 0037) | the reads S4L3-WORLDRUNRD.rv1 to rv4, whose findings are repaired, and S4L3-WORLDFOLDRD.rv1 (OpenAI, APPROVED) |
+| `36a48e53fd99` | `e0c4716412d1` | test(s4): the invented run refuses folders that touch, and a company without a section works nobody (S4-T05) | the reads S4L3-WORLDRUNRD.rv1 to rv4, whose findings are repaired, and S4L3-WORLDFOLDRD.rv1 (OpenAI, APPROVED) |
+| `90cf17057800` | `3b46d1c238cf` | test(s4): a pooled day that contradicts itself becomes no weight, and citizenship is asked for in every table (S4-T09, S4-T10) | the reads S4L3-WORLDRUNRD.rv1 to rv4, whose findings are repaired, and S4L3-WORLDFOLDRD.rv1 (OpenAI, APPROVED) |
+| `9869000c218e` | `5c70e8c816e0` | test(s4): a company that can hold no job is no employer for the pay (S4-T05) | the reads S4L3-WORLDRUNRD.rv1 to rv4, whose findings are repaired, and S4L3-WORLDFOLDRD.rv1 (OpenAI, APPROVED) |
+| `018a09f71ec6` | `7f4db8c72d65` | test(s4): a company whose activity has no section stands in the register and works nobody (S4-T05) | the reads S4L3-WORLDRUNRD.rv1 to rv4, whose findings are repaired, and S4L3-WORLDFOLDRD.rv1 (OpenAI, APPROVED) |
+| `d28517c8fedf` | `cfd31cea81fd` | test(s4): a gender code under the word breakdown is refused by name (S4-T13, S4-T10) | S4L3-GENDERLINESRD.rv1 (OpenAI, APPROVED) |
+| `869106276dff` | `ddc6c92b5173` | test(s4): the declared gap handed in as text and not as a list is refused (S4-T13) | S4L3-GENDERLINESRD.rv1 (OpenAI, APPROVED) |
+| `b73becb65dc9` | `fa6aeed5a429` | test(s4): the case of the contradicting days says at least one rule (S4-T09) | S4L3-GENDERLINESRD.rv1 (OpenAI, APPROVED) |
+| `27f10a2a4634` | `6f26ffab6407` | feat(s4): the visitor months and the patient visits have their written declarations (S4-T09, decision 0062) | S4L3-DECLRULERD.rv1 (OpenAI), S4L3-DECLRESTRD.rv3 and S4L3-DECLWORDRD.rv6 (both Google), all APPROVED |
+| `9f47c391aba1` | `946f4f3689f6` | feat(s4): the fit reads the declarations of the visitor months and the patient visits (S4-T09, S4-T12, decision 0062) | S4L3-DECLRULERD.rv1 (OpenAI), S4L3-DECLRESTRD.rv3 and S4L3-DECLWORDRD.rv6 (both Google), all APPROVED |
+| `df277e8c5d09` | `6940c273706c` | feat(s4): the shares of the municipalities in the visitors have a written declaration, and the fit withholds their result by name (S4-T09, SYN-61) | S4L3-DECLRULERD.rv1 (OpenAI), S4L3-DECLRESTRD.rv3 and S4L3-DECLWORDRD.rv6 (both Google), all APPROVED |
+| `70aca0eac046` | `32523fc112cb` | feat(s4): the three declarations carry the roster's own word for the population beside the population they declare (S4-T09, decision 0062) | S4L3-DECLRULERD.rv1 (OpenAI), S4L3-DECLRESTRD.rv3 and S4L3-DECLWORDRD.rv6 (both Google), all APPROVED |
+| `9dbe08a01934` | `239fa08a5bc0` | fix(s4): the fit hands the smallest number of years to the visitor declaration, and the movement imports no module more (S4-T09) | S4L3-DECLRULERD.rv1 (OpenAI), S4L3-DECLRESTRD.rv3 and S4L3-DECLWORDRD.rv6 (both Google), all APPROVED |
+| `0cdc64efd4b8` | `8eb36ea624b2` | test(s4): the fit asks for its own smallest number of years, and a passed visitor row is named by the test (S4-T09) | S4L3-DECLRULERD.rv1 (OpenAI), S4L3-DECLRESTRD.rv3 and S4L3-DECLWORDRD.rv6 (both Google), all APPROVED |
+| `68bff1aed500` | `dd481fedcdab` | chore(s4): the word list of the worker groups carries the date of its signed review (S4-T02, decision 0241 item 3) | the date it set is replaced by the next commit |
+| `7e9d4f2f4ebf` | `a8300bf11c31` | chore(s4): the word list of the worker groups carries the date of the signature that stands (S4-T02, decision 0241 item 3) | S4L3-WORDDATERD.rv6 (OpenAI, APPROVED) |
+| `4a361963e94a` | `e46aca5b9315` | fix(s4): a source that slice two handed over can no longer be declared off before the world build (S4-T05, S4-T08, S4-T09, decision 0098 item 4) | S4L3-SWITCHTYPERD.rv1 (Google, APPROVED); the first of the two had its reader before in S4L3-SWITCHOFFRD.rv1 (OpenAI, REJECTED on one point, which the second repairs) |
+| `ade8a146764f` | `2994f7f5cee6` | fix(s4): every part that names the handed-over sources has its exact type, so no check reads an empty list (S4-T05, S4-T08, S4-T09) | S4L3-SWITCHTYPERD.rv1 (Google, APPROVED); the first of the two had its reader before in S4L3-SWITCHOFFRD.rv1 (OpenAI, REJECTED on one point, which the second repairs) |
+| `5205d7c30230` | `002b716d97f0` | test(s4): hold the swap refusal and the census night table check by tests of their own (S4-T16, S4-T03) | S4L1-TWOGAPSRD.rv1 (Google, APPROVED) |
+| `0b4416e3f530` | `c98ae50d0123` | fix(s3): refuse a negative count in a published census source | S4L1-CENSUSNEGRD.rv1 (Google, APPROVED) |
+| `ca5e6df355f5` | `1dcbaa891425` | docs(s4): dated additions to the records of the calibration fit | S4L1-RECORDNOTESRD.rv2 (OpenAI, APPROVED) |
+| `18965c54927b`, the index row put beside another | `3b73a9db90ce` | docs(s4): propose decision 0324, the unit of the published visitor tables is arrivals | S4L1-DEC0324RD.rv2 (OpenAI, APPROVED) |
+| made for the join | `cac1c5bea347` | test(s4): the case of the undated words makes its own list, and the signed words of the repository pass (S4-T02) | forced by the join, NOT YET READ: S4L3-GROUPBOXRD |
+| `ac477b6b0e4f` | `c90d70ff05ea` | fix(s3): say that the busyness table is not in the release instead of a server error | S3L1-VENUETABLERD.rv3 (Moonshot AI, APPROVED) |
+| `80a451632d9d` | `1853b473b969` | test(s3): a busyness table without a row is not called missing | S3L1-VENUETABLERD.rv3 (Moonshot AI, APPROVED) |
+| `d2d3ce4c2662` | `c5bba29c1297` | feat(s4): a signed batch of activities needs a reviewed English name for each code (S4-T20) | S4L2-NAMESENGLISHRD.rv2 (Google, APPROVED) |
+| `a77c7bd4e040` | `ff6bbab043eb` | fix(s4): a name is held to its writer and reader, not to the signer of the class (S4-T20) | S4L2-NAMESENGLISHRD.rv2 (Google, APPROVED) |
+| `1bdcbef90e20` | `b14d617c3322` | fix(s4): the names file is checked as a path of its own before it is read (S4-T20) | S4L2-NAMESENGLISHRD.rv2 (Google, APPROVED) |
+| `9fd1192322a8` | `47ec1d50e3f9` | feat(s4): the finished world hands its evidence to the check of the fit (S4-T12) | S4L2-FITONERD.rv1 (Google, REJECTED on two findings) and S4L2-FITFINDRD.rv2 (Google, APPROVED, both findings closed) |
+| `e77ddec2f0e5` | `8640d78bcc1c` | fix(s4): two periods are a named gap and no check of the fit vanishes (S4-T12) | S4L2-FITONERD.rv1 (Google, REJECTED on two findings) and S4L2-FITFINDRD.rv2 (Google, APPROVED, both findings closed) |
+| `75d550982340` | `dc7aae416df1` | test(s4): the private pay of one cell is a gap beside the public mean of a whole activity, and is never judged (S4-T12) | S4L2-FITONERD.rv1 (Google, REJECTED on two findings) and S4L2-FITFINDRD.rv2 (Google, APPROVED, both findings closed) |
+| `7dbddd64cb16` | `759e3503c657` | fix(s4): the parts of one run are held together before the fit judges them (S4-T12) | S4L2-FITONERD.rv1 (Google, REJECTED on two findings) and S4L2-FITFINDRD.rv2 (Google, APPROVED, both findings closed) |
+| `a4f3b1f9bd9c` | `9c17aba080c3` | fix(s4): a public pair of a finer nationality group must stand among the anchors (S4-T12) | S4L2-FITONERD.rv1 (Google, REJECTED on two findings) and S4L2-FITFINDRD.rv2 (Google, APPROVED, both findings closed) |
+| `929c82cd3bec` | `78269d4c0bf9` | feat(s4): three sentences of the catalogue say what a typical day covers (S4-T04, decision 0298) | S4L2-DAYWORDSRD.rv1 (OpenAI, APPROVED, the Arabic not yet) and S4L2-DAYARABICRD.rv1 (OpenAI, APPROVED, the Arabic) |
+| `888d1f761c99` | `7d4022ac98ea` | fix(s4): the Arabic of the typical-day sentences says exactly what the English says (S4-T04) | S4L2-DAYWORDSRD.rv1 (OpenAI, APPROVED, the Arabic not yet) and S4L2-DAYARABICRD.rv1 (OpenAI, APPROVED, the Arabic) |
+| `94e67d01d051` | `69285e90aa78` | test(s4): seven faults that no test noticed in ticked boxes (S4-T03, S4-T05, S4-T07, S4-T17) | S4L2-MET4RD.rv1 (Google, APPROVED) |
+| `f7a8cfd73e46` | `8a3fab08f0cc` | fix(s4): look at the type of the parent hash of a sweep run, and state three tests plainly (SYN-08) | S4L1-SWEEPTYPERD.rv2 (Google, APPROVED) |
+| `2d8f9ecfb98e` | `450ede068c0a` | test(s4): build the four places of the hold-out cases in one place | S4L1-HOLDPLACESRD.rv3 (Google, APPROVED) |
+| `560188d2ee29` | `2c4c7f4a7ccd` | docs(s4): close train twenty in the records, with its four cut parts, and open OI-609 | NOT YET READ: a question of its own in the confirmation of this train |
+| `c5af967eac06` | `17565ebbe873` | fix(s3): refuse a truth value in an outline corner whatever was asked before | S3L1-OUTLINETYPERD.rv3 (Google, APPROVED) |
+| `1b7df045eac9` | `484a91293cbe` | test(s2): name the reason of each planted fault of the register files | S2L1-REGREASONRD.rv3 (Google, APPROVED) |
+| made for the join | `4b9fdc431cec` | test(s4): an empty input carries both reasons of a missing file marker (S4-T17, forced by the marker levels) | forced by the join, NOT YET READ: a question of its own in the confirmation of this train |
+| `d708661cc772` | `d69ca00062b9` | test(s4): one closed door for a company extract, with proof that no reader opens a staff count | S4L1-NOCOUNTRD.rv1 (Google, APPROVED) |
+| `fafc96051a21` | `6607ea5f23b5` | fix(s4): the ends of an apportioned range are rounded outward (C18, S4-T07) | S4L2-RANGEENDSRD.rv2 (xAI, APPROVED) |
+| `679f836e63ed`, the index row put beside another | `0a57b8db2258` | docs(s4): the form of a computed entry, brought up to date and with source keys for every anchored entry (decision 0313) | S4L1-DEC0313RD.rv7 (Google, REJECTED on `f7e33d19a4a2` for one point) and S4L1-SYN86RD.rv3 (xAI, APPROVED, that point) |
+| `f7e33d19a4a2` | `ee64f749204f` | docs(s4): record 0313 says to which entries each refusal belongs, and that SYN-86 stands | S4L1-DEC0313RD.rv7 (Google, REJECTED on `f7e33d19a4a2` for one point) and S4L1-SYN86RD.rv3 (xAI, APPROVED, that point) |
+| `3cd2789aae6e` | `4afe5f5eeabc` | docs(s4): record 0313 amends SYN-86 openly and says what the arrivals method returns | S4L1-DEC0313RD.rv7 (Google, REJECTED on `f7e33d19a4a2` for one point) and S4L1-SYN86RD.rv3 (xAI, APPROVED, that point) |
+| `de89ba9a9953`, the index row put beside another | `7dc30d2f6e05` | docs(s4): propose a rule for a pay group that the table does not hold (decision 0317) | S4L2-PAYFORMRD.rv2 (Google, on `f9bb9604f113`: three questions answered yes, two no, in decision 0318) and S4L2-PAYFORMRD.rv4 (xAI, APPROVED, both records with the mended point) |
+| `f9bb9604f113`, the index row put beside another | `36dab5ab9512` | docs(s4): propose the form in which the pay table is declared (decision 0318) | S4L2-PAYFORMRD.rv2 (Google, on `f9bb9604f113`: three questions answered yes, two no, in decision 0318) and S4L2-PAYFORMRD.rv4 (xAI, APPROVED, both records with the mended point) |
+| `41eccb0cb6cf` | `7799151a56af` | docs(s4): the pay declaration may name the assumed wider group (decision 0318) | S4L2-PAYFORMRD.rv2 (Google, on `f9bb9604f113`: three questions answered yes, two no, in decision 0318) and S4L2-PAYFORMRD.rv4 (xAI, APPROVED, both records with the mended point) |
+| made for the join | `ae13292efd2c` | docs(s4): decisions 0313, 0317 and 0318 are accepted, each as far as the word goes | the words of the main advisor of 31 December, written down; NOT YET READ: a question of its own in the confirmation of this train |
+| made for the join | `799ad2b3e8c3` | docs(s4): question Q21 is settled for the first presence run, with its limit (S4-T04, decision 0298 item 1) | the text that the main advisor and the observer adopted, word by word; NOT YET READ: S4L3-SPLITBOXRD |
+
+The changed lines of every commit but those marked as made for the join are equal to the lines that were read, compared by program. The index rows of the decision records are the exception; they are named below.
+
+**Six boxes are ticked.** Slice four 85 to 91 of 170; in all of TASKS.md 737 to 743.
+
+| Task | Box | First words | Reads | What the proof does not show |
+|---|---|---|---|---|
+| S4-T04 | 11 | the windows of the employers' buses and of the lorries | S4L1-BUSBOX.rv1, Google, on `9d7fe9194a78` | no fault was planted for the lorries, only tests hold them; the generator makes no lorry and calls that function nowhere; the faults for the buses ran on an earlier commit |
+| S4-T08 | 4 | no trajectory, track or per-person path exists | S4L1-PATHBOX.rv1, Google, on `9d7fe9194a78` | the way out and the way back of a group can be paired by count, places and half hour; two rows of counts name no person and no third place, so they are no path (ruling of lead 1); one invented world of three zones, the faults ran on earlier commits; the import adapter `swap.py` was not in the packet and rests on an earlier read of its closed headers |
+| S4-T08 | 10 | a start check refuses while a source that slice S2 handed over does not verify | S4L3-SWITCHTYPERD.rv1, Google, on `ade8a146764f` | invented sources; the world build itself stays shut |
+| S4-T09 | 8 | the same start check | S4L3-SWITCHTYPERD.rv1, Google, on `ade8a146764f` | invented sources; the world build itself stays shut |
+| S4-T09 | 9 | each family of checks that this task feeds has its written declaration | S4L3-DECLRULERD.rv1, OpenAI; S4L3-DECLRESTRD.rv3 and S4L3-DECLWORDRD.rv6, Google | the numbers that no record settles stay open and their checks withhold the result by name; no program of the world build calls the declarations yet |
+| S4-T12 | 10 | F1, F2, F4, F5 and F16 are examined for the same proof | S4L1-FITBOX.rv1, Google, on `9d7fe9194a78` | F4 and F5 stay named gaps, the box asks that they are examined and not that they pass; the report cannot see whether a verdict on F1, F2 or F16 has its evidence; F16 shows that the build holds the table, not that the world is like the country; the faults ran on earlier commits |
+
+**A tick that did not describe the program.** S4-T05 box 6, the start check of a handed-over source, was ticked on a read of `142ceb31699a`. Train nineteen brought a way to declare such a source as switched off, and the build prepared without it. S4L1-STARTBOX.rv1 (Google, REJECTED on `9d7fe9194a78`) found it on 31 December. The repair is in this train, two commits; S4L3-SWITCHTYPERD.rv1 (Google, APPROVED on `ade8a146764f`) read the box again and says TICK. So the box stays ticked, on that read and no longer on the old one.
+
+**The words of the worker groups are signed.** S4L3-WORDSIGNRD.rv1 (OpenAI, APPROVED, 31 December) read the public English and Arabic names. The word list carries that date; S4L3-WORDDATERD.rv6 read the commit that writes it.
+
+**Three decisions are accepted, one question is settled.** The main advisor accepted decisions 0313, 0317 and 0318 on 31 December, each with its limits; the status line of each record says them. Nothing is built, no value is set and nothing real is used by it. The main advisor and the observer adopted item 1 of decision 0298 for question Q21 of document 05: a person who works outside the private sector stays in the home zone during the government working hours. It is a stated assumption. No presence run and no release follow from it.
+
+**What the join forced.**
+
+- `docs/README.md`: the index rows of decisions 0317, 0318, 0323 and 0324 all stay, in the order of their numbers.
+- `scripts/tests/test_world_steps.py` and `scripts/ci_junit.py`: a case counted on a word list without a date, and the list is dated now. The case makes its own list without a date; a new case says that the signed list passes.
+- `custodian/tests/worldgen/test_employment_swap_envelope.py`: since each missing marker names its level, an empty input is refused for two reasons of the same rule, the general one and that of the file. The case expects both. The refusal is unchanged.
+
+**Left out.**
+
+- The movement request of the world build. Its form in the first trial, read by S4L2-WORLDMOVERD.rv2 (Google, APPROVED), was red in `test_dat141_schema_scan.py`, seven cases: a class named fields of nationality and age. The mended form is green there and red in `test_mobility_visitors.py`, `test_production_code_does_not_narrow_the_unwritten_set`: the program hands on an argument that only a test may hand. Neither guard is changed. S4-T07 box 9 waits with it.
+- S3L1-PAYTIME, S4L1-NEGCOUNT, the table of one source and the basis of the activities: no read that counts.
+
+**Not claimed.** No task is finished, no gate and no release. No real record, register file or company extract was read. The world build stays shut: decision 0323 is a proposed text, both programs behind the new door work on invented stand-ins alone, and the door for a company extract is called by no program. S4-T12 boxes 1, 9 and 13, S4-T02 boxes 6 and 13, S4-T10 box 4 and S4-T20 box 1 stay open.
+
+## Repairs after the first whole test of the train after twenty (2026-12-31)
+
+The first whole test (TWENTYONE, seed 2706104893) and the hosted checks ran on `b76930f7d910`. Both were red in the same two parts of the guards, the second and the third. No check was changed to answer that.
+
+| Red | Cause | Repair | Commits |
+|---|---|---|---|
+| 39 tests of `scripts/tests/test_world_steps.py`: "world channel descriptors are in use" | `write_beside` in `scripts/review_place_keys.py` left the handle of its new file open when the file could not be opened for writing. The planted faults of `test_review_place_keys.py` raised the open handles of the test process from 13 to 117, past the two that the door of the world steps needs free. The door was right to refuse. | The tool alone closes the handle, once, and a failed close hides no earlier failure. Each planted case now compares the open handles before and after. | `ccabc87d`, `629654be4103` |
+| One guard of `scripts/tests/test_test_bootstrap.py` | A Hypothesis test with file work in `custodian/tests/worldgen/test_company_extract.py` had no setting for its deadline. | The setting, as the guard asks. The number of examples and the assertions are unchanged. | `81af9654b459` |
+
+**Read.** S4L1-T21FIXRD.rv1 (OpenAI) rejected the first form on `81af9654b459`: a handle could be closed twice, and an error of the close could take the place of the first failure. The third commit answers it. S4L1-T21FIXRD.rv3 (OpenAI) APPROVED the three commits on `629654be4103`, without a finding. rv2 was sealed and withdrawn before a start. Claude (Anthropic) wrote the repairs.
+
+**Runs.** The faults of `test_review_place_keys.py` and then `test_world_steps.py` in one process: 39 failed and 18 passed before; 59 passed after, with 13 handles open at the end. The new comparison is red without the repair. The two new tests on ownership are red on the first form. `test_review_place_keys.py`, class by class: 118 passed. `test_company_extract.py`: 140 passed. ruff, the formatter and mypy: exit 0.
+
+**Known limits, from the reader.** The comparison of open handles assumes that nothing else in the process opens or closes one. The new test counts successful closes, not attempts. An error of the stream's own close can still take the place of a write error, as before. That the leak was the only cause is strongly shown and not proved; the whole test on the new head answers it.
+
+**Not run when this was written.** The hosted checks and the whole test on the head that holds this entry.
+
 ## Release fifteen, repaired: its commits and their reads (2026-12-30)
 
 | Field | Value |

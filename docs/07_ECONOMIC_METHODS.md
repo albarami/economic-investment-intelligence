@@ -2178,7 +2178,10 @@ population weight   w_g = G(g ∩ S) / G(g)
                     G(X) = sum over grid cells c of pop_c * area(c ∩ X) / area(c)
 apportioned count   x_S = sum over g of w_g * x_g, rounded half-up to a whole number
 Simulated counts    the same, with g the release units the shape overlaps; lows and highs take the
-                    same weights; if an overlapped unit's group (unit, day type, hour, summer) is not
+                    same weights; the exact weighted sum of the lows is rounded down and that of
+                    the highs up, once, to whole people, so that a range never shrinks here
+                    (the ends of a release unit were rounded outward to the base of the release
+                    before, PRV-59; this second step changes no released row); if an overlapped unit's group (unit, day type, hour, summer) is not
                     complete, that is its three segment rows do not all have status published (C15),
                     the shape's three counts are withheld with BELOW_PANEL_MINIMUM
 area(g) = 0 or G(g) = 0 for an overlapped g: NO_DATA
@@ -2190,7 +2193,7 @@ The areas in that formula are the geodesic areas of the planar intersection of t
 
 A share, rate, mean, median, price or index is never apportioned: the card shows each overlapped geography's value with the lowest and highest, and blends nothing, as C8 does.
 
-**Worked example (fixtures).** Area weights: G1 holds 1,000 over 100 km², of which 12.5 km² lie in the shape; G2 holds 600 over 20 km², of which 5 km² lie in it. `x_S` = 1,000 × 0.125 + 600 × 0.25 = 125 + 150 = 275. Population weights: G3 holds 20,000, and 1,000 of its grid population of 4,000 lie in the shape, so w = 0.25 and `x_S` = 5,000. Simulated: the shape covers half of unit U1 and a quarter of unit U2, with 120 workers in U1 (110 to 130) and 80 in U2 (72 to 88); the shape has 60 + 20 = 80 workers (73 to 87).
+**Worked example (fixtures).** Area weights: G1 holds 1,000 over 100 km², of which 12.5 km² lie in the shape; G2 holds 600 over 20 km², of which 5 km² lie in it. `x_S` = 1,000 × 0.125 + 600 × 0.25 = 125 + 150 = 275. Population weights: G3 holds 20,000, and 1,000 of its grid population of 4,000 lie in the shape, so w = 0.25 and `x_S` = 5,000. Simulated: the shape covers half of unit U1 and a quarter of unit U2, with 120 workers in U1 (110 to 130) and 80 in U2 (72 to 88); the shape has 60 + 20 = 80 workers (73 to 87). Ends that are not whole: a quarter of a unit with 15 (13 to 17) and two thirds of one with 7 (5 to 9) give 8.42 people, 6.58 and 10.25 at the ends, so 8 (6 to 11).
 
 **Provenance and status.** The input's class: Public for a published count, Simulated for a C15 count (PUB-20, DAT-91). Evidence status `inferred`; caveat `apportioned_estimate`, naming the method (area, or the 2020 population grid) and the source geography. Subject `area`. **Compute cost.** Polygon intersections over the overlapped geographies; not yet timed.
 

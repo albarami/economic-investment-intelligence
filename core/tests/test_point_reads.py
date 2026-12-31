@@ -1280,3 +1280,83 @@ def test_two_corners_taken_in_turn_are_no_outline() -> None:
             point_reads.check_outline(rings)
         with pytest.raises(ValueError, match="position_invalid"):
             zone_of_point((0.5, 0.5), [_zone("inv-zone-a", rings)])
+
+
+def _outline_corner(value: object, ring_index: int, vertex_index: int, axis: int):
+    rings = [list(_box(-3.0, -3.0, 3.0, 3.0)), list(_box(-2.0, -2.0, 2.0, 2.0))]
+    vertex = list(rings[ring_index][vertex_index])
+    vertex[axis] = value
+    rings[ring_index][vertex_index] = tuple(vertex)
+    return tuple(tuple(ring) for ring in rings)
+
+
+def _assert_outline_corner(rings, accepted: bool) -> None:
+    if accepted:
+        assert point_reads.check_outline(rings) is None
+        assert (
+            zone_of_point((50.0, 50.0), [_zone("inv-types", rings)]).state == "no_zone"
+        )
+    else:
+        with pytest.raises(ValueError, match=r"^position_invalid$"):
+            point_reads.check_outline(rings)
+        with pytest.raises(ValueError, match=r"^position_invalid$"):
+            zone_of_point((50.0, 50.0), [_zone("inv-types", rings)])
+
+
+def _assert_outline_type_order(number, order, ring_index, vertex_index, axis) -> None:
+    values = (True, False, int(number), Decimal(str(number)), number)
+    point_reads._checked_once.cache_clear()
+    try:
+        for index in order:
+            value = values[index]
+            rings = _outline_corner(value, ring_index, vertex_index, axis)
+            _assert_outline_corner(rings, index in (2, 4))
+    finally:
+        point_reads._checked_once.cache_clear()
+
+
+@pytest.mark.parametrize("number", [0.0, 1.0])
+@pytest.mark.parametrize(
+    "order", [(a, b) for a in range(5) for b in range(5) if a != b]
+)
+@pytest.mark.parametrize("ring_index,vertex_index", [(0, 0), (0, -1), (1, 0), (1, -1)])
+@pytest.mark.parametrize("axis", [0, 1])
+def test_outline_corner_types_do_not_depend_on_previous_answers(
+    number, order, ring_index, vertex_index, axis
+) -> None:
+    _assert_outline_type_order(number, order, ring_index, vertex_index, axis)
+
+
+@given(
+    st.sampled_from([0.0, 1.0]),
+    st.permutations(range(5)),
+    st.integers(0, 1),
+    st.integers(0, 3),
+    st.integers(0, 1),
+)
+def test_outline_corner_types_in_generated_orders(
+    number, order, ring_index, vertex_index, axis
+) -> None:
+    _assert_outline_type_order(number, order, ring_index, vertex_index, axis)
+
+
+def test_an_outline_checks_its_coordinates_once(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    calls = []
+    real = point_reads._coord
+
+    def counted(value, low, high):
+        calls.append(value)
+        return real(value, low, high)
+
+    monkeypatch.setattr(point_reads, "_coord", counted)
+    rings = (_long_box(0.0, 0.0, 300),)
+    point_reads._checked_once.cache_clear()
+    try:
+        point_reads.check_outline(rings)
+        assert len(calls) == 600
+        point_reads.check_outline(rings)
+        assert len(calls) == 600
+    finally:
+        point_reads._checked_once.cache_clear()

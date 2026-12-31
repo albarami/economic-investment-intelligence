@@ -7,6 +7,8 @@ from pathlib import Path
 
 import pytest
 from custodian.tests.repository_root import repository_root
+from hypothesis import given
+from hypothesis import strategies as st
 
 from eii_custodian.publicdata.fetch.registry import load_registry
 from eii_custodian.publicdata.fetch.snapshots import reviewed_selections
@@ -1569,3 +1571,163 @@ def test_r4_every_named_occupation_contributes(measure_build, field):
 
     with pytest.raises(FrameError, match=r"census_zone_sector.*census_zone_occ"):
         measure_build(change)
+
+
+@pytest.fixture(
+    params=[
+        (
+            "pop_muni",
+            "pub_population_municipality",
+            "municipality_code",
+            "residents",
+            "persons",
+        ),
+        ("est_census", "pub_census_national", None, "establishments", "establishments"),
+        ("census_zone_hh", "pub_census_zone", "zone_code", "households", "households"),
+        (
+            "census_district_pop",
+            "pub_census_district",
+            "district_key",
+            "employees",
+            "persons",
+        ),
+        (
+            "pop_muni",
+            "pub_population_municipality",
+            "municipality_code",
+            "employed",
+            "persons",
+        ),
+        (
+            "census_2020_workbook",
+            "pub_census_national",
+            None,
+            "private_employed_residents",
+            "persons",
+        ),
+        (
+            "census_2020_workbook",
+            "pub_census_national",
+            None,
+            "employed_residents",
+            "persons",
+        ),
+    ],
+    ids=[
+        "municipality",
+        "national",
+        "zone",
+        "district",
+        "employed",
+        "private_employed",
+        "employed_residents",
+    ],
+)
+def census_count_case(request):
+    source, table, key, indicator, unit = request.param
+    row = {"period": "2020", "indicator": indicator, "value": "17.0000", "unit": unit}
+    if key:
+        row[key] = "SYN-A"
+    return source, table, row
+
+
+@pytest.mark.parametrize("bad_index", [0, 1, 2], ids=["first", "middle", "last"])
+@pytest.mark.parametrize("value", [-1, "-0.5", Decimal("-0.001"), -2.5])
+def test_negative_census_refuses_whole_source(census_count_case, bad_index, value):
+    source, table, row = census_count_case
+    records = [dict(row, value="19.0000"), dict(row, value="23.0000")]
+    records.insert(bad_index, dict(row, value=value))
+    for index, record in enumerate(records):
+        if table == "pub_census_zone":
+            record["zone_code"] = f"SYN-{index}"
+        else:
+            record["period"] = f"202{index}"
+    before = [dict(record) for record in records]
+    refusal = None
+    returned = None
+    try:
+        returned = census_rows(entry(source), records, "2026-11-14T00:00:00Z", table)
+    except FrameError as error:
+        refusal = str(error)
+    assert refusal == f"{source}: census value"
+    assert returned is None
+    assert records == before
+
+
+@pytest.mark.parametrize(
+    "value",
+    [
+        "0",
+        "-0",
+        "0.0000",
+        "-0.0000",
+        "-0E+7",
+        "17.0000",
+        "0.000000000000000000000001",
+        "12345678901234567890.000001",
+    ],
+)
+def test_nonnegative_census_preserves_digits(census_count_case, value):
+    source, table, row = census_count_case
+    refusal = None
+    returned = None
+    try:
+        returned = census_rows(
+            entry(source), [dict(row, value=value)], "2026-11-14T00:00:00Z", table
+        )
+    except FrameError as error:
+        refusal = str(error)
+    assert refusal is None
+    assert returned is not None
+    rows, ignored = returned
+    assert len(rows) == 1
+    assert rows[0]["value"].as_tuple() == Decimal(value).as_tuple()
+    assert rows[0] == dict(row, value=Decimal(value), source_id=source)
+    assert ignored == []
+
+
+@given(
+    value=st.decimals(
+        min_value="0.000001",
+        max_value="1000000",
+        places=6,
+        allow_nan=False,
+        allow_infinity=False,
+    )
+)
+def test_generated_census_count_sign_and_digits(value):
+    row = {
+        "period": "2020",
+        "indicator": "establishments",
+        "value": str(value),
+        "unit": "establishments",
+    }
+    rows, _ = census_rows(
+        entry("est_census"), [row], "2026-11-14T00:00:00Z", "pub_census_national"
+    )
+    assert rows[0]["value"].as_tuple() == value.as_tuple()
+    refusal = None
+    try:
+        census_rows(
+            entry("est_census"),
+            [dict(row, value="-" + str(value))],
+            "2026-11-14T00:00:00Z",
+            "pub_census_national",
+        )
+    except FrameError as error:
+        refusal = str(error)
+    assert refusal == "est_census: census value"
+
+
+def test_frame_build_refuses_negative_census_count(measure_build):
+    def change(payloads):
+        payloads["census_district_pop"]["features"][0]["attributes"]["POP2020"] = -1
+
+    refusal = None
+    returned = None
+    try:
+        returned = measure_build(change)
+    except FrameError as error:
+        refusal = str(error)
+    assert refusal == "census_district_pop: census value"
+    assert returned is None

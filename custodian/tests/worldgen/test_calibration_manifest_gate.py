@@ -25,6 +25,30 @@ DUPLICATE = "MANIFEST_DUPLICATE"
 SOURCE = b"test.anchor: {status: ANCHORED, value: ok, source_ids: [test_public]}\n"
 LUNCH = b'sched.block_lunch_start: {status: ASSUMED, value: "12:00", pinned_to: weekday_lunch}\n'
 
+TRACKED_IDS = (
+    "lic_active",
+    "S8",
+    "S10",
+    "S17",
+    "S22",
+    "S23",
+    "S24",
+    "S25",
+    "S26",
+    "S27",
+    "S28",
+    "S29",
+    "S37",
+    "S39",
+    "S36",
+    "S41",
+    "S43",
+    "S1",
+    "S5",
+    "S6",
+    "worldpop_qat_agesex",
+)
+
 
 @given(POINT, POINT, POINT, st.lists(POINT, max_size=9))
 @example(0, 2, 1, [2, 1, 0])
@@ -184,30 +208,7 @@ DERIVED_WAITING = (
 def test_whole_committed_manifest_and_each_entry():
     root = repository_root(Path(__file__))
     body = (root / "custodian/worldgen/calibration_manifest.yaml").read_bytes()
-    ids = (
-        "lic_active",
-        "S8",
-        "S10",
-        "S17",
-        "S22",
-        "S23",
-        "S24",
-        "S25",
-        "S26",
-        "S27",
-        "S28",
-        "S29",
-        "S37",
-        "S39",
-        "S36",
-        "S41",
-        "S43",
-        "S1",
-        "S5",
-        "S6",
-        "worldpop_qat_agesex",
-    )
-    sources = tuple(anchor(name) for name in ids)
+    sources = tuple(anchor(name) for name in TRACKED_IDS)
     assert METADATA not in EXPECTED.values()
     assert tuple(key for key, word in EXPECTED.items() if word == DERIVED) == (
         DERIVED_WAITING

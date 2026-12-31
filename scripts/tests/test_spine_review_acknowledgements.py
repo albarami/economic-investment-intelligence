@@ -109,6 +109,9 @@ def returns(
         ],
     )
     makers.write_text(json.dumps(record))
+    from test_spine_review import write_invented_english_names
+
+    write_invented_english_names(case.review, tuple(row.code for row in rows))
     return signed, audited, makers
 
 

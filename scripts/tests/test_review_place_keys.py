@@ -1254,8 +1254,8 @@ class Injector:
     def patched(self) -> Iterator[None]:
         opened = self.wrap("fdopen", os.fdopen)
 
-        def fdopen(*args: object) -> object:
-            stream = opened(*args)
+        def fdopen(*args: object, **kwargs: object) -> object:
+            stream = opened(*args, **kwargs)
             live = self.active and not self.depth
             return Stream(stream, self) if live else stream  # type: ignore[arg-type]
 
@@ -1325,11 +1325,14 @@ class ExhaustiveFaults(Pair):
         self.write(self.valid())
         injector = Injector(plan)
         outcome: tuple[int, str] | str
+        opened = set(os.listdir("/proc/self/fd"))
         with injector.patched():
             try:
                 outcome = self.run_tool()
             except KeyboardInterrupt:
                 outcome = "KeyboardInterrupt"
+        now = set(os.listdir("/proc/self/fd"))
+        self.assertEqual(now, opened, "a file stays open")
         self.outcomes[frozenset(plan.items())] = outcome
         return outcome, injector
 
@@ -1414,6 +1417,68 @@ class ExhaustiveFaults(Pair):
         self.assertEqual(outcome, (2, "REFUSED filesystem_refused\n"))
         after = self.files()
         self.assertEqual({n: after[n] for n in self.before}, self.before)
+
+    def owned(
+        self, opening: Fault | None, closing: Fault | None
+    ) -> tuple[tuple[int, str] | str, int, int]:
+        """The outcome, the handles made and those that the tool closed.
+
+        ``opening`` is raised once a stream exists and is closed again.
+        ``closing`` is raised once the handle is really closed.
+        """
+        make, shut, opener = tempfile.mkstemp, os.close, os.fdopen
+        held: set[int] = set()
+        counts = {"made": 0, "closed": 0}
+
+        def mkstemp(*, prefix: str, dir: Path) -> tuple[int, str]:
+            handle, name = make(prefix=prefix, dir=dir)
+            held.add(handle)
+            counts["made"] += 1
+            return handle, name
+
+        def close(handle: int) -> None:
+            shut(handle)
+            if handle in held:
+                held.remove(handle)
+                counts["closed"] += 1
+                if closing is not None:
+                    raise closing("syn")
+
+        def fdopen(handle: int, mode: str, closefd: bool = True) -> object:
+            stream = opener(handle, mode, closefd=closefd)
+            if opening is None:
+                return stream
+            stream.close()
+            raise opening("syn")
+
+        self.write(self.valid())
+        outcome: tuple[int, str] | str
+        with (
+            patch.object(tempfile, "mkstemp", mkstemp),
+            patch.object(os, "close", close),
+            patch.object(os, "fdopen", fdopen),
+        ):
+            try:
+                outcome = self.run_tool()
+            except KeyboardInterrupt:
+                outcome = "KeyboardInterrupt"
+        self.assertEqual(self.files(), self.before)
+        return outcome, counts["made"], counts["closed"]
+
+    def test_a_handle_is_closed_once_and_by_the_tool(self) -> None:
+        """A stream that was built and released has not closed the handle."""
+        refusal = (2, "REFUSED filesystem_refused\n")
+        self.assertEqual(self.owned(OSError, None), (refusal, 1, 1))
+        interrupted = ("KeyboardInterrupt", 1, 1)
+        self.assertEqual(self.owned(KeyboardInterrupt, None), interrupted)
+
+    def test_a_failed_close_never_hides_the_first_failure(self) -> None:
+        refusal = (2, "REFUSED filesystem_refused\n")
+        interrupted = ("KeyboardInterrupt", 1, 1)
+        self.assertEqual(self.owned(KeyboardInterrupt, OSError), interrupted)
+        self.assertEqual(self.owned(OSError, KeyboardInterrupt), (refusal, 1, 1))
+        self.assertEqual(self.owned(None, OSError), (refusal, 1, 1))
+        self.assertEqual(self.owned(None, KeyboardInterrupt), interrupted)
 
     def test_every_single_fault(self) -> None:
         self.assertEqual(len(self.sweep(self.singles())), 60)
