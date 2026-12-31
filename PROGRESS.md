@@ -78483,3 +78483,29 @@ No task is finished by this, and no gate and no release is claimed. No real reco
 - Why it was not seen before: the file was in no list. The whole-tree list did not hold it, and the light checks of this train were chosen by hand and left it out: it starts the changed program in a folder of its own. From now on a program looks for every test file that names a changed script, or names a module that does, and runs them on every joined head.
 - After the repair, on `2ddfa8f0b2ec`: the 1,427 custodian tests and the 238 script tests of all files found in that way for `scripts/check_docs.py` pass; so do the type check, ruff for both Python versions, both guard files, the document check, the tree check and the secret scan.
 - S4L1-CONFIRMTWENTYRD.rv3 (Google, APPROVED, six of six boxes) confirmed `962911da947f`, before this repair. The six lines and this entry are in no read yet; S4L1-CONFIRMTWENTYRD.rv4 is asked for them.
+
+## Train twenty of slice four is merged (2026-12-31)
+
+| Field | Value |
+|---|---|
+| Merge | Pull request 563, merged 31 December 2026, 08:16:20 (the time that GitHub wrote into the commit, UTC+3), `b8f9a422d7ec`, tree `86776f508e48`, the tree of its head `9d7fe9194a78`. |
+| Boxes of slice four | 79 of 170 ticked before, 85 after: S4-T04 one, S4-T05 one, S4-T09 one, S4-T13 one, S4-T16 two. In all of TASKS.md 731 before, 737 after. The reads and the limits of each box stand in the entry of train twenty. |
+| Commits after that entry | `2ddfa8f0b2ec`, six lines in one custodian test; `dcb1c4e655b2`, the record of it; `9d7fe9194a78`, the repair of the two tests of OI-601, three test files and its entry in OPEN_ITEMS.md. |
+| Whole test, first run | On `962911da947f`, seed 3598033917: RED in `python-custodian-7`, 2 failed. The cause and the repair stand in the entry of train twenty. The run was not finished and counts for nothing. |
+| Whole test, TWENTYB | On `dcb1c4e655b2`, seed 3085541753: RED in `python-product-4`, 1 failed, 1,283 passed (OI-601). 19 parts were green; `web-checks-3` was NOT RUN. The run counts for nothing. |
+| Whole test on the merge result, TWENTYC | On `9d7fe9194a78`, whose tree is the merge result, seed 1629242123, 31 December, 06:11 to 08:14. Every one of the 21 parts has a green result: 64,023 cases passed, none failed, 1 skipped (OI-10, it needs a database). 17 parts were green in the first run. FOUR WERE NOT: they were cut at their time limit and passed in one repeat each, told below. |
+| Hosted checks | 28 of 28 green on `9d7fe9194a78`, as lead 1 read them on the request. |
+| Confirmation | S4L1-CONFIRMTWENTYRD.rv3 on `962911da947f`, rv4 on `dcb1c4e655b2` and rv5 on `9d7fe9194a78`: all three Google, APPROVED, every box TICK, no finding. Each later one judges what came after the one before. None of them ran anything. |
+| Items | OI-590 and OI-591 are closed, their changes are on main. OI-601: the fault of the clock is closed, the store that could not close stays open. OI-571 gets the four cuts and stays open. OI-606 and OI-608 stay open. OI-609 is new: one place that hands out cores. |
+| Not claimed | No task finished, no gate and no release. No real record was read, no world was built. |
+
+**The four parts that were cut in TWENTYC.** No failed test is shown in the four logs; what had not run at the cut is not known from them. Each was repeated once, with the same head, seed and limit, on cores that no other part of this run used at that time. The red logs are kept beside the green ones. No limit was raised and no test was left out.
+
+- `python-custodian-1`, `-2` and `-3`: cut at 3,600 seconds at 90, 99 and 99 per cent. The one repeat of each passed: 5,330 tests in 1,855.6 seconds, 6,066 in 1,768.6 and 6,604 in 1,710.1.
+- `python-product-1`: cut at 600 seconds at 51 per cent. Its one repeat passed 1,548 tests in 432.3 seconds.
+- `python-product-2` was green in the first run with 589.2 of 600 seconds, 98.2 per cent of its limit.
+- Likely cause, not proved: tests and checks of other work ran on the same cores, and the load of the machine stood at 44 to 48.
+
+**The open box of train nineteen is answered.** S4L1-CONFIRMNINETEENRD.rv2 left its box 2 open, because the only read of `9e2f33f67efb` had a fault of form. That read was asked again, whole: S4L3-TYPENAMESRD.rv3 (Moonshot AI, APPROVED, on `9e2f33f67efb`, 31 December, 03:49), six of six boxes TICK, no finding, two comments on the wording of a paper. It counts in place of rv2.
+
+**Still owed.** S4L1-TWOFIXESRD.rv1, the read of the last two test commits of train eighteen, has the same fault of form. Its questions are packed again as S4L1-TWOFIXESRD.rv2; that read had not been started when this entry was written.

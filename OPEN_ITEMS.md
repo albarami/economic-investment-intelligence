@@ -10669,6 +10669,11 @@ Disagreement D2 of the same December set, the digits of the Atlas finished measu
 - CLOSES: when decision 0300 is on main with a table that names every product test file of that tree, and two whole tests in a row end with each product part green at its first try.
 - OWNER: lead 1.
 - STATUS 2026-12-30, after pull request 557, STAYS OPEN: on main `0350f28af420` the table of the parts names all 217 product test files. In the whole test WT-SEVENTA of that tree, seed 2346244879, each product part ended green at its first try, in 343.6 to 476.0 seconds. It is the first whole test since the cuts in SIXREAL; the closing line asks for two in a row.
+- STATUS 2026-12-31, after pull request 563, STAYS OPEN. Whole test TWENTYC of the head `9d7fe9194a78`, seed 1629242123: four parts were cut at their limit with no failed test shown. Each passed in one repeat with the same head, seed and limit; the red logs are kept.
+  - `python-custodian-1`, `-2` and `-3`: cut at 3,600 seconds at 90, 99 and 99 per cent. The one repeat of each passed: 5,330 tests in 1,855.6 seconds, 6,066 in 1,768.6 and 6,604 in 1,710.1.
+  - `python-product-1`: cut at 600 seconds at 51 per cent. Its one repeat passed 1,548 tests in 432.3 seconds.
+  - The other five product parts were green in the first run, in 403.4 to 589.2 seconds; part two stood at 98.2 per cent of its limit.
+  - Likely cause, not proved: tests and checks of other work on the same cores, against the rule of 30 December above. A rule that each starter keeps by himself has now failed; OI-609 asks for more.
 
 ## OI-572 — A time limit test of the remote check fails at random under load
 
@@ -10928,7 +10933,7 @@ Disagreement D2 of the same December set, the digits of the Atlas finished measu
 ## OI-590 — The timing case of the places reader is never run
 
 - ID: OI-590
-- TYPE: OPEN (a test file that no command names)
+- TYPE: CLOSED (was OPEN)
 - RAISED BY: lane two, 2026-12-30 03:06, from a count of defined against planned tests
 - CONCERNS: `custodian/tests/places_read_timing.py`
 - EVIDENCE, on main `51f9a8b04943`: the file holds one test, `test_untraced_timing`, for the two kinds place and building. Its name does not begin with `test_`, and no setting of the repository widens the names that pytest collects, so a run of the folder leaves it out. No other tracked file names it. It writes its result to a path from the variable `SYN_TIMING_OUTPUT`. It came to main with `fd6bc1e3230a` (request 179, 2026-11-28) and has not changed since. The heads of release sixteen, `c1313ad4bc3d`, and of train seventeen, `aac8f036814a`, hold it unchanged.
@@ -10940,11 +10945,12 @@ Disagreement D2 of the same December set, the digits of the Atlas finished measu
 - OWNER: lead 1.
 
 - UPDATE 2026-12-30: keep `custodian/tests/places_read_timing.py` as a hand-run comparison with no timing bound; run `SYN_TIMING_OUTPUT=FILE uv run --locked python -m pytest custodian/tests/places_read_timing.py -q -p no:cacheprovider`; `custodian/tests/test_hand_run_cases.py` guards the closed hand-run list, command reference, early output refusal and one-sample hash parity. Closure is for the lead at merge.
+- CLOSED 2026-12-31, with pull request 563, `b8f9a422d7ec`: the choice named above is on main. The file stays as a case that is run by hand, with its command and its purpose, and `custodian/tests/test_hand_run_cases.py` holds the closed list of such cases. Read of `662f2967670d`: S4L2-HANDCASESRD.rv3 (Moonshot AI, APPROVED). The file gives no timing bound, and no run of it is claimed here.
 
 ## OI-591 — The release build says that the sandbox failed and drops the reason
 
 - ID: OI-591
-- TYPE: OPEN (words of a refusal; the refusal itself is right and stays)
+- TYPE: CLOSED (was OPEN)
 - RAISED BY: lead 1, 2026-12-30, after the reds explained in OI-584
 - CONCERNS: `scripts/operations/build.py:114-115`; `SandboxError` in `scripts/sandbox_launch.py`
 - EVIDENCE, on main `51f9a8b04943`, unchanged in `c1313ad4bc3d` and `aac8f036814a`: `except sandbox_launch.SandboxError: raise Refusal("sandbox_enforcement_failed", 1) from None`. `sandbox_launch.py` raises that error in 27 places, each with a text of its own, for example for a missing extension folder, a mount source that is not absolute, or overlapping mounts. None of these texts reaches the person who runs the build.
@@ -10953,6 +10959,7 @@ Disagreement D2 of the same December set, the digits of the Atlas finished measu
 - PROOF WANTED: one planted case for each cause, and one that shows that no path is printed. The present test, `scripts/tests/test_s3_t28_boundaries.py:256`, asks for the general word only.
 - CLOSES: when that change is on main, read by another maker as a change near a security check.
 - OWNER: lead 1.
+- CLOSED 2026-12-31, with pull request 563, `b8f9a422d7ec`: the release build names one of a closed set of causes, still stops with exit 1 and prints no path. Read of `06f369ef4835`: S3L3-REFCAUSERD.rv1 (Google, APPROVED, seven of seven criteria, no finding), with the planted cases and the proof that no path is printed.
 
 ## OI-592 — Cancelled licences without a date are stored with an empty period, while document 03 says UNDATED
 
@@ -11050,7 +11057,7 @@ Disagreement D2 of the same December set, the digits of the Atlas finished measu
 ## OI-601 — Two tests of a cancelled request can fail by time alone on a busy machine
 
 - ID: OI-601
-- TYPE: OPEN (chance failure under load, project rule 39; test only)
+- TYPE: OPEN in part (was OPEN): the fault of the clock is CLOSED, the store that could not close is OPEN; test only
 - RAISED BY: lead 1, 2026-12-30
 - CONCERNS: `product/tests/test_address_search_off_the_loop.py`, `test_a_cancelled_search_keeps_its_place_until_work_ends`; and `product/tests/test_release_off_the_loop.py`, `test_a_cancelled_request_keeps_its_place_until_work_ends`, built the same way. The first file is byte-equal on both heads named here.
 - EVIDENCE, 30 December 2026, on the old head `1e4aa3c5ec92` and on `dd4862e233cb`, which changes six other test files and no product code. Each red has the same message, "the place came back before the work ended", and is the only red case of its run.
@@ -11242,6 +11249,8 @@ FAILED product/tests/test_release_off_the_loop.py::test_a_chain_opened_beside_a_
 - WHAT THIS SHOWS OF THE PRODUCT: with the repaired tests, a cancelled request keeps its place until its work has ended, on both routes of the second test and on the address search. No fault of the product was found.
 - STILL OPEN: the store that could not close, "connection is busy with another call". The repaired test waits for the cancelled one's work before the store closes, which fits the likely reading above; nobody has proved it.
 - CLOSES, as said above, when this change is on main. A green run alone closes nothing.
+- CLOSED IN PART, 2026-12-31: the fault that this item is named after. The repair is on main with pull request 563, `b8f9a422d7ec`. It was green under a planted head start and a load of 37 to 72, and red in five of five runs when the product was made to give the place back too early. Read on `9d7fe9194a78`: S4L1-CONFIRMTWENTYRD.rv5 (Google, APPROVED, seven of seven boxes, no finding). `python-product-4`, which holds the first test, was green in the whole test of that head: 1,284 passed.
+- STAYS OPEN: the store that could not close, "connection is busy with another call". Its cause is not known. NEEDED: the next step named above, the thread of the cancelled request held on purpose while the test ends. This item closes when that is proved or refuted and what it shows is mended.
 
 ## OI-606 — The page audit of the opening runs close to its own limit of 600 seconds on slow hosted machines
 
@@ -11420,3 +11429,17 @@ FAILED product/tests/test_release_off_the_loop.py::test_a_chain_opened_beside_a_
 - TYPE: CLOSED (was OPEN)
 - RECORD: OI-496 — Open, 2026-12-10. The supplied value-free preflight facts, section 2, give `مبنى خدمات` with usage `villas or residential houses`. The label means a service building without naming the service. Community, commercial and unspecified are candidate use keys; the label does not distinguish them, and the usage cannot classify a building. No row is added. Its census case in `test_reviewed_public_labels.py::test_reviewed_pair_census[pair-03]` retains `unmapped_label`. A reviewed meaning is needed before admission.
 - RECORD: OI-496 — Closed, 2026-12-10. Added the reviewed key (`prop_sales`, `مبنى خدمات`, `*`, `unspecified`, `built`) from the supplied value-free preflight facts, section 2. The label names a building without naming its service; building usage is not read and cannot classify it. The existing `unspecified` class makes no claim, following similar building rows. The census case `test_reviewed_public_labels.py::test_reviewed_pair_census[pair-03]` now asserts the mapped row. A later reviewed row change may reclassify it when a public source names the service.
+
+## OI-609 — Whole tests lose their time limits to other checks on the same cores
+
+- ID: OI-609
+- TYPE: OPEN (the way tests are started on the build machine; no fault of the product)
+- RAISED BY: lead 1, 2026-12-31
+- CONCERNS: every start of tests on the build machine: whole tests, light checks and the runs of builders
+- EVIDENCE: in the whole test TWENTYC of 31 December four of 21 parts were cut at their limits while other work ran on the same cores; repeated on free cores they took 48 to 72 per cent of the same limits (OI-571). In SIXREAL, 30 December, three product parts were cut beside two groups of tests that were bound to no cores (OI-571). In WT-NINETEEN, 31 December, the page audit was cut twice beside other parts and was green alone (OI-606).
+- NOT PROVED: that the other work was the only cause of each cut. No cut was repeated with the same neighbours on purpose.
+- WHAT IT MEANS: each cut costs a repeat and a doubt, and the rule that every starter binds his tests to cores of his own does not hold by itself, because nobody sees which cores are taken.
+- NEEDED: one place that hands out cores. A start of tests asks it for cores and gets a set that nobody else has, or waits; the set comes back when the run ends, also after a crash; a start without a set is refused. No limit is raised and no test is left out.
+- PROOF WANTED: two starts at the same time never get the same core; a run that crashes gives its cores back; a start without a set is refused. Each with a planted fault.
+- CLOSES: when that place is in use for every start of tests, and two whole tests in a row end without a cut while other work runs.
+- OWNER: lead 1.
