@@ -148,19 +148,27 @@ def _environment() -> tuple[Environment, dict[str, str]]:
     return read_environment(clean), clean
 
 
-def _start_reason(env: Environment, code: str | None) -> None:
+def _start_reason(env: Environment, report: dict[str, object] | None) -> None:
     from operations.common import Refusal, atomic_json
     from operations.config import write_target
 
     with suppress(OSError, Refusal):
         path = write_target(env, env.state / "start-refused.json")
-        if code is None:
+        if report is None:
             path.unlink(missing_ok=True)
         else:
-            atomic_json(path, {"error_code": code})
+            atomic_json(path, report)
 
 
-def main() -> int:
+def _close(close: Callable[[], None], failures: list[Exception]) -> None:
+    # An exception escaping an ExitStack callback would replace the start error.
+    try:
+        close()
+    except Exception as error:
+        failures.append(error)
+
+
+def main(*, close_errors: list[Exception] | None = None) -> int:
     if sys.argv[1:] == ["--verify-runtime"]:
         verify_runtime()
         return 0
@@ -218,11 +226,13 @@ def main() -> int:
     embedded = os.environ.get("EII_STORE") == "embedded"
     if env.name in {"live", "staging"} and embedded:
         raise Refusal("embedded_environment_refused")
+    if close_errors is None:
+        close_errors = []
     with ExitStack() as resources:
 
         def connect() -> Any:
             connection = app_connection(os.environ)
-            resources.callback(connection.close)
+            resources.callback(_close, connection.close, close_errors)
             return connection
 
         connection = None if embedded else connect()
@@ -244,14 +254,14 @@ def main() -> int:
         assets = map_asset_paths(checked)
         identity = request["release_id"]
         standby = EmbeddedStore(env.release / "release.duckdb", identity, PACKAGED)
-        resources.callback(standby.close)
+        resources.callback(_close, standby.close, close_errors)
         store = standby if embedded else PostgresStore(connection, identity, PACKAGED)
         probe_store = (
             standby if embedded else PostgresStore(connect(), identity, PACKAGED)
         )
         ledger_path, count_path = persistent_paths(env)
         ledger = LocalLedger(ledger_path)
-        resources.callback(ledger.close)
+        resources.callback(_close, ledger.close, close_errors)
         policy = ServingPolicy(env.name, identity, verify)  # type: ignore[arg-type]
 
         def bound_receipt() -> None:
@@ -287,23 +297,28 @@ def main() -> int:
 
         sys.setswitchinterval(SWITCH_INTERVAL_S)
         uvicorn.run(app, **server_options(int(sys.argv[sys.argv.index("--port") + 1])))
+    if close_errors:
+        raise close_errors.pop(0)
     return 0
 
 
 if __name__ == "__main__":
+    close_errors: list[Exception] = []
     try:
-        raise SystemExit(main())
+        raise SystemExit(main(close_errors=close_errors))
     except Exception as error:
         from eii_core.reasons import reason
 
         # Never render driver text, credentials, request text or private paths.
-        code = reason(error)
+        report: dict[str, object] = {"error_code": reason(error)}
+        if close_errors:
+            report["close_error_codes"] = [reason(exc) for exc in close_errors]
         if sys.argv[1:] != ["--verify-runtime"]:
             with suppress(OSError, ValueError):
                 env, _ = _environment()
-                _start_reason(env, code)
+                _start_reason(env, report)
         print(
-            json.dumps({"status": "startup_refused", "error_code": code}),
+            json.dumps({"status": "startup_refused", **report}),
             file=sys.stderr,
         )
         raise SystemExit(4) from None
