@@ -84,7 +84,7 @@ describe.each(languages)('map keys in %s', (language) => {
         key === 'property_prices'
           ? language === 'en'
             ? 'Shading marks districts with sales records. It shows neither rank nor sales amount.'
-            : 'يشير التظليل إلى وجود سجلات مبيعات في المنطقة، ولا يبيّن ترتيبها أو قيمة المبيعات.'
+            : 'يشير التظليل إلى وجود سجلات مبيعات في الحيّ، ولا يبيّن ترتيبها أو قيمة المبيعات.'
           : language === 'en'
             ? 'Shading marks municipalities with permit records. It shows neither rank nor permit count.'
             : 'يشير التظليل إلى وجود سجلات رخص في البلدية، ولا يبيّن ترتيبها أو عدد الرخص.';
