@@ -24,6 +24,7 @@ from product.tests.release_answer_bytes import (
 )
 from product.tests.test_answers_in_a_thread import (
     LIMIT,
+    FullPlaces,
     Held,
     Together,
     area,
@@ -363,54 +364,19 @@ def test_a_cancelled_request_keeps_its_place_until_work_ends(fresh, route):
     """T4/N7: a cancelled request keeps its place until the work has ended."""
     Client(fresh.app).get("/api/layers/parcels")
     target = "summary" if route == "release" else "opened"
-    real = getattr(fresh.mount, target)
-    held = Held(real)
-    filled = threading.Event()
-    started_work = 0
-    started_lock = threading.Lock()
+    path = (
+        "/api/release" if route == "release" else "/api/facts/" + FACT_ID + "/lineage"
+    )
+    full = FullPlaces(getattr(fresh.mount, target), RELEASE_PLACES)
 
-    def watching(*args, **kwargs):
-        nonlocal started_work
-        with started_lock:
-            started_work += 1
-            n = started_work
-            if n >= RELEASE_PLACES:
-                filled.set()
-        if n <= RELEASE_PLACES:
-            return held(*args, **kwargs)
-        return real(*args, **kwargs)
+    def request():
+        return Together(fresh.app).get(path)
 
-    async def scene():
-        path = (
-            "/api/release"
-            if route == "release"
-            else "/api/facts/" + FACT_ID + "/lineage"
-        )
-        asked = [
-            asyncio.create_task(Together(fresh.app).get(path))
-            for _ in range(RELEASE_PLACES)
-        ]
-        await happens(held.entered)
-        if not all(task.done() for task in asked):
-            await happens(filled)
-        asked[0].cancel()
-        await asyncio.gather(asked[0], return_exceptions=True)
-        waiting = asyncio.create_task(Together(fresh.app).get(path))
-        started = False
-        try:
-            await asyncio.wait_for(asyncio.shield(waiting), LIMIT)
-            started = True
-        except TimeoutError:
-            started = False
-        held.let_go()
-        filled.set()
-        await waiting
-        await asyncio.gather(*asked[1:], return_exceptions=True)
-        return started
-
-    with patch.object(fresh.mount, target, watching):
-        started = on_one_loop(scene)
+    with patch.object(fresh.mount, target, full):
+        started = on_one_loop(lambda: full.scene(request))
+    full.ends_by_the_test()
     assert started is False, "the place came back before the work ended"
+    full.place_follows_the_work()
 
 
 def test_release_keeps_a_place_when_stories_and_tools_are_held(served):
