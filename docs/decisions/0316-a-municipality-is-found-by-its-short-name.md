@@ -18,7 +18,7 @@ The boundary source names each municipality with the word for its kind: "Doha Mu
 
 1. **The short name counts.** A place of the kind `municipality` is also met by its published name without the word for its kind: "Municipality" as the last word of the English name, «بلدية» as the first word of the Arabic name, compared after the folding of the search. Nothing else is taken off, and no other kind of place has a short name.
 2. **The published name is shown.** The entry keeps its published names, key, point and source. The short name is used for the comparison alone and is never shown as a name of the source. Its match word is `normalised`.
-3. **Whole names stay first.** A place whose whole published name was typed stands before a municipality met by its short name.
+3. **Whole names stay first.** A place or an activity whose whole published name was typed stands before a municipality met by its short name.
 4. **A name that is only the word for the kind** gives no short name.
 
 ## Consequences
