@@ -40,6 +40,7 @@ from eii_custodian.worldgen.calibration.manifest import ManifestError, PublicAnc
 from eii_custodian.worldgen.calibration.sandbox import SandboxGrant
 from eii_custodian.worldgen.calibration.values import CalibrationError
 from eii_custodian.worldgen.sealed import SealedWorldError
+from eii_custodian.worldgen.wages.check_declarations import declare_pay_checks
 
 MOUNTS = frozenset({"invented"})
 ROLE = "test"
@@ -113,9 +114,12 @@ def _wrong(entry):
         observed, target = (F(2),), (F(1),)
     elif check in {"H1", "H2"}:
         observed, target = (F(1), F(2)), (F(2), F(1))
-    return fit.FitInputs(
+    inputs = fit.FitInputs(
         fixed=(fit.FixedEvidence(check, observed, target, 1000, declaration=entry),)
     )
+    if check in {"F9", "F10", "F11", "F12", "F13"}:
+        return replace(inputs, pay_checks=declare_pay_checks())
+    return inputs
 
 
 @pytest.mark.parametrize(
@@ -124,7 +128,10 @@ def _wrong(entry):
 def test_wrong_candidate_writes_failure_or_existing_gap(tmp_path, check):
     root = tmp_path / "repo"
     _, head = history(root)
-    frozen = fidelity.prepare_fidelity(root, head, ())
+    declared = (
+        declare_pay_checks() if check in {"F9", "F10", "F11", "F12", "F13"} else None
+    )
+    frozen = fidelity.prepare_fidelity(root, head, (), pay_checks=declared)
     entry = next(e for e in frozen.plan.roster if e.check_id == check)
     output = tmp_path / "fit.json"
 
@@ -166,7 +173,10 @@ def test_drawn_private_values_leave_identical_outputs(tmp_path, capsys, caplog):
             declaration(numerator=label),
             (cell(n=number, target=F(number, number + 1)),),
         )
-        frozen = fidelity.prepare_fidelity(root, head, (), (family,))
+        declared = declare_pay_checks()
+        frozen = fidelity.prepare_fidelity(
+            root, head, (), (family,), pay_checks=declared
+        )
         entries = {e.check_id: e for e in frozen.plan.roster}
 
         def candidate():
@@ -181,7 +191,7 @@ def test_drawn_private_values_leave_identical_outputs(tmp_path, capsys, caplog):
             failing = fit.FixedEvidence(
                 "F9", (F(number),), (F(0),), number, declaration=entries["F9"]
             )
-            return fit.FitInputs(fixed=(withheld, failing))
+            return fit.FitInputs(fixed=(withheld, failing), pay_checks=declared)
 
         with TemporaryDirectory(dir=tmp_path) as folder:
             output = Path(folder) / "fit.json"

@@ -35,6 +35,7 @@ from eii_custodian.worldgen.calibration.values import ColumnDecl, DeclaredFormat
 from eii_custodian.worldgen.employment.stock import StockResult
 from eii_custodian.worldgen.register.reader import RegisterCompany, RegisterInputs
 from eii_custodian.worldgen.residence.people import PeopleTable
+from eii_custodian.worldgen.wages.check_declarations import declare_pay_checks
 from eii_custodian.worldgen.wages.coverage import (
     CoveragePolicy,
     Employer,
@@ -642,13 +643,14 @@ def test_r7_fidelity_report_from_four_companies_holds_no_private_value(
 ) -> None:
     root = tmp_path / "repo"
     _, head = history(root)
-    frozen = fidelity.prepare_fidelity(root, head, ())
+    declared = declare_pay_checks()
+    frozen = fidelity.prepare_fidelity(root, head, (), pay_checks=declared)
     held = _complete_run()
     destination = tmp_path / "fit.json"
     received: list[fit.FitInputs] = []
 
     def callback() -> fit.FitInputs:
-        result = assembling.fit_inputs(**held)
+        result = assembling.fit_inputs(**held, pay_checks=declared)
         received.append(result)
         return result
 

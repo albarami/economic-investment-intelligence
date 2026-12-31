@@ -35,6 +35,7 @@ from eii_custodian.worldgen.register.reader import RegisterInputs
 from eii_custodian.worldgen.residence.people import PeopleTable
 from eii_custodian.worldgen.sealed import valid_hash
 from eii_custodian.worldgen.wages import reference
+from eii_custodian.worldgen.wages.check_declarations import PayCheckDeclaration
 from eii_custodian.worldgen.wages.coverage import CoveragePolicy, Employer
 from eii_custodian.worldgen.wages.levels import FitSpec, MeanAdmission, PayFormat
 from eii_custodian.worldgen.wages.reference import PayResult
@@ -72,9 +73,15 @@ def fit_inputs(
     spec: FitSpec | None = None,
     admissions: tuple[MeanAdmission, ...] | None = None,
     declared: DeclaredFormat | None = None,
+    pay_checks: tuple[PayCheckDeclaration, ...] | None = None,
 ) -> FitInputs:
     """Return FitInputs for one finished run. Missing parts stay missing."""
     _require_types(selection, further, stock, register, pay, people, public_rows)
+    if pay_checks is not None and (
+        type(pay_checks) is not tuple
+        or any(type(item) is not PayCheckDeclaration for item in pay_checks)
+    ):
+        raise CalibrationFitError("FIT_INPUT")
     _refuse_record_join(public_rows)
     _refuse_public_sex(public_rows)
     matches = _matches(selection)
@@ -102,6 +109,7 @@ def fit_inputs(
             people, public_rows, zone_rows, people_source, declarations
         ),
         attached=None,
+        pay_checks=pay_checks,
     )
 
 

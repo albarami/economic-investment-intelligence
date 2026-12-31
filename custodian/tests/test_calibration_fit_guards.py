@@ -12,6 +12,7 @@ from hypothesis import given, settings
 from hypothesis import strategies as st
 
 from eii_custodian.worldgen.calibration import fit, fit_report
+from eii_custodian.worldgen.wages.check_declarations import declare_pay_checks
 
 ROSTER = "custodian/worldgen/calibration_fit_roster.yaml"
 CONTROLS = (
@@ -86,9 +87,13 @@ def test_each_missing_declaration_is_a_gap(check):
         fit.FixedEvidence(control, (F(0),), (F(0),), declaration=entries[control]),
         fit.FixedEvidence(check, (F(0),), (F(0),), declaration=entries[check]),
     )
+    declared = declare_pay_checks()
     summary = evaluate(
-        fit.prepare_fit(roster),
-        fit.FitInputs(fixed=(evidence[0], replace(evidence[1], declaration=None))),
+        fit.prepare_fit(roster, pay_checks=declared),
+        fit.FitInputs(
+            fixed=(evidence[0], replace(evidence[1], declaration=None)),
+            pay_checks=declared,
+        ),
     )
     assert summary.checks == (
         fit.FitCheckRow(control, entries[control].tolerance_ref, True),
@@ -182,13 +187,14 @@ def test_drawn_values_never_appear_in_reports_objects_or_errors(
     tmp_path, capsys, caplog
 ):
     roster = fit.load_roster()
-    plan = fit.prepare_fit(roster)
+    declared = declare_pay_checks()
+    plan = fit.prepare_fit(roster, pay_checks=declared)
     entry = next(row for row in roster if row.check_id == "F11")
     destination = tmp_path / "fit.json"
 
     def project(value):
         evidence = fit.FixedEvidence("F11", (value,), (value,), declaration=entry)
-        summary = evaluate(plan, fit.FitInputs(fixed=(evidence,)))
+        summary = evaluate(plan, fit.FitInputs(fixed=(evidence,), pay_checks=declared))
         assert summary.checks == (fit.FitCheckRow("F11", entry.tolerance_ref, True),)
         fit_report.write_fit_report(destination, summary)
         return fit_report.report_document(summary), destination.read_bytes()
@@ -1020,8 +1026,12 @@ def test_unbound_drawn_state_does_not_supply_a_target(tmp_path):
 def test_mismatched_mean_reaches_the_summary():
     public = public_anchor()
     private = replace(private_anchor(public), value=F(111))
-    inputs = fit.FitInputs(matches=((public, private, "MEANS", fit.SourcePolicy()),))
-    summary = evaluate(fit.prepare_fit(fit.load_roster()), inputs)
+    declared = declare_pay_checks()
+    inputs = fit.FitInputs(
+        matches=((public, private, "MEANS", fit.SourcePolicy()),),
+        pay_checks=declared,
+    )
+    summary = evaluate(fit.prepare_fit(fit.load_roster(), pay_checks=declared), inputs)
     assert summary.checks == (
         fit.FitCheckRow("MEANS", "fit.public_mean.tolerance", False),
     )
@@ -1035,6 +1045,10 @@ def test_mismatched_mean_reaches_the_summary():
 def test_f11_uses_its_own_mean_band(observed, passed):
     roster = fit.load_roster()
     entry = next(row for row in roster if row.check_id == "F11")
+    declared = declare_pay_checks()
     evidence = fit.FixedEvidence("F11", (observed,), (F(100),), declaration=entry)
-    summary = evaluate(fit.prepare_fit(roster), fit.FitInputs(fixed=(evidence,)))
+    summary = evaluate(
+        fit.prepare_fit(roster, pay_checks=declared),
+        fit.FitInputs(fixed=(evidence,), pay_checks=declared),
+    )
     assert summary.checks == (fit.FitCheckRow("F11", entry.tolerance_ref, passed),)

@@ -137,3 +137,12 @@ last month with staff. `walk_pay` hands the months to `write_wage_feed` one afte
 the other. It draws nothing and changes no pay. A spell outside the private
 sector, or register months that are not the 24 months in order, refuse before a
 file is opened. The homes, the reference and the rates are handed in.
+
+The seven pay checks of the fit, F9, F10, F11, F12, F13, SPREAD and MEANS, have
+their written declarations in `check_declarations.py`. `declare_pay_checks`
+returns them in that closed order. Each record names method, numerator,
+denominator, population, period, units, estimator, eligibility, comparison and
+the roster's `tolerance_ref`. No declaration holds a pay amount, a target or a
+tolerance number. The fit binds either none or exactly those seven, frozen
+before a pay value is read. Without them a pay check that would otherwise be
+judged is the named gap `MISSING_DECLARATIONS`.

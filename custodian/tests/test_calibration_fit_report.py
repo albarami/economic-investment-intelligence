@@ -6,6 +6,7 @@ from pathlib import Path
 import pytest
 
 from eii_custodian.worldgen.calibration import fit, fit_report
+from eii_custodian.worldgen.wages.check_declarations import declare_pay_checks
 
 
 def safe():
@@ -125,12 +126,14 @@ def test_different_internal_values_with_equal_outcomes_have_identical_safe_bytes
     from fractions import Fraction
 
     roster = fit.load_roster()
+    declared = declare_pay_checks()
     entry = next(e for e in roster if e.check_id == "F11")
-    plan = fit.prepare_fit(roster)
+    plan = fit.prepare_fit(roster, pay_checks=declared)
     reports = []
     for value in (Fraction(5000), Fraction(6000)):
         inputs = fit.FitInputs(
-            fixed=(fit.FixedEvidence("F11", (value,), (value,), declaration=entry),)
+            fixed=(fit.FixedEvidence("F11", (value,), (value,), declaration=entry),),
+            pay_checks=declared,
         )
         summary = fit.evaluate_fit(
             plan,

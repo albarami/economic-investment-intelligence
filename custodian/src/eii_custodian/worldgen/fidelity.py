@@ -35,6 +35,7 @@ from eii_custodian.worldgen.sealed import (
     valid_hash,
     write_new_file,
 )
+from eii_custodian.worldgen.wages.check_declarations import PayCheckDeclaration
 
 REFUSALS = frozenset(
     {
@@ -132,6 +133,7 @@ def prepare_fidelity(
     visitor_months: VisitorMonthDeclaration | None = None,
     health_presence: HealthPresenceDeclaration | None = None,
     visitor_municipal_shares: MunicipalShareDeclaration | None = None,
+    pay_checks: tuple[PayCheckDeclaration, ...] | None = None,
 ) -> FrozenFidelity:
     specifications = freeze_specs(
         root, run_commit, tuple(sorted(set(names) | set(SPEC_PATHS)))
@@ -146,6 +148,7 @@ def prepare_fidelity(
         visitor_months=visitor_months,
         health_presence=health_presence,
         visitor_municipal_shares=visitor_municipal_shares,
+        pay_checks=pay_checks,
     )
     return FrozenFidelity(specifications, plan, _declaration_hash(plan))
 
