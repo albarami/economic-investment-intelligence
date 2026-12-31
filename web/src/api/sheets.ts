@@ -9,6 +9,7 @@ import {
   type Activity,
   type Claims,
   type Municipality,
+  type ResidentProgress,
   type Trade,
 } from './market-reads';
 import { closed, text } from './release';
@@ -29,6 +30,7 @@ export type Occupation = (typeof occupations)[number];
 export type Town = Municipality | `SYN-m${Municipality}`;
 export type Reason =
   | 'chain_refused'
+  | 'source_missing'
   | 'not_published'
   | 'missing_input'
   | 'period_incomplete'
@@ -39,7 +41,7 @@ export type Reason =
   | 'no_workers_published'
   | 'workers_differ';
 
-type Entry<R extends Reason = Reason> =
+type Entry<R extends Reason = Exclude<Reason, 'source_missing'>> =
   | {
       status: 'OK';
       fact_id: string;
@@ -73,7 +75,7 @@ export type Change = Entry & {
         series?: Series;
       }
   );
-export type Resident = Entry & {
+export type Resident = Entry<Reason> & {
   kind: 'country_year' | 'year' | 'municipality' | 'age' | 'age_sex';
   period?: string;
   municipality_code?: Town;
@@ -96,7 +98,7 @@ export type Pay =
       occupation?: Occupation;
     });
 type Changes = { trade: Trade; first: string; last: string; entries: Change[] };
-type Residents = {
+export type Residents = {
   period: string;
   age_period: string;
   sex_period: string;
@@ -301,6 +303,7 @@ const populations = {
   age: 'pub_population_age',
   age_sex: 'pub_population_age_sex',
 };
+const residentSourceReasons: Reason[] = ['chain_refused', 'source_missing'];
 function age(r: Row, body: Row) {
   const split = r.kind === 'age_sex';
   const ok = r.status === 'OK';
@@ -312,7 +315,7 @@ function age(r: Row, body: Row) {
       ...(split ? ['sex'] : []),
       ...(ok ? ['from_age', 'to_age'] : []),
     ],
-    ['chain_refused'],
+    residentSourceReasons,
     split ? ['bar'] : ['bar', 'share_fact_id'],
   );
   check(r.period === (split ? body.sex_period : body.age_period), 'age_period');
@@ -332,7 +335,7 @@ function age(r: Row, body: Row) {
 }
 function survey(r: Row, body: Row, code?: Town) {
   const local = r.kind !== 'country_year';
-  const reasons: Reason[] = ['chain_refused'];
+  const reasons = [...residentSourceReasons];
   if (r.kind === 'year') reasons.push('not_published');
   if (!local) reasons.push('period_incomplete');
   shape(r, local ? ['period', 'municipality_code'] : ['period'], reasons, [
@@ -550,10 +553,16 @@ export function loadChanges(trade: Trade, municipality_code?: Town) {
     changes(raw, trade, municipality_code, claims),
   );
 }
-export function loadResidents(municipality_code?: Town) {
+export function loadResidents(
+  municipality_code?: Town,
+  progress?: ResidentProgress<Residents>,
+) {
   check(municipality_code === undefined || town(municipality_code), 'request');
-  return load('residents_sheet', { municipality_code }, (raw, claims) =>
-    residents(raw, municipality_code, claims),
+  return load(
+    'residents_sheet',
+    { municipality_code },
+    (raw, claims) => residents(raw, municipality_code, claims),
+    progress,
   );
 }
 export function loadPay(occupation?: Occupation) {

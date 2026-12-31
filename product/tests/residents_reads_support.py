@@ -1,5 +1,7 @@
 """Invented municipality publications; never read held data."""
 
+from collections.abc import Mapping
+from decimal import Decimal
 from typing import Any
 
 from product.tests.market_reads_support import (
@@ -13,7 +15,8 @@ from product.tests.market_reads_support import (
     source_row,
 )
 
-from eii_product.store.protocol import QueryResult
+from eii_product.api.results import PublicResult
+from eii_product.store.protocol import EngineName, QueryResult
 from eii_product.store.registry import PACKAGED, require_query
 from eii_product.tools.public_context_tools import CARD_MODELS, run_card
 
@@ -48,6 +51,7 @@ def population_tables() -> dict[str, list[dict[str, Any]]]:
             indicator="residents",
             value=value,
             unit="persons",
+            source_id="SYN-pop-age",
         )
         for year in (2023, 2024)
         for code in MUNICIPALITIES
@@ -62,6 +66,7 @@ def population_tables() -> dict[str, list[dict[str, Any]]]:
             indicator="residents",
             value=value,
             unit="persons",
+            source_id="SYN-pop-sex",
         )
         for year in (2022, 2023)
         for code in MUNICIPALITIES
@@ -80,10 +85,14 @@ def population_tables() -> dict[str, list[dict[str, Any]]]:
 
 
 class ResidentsStore(InventedStore):
-    def __init__(self, tables=None, engine="embedded"):
+    def __init__(
+        self,
+        tables: dict[str, list[dict[str, Any]]] | None = None,
+        engine: EngineName = "embedded",
+    ) -> None:
         super().__init__(population_tables() if tables is None else tables, engine)
 
-    def fetch(self, query, params):
+    def fetch(self, query: object, params: Mapping[str, Any]) -> QueryResult:
         spec = require_query(PACKAGED, query)
         table = {
             "sector_facts_residents_all": TABLES[0],
@@ -100,20 +109,32 @@ class ResidentsStore(InventedStore):
         )
 
 
-def answer(store=None, **args):
+def answer(store: ResidentsStore | None = None, **args: object) -> PublicResult:
     parsed = CARD_MODELS["residents_sheet"].model_validate(args)
-    return run_card(
+    result = run_card(
         store or ResidentsStore(),
         "residents_sheet",
         parsed.model_dump(exclude_none=True),
         context(),
     )
+    assert isinstance(result, PublicResult)
+    return result
 
 
-def entries(result, kind):
-    return [r for r in result.payload["entries"] if r["kind"] == kind]
+def entries(result: PublicResult, kind: str | None = None) -> list[dict[str, Any]]:
+    assert result.payload is not None
+    rows = result.payload["entries"]
+    assert isinstance(rows, list)
+    return rows if kind is None else [r for r in rows if r["kind"] == kind]
 
 
-def values(result, rows, key="fact_id"):
+def values(
+    result: PublicResult, rows: list[dict[str, Any]], key: str = "fact_id"
+) -> list[Decimal]:
     facts = {f.fact_id: f for f in result.facts}
-    return [facts[row[key]].value for row in rows]
+    amounts = []
+    for row in rows:
+        value = facts[row[key]].value
+        assert isinstance(value, Decimal)
+        amounts.append(value)
+    return amounts

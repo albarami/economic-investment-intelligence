@@ -1,7 +1,13 @@
 /** Closed market and population questions. A bar is already scaled by the read. */
 import { formatFactValue } from '../facts/formatters';
 import { createRegistry, type FactRegistry } from '../facts/registry';
-import type { Fact, FactBinding, LineageRow, SourceRow } from '../facts/types';
+import type {
+  Fact,
+  FactBinding,
+  LineageRow,
+  SourceRow,
+  ReleaseTable,
+} from '../facts/types';
 import { sha256 } from './digest';
 import { editionFetch } from './edition';
 import {
@@ -84,7 +90,18 @@ export type Imports = {
 };
 export type Licences = { trade: Trade; period: string; entries: Licence[] };
 export type Hotels = { indicator: Indicator; entries: (Facility | Month)[] };
-export type MarketAnswer<T> = { payload: T | null; registry: FactRegistry };
+export type Retries = ReadonlyMap<string, () => void>;
+export type MarketAnswer<T> = {
+  payload: T | null;
+  registry: FactRegistry;
+  /** Present only while a residents card is waiting for chains. */
+  retries?: Retries;
+};
+export type ResidentProgress<T> = {
+  signal: AbortSignal;
+  show: (answer: MarketAnswer<T>) => void;
+  visible: () => ReadonlySet<string>;
+};
 type Tool =
   | 'imports_sheet'
   | 'licence_table'
@@ -421,7 +438,14 @@ function verifyFact(fact: Fact, claim: Claim, releaseId: string) {
 }
 
 type Group = { lineage: LineageRow; sources: SourceRow[] };
-async function read(path: string, body?: object): Promise<unknown> {
+const unanswered = Symbol('unanswered');
+async function read(
+  path: string,
+  body?: object,
+  signal?: AbortSignal,
+  individual = false,
+): Promise<unknown> {
+  signal?.throwIfAborted();
   const options: RequestInit = body
     ? {
         method: 'POST',
@@ -431,10 +455,16 @@ async function read(path: string, body?: object): Promise<unknown> {
     : { method: 'GET' };
   const response = await editionFetch(path, {
     ...options,
+    ...(signal && { signal }),
     credentials: 'same-origin',
     redirect: 'error',
+  }).catch((error: unknown) => {
+    // A failed fetch has no response. Edition refusals and errors decoding
+    // a response must never qualify for the visitor's retry.
+    if (individual && error instanceof TypeError) throw unanswered;
+    throw error;
   });
-  check(response.ok, 'transport');
+  check(response.ok && (!individual || response.status === 200), 'transport');
   return response.json();
 }
 
@@ -461,14 +491,21 @@ function sameFields(raw: unknown, fields: Record<string, string>) {
   );
 }
 
-async function groupFor(fact: Fact, claim: Claim): Promise<Group> {
-  const chain = closed(await read('/api/facts/' + claim.id + '/lineage'), [
-    'fact_id',
-    'release_id',
-    'binding',
-    'lineage',
-    'sources',
-  ]);
+async function groupFor(
+  fact: Fact,
+  claim: Claim,
+  individual = false,
+  signal?: AbortSignal,
+): Promise<Group> {
+  const chain = closed(
+    await read(
+      '/api/facts/' + claim.id + '/lineage',
+      undefined,
+      signal,
+      individual,
+    ),
+    ['fact_id', 'release_id', 'binding', 'lineage', 'sources'],
+  );
   check(
     chain.fact_id === claim.id && chain.release_id === fact.release_id,
     'chain_identity',
@@ -510,7 +547,11 @@ async function groupFor(fact: Fact, claim: Claim): Promise<Group> {
   check(
     sources.length &&
       sourceIds.length === sources.length &&
-      sources.every((source) => sourceIds.includes(source.sourceId)) &&
+      sources.every((source, i) =>
+        individual
+          ? source.sourceId === sourceIds[i]
+          : sourceIds.includes(source.sourceId),
+      ) &&
       new Set(sources.map((s) => s.sourceId)).size === sources.length &&
       new Set(sourceIds).size === sourceIds.length &&
       sources.every(
@@ -539,7 +580,111 @@ async function groupFor(fact: Fact, claim: Claim): Promise<Group> {
   };
 }
 
-async function registryFor(raw: unknown[], claims: Claims, releaseId: string) {
+type Progress = {
+  signal: AbortSignal;
+  visible: () => ReadonlySet<string>;
+  show: (registry: FactRegistry, retries: Retries) => void;
+};
+
+type Item = { claim: Claim; fact: Fact };
+const chainLimit = 4;
+
+/** A retry joins the same queue and consumes one of the same four slots. */
+function readEach(
+  items: Item[],
+  accept: (item: Item, group: Group) => void,
+  publish: (retries: Retries) => void,
+  progress?: Progress,
+) {
+  const signal = progress?.signal;
+  signal?.throwIfAborted();
+  const visible = progress?.visible();
+  const queue = [
+    ...items.filter(({ claim }) => visible?.has(claim.id)),
+    ...items.filter(({ claim }) => !visible?.has(claim.id)),
+  ];
+  const retries = new Map<string, () => void>();
+  let active = 0;
+  let stopped = false;
+  return new Promise<void>((resolve, reject) => {
+    function stop(error: unknown) {
+      stopped = true;
+      signal?.removeEventListener('abort', leave);
+      reject(error);
+    }
+    function leave() {
+      stop(signal?.reason);
+    }
+    function pump() {
+      while (queue.length && active < chainLimit) {
+        const item = queue.shift()!;
+        active++;
+        void request(item).catch(stop);
+      }
+    }
+    async function request(item: Item) {
+      try {
+        const group = await groupFor(item.fact, item.claim, true, signal);
+        if (stopped) return;
+        accept(item, group);
+      } catch (error) {
+        if (stopped) return;
+        if (error !== unanswered || !progress) {
+          stop(error === unanswered ? new Error('transport') : error);
+          return;
+        }
+        retries.set(item.claim.id, () => {
+          if (stopped || !retries.delete(item.claim.id)) return;
+          queue.unshift(item);
+          publish(new Map(retries));
+          pump();
+        });
+      }
+      active--;
+      if (!active && !queue.length && !retries.size) {
+        signal?.removeEventListener('abort', leave);
+        resolve();
+      } else {
+        publish(new Map(retries));
+        pump();
+      }
+    }
+    signal?.addEventListener('abort', leave);
+    pump();
+  });
+}
+
+/** A table may cite different files for different resident figures. All
+ * the other lineage fields and every repeated source record must agree. */
+function evidence(individual: boolean) {
+  const byLineage = new Map<string, LineageRow>();
+  const sources = new Map<string, SourceRow>();
+  function remember(key: string, group: Group) {
+    const lineage = individual
+      ? { ...group.lineage, sourceIds: [] }
+      : group.lineage;
+    const previousLineage = byLineage.get(key);
+    check(
+      !previousLineage || same(previousLineage, lineage),
+      'lineage_conflict',
+    );
+    byLineage.set(key, lineage);
+    for (const source of group.sources) {
+      const previous = sources.get(source.sourceId);
+      check(!previous || same(previous, source), 'source_conflict');
+      sources.set(source.sourceId, source);
+    }
+  }
+  return { sources, remember };
+}
+
+async function registryFor(
+  raw: unknown[],
+  claims: Claims,
+  releaseId: string,
+  individual: boolean,
+  progress?: Progress,
+) {
   const byId = new Map<string, Fact>();
   for (const value of raw) {
     const f = closed(value, FACT_KEYS) as unknown as Fact;
@@ -547,21 +692,71 @@ async function registryFor(raw: unknown[], claims: Claims, releaseId: string) {
     byId.set(f.fact_id, f);
   }
   const facts: FactBinding[] = [];
-  const lineages: LineageRow[] = [];
-  const sources = new Map<string, SourceRow>();
-  const groups = new Map<string, Group>();
-  const byLineage = new Map<string, LineageRow>();
-  const { releaseId: mounted, tables } = readReleaseSummary(
-    await read('/api/release'),
-  );
-  check(releaseId === mounted, 'mounted_release');
   const used = new Set<string>();
-  for (const claim of claims) {
+  function bind(claim: Claim) {
     check(!used.has(claim.id), 'reused_fact');
     used.add(claim.id);
     const fact = byId.get(claim.id);
     check(fact, 'missing_fact');
     verifyFact(fact, claim, releaseId);
+    facts.push({ fact, metricKey: claim.metric, presentation: 'ordinary' });
+    return { claim, fact };
+  }
+
+  const { sources, remember } = evidence(individual);
+  const lineages = new Map<string, LineageRow>();
+  function snapshot(tables: ReleaseTable[], partial = false) {
+    const bindings = partial
+      ? facts.map((binding) =>
+          lineages.has(binding.fact.fact_id)
+            ? binding
+            : { ...binding, loading: true },
+        )
+      : facts;
+    const registry = createRegistry({
+      facts: bindings,
+      lineages: [...lineages.values()],
+      tables,
+      sources: [...sources.values()],
+      releases: [{ releaseId }],
+    });
+    check(
+      bindings.every(
+        ({ fact, loading }) =>
+          loading || registry.resolve(fact.fact_id).status === 'ready',
+      ),
+      'unresolved',
+    );
+    return registry;
+  }
+
+  const items = individual ? claims.map(bind) : [];
+  if (individual) {
+    check(byId.size === claims.length, 'unused_fact');
+    if (items.length) progress?.show(snapshot([], true), new Map());
+  }
+  const { releaseId: mounted, tables } = readReleaseSummary(
+    await read('/api/release', undefined, progress?.signal),
+  );
+  check(releaseId === mounted, 'mounted_release');
+  if (items.length) {
+    let current: FactRegistry | undefined;
+    await readEach(
+      items,
+      ({ claim, fact }, group) => {
+        remember(fact.lineage_ref, group);
+        lineages.set(claim.id, { ...group.lineage, factId: claim.id });
+        current = snapshot(tables, true);
+      },
+      (retries) => progress?.show(current ?? snapshot(tables, true), retries),
+      progress,
+    );
+    return snapshot(tables);
+  }
+
+  const groups = new Map<string, Group>();
+  for (const claim of claims) {
+    const { fact } = bind(claim);
     const chainKey = claim.source
       ? fact.lineage_ref + ':' + claim.source
       : fact.lineage_ref;
@@ -569,45 +764,22 @@ async function registryFor(raw: unknown[], claims: Claims, releaseId: string) {
     let group = groups.get(key);
     if (!group) {
       group = await groupFor(fact, claim);
-      const previousLineage = byLineage.get(chainKey);
-      check(
-        !previousLineage || same(previousLineage, group.lineage),
-        'lineage_conflict',
-      );
-      byLineage.set(chainKey, group.lineage);
+      remember(chainKey, group);
       groups.set(key, group);
-      for (const source of group.sources) {
-        const previous = sources.get(source.sourceId);
-        check(!previous || same(previous, source), 'source_conflict');
-        sources.set(source.sourceId, source);
-      }
     }
-    facts.push({ fact, metricKey: claim.metric, presentation: 'ordinary' });
-    lineages.push({ ...group.lineage, factId: claim.id });
+    lineages.set(claim.id, { ...group.lineage, factId: claim.id });
   }
   check(byId.size === claims.length, 'unused_fact');
-  const registry = createRegistry({
-    facts,
-    lineages,
-    tables,
-    sources: [...sources.values()],
-    releases: [{ releaseId }],
-  });
-  check(
-    facts.every(
-      ({ fact }) => registry.resolve(fact.fact_id).status === 'ready',
-    ),
-    'unresolved',
-  );
-  return registry;
+  return snapshot(tables);
 }
 
 export async function load<T extends { entries: unknown[] }>(
   tool: Tool,
   args: object,
   parse: (raw: unknown, claims: Claims) => T,
+  progress?: ResidentProgress<T>,
 ): Promise<MarketAnswer<T>> {
-  const response = await read('/api/tools/' + tool, args);
+  const response = await read('/api/tools/' + tool, args, progress?.signal);
   const body = closed(response, [
     'tool',
     'status',
@@ -670,7 +842,22 @@ export async function load<T extends { entries: unknown[] }>(
   check(same(body.caveat_keys, missing ? [reason] : []), 'caveats');
   return {
     payload,
-    registry: await registryFor(body.facts, claims, body.release_id),
+    registry: await registryFor(
+      body.facts,
+      claims,
+      body.release_id,
+      tool === 'residents_sheet',
+      progress && {
+        signal: progress.signal,
+        visible: progress.visible,
+        show: (registry, retries) =>
+          progress.show({
+            payload,
+            registry: { ...registry, withdrawn: progress.signal },
+            retries,
+          }),
+      },
+    ),
   };
 }
 

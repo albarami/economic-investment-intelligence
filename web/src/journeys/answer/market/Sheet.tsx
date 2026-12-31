@@ -5,7 +5,14 @@ import { text, type Language } from '../../../i18n';
 import type { AnswerPartProps } from '../contract';
 import { valueWord } from '../questions';
 import { municipalityOf } from './choices';
-import { Bar, Figure, Reference, Sources, type Display } from './Market';
+import {
+  Bar,
+  canShow,
+  Figure,
+  Reference,
+  Sources,
+  type Display,
+} from './Market';
 
 type Publication = Change | Pay | Resident;
 
@@ -90,7 +97,9 @@ function Figures({
           <Figure d={d} row={{ status: 'OK', fact_id: second }} />
         </div>
       )}
-      {row.bar !== undefined && <Bar length={row.bar} />}
+      {row.bar !== undefined && canShow(d, row.fact_id) && (
+        <Bar length={row.bar} />
+      )}
     </>
   );
 }
@@ -148,7 +157,13 @@ export function Section({
         <caption>{title}</caption>
         <tbody>{children}</tbody>
       </table>
-      <Sources d={d} rows={rows} />
+      {d.residents && rows.some((row) => row.status === 'OK') ? (
+        <div className="resident-credits">
+          <Sources d={d} rows={rows} />
+        </div>
+      ) : (
+        <Sources d={d} rows={rows} />
+      )}
     </div>
   );
 }

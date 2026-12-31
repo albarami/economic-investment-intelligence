@@ -3,3 +3,5 @@ package-lock.json
 *.md
 playwright-report/
 test-results/
+# Shared wire fixture. Its test checks exact bytes and JSON.stringify layout.
+/tests/fixtures/residents-sources.json

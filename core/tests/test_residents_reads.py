@@ -156,3 +156,94 @@ def test_t8_missing_part_protocol_is_a_reason_without_a_number(case, reason):
     kind = "country_year" if case == "survey_empty" else "age"
     assert period == ""
     assert result == [{"kind": kind, "status": "NO_DATA", "reason_key": reason}]
+
+
+@pytest.mark.parametrize(
+    "raw,entries,expected",
+    [
+        ([], [], []),
+        ([{"value": Decimal(7)}], [{"kind": "age", "status": "OK", "bar": 2}], [1000]),
+        (
+            [{"value": Decimal("0.5")}],
+            [{"kind": "age", "status": "OK", "bar": 2}],
+            [1000],
+        ),
+        (
+            [{"value": Decimal(v)} for v in (1, 4, 10, 20)],
+            [
+                {"kind": kind, "status": "OK", "bar": 2}
+                for kind in ("year", "year", "municipality", "municipality")
+            ],
+            [250, 1000, 500, 1000],
+        ),
+        (
+            [{"value": Decimal(0)}, {"value": Decimal(0)}],
+            [{"kind": "age", "status": "OK", "bar": 2} for _ in range(2)],
+            [0, 0],
+        ),
+    ],
+)
+def test_shown_bars_empty_single_grouped_and_zero(raw, entries, expected):
+    from copy import deepcopy
+
+    from eii_core.calc.residents_reads import shown_bars
+
+    original = deepcopy((raw, entries))
+    result = shown_bars(raw, entries)
+    assert [entry["bar"] for entry in result] == expected
+    assert (raw, entries) == original
+    assert [tuple(entry) for entry in result] == [tuple(entry) for entry in entries]
+
+
+def test_shown_bars_exact_half_rounds_up():
+    from eii_core.calc.residents_reads import shown_bars
+
+    raw = [{"value": Decimal(1)}, {"value": Decimal(16)}]
+    entries = [{"kind": "age", "status": "OK", "bar": 0} for _ in raw]
+    assert [e["bar"] for e in shown_bars(raw, entries)] == [63, 1000]
+
+
+@settings(database=None, derandomize=True)
+@given(
+    st.lists(
+        st.tuples(
+            st.sampled_from(("year", "country_year", "municipality", "age", "age_sex")),
+            st.decimals(min_value=0, max_value=10**12, places=3),
+            st.booleans(),
+        ),
+        max_size=30,
+    )
+)
+def test_shown_bars_match_exact_fraction_and_keep_refusals(rows):
+    from fractions import Fraction
+
+    from eii_core.calc.residents_reads import shown_bars
+
+    raw = [{"kind": kind, "value": Decimal(value)} for kind, value, _ in rows]
+    entries = [
+        {"kind": kind, "bar": -1, "status": "OK"}
+        if admitted
+        else {"kind": kind, "status": "NO_DATA", "reason_key": "chain_refused"}
+        for kind, _, admitted in rows
+    ]
+    result = shown_bars(raw, entries)
+    assert len(result) == len(entries)
+    for (kind, value, admitted), before, after in zip(
+        rows, entries, result, strict=True
+    ):
+        if not admitted:
+            assert after == before
+            continue
+        maximum = max(v for k, v, ok in rows if ok and k == kind)
+        exact = Fraction(value) * 1000 / Fraction(maximum) if maximum else Fraction(0)
+        nearest = exact + Fraction(1, 2)
+        assert after == {**before, "bar": nearest.numerator // nearest.denominator}
+        assert tuple(after) == tuple(before)
+
+
+@pytest.mark.parametrize("raw,entries", [([], [{}]), ([{}], [])])
+def test_shown_bars_require_matching_internal_rows(raw, entries):
+    from eii_core.calc.residents_reads import shown_bars
+
+    with pytest.raises(ValueError, match=r"^zip\(\) argument 2 is (longer|shorter)"):
+        shown_bars(raw, entries)

@@ -461,9 +461,11 @@ first such answer and never past that 3600-second bound; 900 is a judgement,
 not a measurement. Unverified never counts as ready, and a database reported
 down is refused at once. If the service dies during the
 wait, `up` refuses it at once, and if a newly launched service never answers,
-`up` reports `startup_not_ready` and stops it. A service
-that refuses to start leaves its closed reason in `start-refused.json` in the
-state folder. PostgreSQL gives statements that build the application a separate
+`up` reports `startup_not_ready` and stops it. In the state folder's
+`start-refused.json` and on standard error, `error_code` gives the closed
+reason for the failed start (or the first failed close after normal service),
+and only if later closes fail does `close_error_codes` list their closed
+reasons in order. PostgreSQL gives statements that build the application a separate
 limit of 300 seconds, while visitors' requests keep the 4-second limit.
 
 The loader now reserves environment/database identity before either store is

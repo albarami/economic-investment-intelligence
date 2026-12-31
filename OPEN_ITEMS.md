@@ -7503,6 +7503,7 @@ run remain pending.
 - NEEDED BY: before the affected property district figures are treated as fully reviewed.
 - **CARRIED — OI-412, 2026-12-01.** Decision 0146 item 4 carries this item to S3-T11 (before the slice S3 gate).
 - STATUS 2026-12-23 (decision 0217) — CLOSED. Lead 1 accepts all 26 groups (lead ruling L-7292 item 2): each of the 19 names that rest on one language equals exactly one official district name in the right municipality, and three sales whose two names differ are settled one by one. Unmapped, missing and ambiguous names stay excluded, and a new spelling enters only by a later reviewed file. PROGRESS.md, **Decision 0217: every open row and box of slice S3 has a proof or a named place (2026-12-23)**.
+- STATUS 2026-12-31 — OPEN AGAIN; it corrects the closing line above. Lead ruling L-7292 item 2 answers one part of NEEDED: the 26 groups are accepted, and that part stays done. The other part has no recorded answer: the review of the spelling, article and zone-number proposals in the return of S2-P87. The ruling keeps unmapped names excluded and admits new spellings only by a later reviewed file; it says nothing about missing or ambiguous names. Those stay excluded because NEEDED of this entry says so, not by the ruling. Found by the read S3L1-CLOSEARD.rv3 (Google, 2026-12-31), criterion 1. NEEDED now: the recorded outcome of the review of those proposals. Owner: S3-T11, lead 1. No crosswalk row and no figure changes.
 
 ## PO-S2-32-01 — A closed set for the district crosswalk basis at load
 
@@ -7527,6 +7528,7 @@ run remain pending.
 - NEEDED BY: any later admission of partial deals.
 - **CARRIED — OI-413, 2026-12-01.** Decision 0146 item 4 carries this item to S3-T11 (before the slice S3 gate).
 - STATUS 2026-12-23 (decision 0217) — CLOSED. The comparison is made over the whole file (lead ruling L-7292 item 3): 3,077 partial deals and 264 rows with inconsistent share fields, in agreement with the trace. The counts stand in PROGRESS.md, **Decision 0217: every open row and box of slice S3 has a proof or a named place (2026-12-23)**. The meaning of the share fields stays unconfirmed, nothing on the page depends on it, and partial deals stay excluded until a later decision admits them.
+- STATUS 2026-12-31 — the closing line above stands, now with the order of its two steps. NEEDED asks for the comparison after an independent review. The review came first: S2-P86.rv1 (xAI) approved `0cbb08e4d49d42ba7ba542d01c385f2476b9570a`, the rows S2-P86 approval of 2026-11-24 in PROGRESS.md; the comparison is dated 2026-12-23 in **Decision 0217: every open row and box of slice S3 has a proof or a named place (2026-12-23)**. The read S3L1-CLOSEARD.rv3 (Google, 2026-12-31) had found no evidence of this order in its papers. Partial deals stay excluded until a later decision admits them; the meaning of the share fields stays unconfirmed.
 
 ## PO-S2-33-01 — A public name for the place-file column reader
 
@@ -8096,6 +8098,7 @@ S2-PRIVUSE.b2j — Owner: lead. The branch table at `.overnight/OUT/b2j/branch-t
 - **OPEN — OI-431, 2026-11-29.** The first records commit of train S2-50 (`474bd816`, on the pull request branch only) carries a private author address. Main is unaffected: merges are squashed under the account's no-reply address. The cause is the lead's separate train clone, which inherited a global git identity. That clone now sets the no-reply identity locally, and an author check before every push is assigned to the lead's push script. Rewriting the published branch would need a force-push, which the project rules forbid, so the commit stays as published. Owner: lead.
 - **CARRIED — OI-431, 2026-12-01.** Decision 0146 item 4 carries this item to S3-T11 (before the slice S3 gate).
 - **CLOSED — OI-431, 2026-12-23 (decision 0217).** The check before each push is in place (lead ruling L-7292 item 5): the lead's push wrapper refuses every new commit whose author or committer address is not a no-reply address, below the top commit too, and stops when it cannot read a base or a head. Its planted cases fail without it. A reader of another maker approved it (S3L2-GATERECRD.rv2, Moonshot AI, criterion 6; lead ruling L-7293 item 6). Two limits stay: a direct `git push` goes round the wrapper, and a branch that moves between the check and the push is not seen. The commit `474bd816` stays as published, because the project rules forbid a force-push.
+- STATUS 2026-12-31 — corrects the closing line above; OI-431 stays closed. What lead rulings L-7292 item 5 and L-7293 item 6 carry is this and no more: a check of the author runs before each push of the lead's push script, nine cases pass, six of them fail without it, and a reader of another maker approved it. The sentences on the committer address, on commits below the top one and on a base or a head that cannot be read are not carried by these rulings and prove nothing here. The two limits stay: a direct `git push` goes round the check, and a branch that moves between the check and the push is not seen. Found by the read S3L1-CLOSEARD.rv3 (Google, 2026-12-31).
 - **OPEN, LEAD-EVIDENCE — OI-413, 2026-11-30.** Part evidence, from the lead-shell independent C14 replay of S2-T09REC over the selected `prop_sales` receipt (sha256 `9f4867dc61cc14bd2b0f4393c1ed62632a120be1eee617582c8314a9f8c570b1`), for the one crosswalk name of the C14 example only: 2024, 6 published rows, 0 `partial_share_deal`, 6 `share_fields_inconsistent`, 0 kept; 2025, 13 published rows, 1 `partial_share_deal`, 10 `share_fields_inconsistent`, 2 kept. The producer's pin artifact gives the same kept counts ([decision 0141](docs/decisions/0141-c14-example-counts-published-rows-and-kept-deals.md), proposed). The whole-cache comparison of both exclusion counts with the trace stays owed; partial deals stay excluded.
 
 ## Train S2-52 records (2026-11-30)
@@ -11059,6 +11062,47 @@ Disagreement D2 of the same December set, the digits of the Atlas finished measu
 - CLOSES: when that is on main.
 - OWNER: lead 3.
 
+## OI-597 — Event calendars remain off pending independent code reads
+
+- ID: OI-597
+- TYPE: OPEN
+- CONCERNS: [S4-T08](TASKS.md#s4-t08--hourly-flows-for-traffic) and the release register, held outside the repository.
+- HOLD: the event calendars stay off until every read below is done and the open finding on `dated_event_rows` is resolved. A read needs its returned job, reader maker and return-file SHA-256, and an APPROVED row with the same identity in PROGRESS.md. Two different returned reads by two different makers are required for each part. No mark or ticked box opens a calendar.
+- FINDING CLOSURE: due
+- BEFORE EITHER CALENDAR IS SWITCHED ON: the control in `scripts/tests/test_calendar_off_until_read.py` is mended, each point with its planted fault. Today it refuses a switch-on because the reads are due; the six gaps below would count only once the record is filled in. Each was planted on 30 December and stayed green.
+  - (1) A read is bound to the code that was read, and falls when that code changes.
+  - (2) One return cannot stand for two reads, also not under two job names.
+  - (3) One maker cannot count under two names, such as Google and Gemini.
+  - (4) Only the exact word of approval counts; "not APPROVED" does not.
+  - (5) The finding is closed by a read of its own part, `dated_event_rows`, and by no other.
+  - (6) Every method of a new route needs a case, not GET and POST alone.
+- CLOSES: when every pair is approved in the ledger and the approved returned read that closes the finding is named above, and the six points before a switch-on are done.
+- OWNER: lead 1.
+
+| File | Part | First read | Second read |
+|---|---|---|---|
+| `custodian/src/eii_custodian/publicdata/dated_events.py` | `(imports)` | S3L1-R15GEVEMIT.rv2, Google, 4563d02d562c | due |
+| `custodian/src/eii_custodian/publicdata/dated_events.py` | `EVENT_METHOD` | S3L1-R15GEVEMIT.rv2, Google, 4563d02d562c | due |
+| `custodian/src/eii_custodian/publicdata/dated_events.py` | `EVENT_WRITER` | S3L1-R15GEVEMIT.rv2, Google, 4563d02d562c | due |
+| `custodian/src/eii_custodian/publicdata/dated_events.py` | `EVENT_TABLE` | S3L1-R15GEVEMIT.rv2, Google, 4563d02d562c | due |
+| `custodian/src/eii_custodian/publicdata/dated_events.py` | `EVENT_KEYS` | S3L1-R15GEVEMIT.rv2, Google, 4563d02d562c | due |
+| `custodian/src/eii_custodian/publicdata/dated_events.py` | `EVENT_TABLES` | S3L1-R15GEVEMIT.rv2, Google, 4563d02d562c | due |
+| `custodian/src/eii_custodian/publicdata/dated_events.py` | `EVENT_ORDER` | S3L1-R15GEVEMIT.rv2, Google, 4563d02d562c | due |
+| `custodian/src/eii_custodian/publicdata/dated_events.py` | `_parse_event_snapshot` | S3L1-R15GEVROWS.rv2, Google, 31032e8fc8b8 | due |
+| `custodian/src/eii_custodian/publicdata/dated_events.py` | `_event_calendar` | S3L2-R15PARTGARD.rv1, Google, 56da973b3fc8 | due |
+| `custodian/src/eii_custodian/publicdata/dated_events.py` | `_row_period` | S3L1-R15EVENTS.rv1, Google, 207b2a3aeb57 | due |
+| `custodian/src/eii_custodian/publicdata/dated_events.py` | `dated_event_rows` | due | due |
+| `custodian/src/eii_custodian/publicdata/dated_events.py` | `check_event_sources` | S3L2-R15PARTGARD.rv1, Google, 56da973b3fc8 | due |
+| `custodian/src/eii_custodian/publicdata/dated_events.py` | `emit_table` | S3L1-R15GEVEMIT.rv2, Google, 4563d02d562c | due |
+| `custodian/src/eii_custodian/publicdata/dated_events.py` | `_EVENT_STAMP` | S3L2-R15PARTGARD.rv1, Google, 56da973b3fc8 | due |
+| `custodian/src/eii_custodian/publicdata/dated_events.py` | `_event_instant` | S3L2-R15PARTGARD.rv1, Google, 56da973b3fc8 | due |
+| `custodian/src/eii_custodian/publicdata/dated_events.py` | `_check_event_dates` | S3L2-R15PARTGARD.rv1, Google, 56da973b3fc8 | due |
+| `custodian/src/eii_custodian/release/producer.py` | `_DATED_EVENT_TABLE` | S3L1-R15GEVEMIT.rv2, Google, 4563d02d562c | due |
+| `custodian/src/eii_custodian/release/producer.py` | `_DATED_EVENT_METHOD` | S3L1-R15GEVEMIT.rv2, Google, 4563d02d562c | due |
+| `custodian/src/eii_custodian/release/producer.py` | `_DATED_EVENT_WRITER` | S3L1-R15GEVEMIT.rv2, Google, 4563d02d562c | due |
+| `custodian/src/eii_custodian/release/producer.py` | `_DATED_EVENT_TRANSFORM` | S3L1-R15GEVEMIT.rv2, Google, 4563d02d562c | due |
+| `custodian/src/eii_custodian/release/producer.py` | `dated_event_transform` | S3L1-R15EVENTS.rv1, Google, 207b2a3aeb57 | due |
+
 ## OI-601 — Two tests of a cancelled request can fail by time alone on a busy machine
 
 - ID: OI-601
@@ -11257,6 +11301,33 @@ FAILED product/tests/test_release_off_the_loop.py::test_a_chain_opened_beside_a_
 - CLOSED IN PART, 2026-12-31: the fault that this item is named after. The repair is on main with pull request 563, `b8f9a422d7ec`. It was green under a planted head start and a load of 37 to 72, and red in five of five runs when the product was made to give the place back too early. Read on `9d7fe9194a78`: S4L1-CONFIRMTWENTYRD.rv5 (Google, APPROVED, seven of seven boxes, no finding). `python-product-4`, which holds the first test, was green in the whole test of that head: 1,284 passed.
 - STAYS OPEN: the store that could not close, "connection is busy with another call". Its cause is not known. NEEDED: the next step named above, the thread of the cancelled request held on purpose while the test ends. This item closes when that is proved or refuted and what it shows is mended.
 
+## OI-602 — The list of code changes before a release build leaves out the reviewed name lists and the source list
+
+- ID: OI-602
+- TYPE: OPEN (a gap in a step of the release work outside the product; no released figure is touched)
+- RAISED BY: lane one, 2026-12-30, while release fifteen was repaired.
+- CONCERNS: the step that moves the build folder to the release commit. It lists changes under `custodian/src`, `core/src`, `uv.lock`, `scripts/commands` and `scripts/operations` alone. The assembly and the build also read `custodian/publicdata/review/*.csv` and `custodian/publicdata/sources.yaml`, and these are not in that list.
+- EVIDENCE: request 553 added four spellings to `municipality_names.csv` and changed one field of a source. The list of 19 files that was read for the compatibility test showed neither.
+- WHAT IT MEANS: a change of a name list or of the source list can reach a build unread. No effect on a released table was found for request 553. The comparison of two candidates that stand on one assembly cannot show a change in the code or the lists that make an assembly.
+- NEEDED: the step lists all of `custodian/publicdata/` too, with a planted change that must stop it.
+- UNTIL THEN: the complete list of changed files is read by hand before each build, and the next build does not start without it.
+- CLOSES: when the step refuses the planted change.
+- OWNER: lead 1.
+- BLOCKS: no merge.
+
+## OI-603 — The check of stored query columns still passes over five forms of a column
+
+- ID: OI-603
+- TYPE: OPEN (a weak place in a check of a test; no stored query is touched)
+- RAISED BY: lane one, 2026-12-30, with planted queries while release fifteen was repaired.
+- CONCERNS: `undeclared` in `product/tests/test_stored_query_columns.py`, on `e3f5f25e2a70`. That commit closed the form of a column written without its table; the five forms were green before it too.
+- EVIDENCE, first the form that can pass every check: one alias for two tables. The function keeps the last table of an alias, so a column of the other table that its contract does not name is passed over. The whole lint decides by the scope. It refuses the two halves of a top-level `UNION ALL` and a `UNION ALL` inside a step, both as `order unproved`; its walk alone passes the first. It passes one form: a step that nothing reads, on the second table, with the outer select on the first table grouped by exactly the keys that it orders by. There the function and the lint are both green, and the planning step cannot object, for the column exists. Other scopes were not tried. (Corrected 2026-12-30: the first text gave the `UNION ALL` as the example, from a run of the walk alone; the reader of `e3f5f25e2a70`, OpenAI, found that.)
+- EVIDENCE, four forms that another check meets today: `JOIN ... USING (x)`, `NATURAL JOIN` and a bare star are refused by the lint, `product/src/eii_product/store/lint.py`, whose test runs over every packaged query. An unknown name before the dot (`x.col`) passes the lint; the planning step in the same test file is there to refuse it, shown on a small invented table.
+- WHAT IT MEANS: a later query of the first form could read a column that its contract does not name, and the suite would stay green. Today none does: not one of the 103 stored queries has one of the five forms, counted on `e3f5f25e2a70`.
+- NEEDED, in the next train: the function names each of the five forms as a fault, each with a planted query that is red before the repair. The first plant is `WITH s AS (SELECT p.period FROM pub_population_age_sex AS p) SELECT p.municipality_code, p.period, p.age_group, p.indicator FROM pub_population_age AS p WHERE p.source_id = 'x'`, grouped and ordered by the four selected columns, with `source_id` left out of the contract of `pub_population_age` alone; the answer must be that table and that column. The second is the `UNION ALL` of both tables with one alias.
+- OWNER: lead 1.
+- BLOCKS: no merge.
+
 ## OI-606 — The page audit of the opening runs close to its own limit of 600 seconds on slow hosted machines
 
 - ID: OI-606
@@ -11407,6 +11478,7 @@ FAILED product/tests/test_release_off_the_loop.py::test_a_chain_opened_beside_a_
 - RECORD: **OPEN — OI-431, 2026-11-29.** The first records commit of train S2-50 (`474bd816`, on the pull request branch only) carries a private author address. Main is unaffected: merges are squashed under the account's no-reply address. The cause is the lead's separate train clone, which inherited a global git identity. That clone now sets the no-reply identity locally, and an author check before every push is assigned to the lead's push script. Rewriting the published branch would need a force-push, which the project rules forbid, so the commit stays as published. Owner: lead.
 - RECORD: **CARRIED — OI-431, 2026-12-01.** Decision 0146 item 4 carries this item to S3-T11 (before the slice S3 gate).
 - RECORD: **CLOSED — OI-431, 2026-12-23 (decision 0217).** The check before each push is in place (lead ruling L-7292 item 5): the lead's push wrapper refuses every new commit whose author or committer address is not a no-reply address, below the top commit too, and stops when it cannot read a base or a head. Its planted cases fail without it. A reader of another maker approved it (S3L2-GATERECRD.rv2, Moonshot AI, criterion 6; lead ruling L-7293 item 6). Two limits stay: a direct `git push` goes round the wrapper, and a branch that moves between the check and the push is not seen. The commit `474bd816` stays as published, because the project rules forbid a force-push.
+- RECORD: STATUS 2026-12-31 — corrects the closing line above; OI-431 stays closed. What lead rulings L-7292 item 5 and L-7293 item 6 carry is this and no more: a check of the author runs before each push of the lead's push script, nine cases pass, six of them fail without it, and a reader of another maker approved it. The sentences on the committer address, on commits below the top one and on a base or a head that cannot be read are not carried by these rulings and prove nothing here. The two limits stay: a direct `git push` goes round the check, and a branch that moves between the check and the push is not seen. Found by the read S3L1-CLOSEARD.rv3 (Google, 2026-12-31).
 
 ## OI-432 — S2-ROWS22AB reader notes: sentences of document 03
 

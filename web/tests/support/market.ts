@@ -67,6 +67,7 @@ function mountResponses(
           ? summary
           : chains.get(path.split('/')[3] ?? '');
     return {
+      status: answer === undefined ? 404 : 200,
       ok:
         answer !== undefined &&
         init.credentials === 'same-origin' &&

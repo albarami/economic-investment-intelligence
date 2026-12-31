@@ -359,6 +359,23 @@ def _holding_part(
     return (inside or held or parts)[0]
 
 
+def _once_in_a_row(
+    corners: tuple[tuple[float, float], ...],
+) -> tuple[tuple[float, float], ...]:
+    """Keep one of each corner that stands twice or more in a row."""
+    kept: list[tuple[float, float]] = []
+    for corner in corners:
+        if not kept or kept[-1] != corner:
+            kept.append(corner)
+    return tuple(kept)
+
+
+def _different_corner_count(ring: tuple[tuple[float, float], ...]) -> int:
+    """How many corners the ring has, a closing repeat counted once."""
+    body = ring[:-1] if len(ring) > 1 and ring[0] == ring[-1] else ring
+    return len(set(body))
+
+
 def _checked(rings: object) -> tuple[_Rings, _Box]:
     """The checked corners of an outline and the box of its outer ring."""
     try:
@@ -398,8 +415,13 @@ def _checked_once(rings: object, _identity: int) -> tuple[_Rings, _Box]:
                 raise ValueError("position_invalid")
             lats.append(_coord(vertex[0], _LAT_MIN, _LAT_MAX))
             lons.append(_coord(vertex[1], _LON_MIN, _LON_MAX))
-        corners.append(tuple(zip(lats, lons, strict=True)))
-        boxes.append((min(lats), min(lons), max(lats), max(lons)))
+        cleaned = _once_in_a_row(tuple(zip(lats, lons, strict=True)))
+        if _different_corner_count(cleaned) < 3:
+            raise ValueError("position_invalid")
+        corners.append(cleaned)
+        held_lats = [corner[0] for corner in cleaned]
+        held_lons = [corner[1] for corner in cleaned]
+        boxes.append((min(held_lats), min(held_lons), max(held_lats), max(held_lons)))
     return tuple(corners), boxes[0]
 
 

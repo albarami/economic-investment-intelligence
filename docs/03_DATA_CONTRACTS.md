@@ -2312,6 +2312,17 @@ neither is refused with `source_missing`. A layer row may name only its own
 cited monthly file or the cited bare family word; another contributor keeps
 its credit but cannot stand as the named source of that row
 ([decision 0236](decisions/0236-a-figure-of-one-month-opens-its-own-file.md)).
+For a figure of the residents sheet (`residents_sheet`, which reads
+`pub_population_municipality`, `pub_population_age` and
+`pub_population_age_sex`), after the whole chain of its table is checked as
+before, `sourceIds` and `sources` name only the declared files of that table
+from which the figure's own rows come. A sum names the files of all the rows
+it adds; a share names the files of its numerator and of its denominator. A
+figure with a row whose `source_id` is not a declared source of the table, or
+a figure without a file of its own, is refused with `source_missing`, and no
+other file stands in for it. Values, identifiers, periods and units do not
+change. The population by age and sex of method card C38 is another figure,
+read from the published population grid, and keeps its complete credits.
 
 For each released source key, `sector_facts_sources` reads `kind` and the
 source's own `source_registry` credit. The three credit fields map from

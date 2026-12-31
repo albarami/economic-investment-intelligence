@@ -81,6 +81,8 @@ def _rows(table, bindings, registry):
     if table.name not in bindings:
         return rows
     values = {"source_id": bindings[table.name]}
+    if table.name == "pub_place_fsq":
+        values["date_closed"] = None  # the shared row is closed, so not shown
     if table.name == "pub_address_point":
         values.update(
             feature_key="fea-invented-address",
