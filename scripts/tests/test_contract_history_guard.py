@@ -25,6 +25,10 @@ def judge_checkout(repository: Path) -> tuple[int, tuple[str, ...], int]:
     branch itself the merge-base is the commit, so its first parent is taken.
     """
     try:
+        # A history that is cut off can still name a base, but the wrong one.
+        shallow = check.git_text(repository, "rev-parse", "--is-shallow-repository")
+        if shallow != "false":
+            raise check.CheckError("history_short")
         head = check.git_text(repository, "rev-parse", "HEAD")
         base = check.name_base(repository, head, on_base_branch=False, base_branch=MAIN)
         if base == head:
@@ -50,9 +54,7 @@ def changed() -> cases.Files:
 
 def widened() -> cases.Files:
     """A field more is a minor change; the way back would be a major one."""
-    return cases.with_schema(
-        lambda form: form["properties"].update(note={"type": ["string", "null"]})
-    )
+    return cases.with_schema(cases._nullable_added)
 
 
 def unchanged(files: cases.Files, mark: str) -> cases.Files:
@@ -94,11 +96,28 @@ def test_the_merge_commit_of_a_request_is_judged_whole(
     if moved:
         history.git("switch", "-q", "--detach", first)
         first = history.commit(
-            {**cases.start(), "main.txt": b"invented again"}, "main moves"
+            {**widened(), "main.txt": b"invented again"}, "main moves"
         )
         history.git("switch", "-q", "--detach", merged)
     main_at(history, first)
     assert reason_of(judge_checkout(tmp_path)) == (1, {"major"})
+
+
+def test_a_merged_request_is_not_blamed_for_a_later_change_of_main(
+    tmp_path: Path,
+) -> None:
+    history = cases.History(tmp_path)
+    before = history.commit(cases.start(), "the version before")
+    history.git("switch", "-q", "-c", "request")
+    history.commit(unchanged(cases.start(), "own"), "nothing of a contract")
+    history.git("switch", "-q", "main")
+    history.git("merge", "-q", "--no-ff", "-m", "the request", "request")
+    merged = history.git("rev-parse", "HEAD")
+    history.git("switch", "-q", "--detach", before)
+    main_at(history, history.commit(widened(), "main adds a field"))
+    history.git("switch", "-q", "--detach", merged)
+    code, lines, compared = judge_checkout(tmp_path)
+    assert (code, lines) == (0, ()) and compared > 1
 
 
 def test_a_change_that_main_holds_already_is_not_laid_on_a_branch(
@@ -152,6 +171,36 @@ def test_a_first_commit_and_a_short_history_refuse(tmp_path: Path) -> None:
     assert reason_of(judge_checkout(tmp_path / "copy")) == (2, {"history_short"})
 
 
+def test_a_history_that_is_cut_off_refuses_though_its_parent_can_be_read(
+    tmp_path: Path,
+) -> None:
+    history = cases.History(tmp_path / "whole")
+    for name in ("first", "second", "third"):
+        history.commit(unchanged(cases.start(), name), name)
+    source = (tmp_path / "whole").as_uri()
+    history.git("clone", "-q", "--depth", "2", source, "../copy")
+    copy = cases.History(tmp_path / "copy")
+    main_at(copy, copy.git("rev-parse", "HEAD^"))
+    assert reason_of(judge_checkout(tmp_path / "copy")) == (2, {"history_short"})
+
+
+def test_a_request_that_took_main_in_is_judged_on_its_own_change(
+    tmp_path: Path,
+) -> None:
+    history = cases.History(tmp_path)
+    history.commit(cases.start(), "the version before")
+    history.git("switch", "-q", "-c", "request")
+    history.commit(changed(), "the change")
+    history.git("switch", "-q", "main")
+    main_at(
+        history,
+        history.commit({**cases.start(), "main.txt": b"invented"}, "main goes on"),
+    )
+    history.git("switch", "-q", "request")
+    history.git("merge", "-q", "--no-ff", "-m", "main comes in", "main")
+    assert reason_of(judge_checkout(tmp_path)) == (1, {"major"})
+
+
 @pytest.mark.parametrize("broken", ["change", "base"])
 def test_the_guard_itself_turns_red(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch, broken: str
@@ -159,9 +208,14 @@ def test_the_guard_itself_turns_red(
     """The very test above is run on a broken history: without its call it passes."""
     history = cases.History(tmp_path)
     base = history.commit(cases.start(), "the version before")
-    history.commit(changed(), "the change")
     if broken == "change":
+        history.commit(changed(), "the change")
         main_at(history, base)
+        expected = (1, {"major"})
+    else:
+        history.commit(unchanged(cases.start(), "later"), "nothing of a contract")
+        expected = (2, {"base_missing"})
+    assert reason_of(judge_checkout(tmp_path)) == expected
     monkeypatch.setattr(sys.modules[__name__], "ROOT", tmp_path)
     with pytest.raises(AssertionError):
         test_the_contracts_hold_against_the_version_before()
