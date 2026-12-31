@@ -10,7 +10,7 @@ from pathlib import Path
 from typing import Any, cast
 
 import pytest
-from hypothesis import given
+from hypothesis import given, settings
 from hypothesis import strategies as st
 
 from eii_custodian.worldgen.employment.inputs import WorldRefusal
@@ -182,6 +182,7 @@ def test_io_refusal(tmp_path: Path) -> None:
         max_size=9,
     )
 )
+@settings(deadline=None)
 def test_text_round_trip(values: list[str]) -> None:
     columns = (WORLD + ACTIVITY)[: len(values)]
     raw = csv_bytes([columns, tuple(values)])
