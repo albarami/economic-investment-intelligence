@@ -47,6 +47,35 @@ CLOSED_CODES = (
     "declared_format_unit",
     "digest",
 )
+SECOND_STEP_CODES = (
+    *CLOSED_CODES,
+    "readable",
+    "columns_known",
+    "columns_present",
+    "no_identifying_column",
+    "rows_complete",
+    "whole_numbers",
+    "amounts",
+    "minimums",
+    "codes",
+    "one_row_per_cell",
+    "pooled_band_requires_pooled_activity",
+    "workforce_no_payroll",
+    "overlapping_cells",
+    "salary_rounding",
+    "missing_classification",
+    "shares",
+    "missing_further_entry",
+    "undeclared_table",
+    "sandbox_refused",
+    "unmapped_category",
+    "MISSING_TOLERANCE",
+    "FIT_OUT_OF_TOLERANCE",
+    "mismatched_period",
+    "mismatched_population",
+    "unsupported_coverage",
+    "step_failed",
+)
 NAME_PATTERN = re.compile(r"^[A-Za-z0-9._-]+\.csv$")
 DIGEST_PATTERN = re.compile(r"^[0-9a-f]{64}$")
 ROLE_PLACES = dict(tables.WORLD_MOUNT_ROLES)
@@ -373,7 +402,7 @@ def _parse_step_two(payload: bytes) -> str:
     except UnicodeDecodeError:
         # Raised below, outside this handler: the caught error holds the answer.
         text = ""
-    if text == "passed" or text in CLOSED_CODES:
+    if text == "passed" or text in SECOND_STEP_CODES:
         return text
     raise WorldAnswerError
 

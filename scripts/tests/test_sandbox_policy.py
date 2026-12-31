@@ -1024,6 +1024,9 @@ class WorldPolicyLists(unittest.TestCase):
         self, members: dict[str, int], channels: dict[str, int] | None = None
     ) -> tuple[sandbox_policy.PolicyInput, list[str]]:
         profile, layout, interpreter, descriptors = golden_layout("build-world")
+        if tables.WORLD_TABLE_ROLE in members:
+            for number, (relative, _place) in enumerate(tables.WORLD_PUBLIC_FILES, 60):
+                descriptors[layout.code_root / relative] = number
         argv = launch.build_argv(
             profile,
             layout,
@@ -1093,6 +1096,42 @@ class WorldPolicyLists(unittest.TestCase):
                 for problem in judged.problems
             )
         )
+
+    def test_policy_holds_the_two_public_files_to_the_table_step(self) -> None:
+        full = {"declaration": 40, "companies": 41, "workforce": 42}
+        places = [place for _relative, place in tables.WORLD_PUBLIC_FILES]
+        item, argv = self._world_argv(full)
+        self.assertEqual(sandbox_policy.judge(item).problems, ())
+        for place in places:
+            self.assertEqual(argv[argv.index(place) - 2], "--ro-bind-fd")
+        _, first = self._world_argv({"declaration": 40})
+        self.assertFalse(set(places) & set(first))
+        at = argv.index(places[0]) - 2
+        writable = [*argv[:at], "--bind-fd", *argv[at + 1 :]]
+        missing = [*argv[:at], *argv[at + 3 :]]
+        third = _insert(list(argv), ["--ro-bind-fd", "70", "/world-public/third.csv"])
+        early = _insert(list(first), ["--ro-bind-fd", "70", places[0]])
+        for name, planted in (
+            ("writable", writable),
+            ("missing", missing),
+            ("third", third),
+            ("first step", early),
+        ):
+            with self.subTest(name):
+                judged = sandbox_policy.judge(
+                    sandbox_policy.PolicyInput(
+                        item.profile, item.layout, item.interpreter, planted
+                    )
+                )
+                self.assertTrue(judged.problems)
+        profile, layout, interpreter, _descriptors = golden_layout("build-release")
+        release = _insert(
+            list(golden.GOLDEN_RELEASE), ["--ro-bind-fd", "70", places[0]]
+        )
+        judged = sandbox_policy.judge(
+            sandbox_policy.PolicyInput(profile, layout, interpreter, release)
+        )
+        self.assertTrue(judged.problems)
 
     def test_policy_refuses_a_member_in_build_release(self) -> None:
         profile, layout, interpreter, descriptors = golden_layout("build-release")

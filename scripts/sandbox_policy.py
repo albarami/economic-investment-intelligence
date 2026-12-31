@@ -41,6 +41,10 @@ _LOADER_DEST = "/lib64"
 _SYSTEM_GNU = "/usr/lib/x86_64-linux-gnu"
 _SYSTEM_LIB64 = "/usr/lib64"
 _SCENARIO_DEST = "/scenario/scenario.bin"
+_WORLD_PUBLIC = (
+    ("/world-public/worker_groups.csv", "world group words"),
+    ("/world-public/isic_rev4.toml", "world classification"),
+)
 _CALIBRATION_FOLDER = "/calibration"
 _CALIBRATION_PLACES = (
     ("/calibration", "calibration folder", DIRECTORY),
@@ -348,7 +352,10 @@ def expected_mounts(item: PolicyInput) -> tuple[MountRecord, ...]:
         MountRecord("imagery file " + digest, READ_ONLY)
         for _, digest in item.layout.imagery
     )
-    records.extend(_calibration_expected(item))
+    calibration = _calibration_expected(item)
+    records.extend(calibration)
+    if MountRecord("calibration companies", READ_ONLY) in calibration:
+        records.extend(MountRecord(role, READ_ONLY) for _place, role in _WORLD_PUBLIC)
     records.append(MountRecord("vault", WRITABLE))
     if staging:
         records.append(MountRecord("release staging", WRITABLE))
@@ -558,6 +565,9 @@ def _role(destination: str, item: PolicyInput) -> str:
         named[str(interpreter.alias)] = "interpreter alias"
     if destination in item.imagery_roles:
         return item.imagery_roles[destination]
+    for place, role in _WORLD_PUBLIC:
+        if destination == place:
+            return role
     if destination in _CALIBRATION_ROLE:
         return _CALIBRATION_ROLE[destination]
     if destination == _CALIBRATION_FOLDER or destination.startswith(

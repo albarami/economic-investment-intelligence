@@ -76,6 +76,16 @@ WORLD_FURTHER_ROLES = ("nationality_mix", "gender_mix", "salary_spread")
 WORLD_FIXED_NAMES = frozenset(
     {"declared_format.json", "companies.csv", "workforce.csv"}
 )
+# The public files that the world tables are compared with. Each is bound by itself
+# from the code root, and only in a run that gets the tables (``WORLD_TABLE_ROLE``).
+WORLD_TABLE_ROLE = "companies"
+WORLD_PUBLIC_FILES = (
+    (
+        "custodian/worldgen/calibration/worker_groups.csv",
+        "/world-public/worker_groups.csv",
+    ),
+    ("custodian/worldgen/isic_rev4.toml", "/world-public/isic_rev4.toml"),
+)
 
 
 @dataclass(frozen=True)

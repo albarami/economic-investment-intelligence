@@ -326,12 +326,17 @@ def check_profile(profile: tables.Profile, layout: Layout) -> None:
 
 
 def mount_sources(
-    profile: tables.Profile, layout: Layout, interpreter: Interpreter
+    profile: tables.Profile,
+    layout: Layout,
+    interpreter: Interpreter,
+    *,
+    world_tables: bool = False,
 ) -> list[tuple[Path, bool]]:
     """List every host path that becomes a mount source, in mount order.
 
     Returns:
-        ``(path, is_folder)`` pairs; only the scenario is a file.
+        ``(path, is_folder)`` pairs; the scenario, the imagery and the public
+        files that stand beside the world tables are files.
     """
     found = [(Path(folder), True) for folder in tables.SYSTEM_READ_ONLY]
     found += [(interpreter.real, True), (interpreter.venv, True)]
@@ -340,6 +345,11 @@ def mount_sources(
     if profile.scenario and layout.scenario is not None:
         found.append((layout.scenario, False))
     found += [(path, False) for path, _ in layout.imagery]
+    if world_tables:
+        found += [
+            (layout.code_root / relative, False)
+            for relative, _ in tables.WORLD_PUBLIC_FILES
+        ]
     found.append((layout.vault, True))
     if profile.staging and layout.staging is not None:
         found.append((layout.staging, True))
@@ -451,7 +461,11 @@ def _open_extensions(folder: Path, root: int) -> dict[Path, int]:
 
 
 def open_sources(
-    profile: tables.Profile, layout: Layout, interpreter: Interpreter
+    profile: tables.Profile,
+    layout: Layout,
+    interpreter: Interpreter,
+    *,
+    world_tables: bool = False,
 ) -> dict[Path, int]:
     """Check a layout against a profile and open every mount source once.
 
@@ -468,6 +482,8 @@ def open_sources(
         profile: The profile.
         layout: The host folders.
         interpreter: The interpreter folders.
+        world_tables: The run gets the world tables; it then sees the public
+            files that they are compared with.
 
     Returns:
         Each bound path with its open descriptor, in mount order (the keys of
@@ -481,7 +497,7 @@ def open_sources(
             the extension folder is not as pinned; nothing stays open then.
     """
     check_profile(profile, layout)
-    sources = mount_sources(profile, layout, interpreter)
+    sources = mount_sources(profile, layout, interpreter, world_tables=world_tables)
     for path, _ in sources:
         if not path.is_absolute():
             raise SandboxError(
@@ -629,6 +645,11 @@ def build_argv(
             if descriptor is None:
                 continue
             argv += [tables.READ_ONLY_BIND, str(descriptor), place]
+        if tables.WORLD_TABLE_ROLE in members:
+            for relative, destination in tables.WORLD_PUBLIC_FILES:
+                argv += bind(
+                    tables.READ_ONLY_BIND, layout.code_root / relative, destination
+                )
     argv += bind(tables.WRITABLE_BIND, layout.vault, str(layout.vault))
     if profile.staging and layout.staging is not None:
         argv += bind(tables.WRITABLE_BIND, layout.staging, str(layout.staging))
@@ -1164,7 +1185,9 @@ def run_in_sandbox(
         from world_inputs import WorldInputError
 
         raise WorldInputError("WORLD_INPUT_OPERATION")
-    descriptors = open_sources(profile, layout, interpreter)
+    descriptors = open_sources(
+        profile, layout, interpreter, world_tables=tables.WORLD_TABLE_ROLE in members
+    )
     try:
         argv = build_argv(
             profile,
