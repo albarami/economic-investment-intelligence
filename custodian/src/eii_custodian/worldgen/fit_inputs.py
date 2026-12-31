@@ -40,7 +40,8 @@ from eii_custodian.worldgen.family_declarations import (
 from eii_custodian.worldgen.handed_evidence import (
     declared_further,
     declared_selection,
-    require_plain,
+    nationality_figure,
+    settled,
 )
 from eii_custodian.worldgen.register.reader import RegisterInputs
 from eii_custodian.worldgen.residence.people import PeopleTable
@@ -94,8 +95,12 @@ def fit_inputs(
     left out: they never reach the fit.
     """
     _require_types(selection, further, stock, register, pay, people, public_rows)
-    # Everything below reads these more than once: their form is settled first.
-    require_plain(selection, further, admissions, undeclared)
+    # Everything below reads these more than once: it reads the settled copies.
+    selection = settled(selection, Selection | None)
+    further = settled(further, FurtherInputs | None)
+    admissions = settled(admissions, tuple[MeanAdmission, ...] | None)
+    public_means = settled(public_means, tuple[PublicMeanDeclaration, ...])
+    undeclared = settled(undeclared, frozenset[str])
     # A family is either declared or left out: both at once is a fault of the caller.
     if undeclared - missing_families(
         nationality_draw, public_size_declaration, public_means
@@ -194,10 +199,10 @@ def _refuse_nationality_subdivision(
         public_groups = {
             anchor.group
             for anchor in selection.anchors
-            if anchor.measure == "nationality_share" and anchor.origin == "public"
+            if nationality_figure(anchor) and anchor.origin == "public"
         }
         for check in selection.checks:
-            if check.public.measure != "nationality_share":
+            if not any(map(nationality_figure, (check.public, check.private))):
                 continue
             if check.public.group != check.private.group or (
                 check.public.group not in PUBLIC_NATIONALITY

@@ -25,7 +25,6 @@ from eii_custodian.worldgen.calibration.selection import (
     SourceChain,
 )
 from eii_custodian.worldgen.fit_inputs import fit_inputs
-from eii_custodian.worldgen.handed_evidence import declared_further, require_plain
 from eii_custodian.worldgen.wages.levels import MeanAdmission
 
 # Every figure below is invented for this test file.
@@ -479,7 +478,7 @@ def test_a_mean_declared_for_another_population_or_period_is_named(field, expect
 def _match(value="1000"):
     """An invented public and private mean of one kind, equal to each other."""
     chain = SourceChain(
-        source_id="invented_mean",
+        source_id="wage_occ",
         publisher="invented publisher",
         dataset="invented dataset",
         licence="invented licence",
@@ -491,7 +490,7 @@ def _match(value="1000"):
     )
     public = Anchor(
         consumer="pay",
-        source_id="invented_mean",
+        source_id="wage_occ",
         origin="public",
         population="invented_population",
         period=INVENTED_PERIOD,
@@ -600,8 +599,16 @@ def _size_evidence(*anchors):
     return fit.SizeEvidence(selection, (), INVENTED_CLASSES, "establishments", entry)
 
 
+def _figure(consumer, source, measure, **changes):
+    """The invented figure as a producer of this consumer would write it."""
+    figure = _match()[0]
+    chain = replace(figure.chain, source_id=source)
+    known = dict(consumer=consumer, source_id=source, measure=measure, chain=chain)
+    return replace(figure, **{**known, **changes})
+
+
 def _size_figure():
-    return replace(_match()[0], consumer="size", measure="establishments")
+    return _figure("size", "sec_hr_size", "establishments")
 
 
 def _size_check(public, private):
@@ -715,35 +722,6 @@ def test_the_spread_and_the_gender_state_pass_without_the_three_families(tmp_pat
     assert {row["basis"] for row in kept} == {"basic", "net"}
 
 
-def test_a_drawn_gender_table_stays_when_the_three_families_are_left_out():
-    whole = _complete_run()["further"]
-    table = replace(whole.salary, role="gender_mix", rows=({"share": "0.4"},))
-    drawn = replace(whole, gender=replace(whole.gender, status="drawn", table=table))
-    assert declared_further(drawn, families.FAMILIES).gender == drawn.gender
-
-
-def _subdivided(checks):
-    """A finer nationality than the public one, in the selection of the run."""
-    figure = replace(
-        _match()[0], consumer="nationality_share", measure="nationality_share"
-    )
-    finer = replace(figure, group="finer", origin="private_missing_detail")
-    held = _complete_run()
-    selection = replace(
-        held["selection"], checks=checks((PrivateCheck(figure, finer),))
-    )
-    return {**held, "selection": selection}
-
-
-@pytest.mark.parametrize(
-    ("form", "code"),
-    [(tuple, "FIT_UNSUPPORTED_NATIONALITY_SUBDIVISION"), (iter, "FIT_INPUT")],
-)
-def test_a_forbidden_subdivision_never_goes_with_the_values_left_out(form, code):
-    with pytest.raises(fit.CalibrationFitError, match=rf"^{code}$"):
-        fit_inputs(**_subdivided(form), undeclared=families.FAMILIES)
-
-
 @pytest.mark.parametrize(
     ("name", "family"),
     [
@@ -767,10 +745,6 @@ def test_an_unknown_family_is_never_left_out():
 
 class _Text(str):
     """A text that is not the plain type."""
-
-
-class _List(list):
-    """A list that is not the plain type."""
 
 
 class _Shares(tuple):
@@ -812,15 +786,6 @@ def test_the_whole_evidence_holds_plain_values_only(tmp_path, form):
     with pytest.raises(fit.CalibrationFitError, match=r"^FIT_INPUT$"):
         _fidelity(tmp_path, lambda _undeclared: inputs, **handed)
     assert sorted(path.name for path in tmp_path.iterdir()) == ["repo"]
-
-
-def test_a_stored_document_may_hold_plain_lists_and_nothing_else():
-    require_plain({"streams": ["one", "two"], "checks": []})
-    for rows in ([iter(())], [_Text("one")], [["one"]], _List(["one"])):
-        with pytest.raises(fit.CalibrationFitError, match=r"^FIT_INPUT$"):
-            require_plain({"streams": rows})
-    with pytest.raises(fit.CalibrationFitError, match=r"^FIT_INPUT$"):
-        require_plain(["one"])
 
 
 def test_every_field_of_the_evidence_was_looked_at_for_the_three_families():

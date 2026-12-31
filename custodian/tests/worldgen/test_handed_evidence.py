@@ -1,0 +1,338 @@
+"""The one boundary of the handed evidence, both sides of it (S4-T11)."""
+
+from dataclasses import replace
+from types import MappingProxyType
+
+import pytest
+from custodian.tests.worldgen.test_family_declarations import (
+    _complete,
+    _complete_run,
+    _fidelity,
+    _figure,
+    _match,
+    _only,
+    _pay_run,
+    _size_figure,
+)
+
+from eii_custodian.worldgen.calibration import fit
+from eii_custodian.worldgen.calibration.further import FurtherTable
+from eii_custodian.worldgen.calibration.selection import PrivateCheck, Selection
+from eii_custodian.worldgen.calibration.values import ColumnDecl
+from eii_custodian.worldgen.family_declarations import FAMILIES
+from eii_custodian.worldgen.fit_inputs import fit_inputs
+from eii_custodian.worldgen.handed_evidence import (
+    declared_further,
+    figure_families,
+    further_families,
+    settled,
+)
+
+REFUSED = pytest.raises(fit.CalibrationFitError, match=r"^FIT_INPUT$")
+NATIONALITY_FIGURES = [
+    (consumer, source, measure)
+    for consumer, source in (
+        ("nationality_share", "comp_nat_act"),
+        ("employment.stock._groups", "nationality_mix"),
+    )
+    for measure in ("nationality_share", "employees")
+]
+
+
+class _Text(str):
+    """A text that is not the plain type."""
+
+
+class _List(list):
+    """A list that is not the plain type."""
+
+
+class _OnceInside(dict):
+    """A mapping that gives its members to the first reader alone."""
+
+    def __init__(self, members):
+        super().__init__()
+        self.members = iter(members)
+
+    def __iter__(self):
+        return self.members
+
+
+class _SecondAnswer(dict):
+    """A mapping that answers the second reader with another word."""
+
+    asked = 0
+
+    def items(self):
+        self.asked += 1
+        return [("basis", "basic" if self.asked == 1 else "mean")]
+
+
+def _run(**changes):
+    held = _complete_run()
+    held["selection"] = replace(held["selection"], **changes)
+    return held
+
+
+def _door(tmp_path, inputs, code, *declared):
+    held = {name: _complete()[name] for name in declared}
+    inputs = replace(inputs, **held)
+    with pytest.raises(fit.CalibrationFitError, match=rf"^{code}$"):
+        _fidelity(tmp_path, lambda _undeclared: inputs, **held)
+    assert sorted(path.name for path in tmp_path.iterdir()) == ["repo"]
+
+
+def test_a_stored_document_may_hold_plain_lists_and_nothing_else():
+    document = {"streams": ["one", "two"], "checks": []}
+    assert settled(document, object) is document
+    for rows in ([iter(())], [_Text("one")], [["one"]], _List(["one"])):
+        with REFUSED:
+            settled({"streams": rows}, object)
+    with REFUSED:
+        settled(["one"], object)
+    with REFUSED:
+        settled({("one",): "two"}, object)
+
+
+def test_a_view_is_read_once_and_only_the_copy_is_used():
+    hidden = _SecondAnswer()
+    once = settled({"row": MappingProxyType(hidden)}, object)["row"]
+    assert type(once) is MappingProxyType
+    assert [dict(once.items()), dict(once.items())] == [{"basis": "basic"}] * 2
+    assert hidden.asked == 1
+
+
+def test_a_value_that_holds_itself_ends_in_a_refusal():
+    document = {"name": "one"}
+    document["again"] = [document]
+    with REFUSED:
+        settled(document, object)
+    document["again"] = document
+    with REFUSED:
+        settled(document, object)
+
+
+def test_a_document_that_stands_twice_is_no_cycle():
+    shared = {"name": "one"}
+    twice = {"first": shared, "rows": [shared, shared], "last": (shared, shared)}
+    assert settled(twice, object) is twice
+
+
+@pytest.mark.parametrize("field", ["value", "group", "chains", "chain"])
+def test_each_field_holds_the_type_that_its_record_declares(field):
+    wrong = replace(_match()[0], **{field: ["one"]})
+    with REFUSED:
+        settled(wrong, type(wrong))
+    settled(_match()[0], type(wrong))
+
+
+@pytest.mark.parametrize("form", [iter, list, _OnceInside, "view"])
+@pytest.mark.parametrize("name", ["anchors", "checks"])
+def test_a_selection_that_is_no_tuple_never_enters_the_assembler(form, name):
+    held = _complete_run()["selection"]
+    members = getattr(held, name)
+    if form == "view":
+        given = MappingProxyType(_OnceInside(members))
+    else:
+        given = form(members)
+    with REFUSED:
+        fit_inputs(**_run(**{name: given}), undeclared=FAMILIES)
+
+
+@pytest.mark.parametrize("identity", NATIONALITY_FIGURES)
+@pytest.mark.parametrize("side", ["private", "both"])
+def test_a_forbidden_subdivision_never_goes_with_the_values_left_out(identity, side):
+    figure = _figure(*identity)
+    finer = replace(figure, group="finer", origin="private_missing_detail")
+    # Two sides of one fine group that no public anchor holds, or one of them.
+    public = replace(finer, origin="public") if side == "both" else figure
+    checks = (PrivateCheck(public, finer),)
+    with pytest.raises(
+        fit.CalibrationFitError, match=r"^FIT_UNSUPPORTED_NATIONALITY_SUBDIVISION$"
+    ):
+        fit_inputs(**_run(checks=checks), undeclared=FAMILIES)
+
+
+@pytest.mark.parametrize("identity", NATIONALITY_FIGURES)
+def test_the_private_side_alone_can_be_a_forbidden_subdivision(identity):
+    finer = _figure(*identity, group="finer", origin="private_missing_detail")
+    checks = (PrivateCheck(_match()[0], finer),)
+    with pytest.raises(
+        fit.CalibrationFitError, match=r"^FIT_UNSUPPORTED_NATIONALITY_SUBDIVISION$"
+    ):
+        fit_inputs(**_run(checks=checks), undeclared=FAMILIES)
+
+
+def _census(**changes):
+    known = dict(class_label="", group="", activity="")
+    return _figure("census", "est_census", "establishments", **{**known, **changes})
+
+
+def test_a_figure_is_known_by_its_whole_identity():
+    assert figure_families(_census()) == frozenset()
+    assert figure_families(_size_figure()) == {"SIZE"}
+    assert figure_families(_match()[0]) == {"MEANS"}
+    for identity in NATIONALITY_FIGURES:
+        assert figure_families(_figure(*identity)) == {"NATIONALITY"}
+
+
+RELABELLED = {
+    "a size under the census": lambda: replace(_size_figure(), consumer="census"),
+    "a size with the source of the census": lambda: _figure(
+        "census", "est_census", "establishments"
+    ),
+    "a census of one group": lambda: _census(group="invented_group"),
+    "a census of one class": lambda: _census(class_label="invented_class"),
+    "a census beside the chain of a size": lambda: replace(
+        _census(), chain=_size_figure().chain
+    ),
+    "a census without a chain": lambda: replace(_census(), chain=None),
+    "employees of a nationality as a size": lambda: replace(
+        _figure(*NATIONALITY_FIGURES[1]), consumer="size"
+    ),
+    "a size as employees of a nationality": lambda: replace(
+        _figure("size", "sec_hr_size", "employees"), consumer="nationality_share"
+    ),
+}
+
+
+@pytest.mark.parametrize("name", RELABELLED)
+def test_a_figure_under_another_name_counts_as_every_family(tmp_path, name):
+    figure = RELABELLED[name]()
+    assert figure_families(figure) == FAMILIES
+    selection = Selection((figure,), (), "not_drawn")
+    _door(tmp_path, _only(selection=selection), "FIT_SPEC_MISSING")
+
+
+@pytest.mark.parametrize("family", ["SIZE", "MEANS"])
+def test_a_check_is_left_out_by_either_of_its_sides(family):
+    hidden = {"SIZE": _size_figure(), "MEANS": _match()[1]}[family]
+    public, private = (
+        lambda figure: replace(figure, origin="public"),
+        lambda figure: replace(figure, origin="private_missing_detail"),
+    )
+    total = _census()
+    checks = (
+        PrivateCheck(public(total), private(hidden)),
+        PrivateCheck(public(hidden), private(total)),
+    )
+    stays = PrivateCheck(public(total), private(total))
+    held = _run(checks=(*checks, stays))
+    whole = fit_inputs(**held).pay.selection
+    rest = fit_inputs(**held, undeclared=frozenset({family})).pay.selection
+    assert whole.checks == (*checks, stays)
+    assert rest.checks == (stays,)
+
+
+def _table(role, *columns, rows):
+    decl = tuple(ColumnDecl(name, kind) for name, kind in columns)
+    return FurtherTable(role, role + ".csv", "a" * 64, decl, rows, "2025-12", "all")
+
+
+def _gender(status="drawn"):
+    whole = _complete_run()["further"]
+    table = _table(
+        "gender_mix",
+        ("act", "activity"),
+        ("cat", "category"),
+        ("share", "share"),
+        rows=({"act": "A", "cat": "mean", "share": "0.4"},),
+    )
+    return replace(whole, gender=replace(whole.gender, status=status, table=table))
+
+
+def _moved(name):
+    """The nationality table empty in its place, and full in another one."""
+    whole = _gender()
+    full, empty = whole.nationality, replace(whole.nationality, rows=())
+    assert full.rows
+    if name == "salary":
+        return replace(whole, nationality=empty, salary=full)
+    if name == "gender":
+        return replace(
+            whole, nationality=empty, gender=replace(whole.gender, table=full)
+        )
+    renamed = replace(full, role="salary_spread")
+    return replace(whole, nationality=empty, salary=renamed)
+
+
+@pytest.mark.parametrize("name", ["salary", "gender", "renamed"])
+def test_a_table_in_the_place_of_another_is_refused_on_every_path(tmp_path, name):
+    moved = _moved(name)
+    with REFUSED:
+        fit_inputs(further=moved, undeclared=FAMILIES)
+    for path, inputs in (
+        ("outer", fit.FitInputs(further=moved)),
+        ("beside", _only(further=moved)),
+    ):
+        (tmp_path / path).mkdir()
+        _door(tmp_path / path, inputs, "FIT_INPUT")
+
+
+def _salary(change):
+    whole = _complete_run()["further"]
+    return replace(whole, salary=change(whole.salary))
+
+
+MALFORMED = {
+    "no measure column": lambda t: replace(
+        t,
+        columns=tuple(c for c in t.columns if c.kind != "measure"),
+        rows=tuple({k: v for k, v in r.items() if k != "basis"} for r in t.rows),
+    ),
+    "two measure columns": lambda t: replace(
+        t,
+        columns=(*t.columns, ColumnDecl("second", "measure")),
+        rows=tuple({**r, "second": "net"} for r in t.rows),
+    ),
+    "one column twice": lambda t: replace(t, columns=(*t.columns, t.columns[0])),
+    "a cell without a column": lambda t: replace(
+        t, rows=tuple({**r, "undeclared": "mean"} for r in t.rows)
+    ),
+    "a category column": lambda t: replace(
+        t,
+        columns=(*t.columns, ColumnDecl("grp", "category")),
+        rows=tuple({**r, "grp": "one"} for r in t.rows),
+    ),
+}
+
+
+@pytest.mark.parametrize("name", MALFORMED)
+def test_a_salary_table_of_another_shape_is_refused(name):
+    with REFUSED:
+        further_families(_salary(MALFORMED[name]))
+
+
+def test_only_the_column_of_the_measure_says_that_a_row_is_a_mean():
+    def named_mean(table):
+        rows = [{**row, "size": "mean"} for row in table.rows]
+        assert {row["basis"] for row in rows} == {"basic", "net", "mean"}
+        return replace(table, rows=tuple(rows))
+
+    whole = _salary(named_mean)
+    assert further_families(whole) == {"NATIONALITY", "MEANS"}
+    rest = declared_further(whole, frozenset({"MEANS"}))
+    kept = tuple(row for row in whole.salary.rows if row["basis"] != "mean")
+    assert rest.salary.rows == kept != ()
+    assert further_families(rest) == {"NATIONALITY"}
+
+
+def test_a_category_named_mean_is_no_pay():
+    drawn = _gender()
+    assert further_families(declared_further(drawn, FAMILIES)) == frozenset()
+
+
+def test_a_drawn_gender_table_stays_when_the_three_families_are_left_out():
+    drawn = _gender()
+    assert declared_further(drawn, FAMILIES).gender == drawn.gender
+
+
+def test_the_views_of_the_stock_arrive_as_copies_of_their_own():
+    evidence = _pay_run(*FAMILIES).pay
+    held = settled(evidence, fit.PayEvidence)
+    assert held == evidence
+    assert {type(row) for row in held.stock.stock} == {MappingProxyType}
+    assert all(
+        new is not old
+        for new, old in zip(held.stock.stock, evidence.stock.stock, strict=True)
+    )

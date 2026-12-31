@@ -34,7 +34,7 @@ from eii_custodian.worldgen.family_declarations import (
     undeclared_families,
 )
 from eii_custodian.worldgen.fit_inputs import CHECK_MAP
-from eii_custodian.worldgen.handed_evidence import handed_families, require_plain
+from eii_custodian.worldgen.handed_evidence import handed_families, settled
 from eii_custodian.worldgen.history import FrozenSpecs, freeze_specs, verify_specs
 from eii_custodian.worldgen.sealed import (
     SealedWorldError,
@@ -190,8 +190,7 @@ def _read_candidates(
     """
     code = "FIT_INPUT"
     try:
-        inputs = candidates(undeclared)
-        require_plain(inputs)
+        inputs = settled(candidates(undeclared), fit.FitInputs)
         if not undeclared & handed_families(inputs) and _true_matches(inputs):
             return inputs
         code = "FIT_SPEC_MISSING"
