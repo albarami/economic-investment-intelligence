@@ -1223,6 +1223,7 @@ def test_activity_sections_is_a_required_handoff(tmp_path: Path) -> None:
             id="unreviewed-text",
         ),
         pytest.param({"syn category": "B", "syn type": "B"}, id="different-section"),
+        pytest.param({"syn category": "B", "syn type": "A"}, id="exchanged-sections"),
         pytest.param(
             {"syn category": "A", "syn type": "B", "syn doubt": "A"},
             id="unmapped-text",
