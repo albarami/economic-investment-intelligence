@@ -18,6 +18,13 @@ from eii_custodian.worldgen.calibration.month_shape import (
     visitor_month_shape,
 )
 from eii_custodian.worldgen.calibration.month_shape import UNIT as MONTH_UNIT
+from eii_custodian.worldgen.calibration.population_ages import (
+    FEMALE_KEY,
+    MALE_KEY,
+    population_by_age_and_sex,
+)
+from eii_custodian.worldgen.calibration.population_ages import INDEX as AGE_SEX_INDEX
+from eii_custodian.worldgen.calibration.population_ages import UNIT as PERSONS
 from eii_custodian.worldgen.calibration.weekly_hours import (
     SECTIONS,
     weekly_hours_by_section,
@@ -165,5 +172,17 @@ PUBLIC_ENTRIES: tuple[ComputedRow, ...] = (
         HOURS_UNIT,
         ("isic_section", SECTIONS),
         False,
+    ),
+    ComputedRow(
+        "mob.split_anchor.population_age_sex",
+        "population_by_age_and_sex",
+        "v1",
+        population_by_age_and_sex,
+        ("pop_muni_age_sex",),
+        ("S1",),
+        PERSONS,
+        ("municipality_split", AGE_SEX_INDEX),
+        False,
+        (FEMALE_KEY, MALE_KEY),
     ),
 )
