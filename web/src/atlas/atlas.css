@@ -190,6 +190,15 @@
     margin: 0;
   }
 }
+@media (min-width: 360px) and (max-width: 389px) {
+  .atlas[data-opening-scene='opening']:lang(ar) .atlas-brand {
+    gap: var(--eii-space-1);
+    padding-inline: var(--eii-space-1);
+  }
+  .atlas[data-opening-scene='opening']:lang(ar) .topbar > button {
+    padding-inline: var(--eii-space-1);
+  }
+}
 @media (max-width: 359px) {
   .atlas .atlas-brand strong {
     display: none;

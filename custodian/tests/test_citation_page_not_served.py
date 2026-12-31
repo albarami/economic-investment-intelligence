@@ -14,6 +14,7 @@ from urllib.parse import urlsplit
 import pytest
 from custodian.tests.test_census_long_form import (
     restore_grid_cell_declaration,
+    restore_health_areas_row,
     restore_weekly_property_counts_2026_12_18,
 )
 from custodian.tests.test_production_adapters import context
@@ -90,6 +91,33 @@ ABSENCE_CAVEAT_KEYS = frozenset(
     }
 )
 BASE_ROW_COUNT = 891
+# The one added row is the centres' row with these fields of its own, among
+# them its one skip reason; the centres' note gains one sentence that names it.
+HEALTH_AREAS_ROW = "gis_phcc_areas"
+_HEALTH_AREAS_URL = "https://services.gisqatar.org.qa/server/rest/services/Vector/PHCC_CATCHMENT_2026_Q/MapServer"
+HEALTH_AREAS_FIELDS = {
+    "key": HEALTH_AREAS_ROW,
+    "source_id": HEALTH_AREAS_ROW,
+    "title_en": "PHCC_CATCHMENT_2026_Q",
+    "url": _HEALTH_AREAS_URL,
+    "landing_url": _HEALTH_AREAS_URL,
+    "columns": [
+        {"name": "HC_CODE", "type": "string"},
+        {"name": "ENAME", "type": "string"},
+        {"name": "ANAME", "type": "string"},
+        {"name": "NAME", "type": "string"},
+        {"name": "HC_REGION", "type": "integer"},
+        {"name": "REGION_NAM", "type": "string"},
+        {"name": "DIST_KEY", "type": "integer"},
+        {"name": "SHAPE", "type": "object"},
+    ],
+    "skip_reason": "held_with_gis_phcc",
+    "basis_note": "Never fetched by itself: its one layer is read with gis_phcc and held in that body, whose receipt covers it (HELD_LAYERS in fetch/registry.py); per-layer declarations in gis_layer_fields.yaml under gis_phcc.",
+}
+HEALTH_CENTRES_NOTE = "B2: also Vector/PHCC_CATCHMENT_2026_Q/MapServer layer 1; per-layer declarations in gis_layer_fields.yaml."
+HEALTH_CENTRES_HELD_NOTE = (
+    " That layer is the source gis_phcc_areas; it is held in this body."
+)
 # S2-T06 venue citation rows are asserted, then left out of the historical hash.
 VENUE_ROWS = {
     "showcase_visit_qatar/page-31e08ad6b5dd36afe18f7b632dfcdd666150f8ce46b38f3f2ea13f84803b3bce": {
@@ -1011,6 +1039,10 @@ def test_only_this_row_changes_and_only_by_the_word_and_its_note():
             row.update(PORTAL_BASE_FIELDS[row["key"]])
     from custodian.tests.test_gis_case_round_trip import NEW_METADATA, expected_new_row
 
+    # The service areas of the health centres are a row of their own that is
+    # held in the body of the centres. Assert the exact reviewed row and the
+    # centres' note, then restore the historical rows.
+    restore_health_areas_row(rows)
     venues = [row for row in rows if row["key"] in VENUE_ROWS]
     assert {row["key"] for row in venues} == set(VENUE_ROWS)
     for row in venues:
@@ -1530,7 +1562,9 @@ def test_only_this_row_changes_and_only_by_the_word_and_its_note():
     ]
     assert _canonical_rows(restored) == BASE_ROWS_SHA256
     entries = registry.load_registry()
-    assert len(entries) == BASE_ROW_COUNT + len(NEW_METADATA) + len(VENUE_ROWS) + 12
+    # The twelve citation siblings and the one row of the health service areas.
+    assert len(entries) == BASE_ROW_COUNT + len(NEW_METADATA) + len(VENUE_ROWS) + 12 + 1
+    assert [entry.key for entry in entries].count(HEALTH_AREAS_ROW) == 1
     assert {entry.key for entry in entries if entry.key in VENUE_ROWS} == set(
         VENUE_ROWS
     )

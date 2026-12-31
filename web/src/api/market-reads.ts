@@ -14,7 +14,7 @@ import {
   closed,
   FACT_KEYS,
   readReleaseSummary,
-  sourceRow,
+  lineageSource,
   text,
 } from './release';
 
@@ -557,7 +557,7 @@ async function groupFor(
     'lineage',
   );
   const sources = Array.isArray(chain.sources)
-    ? chain.sources.map(sourceRow)
+    ? chain.sources.map(lineageSource)
     : [];
   const sourceIds = Array.isArray(row.sourceIds) ? row.sourceIds.map(text) : [];
   check(!claim.source || same(sourceIds, [claim.source]), 'pay_source');

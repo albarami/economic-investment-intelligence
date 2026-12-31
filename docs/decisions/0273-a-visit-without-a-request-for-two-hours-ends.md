@@ -34,6 +34,8 @@ pressed place and drawn area is refused.
    is a clock that only goes forward.
 5. **The full list stays a refusal.** When 1,000 sessions are live, a new one gets
    `RATE_LIMITED` as before. No live session gives way to a new one.
+   [Decision 0310](0310-a-visit-that-never-came-back-makes-room.md) amends this
+   item: on a full list the oldest visit that never came back makes room.
 6. **An ended key is an unknown key.** It is never taken up again. The next
    question gets a new session, as after a restart.
 

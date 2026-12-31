@@ -55,9 +55,10 @@ export interface SourceCreditFields {
   termsReadOn?: string | null;
 }
 
-/** Metadata shared by the eleven-field mounted and height citations. */
+/** Registry metadata. Only a mounted fact lineage supplies publisherPage. */
 export interface SourceMetadata {
   publisher: string;
+  publisherPage?: string | null;
   sourceId: string;
   kind: SourceKind;
   inputClass: InputClass;

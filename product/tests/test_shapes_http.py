@@ -176,7 +176,8 @@ def test_size_type_vertex_and_shape_limits(app):
 
 def test_cap_refusal_unknown_cookie_no_allocation(app):
     clients = [Client(app) for _ in range(3)]
-    for http in clients:
+    # Each one draws twice: a visit that came back keeps its place (decision 0310).
+    for http in clients + clients:
         assert http.post("/api/areas/shapes", json=polygon()).status_code == 201
     fourth = Client(app)
     refused(fourth.post("/api/areas/shapes", json=polygon()), 429, "RATE_LIMITED")

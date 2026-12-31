@@ -45,7 +45,29 @@ async function openMap(page: Page, origin: string, query: string) {
   await expect(page.locator('.stage[data-state="ready"]')).toBeVisible();
 }
 
+/**
+ * On a phone the sheet covers the middle of the map, and the free part below
+ * it holds the sea south of the invented country. A visitor pulls the land
+ * down into that part before the press, and so does this.
+ */
+async function pullLandDown(page: Page) {
+  const stage = (await page.locator('.stage').boundingBox())!;
+  const sheet = (await page.locator('.answer-sheet').boundingBox())!;
+  if (sheet.width < stage.width - 1) return;
+  const x = stage.x + stage.width / 2;
+  const y = sheet.y + sheet.height + 10;
+  for (let pull = 0; pull < 2; pull += 1) {
+    await page.mouse.move(x, y);
+    await page.mouse.down();
+    await page.mouse.move(x, y + 120, { steps: 12 });
+    // A finger that rests before it lifts leaves the map without a swing.
+    await page.waitForTimeout(300);
+    await page.mouse.up();
+  }
+}
+
 async function pressGround(page: Page) {
+  await pullLandDown(page);
   const at = await freeGround(page);
   await page.mouse.click(at.x, at.y);
   await expect(page.locator(CARD)).toBeVisible();
@@ -138,6 +160,12 @@ for (const [width, height] of SIZES)
       await page.setViewportSize({ width, height });
       await openMap(page, mounted.origin, `lang=${language}&theme=light`);
       await pressGround(page);
+      // The short answer for a place outside the country proves no fit.
+      await expect(page.locator(CARD)).toHaveAttribute(
+        'data-phase',
+        'accepted',
+      );
+      await expect(page.locator(`${CARD} [data-slot]`).first()).toBeVisible();
       const fit = await page.locator(CARD).evaluate((card) => {
         const column = card.closest('.brief-column')!;
         return {
@@ -233,4 +261,74 @@ for (const [width, height] of PLACE_SIZES)
           return Math.max(Math.abs(pin.x - map.x), Math.abs(pin.y - map.y));
         })
         .toBeLessThan(3);
+    });
+
+/** The joined opening fixture puts district a's price outline and a covered
+ * electricity zone on the same free ground. Use the served chips and chains. */
+for (const [width, height] of [
+  [360, 640],
+  [390, 844],
+  [1440, 900],
+] as const)
+  for (const language of ['en', 'ar'] as const)
+    test(`a guide range and the zone's electricity at one place (${width}x${height} ${language})`, async ({
+      page,
+      mounted,
+    }) => {
+      await page.setViewportSize({ width, height });
+      await openMap(page, mounted.origin, `lang=${language}&theme=light`);
+      await pressGround(page);
+      const card = page.locator(CARD);
+      await expect(card).toHaveAttribute('data-phase', 'accepted');
+      const row = card.locator(
+        '[data-row="district.0.price.invented_range.per_ft2"]',
+      );
+      await expect(row.locator('[data-kind="calendar_year"]')).toHaveCount(1);
+      const pair = row.locator('.guide-range');
+      await expect(pair).toHaveAttribute('dir', 'ltr');
+      await expect(pair.locator('.guide-limit')).toHaveCount(2);
+      const ends = pair.locator('[data-fact-chip="value"]');
+      await expect(ends).toHaveCount(4);
+      await expect(ends.nth(1)).toContainText('300');
+      await expect(ends.nth(3)).toContainText('400');
+      const zone = card
+        .locator('[data-slot="multiple"] .place-row')
+        .filter({ has: page.locator('[data-fact-chip="value"]') })
+        .first();
+      await expect(zone).toContainText('2021 – 2025');
+      await expect(zone).toContainText('×');
+      await expect(zone.locator('.place-near')).not.toBeEmpty();
+      const figures = [
+        ...(await ends.all()),
+        zone.locator('[data-fact-chip="value"]'),
+      ];
+      for (const figure of figures) {
+        const id = await figure.getAttribute('data-fact-id');
+        expect(id).toBeTruthy();
+        await figure.click();
+        const drawer = page.getByRole('dialog');
+        await expect(drawer).toHaveAttribute('data-fact-id', id!);
+        await expect(
+          drawer.locator('[data-part="source"]').first(),
+        ).not.toBeEmpty();
+        if (figure === figures.at(-1))
+          await expect(drawer).toContainText('2021 – 2025');
+        await drawer.locator('.drawer-close').click();
+      }
+      const layout = await card.evaluate((element) => {
+        const column = element.closest('.brief-column')!;
+        const buttons = element.querySelectorAll(
+          '.guide-range button,[data-slot="multiple"] button',
+        );
+        return {
+          excess: column.scrollWidth - column.clientWidth,
+          targets: [...buttons].every((button) => {
+            const box = button.getBoundingClientRect();
+            return box.width >= 44 && box.height >= 44;
+          }),
+        };
+      });
+      expect(layout.excess).toBeLessThanOrEqual(1);
+      expect(layout.targets).toBe(true);
+      expect(page.url()).not.toMatch(POINT_TEXT);
     });

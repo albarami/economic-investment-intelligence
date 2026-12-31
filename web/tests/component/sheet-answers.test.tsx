@@ -4,13 +4,13 @@ import { readFileSync } from 'node:fs';
 import { StrictMode, useState } from 'react';
 import { act, cleanup, fireEvent, render } from '@testing-library/react';
 import { afterEach, expect, it, vi } from 'vitest';
+import * as sheets from '../../src/api/sheets';
 import {
   loadChanges,
   loadPay,
   loadResidents,
   occupations,
 } from '../../src/api/sheets';
-import * as sheets from '../../src/api/sheets';
 import { formatFactValue } from '../../src/facts/formatters';
 import { SourceChainDrawer } from '../../src/facts/SourceChainDrawer';
 import * as registries from '../../src/facts/registry';
@@ -367,7 +367,7 @@ const expected = {
 function population(name: Place) {
   const raw = readFileSync('tests/fixtures/residents-sources.json', 'utf8');
   expect(createHash('sha256').update(raw).digest('hex')).toBe(
-    'd33e34d9d2c58688e123331c5f7a7584783490db86d1073c59e4a5d57ce3d7c9',
+    'ec2966da3041156c54eef13413bde815390af1024c8d50a7df20b092af088248',
   );
   expect(raw).toBe(JSON.stringify(cases, null, 2) + '\n');
   expect(cases[name].body.facts).toHaveLength(totals[name]);

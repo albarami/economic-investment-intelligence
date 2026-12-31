@@ -31,7 +31,7 @@ function transport() {
     fact_id: fact.fact_id,
     release_id: fact.release_id,
     lineage: input.lineages[0],
-    sources: input.sources,
+    sources: input.sources.map((row) => ({ ...row, publisherPage: null })),
     binding: {
       metricKey: binding.metricKey,
       presentation: binding.presentation,
@@ -50,6 +50,59 @@ function transport() {
 }
 
 describe('mounted registry transport', () => {
+  it.each([null, 'https://publisher.invalid/guide'])(
+    'T6 keeps a lineage page %s',
+    async (publisherPage) => {
+      const { fact, chain } = transport();
+      Object.assign(chain.sources[0]!, { publisherPage });
+      try {
+        expect((await loadRegistryInput([fact])).sources).toEqual(
+          chain.sources,
+        );
+      } finally {
+        vi.unstubAllGlobals();
+      }
+    },
+  );
+
+  it.each([
+    undefined,
+    'javascript:alert()',
+    'http://publisher.invalid/guide',
+    'https://name@[2001:db8::1]/',
+    'https://:pwd@[2001:db8::1]/',
+    'https://@publisher.invalid/',
+    'https://publisher.invalid/page here',
+    'https://publisher.invalid:0/guide',
+    'https:///guide',
+    '',
+    false,
+  ])('T6 refuses a missing or invalid page %s', async (publisherPage) => {
+    const { fact, chain } = transport();
+    const source = chain.sources[0]!;
+    if (publisherPage === undefined)
+      Reflect.deleteProperty(source, 'publisherPage');
+    else Object.assign(source, { publisherPage });
+    try {
+      await expect(loadRegistryInput([fact])).rejects.toThrow(
+        /^chain_refused$/,
+      );
+    } finally {
+      vi.unstubAllGlobals();
+    }
+  });
+
+  it('T6 refuses publisherPage on ordinary credit rows', () => {
+    const row = { ...makeSource(), publisherPage: null };
+    expect(() => sourceRow(row)).toThrow(/^chain_refused$/);
+    const heights = heightsBody();
+    Object.assign(heights.sources[0]!, { publisherPage: null });
+    expect(readBuildingHeights(heights)).toEqual({
+      ok: false,
+      reason: 'heights_chain',
+    });
+  });
+
   it('gets each chain from the two same-origin paths with its emitted binding', async () => {
     const { fact, requests } = transport();
     const input = await loadRegistryInput([fact]);
@@ -309,7 +362,12 @@ const creditLinks = [
 describe('mounted Public credit', () => {
   it('P3 keeps the full credit of each emitted source', async () => {
     const { chain, fact } = transport();
-    const { sources, lineages } = twoSourceInput();
+    const input = twoSourceInput();
+    const { lineages } = input;
+    const sources = input.sources.map((row) => ({
+      ...row,
+      publisherPage: null,
+    }));
     chain.sources = sources;
     chain.lineage = lineages[0];
     try {
@@ -320,7 +378,7 @@ describe('mounted Public credit', () => {
     }
   });
 
-  it('requires eleven keys for heights and for mounted lineage', () => {
+  it('requires eleven keys for heights and ordinary credits', () => {
     const body = heightsBody();
     expect(readBuildingHeights(body).ok).toBe(true);
     const source = body.sources[0]!;

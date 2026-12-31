@@ -85,6 +85,25 @@ test('the answer tree passes', () => {
     includeDist: false,
   });
   assert.deepEqual(problems, []);
+
+  const tree = writeTree('guide-scope', (web) => {
+    const parts = path.join('src', 'i18n', 'parts');
+    fs.cpSync(path.join(WEB, parts), path.join(web, parts), {
+      recursive: true,
+    });
+    const list = path.join('scripts', 'part-number-words.json');
+    const entries = JSON.parse(fs.readFileSync(path.join(WEB, list), 'utf8'));
+    const withoutScope = entries.filter(
+      (row) =>
+        row.key !== 'guide.scope' ||
+        row.language !== 'ar' ||
+        row.word !== 'واحد',
+    );
+    fs.writeFileSync(path.join(web, list), JSON.stringify(withoutScope));
+  });
+  assert.deepEqual(inspectAnswer(tree), [
+    'lexicon-hit:guide.ar.json:guide.scope:واحد',
+  ]);
 });
 
 const partEntry = {

@@ -42,7 +42,7 @@ function chain(
     fact_id: fact.fact_id,
     release_id: releaseId,
     binding: { metricKey, presentation: 'ordinary', qualifiers },
-    sources,
+    sources: sources.map((row) => ({ ...row, publisherPage: null })),
     lineage: makeLineage({
       lineageId: fact.lineage_ref,
       tableName,

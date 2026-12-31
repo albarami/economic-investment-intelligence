@@ -20,6 +20,7 @@ from product.tests.transit_reads_support import (
     transit_rows,
 )
 
+from eii_product.api.release import _source_pages, lineage_answer
 from eii_product.api.results import make_answer
 from eii_product.ledger.local import LocalLedger
 
@@ -81,7 +82,11 @@ def _answer(name):
             prepare=mount.prepare_card,
         )
     body = json.loads(finish(MagicMock(spec=LocalLedger)).body)
-    chains = [mount.opened(fact["fact_id"], None) for fact in body["facts"]]
+    pages = _source_pages()
+    chains = [
+        lineage_answer(mount.opened(fact["fact_id"], None), pages)
+        for fact in body["facts"]
+    ]
     return {"body": body, "chains": chains}
 
 

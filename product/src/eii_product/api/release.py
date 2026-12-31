@@ -14,6 +14,7 @@ from dataclasses import dataclass
 from functools import cached_property
 from pathlib import Path
 from typing import Any, Literal, cast
+from urllib.parse import urlsplit
 
 from fastapi import APIRouter, Depends, Request
 from fastapi.encoders import jsonable_encoder
@@ -31,17 +32,17 @@ from eii_core.facts import (
 from eii_core.manifest import CatalogueTable, by_name
 from eii_core.reasons import reason
 from eii_product.api.area_context import trusted_seat, trusted_shapes
-from eii_product.api.building_heights import heights_from_release
+from eii_product.api.building_heights import _landing_page, heights_from_release
 from eii_product.api.playbooks import PlaybookRoute, in_worker_thread, refusal
 from eii_product.api.point_bind import (
     POINT_TABLES,
+    Named,
     PointReads,
     StoreRead,
-    feature_of,
-    here_metrics,
-    point_metric,
+    named_slots,
     refuse_other_rows,
     verify_price,
+    verify_price_words,
 )
 from eii_product.api.results import PublicResult, error_response
 from eii_product.api.workers import AnswerWorkers
@@ -51,6 +52,8 @@ from eii_product.store.protocol import ReleaseStore
 from eii_product.store.receipt import read_receipt
 from eii_product.store.release_check import (
     RELEASE_MANIFEST_COLUMNS,
+    ReleaseRefusal,
+    _loads,
     check_release,
     digest_rows,
     manifest_rows,
@@ -1265,29 +1268,57 @@ class MountedRelease:
                 or Source.model_validate(record) != _project_sources([held])[0]
             ):
                 raise ValueError("chain_refused")
+        identifiers = [fact.fact_id for fact in result.facts]
+        if any(not isinstance(key, str) for key in identifiers):
+            raise ValueError("chain_refused")
+        if len(set(identifiers)) != len(identifiers):
+            # An identifier stands once: equal or not, before or behind.
+            raise ValueError("chain_refused")
         if here:
             verify_price(self.store, area_id, self.rows, here, result.facts)
-        placed = here_metrics(here or None)
+            verify_price_words(
+                self.store.release_id, area_id, self.rows, here["land_price"]
+            )
+        meant: dict[str, Named] = {}
+        for slot in named_slots(payload, area_id):
+            if meant.setdefault(slot.fact_id, slot) != slot:
+                # One Fact has one meaning. Two slots may name it when they ask
+                # for the same metric, table, geography and qualifiers, as the
+                # centre that is among the nearest and inside the reach does.
+                raise ValueError("chain_refused")
+        if not meant.keys() <= set(identifiers):
+            # A slot names a Fact that is not among the Facts.
+            raise ValueError("chain_refused")
         facts: list[tuple[Fact, Binding]] = []
         for fact in result.facts:
-            metric = placed.get(fact.fact_id) or point_metric(fact, payload)
-            if fact.fact_id in placed:
-                # A published figure of the spot, or a count or a distance of
-                # its listed places: the chain of its own table, as a layer's.
-                facts.append((fact, Binding(metricKey=metric, qualifiers={})))
-            elif metric in {"centre_distance", "station_distance", "centres_in_radius"}:
-                key = ""
-                if metric != "centres_in_radius":
-                    key = feature_of(fact.fact_id, payload, metric)
-                source_id, retrieved = self._row_source(metric, key)
+            asked = meant.get(fact.fact_id)
+            if asked is None:
+                # A Fact that no slot names has no meaning in this answer.
+                raise ValueError("chain_refused")
+            # The identifier is made again from what the slot asks for and
+            # from the pressed place. The Fact gives its period, nothing else.
+            try:
+                made = fact_id(
+                    release_id=self.store.release_id,
+                    metric_key=asked.metric,
+                    geography=asked.geography,
+                    period=fact.period,
+                    qualifiers=asked.qualifiers,
+                )
+            except (TypeError, ValueError):
+                raise ValueError("chain_refused") from None
+            if made != fact.fact_id or fact.geography != asked.geography:
+                # A figure under the name of another: no part of it leaves.
+                raise ValueError("chain_refused")
+            if asked.metric in POINT_ROWS:
+                key = asked.qualifiers.get("feature_key", "")
+                source_id, retrieved = self._row_source(asked.metric, key)
                 facts.append(
                     (
                         fact,
                         PointBinding(
-                            metricKey=metric,
-                            qualifiers={}
-                            if metric == "centres_in_radius"
-                            else {"feature_key": key},
+                            metricKey=asked.metric,
+                            qualifiers=dict(asked.qualifiers),
                             calculation="MTH-127",
                             calculationVersion="MTH-127-v1",
                             rowSourceId=source_id,
@@ -1296,15 +1327,14 @@ class MountedRelease:
                     )
                 )
             else:
-                facts.append(
-                    (
-                        fact,
-                        Binding(
-                            metricKey="ranked_ratio",
-                            qualifiers={"utility": "electricity"},
-                        ),
-                    )
+                # A published figure of the spot, a count or a distance of its
+                # listed places, or the ratio of a holding zone: the chain of
+                # the table of its slot, compared as a card's table is. The
+                # page is shown the qualifiers that it was shown before.
+                shown = (
+                    {"utility": "electricity"} if asked.metric == "ranked_ratio" else {}
                 )
+                facts.append((fact, card_binding(asked.metric, shown, asked.table)))
         prepared = self.checked(facts, whole=True) if facts else {}
         kept = {
             key: _KeptChain(fact.lineage_ref, binding)
@@ -1406,16 +1436,47 @@ def source_records(
     return [item.model_dump() for item in _project_sources(rows)]
 
 
+SOURCE_PAGES = Path(__file__).with_name("source_pages.json")
+
+
+def _source_pages() -> dict[str, str | None]:
+    """Read the checked product table once, while building the application."""
+    try:
+        pages = _loads(SOURCE_PAGES.read_text(encoding="utf-8"))
+        if not isinstance(pages, dict) or not pages:
+            raise ValueError
+        for page in pages.values():
+            if page is not None and (
+                not _landing_page(page) or urlsplit(page).username is not None
+            ):
+                raise ValueError
+    except (OSError, ValueError, RecursionError, ReleaseRefusal):
+        raise ValueError("source_pages_invalid") from None
+    return pages
+
+
+def lineage_answer(
+    chain: Mapping[str, Any], pages: Mapping[str, str | None]
+) -> dict[str, Any]:
+    """Add links to the verified wire copy only, never to shared Source rows."""
+    answer = Chain.model_validate(chain).model_dump()
+    for source in answer["sources"]:
+        key = source["sourceId"]
+        source["publisherPage"] = pages.get(key, pages.get(key.partition("/")[0]))
+    return answer
+
+
 def build_release_router(mount: MountedRelease | None) -> APIRouter:
+    pages = _source_pages()
     limiter = AnswerWorkers(RELEASE_AT_ONCE)
     router = APIRouter(route_class=PlaybookRoute, lifespan=limiter.lifespan)
 
     async def invalid(request: Request) -> bool:
         return bool(request.query_params or await request.body())
 
-    def response(body: Mapping[str, Any], model: type[Closed]) -> JSONResponse:
+    def response(body: Mapping[str, Any]) -> JSONResponse:
         return JSONResponse(
-            content=jsonable_encoder(model.model_validate(body).model_dump()),
+            content=jsonable_encoder(body),
             headers={"X-Content-Type-Options": "nosniff"},
         )
 
@@ -1428,7 +1489,7 @@ def build_release_router(mount: MountedRelease | None) -> APIRouter:
         try:
 
             def make() -> JSONResponse:
-                return response(mount.summary(), Summary)
+                return response(Summary.model_validate(mount.summary()).model_dump())
 
             return await in_worker_thread(make, limiter)
         except Exception as error:
@@ -1449,7 +1510,7 @@ def build_release_router(mount: MountedRelease | None) -> APIRouter:
                 chain = mount.opened(fact_id, own)
                 if chain is None:
                     return refusal(404, "NOT_FOUND")
-                return response(chain, Chain)
+                return response(lineage_answer(chain, pages))
 
             return await in_worker_thread(make, limiter)
         except Exception as error:

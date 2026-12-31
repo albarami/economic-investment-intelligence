@@ -355,10 +355,10 @@ describe('height credits on the map', () => {
     return !line || !(line.textContent ?? '').includes(words);
   }
 
-  it('shows both credits while fallback heights are drawn, chips holding numerals', () => {
+  it.each(['en', 'ar'] as const)('shows both height credits (%s)', (lang) => {
     const view = render(
       <HeightCredits
-        language="en"
+        language={lang}
         drawn={['bldg_3dglobfp', 'bldg_wsf3d']}
         inputs={{
           bldg_3dglobfp: { retrievalDate: '2026-11-15', recordId: 'SYN-g' },
@@ -374,15 +374,18 @@ describe('height credits on the map', () => {
     expect(
       creditMissing(view.container, 'bldg_3dglobfp', 'Che et al. 2024'),
     ).toBe(false);
-    expect(
-      creditMissing(
-        view.container,
-        'bldg_wsf3d',
-        'WSF 3D, German Aerospace Center (DLR), CC BY 4.0',
-      ),
-    ).toBe(false);
+    const publisher =
+      lang === 'ar'
+        ? 'WSF 3D، المركز الألماني للفضاء الجوي (DLR)، CC BY 4.0'
+        : 'WSF 3D, German Aerospace Center (DLR), CC BY 4.0';
+    expect(creditMissing(view.container, 'bldg_wsf3d', publisher)).toBe(false);
     expect(numeralOutsideChip(view.container)).toBe(false);
-    const links = view.getAllByRole('link', { name: 'Landing page' });
+    const name =
+      lang === 'ar'
+        ? 'صفحة الناشر لهذه البيانات'
+        : 'Publisher’s page for this data';
+    const links = view.queryAllByRole('link', { name });
+    expect(links.map((link) => link.textContent)).toEqual([name]);
     expect(links.map((link) => link.getAttribute('href'))).toEqual([
       'https://wsf3d-landing.invalid/',
     ]);
@@ -394,13 +397,7 @@ describe('height credits on the map', () => {
     );
     const noWsf = view.container.cloneNode(true) as HTMLElement;
     noWsf.querySelector('[data-credit="bldg_wsf3d"]')?.remove();
-    expect(
-      creditMissing(
-        noWsf,
-        'bldg_wsf3d',
-        'WSF 3D, German Aerospace Center (DLR), CC BY 4.0',
-      ),
-    ).toBe(true);
+    expect(creditMissing(noWsf, 'bldg_wsf3d', publisher)).toBe(true);
   });
 
   it('names the refusal when a drawn fallback has no credit input', () => {

@@ -12,7 +12,7 @@ import {
   closed,
   FACT_KEYS,
   loadRegistryInput,
-  sourceRow,
+  lineageSource,
   text,
 } from './release';
 
@@ -321,7 +321,7 @@ async function calculation(
     'sourceIds',
     'inputClasses',
   ]);
-  const sources = list(chain.sources).map(sourceRow);
+  const sources = list(chain.sources).map(lineageSource);
   const ids = sources.map((source) => source.sourceId);
   check(
     row.lineageId === fact.lineage_ref &&

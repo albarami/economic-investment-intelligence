@@ -1,4 +1,5 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useId, useRef, useState } from 'react';
+import type { Presented } from '../controls/present';
 import type { ContextPayload } from '../cards/PublicContextCard';
 import { ContextCards, type PopulationChoice } from './ContextCards';
 import { Brief } from '../brief/Brief';
@@ -53,6 +54,9 @@ export function PublicStory({
   onNamed?: (place: PlaceCandidate, changed: boolean) => void;
 }) {
   const area = useArea();
+  const map = usePort();
+  const reasonId = useId();
+  const missing = !area.presented?.showLayers && !pending;
   return (
     <section
       className="public-story"
@@ -71,12 +75,21 @@ export function PublicStory({
         type="button"
         data-action="story-next"
         disabled={!area.presented?.showLayers || pending}
+        aria-describedby={missing ? reasonId : undefined}
         onClick={() => {
           if (selectedAreaRequest()) onRun();
         }}
       >
         {text(language, 'story.next')}
       </button>
+      {missing && (
+        <p className="story-reason" id={reasonId}>
+          {text(
+            language,
+            besideAnswer || named || !map ? 'guide.needed' : 'guide.missing',
+          )}
+        </p>
+      )}
       {pending ? <p role="status">{text(language, 'story.loading')}</p> : null}
       {failed ? (
         <p role="alert">{text(language, 'story.unavailable')}</p>
@@ -155,6 +168,14 @@ function useSitePreview(key: string | undefined) {
   return !key || key === unplaced;
 }
 
+/** The guide and picker must both drop the old name for a drawn area. */
+export function sitePlace(
+  named: PlaceCandidate | null | undefined,
+  presented: Presented | null,
+) {
+  return presented?.showLayers && !presented.namedPlace ? null : named;
+}
+
 /** Naming the site and choosing its reach are separate decisions. */
 export function SitePicker({
   language,
@@ -181,13 +202,7 @@ export function SitePicker({
     first?.scrollIntoView?.({ block: 'nearest' });
     first?.focus();
   }, [named]);
-  // An area drawn on the map is not the place that was named before it.
-  const place =
-    area.presented?.showLayers && !area.presented.namedPlace
-      ? null
-      : onNamed
-        ? named
-        : chosen;
+  const place = sitePlace(onNamed ? named : chosen, area.presented);
   const needsReach = useSitePreview(
     !area.presented && place?.place_kind === 'landmark' ? place.key : undefined,
   );

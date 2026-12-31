@@ -642,11 +642,14 @@ def test_draft_empty_later_owner_drops_earlier_projection(tmp_path):
     assert not (cache / PATH).exists()
 
 
-def test_draft_decoded_chain_agrees_with_producer(tmp_path):
+def test_draft_decoded_chain_agrees_with_producer(tmp_path, monkeypatch):
     from eii_custodian.release.assembly import decode
     from eii_custodian.release.layer_withholding import PATH, record_bytes
     from eii_custodian.release.spec_draft import DRAFT, draft
 
+    # The producer asks a health row for the source of its kind, so the one
+    # source of this fixture carries the key that a centre names.
+    monkeypatch.setitem(globals(), "LISTING_KEY", "gis_phcc")
     cache = tmp_path / "INVENTED-draft-chain"
     listing = _six_layer_cache(cache, source_id=RECEIPT_SOURCE, resolve_unresolved=True)
     document = draft(cache, listing)

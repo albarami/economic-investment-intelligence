@@ -1198,6 +1198,17 @@ def _draw_row_sources(
         raise AssemblyError("assembly_output_invalid")
     if len(sources) == 1:
         return [next(iter(sources))] * len(rows)
+    if table == "pub_health_centre":
+        # A health row carries its own source: the layer step wrote the source
+        # of its service on it. A row with none, or with a source that is not
+        # one of the table's, is never given one.
+        named: list[str] = []
+        for row in rows:
+            tag = row.get("source_id")
+            if not isinstance(tag, str) or tag not in sources:
+                raise AssemblyError("assembly_draw_lineage_ambiguous")
+            named.append(tag)
+        return named
     stored = data.get("row_sources", {}).get(table, [])
     if not isinstance(stored, list) or (stored and len(stored) != len(rows)):
         raise AssemblyError("assembly_draw_lineage_ambiguous")

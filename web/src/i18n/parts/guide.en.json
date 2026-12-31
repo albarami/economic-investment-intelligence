@@ -1,0 +1,16 @@
+{
+  "strings": {
+    "guide.scope": "This guide explores a single site through different map views.",
+    "guide.spot": "Choose a spot on the map",
+    "guide.start": "Start with a place",
+    "guide.draw": "Draw an area on the map",
+    "guide.byName": "Choose a place and a size",
+    "guide.area": "Set an area",
+    "guide.around": "Area around",
+    "guide.map": "Explore the map",
+    "guide.done": "Done",
+    "guide.open": "Not done",
+    "guide.missing": "Reading the map doesn’t choose a place or set the required area.",
+    "guide.needed": "An area is required."
+  }
+}

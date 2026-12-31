@@ -200,8 +200,10 @@ def test_session_cap_refuses_a_new_answer_before_admission(fresh):
     app = client.app
     sessions = app.state.sessions
     kept = sessions.admit(None).key
-    while not isinstance(sessions.admit(None), CapReached):
-        pass
+    # Each visit comes back once: one that never did makes room (decision 0310).
+    sessions.admit(kept)
+    while not isinstance(found := sessions.admit(None), CapReached):
+        sessions.admit(found.key)
     count, rows = sessions.count, ledger.rows()
     assert code(client.post("/api/playbooks/site_check", json={**START, **AREA})) == (
         429,

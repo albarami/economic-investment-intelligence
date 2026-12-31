@@ -63,7 +63,11 @@ import {
   type DrawModel,
   type DrawnLayer,
 } from './layers/refuse';
-import { DIRECTION_KEYS, fcFeatureClass } from './layers/ramp';
+import {
+  DIRECTION_KEYS,
+  fcFeatureClass,
+  NEUTRAL_FILL_LAYERS,
+} from './layers/ramp';
 import {
   activeUse,
   forUse,
@@ -338,13 +342,14 @@ export function Stage({
       onOpenLayer={(id, layer) => onOpenChain?.(id, undefined, layer)}
     />
   );
+  const mark = opening?.preview ?? opening?.selected;
   const controls = opening ? (
     <>
       {renderCamera('opening')}
-      {opening.selected && (
+      {mark && (
         <OpeningLegend
-          key={opening.revision}
-          point={opening.selected}
+          key={'legend-' + opening.revision}
+          point={mark}
           language={language}
         />
       )}
@@ -364,14 +369,11 @@ export function Stage({
   ) : (
     controlContent
   );
-  // BE-135 checks the key and offline switch before the tile base. A missing
-  // tile address alone does not disable the separate BE-136 geocoder.
-  const canSearch =
-    modes.satellite.available || modes.satellite.reason === 'no_address';
+  // The release's structured address lookup only needs a map that can move.
   const camera = phase === 'ready' ? result.handle?.camera : undefined;
   useEffect(() => {
-    onAddressCamera?.(canSearch && camera ? { flyTo: camera } : null);
-  }, [canSearch, camera, onAddressCamera]);
+    onAddressCamera?.(camera ? { flyTo: camera } : null);
+  }, [camera, onAddressCamera]);
   const accepted =
     directive !== null && directiveAccepted(directive.name, directive.fields);
   // One gate binds the ring, its legend and data-directive="rings" together:
@@ -717,10 +719,11 @@ export function Stage({
       <div className="map-frame" dir={direction(language)}>
         <div ref={host} className="stage-host" dir="ltr" />
       </div>
-      {opening?.selected && phase === 'ready' && result.handle && (
+      {opening && mark && phase === 'ready' && result.handle && (
         <OpeningMarks
           key={opening.revision}
-          point={opening.selected}
+          onPreviewPress={opening.preview ? opening.pressPreview : undefined}
+          point={mark}
           handle={result.handle}
           language={language}
         />
@@ -755,14 +758,16 @@ export function Stage({
       />
       {!compactControls && evidence}
       {legend ? (
-        <ActiveLegend
-          mounted={legend}
-          language={language}
-          clock={clock}
-          onOpen={onOpenChain ?? (() => undefined)}
-          onOpenLayer={(id, layer) => onOpenChain?.(id, undefined, layer)}
-          note={small ? note : null}
-        />
+        <MapDialogButton language={language} legend inert={inert}>
+          <ActiveLegend
+            mounted={legend}
+            language={language}
+            clock={clock}
+            onOpen={onOpenChain ?? (() => undefined)}
+            onOpenLayer={(id, layer) => onOpenChain?.(id, undefined, layer)}
+            note={small ? note : null}
+          />
+        </MapDialogButton>
       ) : (
         small && note
       )}
@@ -873,9 +878,16 @@ function ActiveLegend({
   const ranges = !!layer && hasGuideRanges(layer);
   if (!layer || (!ranges && !hasFill(layer))) {
     const active = layer ?? layers[0];
-    return active && (large || active.notRanked.length) ? (
+    // Keep existing inline keys for excluded areas. The other polygon keys
+    // share the phone's disclosure with the class scale.
+    const compact = !large && !active?.notRanked.length;
+    return active &&
+      (!compact ||
+        active.key === 'zoning' ||
+        NEUTRAL_FILL_LAYERS.has(active.key)) ? (
       <MarkLegend
         layer={active}
+        compact={compact}
         language={language}
         credits={draw.credits}
         handle={handle}
@@ -1190,47 +1202,71 @@ function useSmallArea(
   return enabled && small;
 }
 
-function CreditButton({
+/** The key stays inline where it fits. A short map offers the same content
+ * in the same kind of keyboard-accessible dialog as the full credits. */
+function MapDialogButton({
   language,
   children,
+  legend = false,
+  inert,
 }: {
   language: Language;
-  children: ReactElement[];
+  children: ReactElement | ReactElement[];
+  legend?: boolean;
+  inert?: boolean;
 }) {
   const trigger = useRef<HTMLButtonElement>(null);
   const dialog = useRef<HTMLDialogElement>(null);
   const [open, setOpen] = useState(false);
-  const label = text(language, 'mapModes.credits');
+  const label = text(language, legend ? 'opening.legend' : 'mapModes.credits');
   useLayoutEffect(() => {
-    if (open) dialog.current?.showModal();
-  }, [open]);
+    // A chip can open the source drawer. Suspend the native modal until
+    // the shell returns focus to that same chip in the still-mounted key.
+    if (inert) dialog.current?.close();
+    else if (open) dialog.current?.showModal();
+  }, [open, inert]);
+  const restoreFocus = () => {
+    setOpen(false);
+    trigger.current?.focus();
+  };
+  const close = () => {
+    dialog.current?.close();
+    // A key can reopen before the native close event. That event can
+    // also come from suspending the key behind a source drawer.
+    if (legend) restoreFocus();
+  };
   return (
     <>
       <button
         type="button"
         ref={trigger}
+        className={legend ? 'key-toggle' : undefined}
+        dir={direction(language)}
         aria-haspopup="dialog"
         onClick={() => setOpen(true)}
       >
         {label}
+        {legend && <span aria-hidden="true" />}
       </button>
+      {legend && !open && children}
       {open && (
         <dialog
           ref={dialog}
+          dir={direction(language)}
           aria-label={label}
+          // Escape in the source drawer can also send a native cancel to
+          // the just-restored key. Only a keydown inside it should close it.
+          onCancel={legend ? (event) => event.preventDefault() : undefined}
           onKeyDown={(event) => {
             // AreaOutline listens for Escape on the document.
             if (event.key !== 'Escape') return;
             event.stopPropagation();
             event.preventDefault();
-            event.currentTarget.close();
+            close();
           }}
-          onClose={() => {
-            setOpen(false);
-            trigger.current?.focus();
-          }}
+          onClose={legend ? undefined : restoreFocus}
         >
-          <button type="button" onClick={() => dialog.current?.close()}>
+          <button type="button" onClick={close}>
             {text(language, 'drawer.close')}
           </button>
           {children}
@@ -1255,10 +1291,14 @@ export function MapCredits({
   credit?: string;
   /** The drawn building heights; their fallback credits show while drawn. */
   heights?: BuildingHeightsRead | null;
-  opening?: { selected: Pick<OpeningPoint, 'source'> | undefined };
+  opening?: {
+    selected: Pick<OpeningPoint, 'source'> | undefined;
+    preview?: Pick<OpeningPoint, 'source'>;
+  };
   /** The drawn subject of an answer; its credits stand at every size. */
   subject?: MapSubject | null;
 }) {
+  const mark = opening?.preview ?? opening?.selected;
   // The credits name only the sources of the rows the layers draw (PUB-110).
   // The mounted area view of the open map keeps the basemap line and its
   // licence in the open and the complete list behind one button, on every
@@ -1325,17 +1365,15 @@ export function MapCredits({
       dir={direction(language)}
     >
       {base}
-      {opening?.selected && (
-        <OpeningCredit source={opening.selected.source} language={language} />
-      )}
+      {mark && <OpeningCredit source={mark.source} language={language} />}
       {subject && (
         <AnswerSubjectCredits subject={subject} language={language} />
       )}
       {compact && buildings ? (
-        <CreditButton language={language}>
+        <MapDialogButton language={language}>
           {base}
           {buildings}
-        </CreditButton>
+        </MapDialogButton>
       ) : (
         buildings
       )}

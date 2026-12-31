@@ -510,7 +510,7 @@ Egress record fields (one `egress_record` row in the `app` schema per attempted 
 
 | ID | Requirement |
 |---|---|
-| AI-83 | Arabic answers are formal Modern Standard Arabic. The response-language system message states the language explicitly. No Gulf dialect is requested; the project's research found no neutral evaluation of Gulf business register (2026-11-11). |
+| AI-83 | Arabic answers are formal Modern Standard Arabic. The response-language system message states the language explicitly. No Gulf dialect is requested; the project's research found no neutral evaluation of Gulf business register (2026-11-11). A question in Gulf or another spoken Arabic gets the same subject, place, period and unit as its formal form, or the same question back; the reply is formal in every case. |
 | AI-84 | Tool names, tool descriptions and schemas stay in English in both languages. Facts carry `label_en` and `label_ar`, so terminology never depends on generation; place names resolve through the bilingual gazetteer. |
 | AI-85 | Numerals are inserted by the application, as Western digits in both languages (`ar-QA-u-nu-latn`), from facts. The model supplies only catalogue keys and fact references. |
 | AI-86 | Every prepared Arabic string (catalogue templates, decline sentences, Plan rail labels, mode badges, prepared briefs and build-time scan lexicons) is signed off by the independent expert Arabic persona of [decision 0140](decisions/0140-independent-arabic-persona-formal-sign-off.md), of a maker other than the translator's, recorded as model review, before slice S10 closes (OI-09). An automated string-parity judge or the decision gateway may pre-screen but never approves Arabic: a 2026 study found most frontier judges lenient on Arabic tasks. |

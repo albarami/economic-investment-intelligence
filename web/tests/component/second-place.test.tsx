@@ -20,6 +20,7 @@ import {
   slotOf,
 } from '../fixtures/pressed-page';
 import {
+  addRange,
   areaIdOf,
   placeService,
   SECOND_SPOT,
@@ -191,6 +192,47 @@ describe.each(LANGUAGES)('the %s page', (language) => {
     expect(slotOf(root, 'district')).not.toBeNull();
     expect(compared(root)).toBeNull();
   });
+
+  it.each(['first', 'second'] as const)(
+    'T3 the %s place has a range beside the same use and a genuinely missing use',
+    async (side) => {
+      const service = placeService({
+        answer: (areaId, first) => {
+          const answer = spotAnswer(areaId, { first });
+          if (areaId.endsWith(FIRST_TAIL) === (side === 'first')) {
+            addRange(answer, 'commercial');
+            addRange(answer, 'ResidentialPrices', 'per_m2');
+          }
+          return answer;
+        },
+      });
+      const { root } = await mountPage({ language, service });
+      await pressGround(MIDDLE, MIDDLE);
+      expect(card(root)?.dataset.phase).toBe('accepted');
+      await pressGround(OTHER.x, OTHER.y);
+      await act1(root, 'compare');
+      const table = compared(root);
+      expect(table).not.toBeNull();
+      const opposite = side === 'first' ? 'second' : 'first';
+      const row = table?.querySelector(
+        '[data-row="district.0.price.commercial.per_ft2"]',
+      );
+      expect(
+        row?.querySelectorAll(`[data-side="${side}"] .guide-limit`)?.length,
+      ).toBe(2);
+      expect(
+        row?.querySelectorAll(
+          `[data-side="${opposite}"] [data-fact-chip="value"]`,
+        )?.length,
+      ).toBe(2);
+      expect(row?.textContent).not.toContain(t('pick.compare.absent'));
+      expect(
+        table?.querySelector(
+          `[data-row="district.0.price.ResidentialPrices.per_m2"] [data-side="${opposite}"]`,
+        )?.textContent,
+      ).toBe(t('pick.compare.absent'));
+    },
+  );
 
   it('T9 compare asks the second at the reach of the first and shows the same rows side by side', async () => {
     const service = twoPlaces();

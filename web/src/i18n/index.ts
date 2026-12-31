@@ -4,6 +4,8 @@ import ar from './ar.json' with { type: 'json' };
 import en from './en.json' with { type: 'json' };
 import answerAr from './parts/answer.ar.json' with { type: 'json' };
 import answerEn from './parts/answer.en.json' with { type: 'json' };
+import guideAr from './parts/guide.ar.json' with { type: 'json' };
+import guideEn from './parts/guide.en.json' with { type: 'json' };
 import marketAr from './parts/market.ar.json' with { type: 'json' };
 import marketEn from './parts/market.en.json' with { type: 'json' };
 import openingAr from './parts/opening.ar.json' with { type: 'json' };
@@ -23,6 +25,7 @@ const ENGLISH = {
   ...en.strings,
   ...atlasEn.strings,
   ...answerEn.strings,
+  ...guideEn.strings,
   ...marketEn.strings,
   ...openingEn.strings,
   ...pickEn.strings,
@@ -40,6 +43,7 @@ const TABLES: Readonly<
     ...ar.strings,
     ...atlasAr.strings,
     ...answerAr.strings,
+    ...guideAr.strings,
     ...marketAr.strings,
     ...openingAr.strings,
     ...pickAr.strings,
@@ -120,6 +124,7 @@ export function reviewMarks(): readonly string[] {
     ...ar.review,
     ...atlasAr.review,
     ...answerAr.review,
+    ...guideAr.review,
     ...marketAr.review,
     ...openingAr.review,
     ...pickAr.review,

@@ -6,6 +6,12 @@
     "reason": "Selects a category from the choices just listed."
   },
   {
+    "key": "guide.scope",
+    "language": "ar",
+    "word": "واحد",
+    "reason": "The tour explores a single site. No source figure is given."
+  },
+  {
     "key": "market.millions",
     "language": "ar",
     "word": "ملايين",

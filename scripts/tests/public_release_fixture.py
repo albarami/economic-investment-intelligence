@@ -303,6 +303,8 @@ def _opening_map(table: TableWrite) -> TableWrite:
 
     Each named point holds an invented Arabic name beside its English one,
     except one centre, whose row publishes none. The line publishes none.
+    The ten invented districts keep their price outlines apart, so that a
+    press on the land meets the outline of district a alone.
     """
     if table.name == SIZE_TABLE:
         # Only the opening uses the restaurant choice of the closed page.
@@ -317,6 +319,18 @@ def _opening_map(table: TableWrite) -> TableWrite:
             table.name,
             table.columns,
             tuple({**row, "unit": "persons"} for row in table.rows),
+        )
+    if table.name == "pub_land_price":
+        # The generic row of ``fixture_tables`` names none of the ten districts.
+        return TableWrite(
+            table.name,
+            table.columns,
+            tuple(
+                {**row, "geometry": _land_price_outline(str(row["district_key"]))}
+                if str(row["district_key"])[-1] in _LAND_PRICE_DISTRICTS
+                else row
+                for row in table.rows
+            ),
         )
     if table.name not in {"pub_health_centre", "pub_rail_plan"}:
         return table
@@ -878,8 +892,9 @@ def _square() -> bytes:
 
 
 # The point tests press RING and NORTH near (0.52, 0.14) on the point-zones
-# release. District a keeps the shared square there; every other district's
-# price outline sits in the far corner so that place holds one price outline.
+# release, and the browser tests press the land of the opening release. District
+# a keeps the shared square there; every other district's price outline sits in
+# the far corner so that such a place holds one price outline.
 _LAND_PRICE_DISTRICTS = "abcdefghij"
 _PRESS_PRICE_DISTRICT = "a"
 _AWAY_PRICE_ORIGIN = 2.2

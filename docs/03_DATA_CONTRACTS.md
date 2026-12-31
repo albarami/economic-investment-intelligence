@@ -703,7 +703,7 @@ and the dictionary code remains unique, as specified under
 | `pub_bank_credit` | Public | economic activity × period | `activity_key`, `period` | `publicdata` (from the source `bank_credit_act`; decision 0023 item 8) | card C41; D1 |
 | `pub_rail_plan` | Public | rail feature: a line, a planned station or a protection zone | `feature_key` | `publicdata` (from the source `gis_rail`, inside `./eii build-public`; decision 0023 item 3) | how near a planned station or a protection zone is: D2, D5, the map |
 | `pub_accident_zone` | Public | source zone × source year | `source_zone`, `period` | `publicdata` (from the source `accident`, inside `./eii build-public`, only after the live partition, measure, zone-vintage and coverage proofs of S3-T12; decision 0047) | the recorded-accident context of a source zone beside planned rail: the map; never a risk or safety verdict |
-| `pub_health_centre` | Public | health centre or its catchment | `feature_key` | `publicdata` (from the source `gis_phcc`; decision 0023 item 3) | the site context of D2 and D5; the map |
+| `pub_health_centre` | Public | health centre or its catchment | `feature_key` | `publicdata` (the centres from the source `gis_phcc`, the catchments from the source `gis_phcc_areas`, held in the body of `gis_phcc`; decision 0023 item 3) | the site context of D2 and D5; the map |
 | `pub_zoning` | Public | zoning polygon | `feature_key` | `publicdata` (from the source `gis_zoning`; decision 0023 item 3) | site fit (the reverse of D2) and a ranking criterion; the plot label (DAT-168); the map |
 | `pub_address_point` | Public | official address point | `feature_key` | `publicdata` (from the source `gis_address`; decision 0023 item 3) | the map; the plot label (DAT-168) |
 | `pub_parcel` | Public | published land parcel outline | `feature_key` | `publicdata` (from the source `gis_parcels`; decision 0023 item 3) | site fit; the plot label (DAT-168); the map |
@@ -2302,8 +2302,11 @@ The lineage projection has exactly `lineageId`, `releaseId`, `tableName`,
 also carries the existing `rowRetrievalDate` and nullable `providerUpdatedOn`,
 copied from its fixed reader's selected stored row. Each entry in `sources`
 has exactly `sourceId`, `kind`, `inputClass`, `publisher`, `datasetOrPage`,
-`licenceOrTerms`, `licenceBasis`, `termsWords`, `termsReadOn`, `retrievalDate`
-and `sha256`. For a fact of `pub_night_lights`, after the whole chain of the
+`licenceOrTerms`, `licenceBasis`, `termsWords`, `termsReadOn`, `retrievalDate`,
+`sha256` and `publisherPage`. Under [decision 0304](decisions/0304-the-source-panel-links-to-the-publishers-page.md)
+item 4, only the lineage response adds `publisherPage` after verification. It
+holds the publisher's HTTPS page from the checked product table, by exact
+source key then family, or null. For a fact of `pub_night_lights`, after the whole chain of the
 table is checked, `sourceIds` and `sources` keep of the monthly files
 (`ntl_blackmarble/` and one segment) only the one whose segment is the fact's
 own `period`, beside every other contributor in its order and beside the bare

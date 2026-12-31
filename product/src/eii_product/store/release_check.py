@@ -320,10 +320,13 @@ def _check_table(
     _require_hash(_sha256(schema_bytes), str(entry.get("schema_sha256", "")))
     columns = _parse_schema(schema_bytes)
     if name == "pub_land_price":
-        required = {("geometry", "geometry"), ("outline_meets_district", "bool")}
-        if not required <= {
-            (c.name, c.logical_type) for c in columns if not c.nullable
-        }:
+        required = {
+            ("geometry", "geometry", False),
+            ("outline_meets_district", "bool", False),
+            ("guide_price_low", "decimal(12,2)", True),
+            ("guide_price_high", "decimal(12,2)", True),
+        }
+        if not required <= {(c.name, c.logical_type, c.nullable) for c in columns}:
             raise ReleaseRefusal("release_incomplete")
     return columns
 
