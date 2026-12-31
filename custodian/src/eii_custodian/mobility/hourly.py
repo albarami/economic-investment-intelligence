@@ -96,19 +96,21 @@ class VenueShapes:
     retrieved_on: tuple[str, ...]
 
 
-def pool_venue_shapes(
+def _kept_venue_shapes(
     rows: Sequence[object],
     links: Sequence[object],
     *,
-    hours: int = HOURS,
-    entry: CacheEntry | None = None,
-) -> VenueShapes:
-    """Normalize venue-days, average within venues, then pool venues equally.
+    hours: int,
+) -> tuple[
+    tuple[BusynessRow, ...],
+    dict[str, str],
+    dict[tuple[str, str], tuple[Fraction, ...]],
+]:
+    """Normalize each venue-day, then average the kept days of each venue.
 
-    Groups and day types retain their order, including empty groups. With
-    fewer than two kept venues the count remains but shares are None: the
-    mean of one venue is its own shape, and no venue's own shape may leave
-    this function (SYN-76, SYN-86). No assumed minimum enters this step.
+    Incomplete days and zero-sum days drop out. The returned shapes stay
+    inside this module and its callers in the custodian plane; they are never
+    a public result.
     """
     checked = _check_rows(rows)
     link: dict[str, str] = {}
@@ -123,7 +125,6 @@ def pool_venue_shapes(
         if row.hour >= hours:
             raise MobilityRefusal("invalid_probability")
         venue_days[(row.place_id, row.day_of_week)].append(row)
-    # venue -> day_type -> list of venue-day share vectors.
     venue_shape_days: dict[tuple[str, str], list[tuple[Fraction, ...]]] = defaultdict(
         list
     )
@@ -140,12 +141,29 @@ def pool_venue_shapes(
             continue
         shares = tuple(Fraction(value, total) for value in counts)
         venue_shape_days[(place, DAY_TYPE_OF[day_name])].append(shares)
-    # venue -> day_type -> venue shape (equal weight over kept venue-days).
     venue_shapes: dict[tuple[str, str], tuple[Fraction, ...]] = {}
     for key, days in venue_shape_days.items():
         venue_shapes[key] = tuple(
             Fraction(sum(day[h] for day in days), len(days)) for h in range(hours)
         )
+    return checked, link, venue_shapes
+
+
+def pool_venue_shapes(
+    rows: Sequence[object],
+    links: Sequence[object],
+    *,
+    hours: int = HOURS,
+    entry: CacheEntry | None = None,
+) -> VenueShapes:
+    """Normalize venue-days, average within venues, then pool venues equally.
+
+    Groups and day types retain their order, including empty groups. With
+    fewer than two kept venues the count remains but shares are None: the
+    mean of one venue is its own shape, and no venue's own shape may leave
+    this function (SYN-76, SYN-86). No assumed minimum enters this step.
+    """
+    checked, link, venue_shapes = _kept_venue_shapes(rows, links, hours=hours)
     groups = sorted(set(link.values()))
     kept: dict[tuple[str, str], list[tuple[Fraction, ...]]] = defaultdict(list)
     for (place, day_type), shape in venue_shapes.items():
