@@ -7,6 +7,7 @@ import json
 import os
 import shutil
 import sys
+from dataclasses import replace
 from pathlib import Path
 from unittest.mock import patch
 
@@ -376,6 +377,53 @@ def test_unlisted_roles_never_mount(name):
         "WORLD_INPUT_MEMBER",
         lambda: register.register_argv("build-world", "second", {name: 90}),
     )
+
+
+@pytest.mark.parametrize(
+    "step,role",
+    [("second", role) for role in register.BUNDLE_ROLES]
+    + [("snapshot", role) for role in register.SNAPSHOT_ROLES],
+)
+def test_incomplete_set_never_mounts(step, role):
+    roles = register.BUNDLE_ROLES if step == "second" else register.SNAPSHOT_ROLES
+    members = {name: 90 for name in roles if name != role}
+    refused(
+        "WORLD_INPUT_MEMBER",
+        lambda: register.register_argv("build-world", step, members),
+    )
+
+
+@pytest.mark.parametrize(
+    "operation,step",
+    [("build-release", "second"), ("probe", "snapshot"), ("build-world", "first")],
+)
+def test_complete_set_mounts_in_its_own_operation_and_step_only(operation, step):
+    roles = register.SNAPSHOT_ROLES if step == "snapshot" else register.BUNDLE_ROLES
+    refused(
+        "WORLD_INPUT_OPERATION",
+        lambda: register.register_argv(operation, step, dict.fromkeys(roles, 90)),
+    )
+
+
+def test_bound_folders_are_checked_again_after_they_are_opened(inputs, monkeypatch):
+    """A folder that changes behind the first look still never reaches a mount."""
+    fx, staging, _ = inputs
+    layout = replace(fx.layout("build-world"), vault=staging)
+    started = []
+    monkeypatch.setattr(register.Opened, "check_layout", lambda *ignored: None)
+    monkeypatch.setattr(launch, "_start", lambda *a, **k: started.append(a))
+    with bundle(inputs) as held:
+        refused(
+            "WORLD_INPUT_ALIAS",
+            lambda: launch.run_in_sandbox(
+                "build-world",
+                layout,
+                launch.python_command("-c", "pass"),
+                register_inputs=held,
+                register_step="second",
+            ),
+        )
+    assert started == []
 
 
 # Programs below are test fixtures only. Production inside programs are out of scope.
