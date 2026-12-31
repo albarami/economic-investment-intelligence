@@ -29,7 +29,7 @@ function Subject({ row, d }: { row: Resident; d: Display }) {
 
 /**
  * Shown only when the release compared every cell and found the same figures,
- * and beside a figure of the table whose source is there.
+ * and beside a count or a share of the table whose source is there.
  */
 function Repeated({
   since,
@@ -40,12 +40,11 @@ function Repeated({
   rows: Resident[];
   d: Display;
 }) {
-  // The first count whose source is there, and without one the first such share.
-  const figures = rows.filter((r) => r.status === 'OK');
+  const known = rows.filter((r) => r.status === 'OK');
   const shown = [
-    ...figures.map((r) => r.fact_id),
-    ...figures.map((r) => r.share_fact_id),
-  ].find((id) => id && canShow(d, id));
+    ...known.map((r) => r.fact_id),
+    ...known.flatMap((r) => r.share_fact_id ?? []),
+  ].find((id) => canShow(d, id));
   if (!since || !shown) return null;
   return (
     <p className="market-remark" data-repeated-since="">

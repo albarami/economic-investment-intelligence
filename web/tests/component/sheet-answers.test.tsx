@@ -4,13 +4,13 @@ import { readFileSync } from 'node:fs';
 import { StrictMode, useState } from 'react';
 import { act, cleanup, fireEvent, render } from '@testing-library/react';
 import { afterEach, expect, it, vi } from 'vitest';
-import * as sheets from '../../src/api/sheets';
 import {
   loadChanges,
   loadPay,
   loadResidents,
   occupations,
 } from '../../src/api/sheets';
+import * as sheets from '../../src/api/sheets';
 import { formatFactValue } from '../../src/facts/formatters';
 import { SourceChainDrawer } from '../../src/facts/SourceChainDrawer';
 import * as registries from '../../src/facts/registry';
@@ -563,39 +563,40 @@ it.each(['en', 'ar'] as const)(
 );
 
 it.each(['en', 'ar'] as const)(
-  'G12 names the repeated year beside a share when no count has its source in %s',
+  'G12 names the first repeated year beside a share when no count of the table loads in %s',
   async (language) => {
     const sample = answers['residents'];
     const { waiting } = hold(sample as unknown as Population);
-    const rows = sample.body.payload.entries.flatMap((e) =>
-      e.kind === 'age' && 'fact_id' in e && e.fact_id ? [e] : [],
+    const ages = sample.body.payload.entries.flatMap((e) =>
+      e.kind === 'age' && 'share_fact_id' in e && e.share_fact_id
+        ? [{ count: e.fact_id, share: e.share_fact_id }]
+        : [],
     );
-    const counts = rows.map((e) => e.fact_id);
-    const shares = rows.flatMap((e) =>
-      'share_fact_id' in e && e.share_fact_id ? [e.share_fact_id] : [],
+    expect(ages.length).toBeGreaterThan(1);
+    const counts = sample.body.payload.entries.flatMap((e) =>
+      e.kind === 'age' && 'fact_id' in e && e.fact_id ? [e.fact_id] : [],
     );
+    const shares = ages.map((a) => a.share);
     await act(async () => {
       render(<Card language={language} />);
     });
     const remark = () =>
-      all('[data-repeated-since]').find((node) =>
-        node.textContent!.includes(sample.body.payload.age_since),
+      all('[data-repeated-since]').find(
+        (r) =>
+          r.querySelector('[data-record]')!.getAttribute('data-record') ===
+            sample.body.payload.age_since &&
+          r.closest('.market-group')?.querySelector('[data-row="age"]'),
       );
     for (let i = 0; i <= sample.body.facts.length; i++) {
-      const next = waiting.find((r) => r.id !== shares[0]);
-      await next?.answer(
-        counts.includes(next.id) || shares.includes(next.id)
-          ? offline
-          : undefined,
-      );
+      const next = waiting.find((r) => !shares.includes(r.id));
+      await next?.answer(counts.includes(next.id) ? offline : undefined);
     }
-    expect(waiting.map((r) => r.id)).toEqual([shares[0]]);
-    expect(all('tr[data-row="age"] ' + ready)).toHaveLength(0);
+    expect(waiting.map((r) => r.id)).toContain(shares[0]);
     expect(remark()).toBeUndefined();
-    await waiting[0]!.answer();
+    await waiting.find((r) => r.id === shares[1])!.answer();
     const year = remark()!.querySelector('[data-record]')!;
     fireEvent.click(year.closest('button')!);
-    expect(dialog()?.getAttribute('data-fact-id')).toBe(shares[0]);
+    expect(dialog()?.getAttribute('data-fact-id')).toBe(shares[1]);
   },
 );
 
