@@ -8,6 +8,7 @@ from __future__ import annotations
 
 import json
 import os
+import stat
 import traceback
 from dataclasses import MISSING, FrozenInstanceError, fields, replace
 from datetime import date
@@ -31,6 +32,7 @@ from eii_custodian.worldgen import build, handed_copy
 from eii_custodian.worldgen import start_conditions as start
 from eii_custodian.worldgen.employment.inputs import WorldRefusal
 from eii_custodian.worldgen.handed_sources import read_handed_sources
+from eii_custodian.worldgen.sealed import sha256
 
 ROOT = repository_root(Path(__file__))
 COMMITTED = ROOT / "custodian/worldgen/handed_sources.yaml"
@@ -231,12 +233,13 @@ class _Watch:
         self.names: dict[int, Path] = {}
         real_open, real_read = os.open, os.read
 
-        def watch_open(path, flags):
+        def watch_open(path, flags, *, dir_fd=None):
             if before is not None:
-                before(Path(path))
-            handle = real_open(path, flags)
-            self.names[handle] = Path(path).resolve()
-            self.read.setdefault(self.names[handle], 0)
+                before(Path(path) if dir_fd is None else self.names[dir_fd] / path)
+            handle = real_open(path, flags, dir_fd=dir_fd)
+            self.names[handle] = Path(os.readlink(f"/proc/self/fd/{handle}"))
+            if stat.S_ISREG(os.fstat(handle).st_mode):
+                self.read.setdefault(self.names[handle], 0)
             assert flags & (os.O_WRONLY | os.O_RDWR | os.O_CREAT | os.O_TRUNC) == 0
             return handle
 
@@ -303,6 +306,125 @@ def test_a_linked_receipt_and_a_linked_folder_are_missing(tmp_path: Path) -> Non
     assert not _held(other)
 
 
+def test_the_day_of_the_body_linked_as_the_index_opens_no_body(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """The body bears the name of the index row, so the link alone leads to it."""
+    copy = _published(tmp_path, b'{"key": "invented"}')
+    body, index = starts._body(copy), starts._index(copy)
+    index.parent.rename(tmp_path / "away")
+    index.parent.symlink_to(body.parent)
+    assert index.samefile(body)
+    watch = _Watch(monkeypatch)
+    assert not _held(copy)
+    assert watch.read == {}
+
+
+@pytest.mark.parametrize("paper", [starts._index, starts._receipt])
+def test_a_body_under_the_name_of_a_paper_is_not_read(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, paper
+) -> None:
+    copy = starts._copy(tmp_path, HANDED[0])
+    second = paper(copy)
+    second.unlink()
+    os.link(starts._body(copy), second)
+    watch = _Watch(monkeypatch)
+    assert not _held(copy)
+    assert watch.read[second.resolve()] == 0
+
+
+def test_a_body_with_a_second_name_is_still_the_body(tmp_path: Path) -> None:
+    copy = starts._copy(tmp_path, HANDED[0])
+    os.link(starts._body(copy), tmp_path / "second")
+    assert _held(copy)
+
+
+@pytest.mark.parametrize("moment", ["folder", "body", "copy"])
+def test_a_folder_exchanged_while_the_copy_is_read_leads_nowhere_else(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, moment: str
+) -> None:
+    """Before its opening the folder is a link and refuses; later it is held."""
+    copy = starts._copy(tmp_path / "kept", HANDED[0])
+    body = starts._body(copy).resolve()
+    other = tmp_path / "other"
+    other.mkdir()
+    (other / body.name).write_bytes(b"x" * (BOUND + 1))
+    seen: list[Path] = []
+
+    def exchange(path: Path) -> None:
+        seen.append(path)
+        opened = seen.count(body.parent)
+        if (moment, path, opened) in (
+            ("folder", body.parent, 2),
+            ("body", body, 2),
+        ):
+            body.parent.rename(tmp_path / "away")
+            body.parent.symlink_to(other)
+        elif moment == "copy" and len(seen) == 2:
+            copy.folder.rename(tmp_path / "away")
+            copy.folder.symlink_to(other)
+
+    watch = _Watch(monkeypatch, exchange)
+    assert _held(copy) is (moment != "folder")
+    assert (tmp_path / "away").is_dir()
+    assert not any(path.is_relative_to(other.resolve()) for path in watch.read)
+
+
+def test_another_file_put_in_the_place_of_the_body_is_measured_itself(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    copy = starts._copy(tmp_path, HANDED[0])
+    body = starts._body(copy).resolve()
+    other = tmp_path / "other"
+    other.write_bytes(b"x" * (BOUND + 1))
+
+    def exchange(path: Path) -> None:
+        if path == body:
+            os.replace(other, body)
+
+    watch = _Watch(monkeypatch, exchange)
+    assert not _held(copy)
+    assert not other.exists()
+    assert watch.read[body] == 0
+
+
+@pytest.mark.parametrize("paper", [starts._index, starts._receipt])
+@pytest.mark.parametrize("change", ["grows", "ends early"])
+def test_a_paper_that_changes_while_it_is_read_is_missing(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, paper, change: str
+) -> None:
+    copy = starts._copy(tmp_path, HANDED[0])
+    path = paper(copy)
+    whole = path.read_bytes()
+    real = os.read
+    changed: list[int] = []
+
+    def read(handle, count):
+        ours = os.fstat(handle).st_ino == path.stat().st_ino
+        if ours and change == "ends early" and not changed:
+            changed.append(1)
+            # Blanks at the end of a paper change its bytes and not its object.
+            path.write_bytes(whole[:-1])
+        chunk = real(handle, count)
+        if ours and change == "grows" and not changed:
+            changed.append(1)
+            with path.open("ab") as more:
+                more.write(b" ")
+        return chunk
+
+    if change == "ends early":
+        path.write_bytes(whole + b" ")
+        whole = path.read_bytes()
+        if paper is starts._receipt:
+            index = starts._index(copy)
+            row = json.loads(index.read_bytes())
+            row["receipt_sha256"] = sha256(whole[:-1])
+            index.write_text(json.dumps(row))
+    monkeypatch.setattr(handed_copy.os, "read", read)
+    assert not _held(copy)
+    assert changed == [1]
+
+
 def _published(folder: Path, body: bytes) -> start.SourceCopy:
     key = HANDED[0]
     side = {"source_id": key, "key": key, "retrieved_utc": starts.STAMP}
@@ -339,6 +461,19 @@ def test_a_name_or_a_size_in_another_form_is_missing(
     assert not _held(copy)
     with pytest.raises(SnapshotError):
         read_snapshot(copy.folder, copy.identity)
+
+
+def test_a_copy_kept_under_another_form_of_name_is_missing(tmp_path: Path) -> None:
+    """All its papers agree; only the name is no hash, and the cache refuses it."""
+    copy = starts._copy(tmp_path, HANDED[0])
+    index, receipt = starts._index(copy), starts._receipt(copy)
+    row = json.loads(index.read_bytes())
+    row |= {"identity": "short", "receipt": f"{receipt.parent.name}/short.meta.json"}
+    receipt.rename(receipt.with_name("short.meta.json"))
+    index.with_name("short.json").write_text(json.dumps(row))
+    assert not _held(replace(copy, identity="short"))
+    with pytest.raises(SnapshotError):
+        read_snapshot(copy.folder, "short")
 
 
 def test_a_body_exchanged_before_the_opening_is_measured_itself(
@@ -438,6 +573,7 @@ def test_the_reader_of_a_copy_only_reads() -> None:
     assert names & starts.WRITERS == {"open"}
     assert {name for name in names if name.startswith("O_")} == {
         "O_RDONLY",
+        "O_DIRECTORY",
         "O_NOFOLLOW",
         "O_NONBLOCK",
         "O_CLOEXEC",
