@@ -73,6 +73,7 @@ INPUT_BYTES = (
     '"workforce":["/calibration/workforce.csv","' + C + '"]},'
     '"code_commit":"' + COMMIT + '",'
     '"command":["bwrap","--ro-bind","/calibration","/calibration","--chdir","/"],'
+    '"computed_entries":"absent",'
     '"group_list":["/world/groups.json","' + B + '"],'
     '"groups":{"declaration_sha256":"' + F + '","mix_sha256":"' + A + '",'
     '"status":"passed","words_sha256":"' + E + '"},'
@@ -80,7 +81,7 @@ INPUT_BYTES = (
     '"scale":"1/2",'
     '"scenario_commitment":["/scenario/commitment.json","' + C + '"],'
     '"scenario_plaintext":["/scenario/world.json","' + PLAIN + '"],'
-    '"seed":"' + SEED + '","version":"unsigned-world-input-record.v1"}'
+    '"seed":"' + SEED + '","version":"unsigned-world-input-record.v2"}'
 ).encode()
 IDENTITY = hashlib.sha256(INPUT_BYTES).hexdigest()
 EXACT_BYTES = (
@@ -109,6 +110,7 @@ def build(**changes: Any) -> record_module.UnsignedInputRecord:
     args: dict[str, Any] = {
         "command": tuple(parts()["command"]),
         "public_files": tuple(tuple(row) for row in parts()["public_files"]),
+        "computed_entries": record_module.ABSENT,
         "calibration_manifest": ("/world/manifest.json", B),
         "scenario": SCENARIO,
         "scenario_places": ("/scenario/world.json", "/scenario/commitment.json"),
@@ -383,7 +385,7 @@ def test_t3_one_form(case: str) -> None:
         body = body[:-1] + b',"seed":"' + SEED.encode() + b'"}'
     elif case == "version":
         body = body.replace(
-            b"unsigned-world-input-record.v1", b"unsigned-world-input-record.v2"
+            b"unsigned-world-input-record.v2", b"unsigned-world-input-record.v3"
         )
     elif case == "utf8":
         body = b"\xff"

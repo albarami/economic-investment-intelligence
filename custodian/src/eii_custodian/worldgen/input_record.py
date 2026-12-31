@@ -16,6 +16,11 @@ from typing import Any, Literal
 from eii_custodian.worldgen.calibration.declared import ROLES
 from eii_custodian.worldgen.calibration.groups import ConfirmedGroups
 from eii_custodian.worldgen.calibration.values import _hidden
+from eii_custodian.worldgen.computed_part import (
+    ComputedEntryRecord,
+    encode_computed_entries,
+    validate_computed_entries,
+)
 from eii_custodian.worldgen.employment.constants import (
     RECORD_FILE_PLACE_PARTS,
     RECORD_PAIR,
@@ -32,7 +37,7 @@ from eii_custodian.worldgen.sealed import (
     write_new_file,
 )
 
-VERSION = "unsigned-world-input-record.v1"
+VERSION = "unsigned-world-input-record.v2"
 ABSENT: Literal["absent"] = "absent"
 CALIBRATION_ROLES = ROLES | {"declaration", "companies", "workforce"}
 FILE_PARTS = (
@@ -46,6 +51,7 @@ INPUT_PARTS = frozenset(
         "version",
         "command",
         "public_files",
+        "computed_entries",
         "calibration_manifest",
         "scenario_plaintext",
         "scenario_commitment",
@@ -203,6 +209,7 @@ def _read(body: bytes, roots: frozenset[str]) -> str:
         refuse("RECORD_SHAPE")
     _command(document["command"], roots)
     _files(document, roots)
+    validate_computed_entries(document)
     _groups(document)
     if (
         type(document["code_commit"]) is not str
@@ -267,6 +274,7 @@ def build_identity(
     *,
     command: tuple[str, ...],
     public_files: tuple[FileDigest, ...] | Literal["absent"],
+    computed_entries: tuple[ComputedEntryRecord, ...] | Literal["absent"],
     calibration_manifest: OptionalFile,
     scenario: AdmittedScenario | Literal["absent"],
     scenario_places: tuple[str, str] | Literal["absent"],
@@ -313,6 +321,7 @@ def build_identity(
         "version": VERSION,
         "command": command,
         "public_files": public_files,
+        "computed_entries": encode_computed_entries(computed_entries),
         "calibration_manifest": calibration_manifest,
         "scenario_plaintext": plaintext,
         "scenario_commitment": commitment,
@@ -332,6 +341,7 @@ def build_identity(
     if failed:
         refuse("RECORD_SHAPE")
     _files(document, roots)
+    validate_computed_entries(document)
     document["build_identity_sha256"] = _identity(document)
     return UnsignedInputRecord(canonical(document), roots=roots)
 
