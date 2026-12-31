@@ -24,7 +24,7 @@ from eii_custodian.worldgen.computed_run import run_computed
 from eii_custodian.worldgen.sealed import canonical
 
 KEYS = ("mob.hotel_occupancy", "mob.summer_discretionary_proxy")
-READY = (*KEYS, "mob.visitor_share_by_municipality")
+READY = (*KEYS, "mob.visitor_share_by_municipality", "mob.visitor_month_shape")
 SOURCES = ("hotel_segment", "transit_monthly")
 MARKS = ("S36", "S15")
 UNITS = (
@@ -67,11 +67,13 @@ def test_closed_rows():
         "mean_hotel_occupancy",
         "summer_rider_ratio",
         "municipal_hotel_shares",
+        "museum_month_shape",
     )
     assert tuple(row.function for row in rows) == (
         public_entries.hotel_occupancy,
         public_entries.summer_discretionary_proxy,
         public_entries.hotel_share_by_municipality,
+        public_entries.visitor_month_shape,
     )
     for index, row in enumerate(rows[:2]):
         assert row.version == "v1"
@@ -89,6 +91,13 @@ def test_closed_rows():
     )
     assert share.result[0] == "municipality_code"
     assert share.needs_complete_years is False
+    months = rows[3]
+    assert months.version == "v1"
+    assert months.source_keys == ("visits_museum",)
+    assert months.source_ids == ("S37",)
+    assert months.unit == "share of the visits of a year"
+    assert months.result[0] == "month"
+    assert months.needs_complete_years is True
 
 
 @pytest.mark.parametrize("index", [0, 1])

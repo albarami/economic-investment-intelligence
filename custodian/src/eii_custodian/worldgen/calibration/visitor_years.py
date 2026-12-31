@@ -17,7 +17,7 @@ import yaml
 
 from eii_custodian.mobility.models import MobilityRefusal
 from eii_custodian.mobility.visitors import read_complete_years
-from eii_custodian.worldgen.calibration.fit import loo_median_gap
+from eii_custodian.worldgen.calibration.fit import loo_median_gap, mean_rows
 from eii_custodian.worldgen.employment.constants import (
     FIT_MIN_SHAPE_ROWS,
     MONTHS_PER_YEAR,
@@ -107,9 +107,20 @@ def sensitivity(
     }
 
 
+def month_means(cells: Sequence[Cell], rule: YearRule) -> list[Fraction]:
+    """Each month's share of its year, averaged over the admitted years."""
+    if rule.gap:
+        raise MobilityRefusal(rule.gap)
+    return mean_rows([_shares(cells, year) for year in rule.admitted])
+
+
 def read_exclusions(path: Path) -> tuple[frozenset[int], frozenset[int]]:
     """The excluded years and the closure years, each closure with its evidence."""
-    entry = yaml.safe_load(path.read_text(encoding="utf-8"))
+    return exclusions(yaml.safe_load(path.read_text(encoding="utf-8")))
+
+
+def exclusions(entry: object) -> tuple[frozenset[int], frozenset[int]]:
+    """The two sets of years of a loaded list, or a refusal of its form."""
     if not isinstance(entry, dict) or set(entry) != {"excluded_years", "closures"}:
         raise MobilityRefusal("missing_calibration")
     excluded, closures = entry.get("excluded_years"), entry.get("closures")

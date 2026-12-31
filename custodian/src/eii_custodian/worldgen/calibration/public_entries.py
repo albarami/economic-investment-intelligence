@@ -11,6 +11,11 @@ from eii_custodian.worldgen.calibration.hotel_shares import (
     hotel_share_by_municipality,
 )
 from eii_custodian.worldgen.calibration.manifest import PublicAnchor
+from eii_custodian.worldgen.calibration.month_shape import (
+    MONTH_INDEX,
+    visitor_month_shape,
+)
+from eii_custodian.worldgen.calibration.month_shape import UNIT as MONTH_UNIT
 
 
 def _file(
@@ -127,5 +132,17 @@ PUBLIC_ENTRIES: tuple[ComputedRow, ...] = (
         UNIT,
         ("municipality_code", MUNICIPALITY_CODES),
         False,
+    ),
+    # Decision 0314 gives the years; the manifest names them and code compares.
+    ComputedRow(
+        "mob.visitor_month_shape",
+        "museum_month_shape",
+        "v1",
+        visitor_month_shape,
+        ("visits_museum",),
+        ("S37",),
+        MONTH_UNIT,
+        ("month", MONTH_INDEX),
+        True,
     ),
 )
