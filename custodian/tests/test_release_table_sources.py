@@ -56,6 +56,9 @@ def test_phase_writer_binds_every_table(tmp_path, monkeypatch, phase):
             assert set(keys) <= data["source_chain"].keys()
 
 
+ROW = dict(activity_key="INVENTED-activity", period="2026", value="25.00")
+
+
 def phase_inputs(cache, binding, rows):
     spec = inputs(cache)
     data = json.loads((cache / PHASE).read_bytes())
@@ -90,9 +93,7 @@ def phase_inputs(cache, binding, rows):
 )
 @pytest.mark.parametrize("empty", [False, True])
 def test_draft_refuses_missing_empty_or_duplicate_table_keys(tmp_path, binding, empty):
-    listing = phase_inputs(
-        tmp_path, binding, [] if empty else [dict(period="2026", value="25.00")]
-    )
+    listing = phase_inputs(tmp_path, binding, [] if empty else [dict(ROW)])
     with pytest.raises(ValueError, match=r"\Aproducer_chain_incomplete\Z"):
         spec_draft.draft(tmp_path, listing)
 
@@ -101,14 +102,14 @@ def test_draft_refuses_missing_empty_or_duplicate_table_keys(tmp_path, binding, 
     "binding", ["missing", "other_table", "other_declaration", "empty"]
 )
 def test_produce_refuses_unbound_table(tmp_path, binding):
-    phase_inputs(tmp_path, binding, [dict(period="2026", value="25.00")])
+    phase_inputs(tmp_path, binding, [dict(ROW)])
     with pytest.raises(ValueError, match=r"\Aproducer_chain_incomplete\Z"):
         producer.produce(tmp_path)
 
 
 @pytest.mark.parametrize("binding", ["table_sources", "source_tables"])
 def test_explicit_binding_passes_draft_and_produce(tmp_path, binding):
-    listing = phase_inputs(tmp_path, binding, [dict(period="2026", value="25.00")])
+    listing = phase_inputs(tmp_path, binding, [dict(ROW)])
     assert spec_draft.draft(tmp_path, listing)["tables"][0]["source_keys"] == [
         "INVENTED-source"
     ]

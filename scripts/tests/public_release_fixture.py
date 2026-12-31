@@ -1212,8 +1212,8 @@ _VIEW_CREDITS = {
     "src-activity-spine": ("owner_decision", "INVENTED spine terms", "pending"),
 }
 _VIEW_SOURCE_TEXT = {
-    SIZE_SOURCE: ("INVENTED survey office", "INVENTED hotels and restaurants"),
-    TRANSIT_SOURCE: ("INVENTED transport office", "INVENTED monthly users"),
+    SIZE_SOURCE: ("INVENTED-survey office", "INVENTED-hotels and restaurants"),
+    TRANSIT_SOURCE: ("INVENTED-transport office", "INVENTED-monthly users"),
     "gis_landmarks": ("INVENTED gazetteer publisher", "INVENTED gazetteer dataset"),
     "src-activity-spine": ("INVENTED spine publisher", "INVENTED spine dataset"),
     "roads_osm": ("INVENTED roads publisher", "INVENTED roads dataset"),

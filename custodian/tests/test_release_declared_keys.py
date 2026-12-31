@@ -3,27 +3,39 @@
 from __future__ import annotations
 
 from datetime import date
+from decimal import Decimal
 
 import pytest
-from licence_release_fixture import prepare_inputs
+from licence_release_fixture import prepare_inputs, undated_row_reviewed
 from public_assembly_fixture import approve
 
 from eii_core.manifest import CATALOGUE, ColumnSpec, by_name, written_by_privacy
 from eii_custodian.conformance.release import _keys
 from eii_custodian.conformance.release_tables import KEYS
 from eii_custodian.conformance.tally import Tally
-from eii_custodian.release import assembly, producer
-from eii_custodian.release.declared_keys import OPEN_KEYS, refuse_key_faults
+from eii_custodian.release import assembly, declared_keys, producer
+from eii_custodian.release.declared_keys import (
+    KNOWN_ROWS,
+    known_rows,
+    refuse_key_faults,
+)
 from eii_custodian.release.public_only import TableWrite
-from eii_product.store.release_check import digest_rows
 
 KEYED = tuple(
     table
     for table in CATALOGUE
-    if table.manifest_class in {"public", "frame"}
-    and not written_by_privacy(table)
-    and table.name not in OPEN_KEYS
+    if table.manifest_class in {"public", "frame"} and not written_by_privacy(table)
 )
+
+
+# The entries of the published files, before a test adds an invented one.
+PUBLISHED = dict(KNOWN_ROWS)
+
+
+@pytest.fixture(autouse=True)
+def _undated_row_reviewed():
+    with undated_row_reviewed():
+        yield
 
 
 def _table(name: str, key: tuple[str, ...], *rows: tuple[object, ...]) -> TableWrite:
@@ -37,14 +49,17 @@ def _row(key: tuple[str, ...], number: int) -> tuple[object, ...]:
     return tuple(f"INVENTED-{number}-{column}" for column in key)
 
 
-def test_only_the_two_tables_of_the_open_items_are_left_out() -> None:
-    assert OPEN_KEYS == {"pub_customs_import", "pub_licence_cancelled"}
+def test_only_the_two_tables_of_the_open_items_hold_reviewed_rows() -> None:
+    assert {name: count for name, (count, _) in PUBLISHED.items()} == {
+        "pub_customs_import": 499,
+        "pub_licence_cancelled": 1221,
+    }
     assert len(KEYED) > 70
     assert "pub_dated_event" in {table.name for table in KEYED}
 
 
 @pytest.mark.parametrize("table", KEYED, ids=lambda table: table.name)
-def test_every_other_table_is_refused_on_an_empty_and_on_a_repeated_key(table) -> None:
+def test_every_table_is_refused_on_an_empty_and_on_a_repeated_key(table) -> None:
     key = table.key
     first, second = _row(key, 1), _row(key, 2)
     refuse_key_faults(_table(table.name, key, first, second))
@@ -64,12 +79,13 @@ def test_every_table_of_the_release_declares_a_key() -> None:
     }
 
 
-def test_a_key_column_that_the_table_does_not_have_stops_the_loader() -> None:
-    table = _table("pub_dated_event", ("source_key", "start"), ("INVENTED", "1"))
-    refuse_key_faults(table)
-    key = by_name(table.name).key
-    with pytest.raises(KeyError, match="title"):
-        digest_rows(table.rows, table.columns, key)
+@pytest.mark.parametrize("table", KEYED, ids=lambda table: table.name)
+def test_a_table_without_one_of_its_key_columns_is_refused(table) -> None:
+    for left_out in table.key:
+        rest = tuple(name for name in table.key if name != left_out)
+        for rows in ((), (_row(rest, 1),)):
+            with pytest.raises(ValueError, match=r"^column_mismatch$"):
+                refuse_key_faults(_table(table.name, rest, *rows))
 
 
 def test_keys_are_compared_as_values_of_their_own_kind() -> None:
@@ -98,42 +114,128 @@ def test_the_checker_finds_the_same_faults() -> None:
         assert [entry.reason for entry in tally.entries()] == found
 
 
-@pytest.mark.parametrize("name", sorted(OPEN_KEYS))
-def test_the_two_open_tables_pass_as_they_are_released_today(name) -> None:
-    key = next(table.key for table in CATALOGUE if table.name == name)
-    refuse_key_faults(_table(name, key, _row(key, 1), _row(key, 1)))
+KNOWN = (
+    ("2026-01", "INVENTED-1", Decimal("5.00")),
+    ("2026-01", "INVENTED-1", Decimal("7.50")),
+    (None, "INVENTED-2", Decimal("0.00")),
+)
+SOUND = ("2026-01", "INVENTED-2", Decimal("5.00"))
 
 
-def _repeat(record) -> str:
-    """Repeat the first row of the first keyed table that has one."""
-    names = {table.name for table in KEYED}
+@pytest.fixture(params=sorted(KNOWN_ROWS))
+def reviewed(request, monkeypatch):
+    """One open table whose reviewed rows are the three invented ones."""
+    first, *others = by_name(request.param).key
+    names = (first, *others, "value")
+
+    def build(*rows: tuple[object, ...]) -> TableWrite:
+        return _table(
+            request.param,
+            names,
+            *((row[0], *(row[1] for _ in others), row[2]) for row in rows),
+        )
+
+    known = known_rows(list(build(*KNOWN).rows))
+    monkeypatch.setitem(declared_keys.KNOWN_ROWS, request.param, known)
+    return build
+
+
+def test_the_reviewed_rows_pass_in_any_order_and_beside_sound_rows(reviewed) -> None:
+    refuse_key_faults(reviewed(*KNOWN))
+    refuse_key_faults(reviewed(SOUND, *reversed(KNOWN)))
+    refuse_key_faults(reviewed(SOUND))
+    same = (("2026-01", "INVENTED-1", Decimal("5")), *KNOWN[1:])
+    refuse_key_faults(reviewed(*same))
+
+
+@pytest.mark.parametrize(
+    "rows",
+    [
+        (*KNOWN, SOUND, SOUND),
+        (*KNOWN, KNOWN[0]),
+        (*KNOWN, KNOWN[2]),
+        (*KNOWN, (" ", "INVENTED-3", Decimal("1"))),
+        (*KNOWN[:2], (None, "INVENTED-2", Decimal("0.01"))),
+        ((*KNOWN[0][:2], Decimal("5.01")), *KNOWN[1:]),
+        KNOWN[:2],
+        KNOWN[2:],
+    ],
+    ids=[
+        "one more pair",
+        "a reviewed pair three times",
+        "a reviewed empty row twice",
+        "one more empty row",
+        "another value without a key",
+        "another value in a pair",
+        "the empty row gone",
+        "the pair gone",
+    ],
+)
+def test_anything_but_the_reviewed_rows_is_refused(reviewed, rows) -> None:
+    with pytest.raises(ValueError, match=r"^(null_not_allowed|duplicate_key)$"):
+        refuse_key_faults(reviewed(*rows))
+
+
+def _first(record, names):
     for name, rows in sorted(record["tables"].items()):
         if name in names and rows:
-            rows.append(dict(rows[0]))
-            tags = record.get("row_sources", {}).get(name)
-            if tags is not None:
-                tags.append(tags[0])
-            return name
-    raise AssertionError("the invented inputs hold no keyed table")
+            return name, rows
+    raise AssertionError("the invented inputs hold no such table")
 
 
-def test_the_producer_refuses_a_repeated_key(tmp_path) -> None:
-    prepare_inputs(tmp_path, change=_repeat)
-    with pytest.raises(ValueError, match=r"^duplicate_key$"):
+def _repeat(record) -> None:
+    """Repeat the first row of the first keyed table that has one."""
+    name, rows = _first(record, {table.name for table in KEYED} - set(KNOWN_ROWS))
+    _again(record, name, rows)
+
+
+def _repeat_open(record) -> None:
+    """Repeat one row of a table that holds reviewed rows."""
+    _again(record, *_first(record, set(KNOWN_ROWS)))
+
+
+def _again(record, name, rows) -> None:
+    rows.append(dict(rows[0]))
+    tags = record.get("row_sources", {}).get(name)
+    if tags is not None:
+        tags.append(tags[0])
+
+
+def _drop_key_column(record) -> None:
+    """Take the last key column out of every row of one keyed table."""
+    name, rows = _first(record, {table.name for table in KEYED} - set(KNOWN_ROWS))
+    column = by_name(name).key[-1]
+    for row in rows:
+        del row[column]
+
+
+FAULTS = [
+    pytest.param(_repeat, "duplicate_key", id="repeated key"),
+    # The open table also holds a reviewed empty key, and an empty key is named first.
+    pytest.param(_repeat_open, "null_not_allowed", id="repeated row of an open table"),
+    pytest.param(_drop_key_column, "column_mismatch", id="missing key column"),
+]
+
+
+@pytest.mark.parametrize(("change", "code"), FAULTS)
+def test_the_producer_refuses_a_planted_key_fault(tmp_path, change, code) -> None:
+    prepare_inputs(tmp_path, change=change)
+    with pytest.raises(ValueError, match=rf"^{code}$"):
         producer.prepare(tmp_path)
     assert not (tmp_path / "assembly/release_candidate.json").exists()
 
 
+@pytest.mark.parametrize(("change", "code"), FAULTS)
 def test_the_release_build_refuses_an_older_approved_envelope(
-    tmp_path, monkeypatch
+    tmp_path, monkeypatch, change, code
 ) -> None:
-    prepare_inputs(tmp_path, change=_repeat)
+    prepare_inputs(tmp_path, change=change)
     with monkeypatch.context() as older:
         older.setattr(producer, "refuse_key_faults", lambda table: None)
         approve(tmp_path)
         producer.produce(tmp_path)
     destination = tmp_path / "INVENTED-release"
     destination.mkdir()
-    with pytest.raises(ValueError, match=r"^duplicate_key$"):
+    with pytest.raises(ValueError, match=rf"^{code}$"):
         assembly.build(tmp_path, destination)
     assert not list(destination.iterdir())

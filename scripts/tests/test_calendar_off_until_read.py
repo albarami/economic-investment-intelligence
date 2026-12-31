@@ -361,7 +361,7 @@ def test_R4_build_and_release(
     context = importlib.import_module(
         "custodian.tests.test_production_adapters"
     ).context
-    from licence_release_fixture import prepare_inputs
+    from licence_release_fixture import prepare_inputs, undated_row_reviewed
 
     from eii_custodian.publicdata.assembly_io import read_object
     from eii_custodian.publicdata.dated_events import emit_table
@@ -392,7 +392,8 @@ def test_R4_build_and_release(
         return
     candidate = tmp_path / "INVENTED-candidate"
     prepare_inputs(candidate)
-    document = producer.prepare(candidate)
+    with undated_row_reviewed():
+        document = producer.prepare(candidate)
     assert (EVENT_TABLE in {table["name"] for table in document["tables"]}) == enabled
 
 

@@ -26,6 +26,16 @@ from eii_custodian.release.spec_draft import DRAFT, _columns, draft
 PHASE = "assembly/gis_property_singles.json"
 
 
+@pytest.fixture(autouse=True)
+def _form_only(monkeypatch):
+    """These tests draw invented columns to prove the draft's form, not a table's key.
+
+    `test_release_declared_keys.py` proves that the producer and the build refuse a
+    table without its declared key.
+    """
+    monkeypatch.setattr(producer, "refuse_key_faults", lambda table: None)
+
+
 def stored_geometry(kind=1, order=1, flags=0, srid=4326):
     """Hand-built invented WKB: origin point, triangle, or empty collection."""
     endian, byteorder = ("<", "little") if order else (">", "big")
@@ -484,6 +494,7 @@ def test_draft_passes_the_producer_spec_checks_unchanged(tmp_path):
             name="pub_bank_credit",
             phase="gis_property_singles",
             columns=[
+                dict(name="activity_key", logical_type="string", nullable=False),
                 dict(name="period", logical_type="string", nullable=False),
                 dict(name="value", logical_type="string", nullable=False),
             ],

@@ -78843,3 +78843,22 @@ The third column names the last read of each piece and the maker of the reader, 
 **Not claimed.** No release, no gate, no finished task. The data of release sixteen are not assembled; that needs merged code.
 
 **Not run when this was written.** The whole test and the hosted checks on the head that holds this entry.
+
+### After the read of the join (2027-01-01)
+
+**Three reads of the page commits, on `ca419800`:** S3L1-PAGESMALLRD.rv1, S3L1-PAGEGUIDERD.rv1 and S3L1-PAGESOURCERD.rv1 (Google), all APPROVED. They cover `c45b4d14`, `2f30e352`, `6907c0dd`, `f14ffb7b`, `48cbd05f` and `457f82ef`, which stood above as not read.
+
+**The read of the join, S3L1-JOINSIXTEENRD.rv2 (OpenAI): REJECTED.** Two findings, both in the new key check: it left two tables out by name, so a new faulty row in them passed; and it returned without a word when a table lacked one of its key columns. Everything else of the join passed.
+
+**Two findings of a visitor, `d937d800f768`:** S3L1-LINKBARRD.rv1 (OpenAI), APPROVED. Its remark: for one case, the absent row, the first valid red run came after the code was written. That red run was made on the code before the repair at 01:04 and fails at `web/tests/component/sheets.test.tsx`, lines 285 to 287.
+
+**Repaired in the commit that holds this entry:** no table is left out, a missing key column is refused, and exactly the reviewed rows of two tables pass. The figures and the comparison with the release before stand in OI-593. Three faults planted in the new check: a table skipped by name, 22 cases red; a silent return without a key column, 93 red; the number compared without the values, 5 red; restored, 210 passed.
+
+**What the stricter check asked of the tests.** Many invented tables had no key columns. They now carry them. The tests of the draft's form (`test_release_spec_draft.py`) draw columns that belong to no table; there the check is switched off, and it has its own tests at both places of the build.
+
+**Two faults of the join that the wider run found; neither comes from the key check.**
+
+- Two invented titles lacked their marker, `INVENTED-`; `test_public_cards_fixture.py` found it. With the marker the invented release has other bytes and another number, so the recorded answers made from it changed (`product/tests/release_answer_bytes.py`, two sums in `test_source_pages.py`). Shown before they were written: with the old number and the old fact number put back, both answers equal the old ones byte for byte; the two sums return with the old titles, and the two answers differ in nothing but these numbers.
+- The browser test `web/tests/audit/mounted-release.mjs` had not followed decision 0304 (`f14ffb7b`): it did not load the check of the publisher's page and read the row with the reader of the other routes. It now reads it as the page does. Its refusal of an unknown field stays.
+
+**Runs on this machine, on the files of this commit:** the 54 custodian test files that build a release or import its helpers: 5,163 passed (804, 295, 1,984 and 2,080). The 30 product test files that import the invented release: 1,449 passed, 1 skipped, 13 failed; eight of the 13 while the titles were being changed under the run, five in the browser test. After both repairs those two files again, with `test_source_pages.py`, `test_store_not_on_the_loop.py`, `test_sheet_answers.py` and `test_answers_in_a_thread.py`: 118 passed, none failed. Of the scripts tests, three files that hold the invented release: 70 passed. ruff, the formatter and mypy: exit 0. After the change of the two titles, the custodian files that use that invented release and the whole folder of conformance tests ran once more: 3,357 passed, none failed. The complete test runs on the merge result.
