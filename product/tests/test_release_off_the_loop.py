@@ -108,6 +108,11 @@ def refusal_of(response):
     return response.status_code, headers, error
 
 
+def not_there(key="not_found"):
+    """The one right refusal of what is not there: status, headers and words."""
+    return 404, REFUSAL_HEADERS, {"code": "NOT_FOUND", "message_key": key}
+
+
 class HeldFetch:
     """fetch waits for an event while it holds the invented store lock."""
 
@@ -179,9 +184,10 @@ def test_plain_page_answers_while_store_is_held(served):
     if plain.status_code == 200:
         assert plain.content
         assert (page.status_code, page.content) == (200, plain.content)
+        assert page.headers == plain.headers
     else:
-        assert plain.json()["error"]["code"] == "NOT_FOUND"
-        assert refusal_of(page) == refusal_of(plain)
+        assert refusal_of(plain) == not_there("asset_missing")
+        assert refusal_of(page) == not_there("asset_missing")
     assert (release.status_code, release.content) == (200, GOOD_RELEASE_BODY)
     assert (lineage.status_code, lineage.content) == (200, GOOD_LINEAGE_BODY)
     assert worker.status_code == 200
@@ -303,7 +309,11 @@ def test_a_wrong_request_is_refused_without_the_mount(served, monkeypatch):
     called = []
     monkeypatch.setattr(served.mount, "summary", lambda: called.append("summary") or {})
     refused = Client(served.app).get("/api/release?extra=INVENTED")
-    assert refused.status_code == 422
+    assert refusal_of(refused) == (
+        422,
+        REFUSAL_HEADERS,
+        {"code": "INVALID_ARGUMENT", "message_key": "invalid_argument"},
+    )
     assert called == []
 
 
@@ -352,7 +362,7 @@ def test_a_cancelled_request_is_observed(fresh, monkeypatch, route, fails):
     nxt = Client(fresh.app).get("/api/release")
     assert type(ended) is asyncio.CancelledError
     assert errors == [], "a cancelled worker's error was not retrieved"
-    assert nxt.status_code == 200
+    assert (nxt.status_code, nxt.content) == (200, GOOD_RELEASE_BODY)
 
 
 @pytest.mark.parametrize("route", ["release", "lineage"])
@@ -496,12 +506,11 @@ def test_a_chain_opened_beside_a_register_is_one_right_answer(served):
         registered, opened = on_one_loop(scene)
     assert held.threads and held.loop not in held.threads, "chain opened on the loop"
     assert registered.status_code == 200
-    assert opened.status_code in {200, 404}
     if opened.status_code == 200:
+        assert opened.headers == GOOD_LINEAGE_HEADERS
         assert opened.content == GOOD_LINEAGE_BODY
-        assert opened.json()["fact_id"] == FACT_ID
     else:
-        assert opened.json()["error"]["code"] == "NOT_FOUND"
+        assert refusal_of(opened) == not_there()
     later = client.get("/api/facts/" + FACT_ID + "/lineage")
     assert later.status_code == 200
     assert later.content == GOOD_LINEAGE_BODY
@@ -515,6 +524,10 @@ def test_a_chain_opened_beside_a_dropped_session_is_one_right_answer(served):
     events = owner.get(started.json()["events_url"]).text
     fact_id = events.split('"fact_id":"', 1)[1].split('"', 1)[0]
     seat = owner.cookies["eii_session"]
+    # The same question before the seat is dropped gives the old answer, whole.
+    right = on_one_loop(lambda: _lineage_with_cookie(served.app, fact_id, seat))
+    assert right.status_code == 200
+    assert right.json()["fact_id"] == fact_id
     held = Held(served.mount.opened)
 
     async def scene():
@@ -527,12 +540,11 @@ def test_a_chain_opened_beside_a_dropped_session_is_one_right_answer(served):
     with patch.object(served.mount, "opened", held):
         opened = on_one_loop(scene)
     assert held.threads and held.loop not in held.threads, "chain opened on the loop"
-    assert opened.status_code in {200, 404}
     if opened.status_code == 200:
-        assert opened.json()["fact_id"] == fact_id
-        assert "lineage" in opened.json()
+        assert opened.headers == right.headers
+        assert opened.content == right.content
     else:
-        assert opened.json()["error"]["code"] == "NOT_FOUND"
+        assert refusal_of(opened) == not_there()
 
 
 async def _lineage_with_cookie(app, fact_id, seat):
