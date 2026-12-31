@@ -308,7 +308,8 @@ def test_empty_input_is_refused_by_the_unchanged_checker(tmp_path: Path) -> None
     request = replace(base_request(tmp_path), raw_rows=())
     caught = refused_reason(request)
     assert caught.reason == "FEED_REFUSED"
-    assert caught.rule_ids == ("DAT-173", "DAT-05")
+    # A CSV without rows holds no marker: the general reason and that of its level.
+    assert caught.rule_ids == ("DAT-173", "DAT-173", "DAT-05")
     assert not request.output_dir.exists()
     assert not request.link_output.exists()
     assert not (request.output_dir / "adapter_manifest.json").exists()
