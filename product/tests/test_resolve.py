@@ -1582,6 +1582,71 @@ def test_municipality_is_offered_when_districts_hold_the_short_name(text, lang):
     assert candidate["match"] == "normalised"
 
 
+_SHORT_TEXTS = [
+    (_SHORT_EN, "en", "exact"),
+    ("syn harbor", "en", "normalised"),
+    (_SHORT_AR_HEH, "ar", "exact"),
+    (_SHORT_AR_TEH, "ar", "normalised"),
+]
+
+
+@pytest.mark.parametrize("count", [4, 5])
+@pytest.mark.parametrize("text,lang,match", _SHORT_TEXTS)
+def test_whole_names_at_different_points_fill_the_answer_first(
+    text, lang, match, count
+):
+    """The answer holds five places; the short name takes only one left over."""
+    zones = tuple(
+        _kind_row(
+            f"zone:zzz-{letter}",
+            _SHORT_EN,
+            _SHORT_AR_HEH,
+            kind="zone",
+            lon=Decimal(place) / 100,
+        )
+        for place, letter in enumerate("abcde"[:count], start=1)
+    )
+    # The rows stand in the wrong order, and the municipality's key sorts first.
+    rows = _muni_table(_one_municipality(), *reversed(zones))
+    _store, result = _run(rows, _request(text, lang))
+    expected = [zone[0] for zone in zones] + [_MUNI_KEY] * (count == 4)
+    assert result.status == "OK"
+    assert _keys(result) == expected
+    matches = [item["match"] for item in result.payload["candidates"]]
+    assert matches == [match] * count + ["normalised"] * (count == 4)
+
+
+@pytest.mark.parametrize("text,lang,match", _SHORT_TEXTS)
+def test_activity_of_that_name_stands_before_municipality_short_name(text, lang, match):
+    nodes, edges = _spine()
+    rows = _muni_table(_one_municipality())
+    rows["resolve_graph_node"] = (
+        *nodes,
+        (
+            "activity:SYN-a",
+            "activity",
+            "SYN-a",
+            _SHORT_EN,
+            _SHORT_AR_HEH,
+            "src-invented",
+        ),
+    )
+    rows["resolve_graph_edge"] = (
+        *edges,
+        (
+            "classified_as:SYN-a",
+            "classified_as",
+            "activity:SYN-a",
+            "activity_class:SYN-isic",
+        ),
+    )
+    _store, result = _run(rows, _request(text, lang, kind="both"))
+    assert result.status == "OK"
+    found = [(item["kind"], item["match"]) for item in result.payload["candidates"]]
+    assert found == [("activity", match), ("place", "normalised")]
+    assert _keys(result)[1] == _MUNI_KEY
+
+
 @pytest.mark.parametrize(
     "name_en,name_ar,text,lang",
     [
