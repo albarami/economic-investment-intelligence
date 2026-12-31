@@ -2373,3 +2373,12 @@ def test_compare_held_records_are_not_read_whole(
         assert "time" in written
     else:
         assert "\tnote\texpected\n" in written
+
+
+@pytest.mark.parametrize("release", ["fifteen", "seventeen", "", "Sixteen"])
+def test_census_load_inputs_refuses_other_release(
+    world: World, capsys: pytest.CaptureFixture[str], release: str
+) -> None:
+    body = _census_payload(world, release=release)
+    digest = _write_raw_inputs(world, body)
+    _refused(capsys, "release", _run(world, "source", digest))

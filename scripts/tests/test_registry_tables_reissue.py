@@ -781,3 +781,91 @@ def test_census_failed_write_restores_folder(
     assert "result=refused:reissue_unverified" in capsys.readouterr().out
     assert not output.exists()
     assert _tree(world[0]) == before
+
+
+def _replace_held_without_field(world: World, key: str, field: str) -> None:
+    """Invent a historical receipt that lacks one sidecar field."""
+    cache, _, entries = world
+    entry = entries[key]
+    entry = replace(
+        entry,
+        title_en=entry.title_en + " historical missing " + field,
+    )
+    body = json.dumps({"invented": entry.key, "title": entry.title_en}).encode()
+    stored = (
+        replace(entry, key=entry.key + "/listing", extension="json")
+        if entry.key in {"places_ovt", "bldg_ovt"}
+        else entry
+    )
+    side = sidecar_for(
+        stored,
+        digest=hashlib.sha256(body).hexdigest(),
+        nbytes=len(body),
+        fetch_url=entries[key].url,
+        fetch_host=entries[key].fetch_host,
+        retrieved_utc=STAMP,
+        publisher=entries[key].publisher,
+        source_modified="",
+        row_count=None,
+        terms_sha256="b" * 64,
+        observed_periods=(RELEASE, RELEASE)
+        if entries[key].key == "places_fsq/copy"
+        else None,
+    )
+    side["title_en"] = entries[key].title_en
+    del side[field]
+    held = publish_snapshot(_directory(cache, key), "json", body, side)
+    pins = json.loads((cache / "snapshot_pins.json").read_text())
+    pins[key] = held.sha256
+    (cache / "snapshot_pins.json").write_text(json.dumps(pins, sort_keys=True))
+
+
+def test_census_refuses_receipt_without_release_tables(
+    world: World, tmp_path: Path
+) -> None:
+    cache, _, entries = world
+    assert list(entries[CENSUS].release_tables) == [CENSUS_TABLE]
+    _replace_held_without_field(world, CENSUS, "release_tables")
+    pins = json.loads((cache / "snapshot_pins.json").read_text())
+    held = read_snapshot(cache / CENSUS, pins[CENSUS])
+    assert "release_tables" not in held.sidecar
+    before = _tree(cache)
+    output = tmp_path / "proposal.json"
+    result = _run(world, output)
+    assert result.returncode == 1
+    assert f"key={CENSUS} result=refused:absent:release_tables" in result.stdout
+    assert not output.exists()
+    assert _tree(cache) == before
+
+
+def test_check_form_asks_written_keys(world: World) -> None:
+    written = (
+        "places_ovt",
+        "places_ovt/part-00014",
+        "bnd_geob",
+        "bnd_hdx",
+        "census_hh_type_2020",
+        "sec_hr_comp_occ",
+        "util_water",
+        "hotel_segment",
+        "bldg_ovt",
+        "places_fsq/copy",
+    )
+    cache, _, entries = world
+    pins_path = cache / "snapshot_pins.json"
+    original = pins_path.read_text()
+    asked: list[str] = []
+    for key in entries:
+        pins = json.loads(original)
+        del pins[key]
+        pins_path.write_text(json.dumps(pins))
+        result = _run(world, "--check")
+        pins_path.write_text(original)
+        if f"key={key} unreadable=selection_missing" in result.stdout:
+            asked.append(key)
+    assert "census_hh_type_2020" in written
+    missing = [key for key in written if key not in asked]
+    extra = [key for key in asked if key not in written]
+    assert missing == []
+    assert extra == []
+    assert set(asked) == set(written)
