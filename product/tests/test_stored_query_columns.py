@@ -16,6 +16,7 @@ import pytest
 import sqlglot
 from licence_release_fixture import SERIES_TABLES, build_licence_release
 from public_release_fixture import build_fixture
+from sqlglot.optimizer.scope import Scope, traverse_scope
 
 from eii_product.store.loader import build_reader
 from eii_product.store.registry import PACKAGED, bind, sample_params
@@ -63,24 +64,56 @@ def undeclared(queries) -> dict[str, list[tuple[str, str]]]:
     found: dict[str, list[tuple[str, str]]] = {}
     for spec in queries:
         tree = sqlglot.parse_one(spec.text, read="postgres")
-        steps = {step.alias for step in tree.find_all(sqlglot.exp.CTE)}
-        read = {
-            table.alias_or_name: table.name
-            for table in tree.find_all(sqlglot.exp.Table)
-            if table.name not in steps
-        }
         named = {
             (table.name, column.name)
             for table in spec.tables
             for column in table.columns
         }
-        used = {
-            (read.get(column.table, ""), column.name)
-            for column in tree.find_all(sqlglot.exp.Column)
-            if not column.table or column.table in read
-        }
+        used = set()
+        for scope in traverse_scope(tree):
+            for column in scope.expression.find_all(sqlglot.exp.Column):
+                if column.find_ancestor(sqlglot.exp.Select) is not scope.expression:
+                    continue
+                table = referenced_table(scope, column)
+                if table is not None:
+                    used.add((table, column.name))
         if used - named:
             found[spec.name] = sorted(used - named)
+    return found
+
+
+def referenced_table(scope: Scope, column: sqlglot.exp.Column) -> str | None:
+    """Resolve locally, then in enclosing scopes of a correlated subquery.
+
+    Step and derived-table outputs have no direct contract column; their own
+    SELECTs are checked separately. An unqualified or unresolved name stays bare.
+    """
+    if not column.table:
+        return ""
+    current: Scope | None = scope
+    while current is not None:
+        selected = current.selected_sources.get(column.table)
+        if selected is not None:
+            source = selected[1]
+            return source.name if isinstance(source, sqlglot.exp.Table) else None
+        current = current.parent if current.can_be_correlated else None
+    return ""
+
+
+def unused_tables(queries) -> dict[str, list[str]]:
+    """Contract tables not read as physical sources in their own query."""
+    found: dict[str, list[str]] = {}
+    for spec in queries:
+        tree = sqlglot.parse_one(spec.text, read="postgres")
+        read = {
+            source.name
+            for scope in traverse_scope(tree)
+            for _, source in scope.selected_sources.values()
+            if isinstance(source, sqlglot.exp.Table)
+        }
+        unused = {table.name for table in spec.tables} - read
+        if unused:
+            found[spec.name] = sorted(unused)
     return found
 
 
@@ -273,6 +306,106 @@ def test_only_a_listed_table_may_be_absent(reader, tmp_path) -> None:
     ],
 )
 def test_column_names_resolve_in_their_select(sql, expected) -> None:
+    specs = {query.name: query for query in PACKAGED.queries}
+    age, both = specs["residents_reads_age"], specs["residents_reads_age_sex"]
+    planted = replace(age, text=sql, tables=(age.tables[0], both.tables[0]))
+    assert undeclared([planted]) == ({age.name: expected} if expected else {})
+
+
+def test_every_contract_table_is_read_by_its_query() -> None:
+    assert unused_tables(PACKAGED.queries) == {}
+
+
+@pytest.mark.parametrize(
+    "sql,expected",
+    [
+        (
+            "SELECT a.source_id FROM pub_population_age a",
+            ["pub_population_age_sex"],
+        ),
+        (
+            "SELECT a.source_id AS pub_population_age_sex FROM pub_population_age a "
+            "-- pub_population_age_sex",
+            ["pub_population_age_sex"],
+        ),
+        (
+            "SELECT 'pub_population_age_sex' FROM pub_population_age",
+            ["pub_population_age_sex"],
+        ),
+        (
+            "WITH pub_population_age_sex AS ("
+            "SELECT a.source_id FROM pub_population_age a) "
+            "SELECT step.source_id FROM pub_population_age_sex step",
+            ["pub_population_age_sex"],
+        ),
+        (
+            "SELECT pub_population_age_sex.source_id "
+            "FROM pub_population_age pub_population_age_sex",
+            ["pub_population_age_sex"],
+        ),
+        (
+            "WITH step AS (SELECT a.source_id FROM pub_population_age a) "
+            "SELECT b.source_id FROM pub_population_age_sex b JOIN step "
+            "ON b.source_id = step.source_id",
+            [],
+        ),
+        (
+            "SELECT a.source_id FROM pub_population_age a WHERE EXISTS ("
+            "SELECT b.source_id FROM pub_population_age_sex b)",
+            [],
+        ),
+    ],
+    ids=[
+        "unused",
+        "comment-output",
+        "string",
+        "step",
+        "alias",
+        "step-control",
+        "subquery-control",
+    ],
+)
+def test_an_unused_contract_table_is_found(sql, expected) -> None:
+    specs = {query.name: query for query in PACKAGED.queries}
+    age, both = specs["residents_reads_age"], specs["residents_reads_age_sex"]
+    planted = replace(age, text=sql, tables=(age.tables[0], both.tables[0]))
+    assert unused_tables([planted]) == ({age.name: expected} if expected else {})
+
+
+@pytest.mark.parametrize(
+    "sql,expected",
+    [
+        (
+            "SELECT step.missing FROM pub_population_age step WHERE EXISTS ("
+            "WITH step AS (SELECT b.source_id FROM pub_population_age_sex b) "
+            "SELECT step.source_id FROM step)",
+            [("pub_population_age", "missing")],
+        ),
+        (
+            "SELECT step.source_id FROM pub_population_age step WHERE EXISTS ("
+            "WITH step AS (SELECT b.source_id FROM pub_population_age_sex b) "
+            "SELECT step.source_id FROM step)",
+            [],
+        ),
+        (
+            "SELECT a.source_id FROM pub_population_age a WHERE EXISTS ("
+            "SELECT a.missing FROM pub_population_age_sex a)",
+            [("pub_population_age_sex", "missing")],
+        ),
+        (
+            "SELECT a.source_id FROM pub_population_age a WHERE EXISTS ("
+            "SELECT a.source_id FROM pub_population_age_sex a)",
+            [],
+        ),
+    ],
+    ids=[
+        "nested-step-alias",
+        "nested-step-alias-control",
+        "shadowed-alias",
+        "shadowed-alias-control",
+    ],
+)
+def test_nested_names_resolve_in_their_select(sql, expected) -> None:
     specs = {query.name: query for query in PACKAGED.queries}
     age, both = specs["residents_reads_age"], specs["residents_reads_age_sex"]
     planted = replace(age, text=sql, tables=(age.tables[0], both.tables[0]))
