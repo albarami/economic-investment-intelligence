@@ -2,7 +2,7 @@
 
 | | |
 |---|---|
-| Status | Proposed |
+| Status | Accepted by the main advisor on 2026-12-31 with decision 0317, on the text of `41eccb0cb6cf`. It takes effect when this change is on the base branch. Item 7 stands: every invented declaration is tested before the build. No real use |
 | Date | 2026-12-30 |
 | Owner | The owner |
 | Amends | Proposed text for decision 0241 item 9 and its item 2 field list, only for the pay block; TASKS.md S4-T03, the pay-declaration box; document 05 SYN-28 |

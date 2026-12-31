@@ -2,7 +2,7 @@
 
 | | |
 |---|---|
-| Status | Proposed |
+| Status | Accepted by the main advisor on 2026-12-31, on the text of `41eccb0cb6cf`, for the fixed ordered construction of a wider group alone: exact groups and original medians kept, nothing interpolated between groups, the spread only, marked ASSUMED, no partial run and no search led by the fit. It takes effect when this change is on the base branch. A missing series without a confirmed parent stays refused; that mapping is not given here. No real use |
 | Date | 2026-12-30 |
 | Owner | Project proposal |
 | Amends if accepted | Decision 0051 item 3, only for a wholly absent spread group; its repetitions in document 05 SYN-28 and TASKS.md S4-T03 |

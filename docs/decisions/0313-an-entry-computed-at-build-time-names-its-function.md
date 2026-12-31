@@ -2,10 +2,10 @@
 
 | | |
 |---|---|
-| Status | Proposed, 2026-12-30; brought up to date 2026-12-31. It changes nothing until it is accepted, and nobody builds on it before. It claims no code, test, value or passed check |
+| Status | Accepted by the main advisor on 2026-12-31 as the design of the declaration, on the text of `3cd2789aae6e`. It takes effect when this change is on the base branch. Each function and each row that follows from it needs its own build and its own read by another maker, with an invented recomputation. The acceptance does not say that arrivals are people present, and it settles neither the open source nor the choices of denominator. It claims no code, test, value or passed check |
 | Date | 2026-12-30 |
 | Owner | The owner |
-| Decided by | Nobody yet. Drafted on lead 1's order of 2026-12-30 and on the conditions of the owner's advisor of the same day, under AGENTS.md rule 46. Lead 1 decided item 10 on 2026-12-31, as part of this proposal |
+| Decided by | The main advisor, 2026-12-31. Drafted on lead 1's order of 2026-12-30 and on the conditions of the owner's advisor of the same day, under AGENTS.md rule 46. Lead 1 decided item 10 on 2026-12-31, as part of this proposal |
 | Would amend | [Document 05](../05_SYNTHETIC_WORLD_AND_SIMULATION.md) sections 3 and 12.4, requirements SYN-06, SYN-69 and SYN-86, in the words of items 6, 7 and 11. The [decision index](../README.md) by one entry |
 | Does not amend | SYN-02, SYN-03, SYN-07, SYN-08, SYN-09, SYN-83 and SYN-89; the table of document 05 section 3.1; [decision 0023](0023-ten-additions-and-the-data-rule.md); [decision 0062](0062-the-tolerances-of-the-calibration-fit.md) and its open points; any tolerance, privacy rule or box of TASKS.md |
 | Purpose | Give nine entries of the calibration manifest a closed form that the check before every generator can accept, without writing a computed number into the file; and let every ANCHORED entry name its registry sources |
