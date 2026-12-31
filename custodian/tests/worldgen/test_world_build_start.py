@@ -513,42 +513,28 @@ def test_missing_additional_source_uses_a_closed_code(tmp_path):
         build.prepare_world(inputs)
 
 
-def test_switched_off_source_is_named_in_the_record(tmp_path):
-    inputs = _dropped(request(tmp_path), 2, asked=True)
-    inputs = replace(
-        inputs, start=replace(inputs.start, switched_off=frozenset({HANDED_OVER[2]}))
-    )
-    public = dict(record(inputs)["public_files"])
-    assert "/public/start/off/" + HANDED_OVER[2] in public
-    assert "/public/start/off/busy_besttime" in public
-    assert public["/public/start/off/" + HANDED_OVER[2]] == digest(
-        json.dumps("off", sort_keys=True, separators=(",", ":")).encode()
-    )
-    assert (
-        public["/public/start/off/busy_besttime"]
-        == public["/public/start/off/" + HANDED_OVER[2]]
-    )
+def test_no_field_says_that_a_handed_over_source_is_off():
+    """Decision 0098 item 4 knows no exception, so a caller has no way to say one."""
+    assert {field.name for field in fields(build.StartInputs)} == {
+        "decisions",
+        "activity_map",
+        "isic",
+        "words",
+        "sources",
+        "required_sources",
+    }
 
 
-@pytest.mark.parametrize(
-    "fault", ["type", "unknown", "still_supplied", "busyness_type"]
-)
-def test_source_declaration_is_closed(tmp_path, fault):
-    inputs = request(tmp_path)
-    if fault == "type":
-        inputs = replace(inputs, start=replace(inputs.start, switched_off=()))
-    elif fault == "unknown":
-        inputs = replace(
-            inputs,
-            start=replace(inputs.start, switched_off=frozenset({"invented-unknown"})),
-        )
-    elif fault == "still_supplied":
-        inputs = replace(
-            inputs,
-            start=replace(inputs.start, switched_off=frozenset({HANDED_OVER[2]})),
-        )
-    else:
-        inputs = replace(inputs, busyness=None)
+def test_only_the_busyness_of_venues_is_recorded_as_off(tmp_path):
+    public = dict(record(request(tmp_path))["public_files"])
+    assert [name for name in public if name.startswith("/public/start/off/")] == [
+        "/public/start/off/busy_besttime"
+    ]
+    assert public["/public/start/off/busy_besttime"] == digest(b'"off"')
+
+
+def test_busyness_is_off_or_a_whole_declaration(tmp_path):
+    inputs = replace(request(tmp_path), busyness=None)
     with pytest.raises(build.WorldBuildError, match=r"^WORLD_SOURCE_DECLARATION$"):
         build.prepare_world(inputs)
 

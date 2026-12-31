@@ -196,10 +196,9 @@ def _start_files(inputs: WorldInputs) -> list[FileDigest]:
         ("start/words", file_hash(start.words)),
         ("start/isic", _digest(start.isic)),
     ]
-    off = start.switched_off | (
-        {"busy_besttime"} if inputs.busyness == "off" else set()
-    )
-    files.extend(("start/off/" + key, sha256(canonical("off"))) for key in sorted(off))
+    # Only the busyness of venues can be off, by its own field; no handed-over source.
+    if inputs.busyness == "off":
+        files.append(("start/off/busy_besttime", sha256(canonical("off"))))
     decisions = (
         key.removeprefix("decision_")
         for key in CONDITIONS
@@ -331,22 +330,13 @@ class _Admission:
             or type(inputs.source_files) is not tuple
         ):
             refuse()
-        off = inputs.start.switched_off
-        if (
-            type(off) is not frozenset
-            or not off <= HANDED_OVER
-            or any(source.key in off for source in inputs.start.sources)
-            or (
-                inputs.busyness != "off"
-                and type(inputs.busyness) is not BusynessCacheSpec
-            )
-        ):
+        if inputs.busyness != "off" and type(inputs.busyness) is not BusynessCacheSpec:
             raise WorldBuildError("WORLD_SOURCE_DECLARATION")
         # These are required even if the caller drops one from both lists.
         require_start(
             replace(
                 inputs.start,
-                required_sources=(inputs.start.required_sources | HANDED_OVER) - off,
+                required_sources=inputs.start.required_sources | HANDED_OVER,
             )
         )
         self.files = _start_files(inputs)
