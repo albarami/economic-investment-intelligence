@@ -48,6 +48,7 @@ from eii_custodian.mobility.models import (
     EventNumbers,
     FrameCell,
     MobilityRefusal,
+    PresenceRequest,
 )
 from eii_custodian.mobility.visitors import GUEST_KEY, ROOM_KEY, fraction_to_decimal
 from eii_custodian.mobility.world_request import (
@@ -494,6 +495,36 @@ def test_municipality_without_lodging_keeps_all_places_and_fallback_code(tmp_pat
         Decimal("1.5"),
         Decimal("1.5"),
     )
+
+
+HANDED_ON = (
+    "rules_path",
+    "gate_record",
+    "events_path",
+    "labour",
+    "costs",
+    "nationality",
+    "age_chain",
+    "events",
+    "metadata",
+    "visitor_seasons",
+    "dated_events",
+    "home_zone",
+    "public_cache",
+    "nationality_groups",
+    "arrivals_chain",
+)
+
+
+def test_every_input_that_is_only_handed_on_arrives_unchanged(tmp_path: Path) -> None:
+    """Each gets a mark of its own, so a lost or exchanged one is seen."""
+    marks = {name: object() for name in HANDED_ON}
+    request = _make(tmp_path, **marks)
+    assert {name: getattr(request, name) for name in HANDED_ON} == marks
+    filled = {"manifest_path", "frame", "stocks", "calibration", "cell_weights"}
+    left_at_default = {"plant_cells", "plants", "protected_total", "schedule_parts"}
+    named = {item.name for item in fields(PresenceRequest)}
+    assert named == set(HANDED_ON) | filled | left_at_default
 
 
 def test_world_request_functions_have_at_most_sixty_lines():
