@@ -36,6 +36,7 @@ NATIONALITY_TABLE, SALARY_TABLE, GENDER_TABLE = (
     "salary_spread",
     "gender_mix",
 )
+PUBLIC_NATIONALITY = frozenset({"qatari", "non_qatari"})
 SHARES, STOCK_GROUPS = "nationality_share", "employment.stock._groups"
 _MEANS, _SIZE = frozenset({"MEANS"}), frozenset({"SIZE"})
 _NATIONALITY = frozenset({"NATIONALITY"})
@@ -59,15 +60,22 @@ FIGURE_FAMILIES: Mapping[tuple[str, str, str], frozenset[str]] = MappingProxyTyp
 # make it another table.
 TABLE_KINDS = MappingProxyType(
     {
-        NATIONALITY_TABLE: ({"activity", "category", "whole"}, {"measure", "amount"}),
+        NATIONALITY_TABLE: (
+            {"activity", "category", "whole"},
+            {"occupation_group", "measure", "amount", "share"},
+        ),
         SALARY_TABLE: ({"measure", "amount"}, {"category", "whole", "share"}),
-        GENDER_TABLE: ({"category", "share"}, {"measure", "amount", "whole"}),
+        GENDER_TABLE: (
+            {"occupation_group", "activity", "category"},
+            {"measure", "amount"},
+        ),
     }
 )
 _LEAVES = frozenset(
     {str, bytes, bool, int, Decimal, Fraction, date, datetime, type(None)}
 )
 _MAPPINGS = frozenset({dict, MappingProxyType})
+_OPEN = object()
 
 
 def settled[Value](value: Value, form: object) -> Value:
@@ -78,11 +86,10 @@ def settled[Value](value: Value, form: object) -> Value:
     copied, so nothing behind it can answer differently later. Anything else is
     refused: an iterator, a subclass, a value that holds itself.
     """
-    copy: Value
     try:
-        if _formed(value, form):
-            copy = cast("Value", _copied(value, set()))
-            return copy
+        copy = _copied(value, {})
+        if _formed(copy, form):
+            return cast("Value", copy)
     except Exception:
         pass
     raise CalibrationFitError("FIT_INPUT")
@@ -97,7 +104,7 @@ def _declared(kind: type) -> Mapping[str, object]:
 
 
 def _formed(value: object, form: object) -> bool:
-    """The value has exactly the declared type, down to the members of a tuple."""
+    """A copy has exactly the declared type, down to the members it holds."""
     kind, origin, parts = type(value), get_origin(form), get_args(form)
     if origin in (Union, UnionType):
         return any(_formed(value, part) for part in parts)
@@ -112,43 +119,56 @@ def _formed(value: object, form: object) -> bool:
         return kind is frozenset and all(
             _formed(member, parts[0]) for member in cast("frozenset[object]", value)
         )
+    if origin is Mapping:
+        return kind in _MAPPINGS and all(
+            _formed(key, parts[0]) and _formed(held, parts[1])
+            for key, held in cast("Mapping[object, object]", value).items()
+        )
     if form in _LEAVES or (isinstance(form, type) and is_dataclass(form)):
         return kind is form
     return True
 
 
-def _copied(value: object, above: set[int]) -> object:
+def _copied(value: object, seen: dict[int, tuple[object, object]]) -> object:
+    """Read each object once: a second place gets the copy of the first."""
     kind = type(value)
     if kind in _LEAVES:
         return value
-    if id(value) in above:
-        raise CalibrationFitError("FIT_INPUT")
-    above.add(id(value))
+    if id(value) in seen:
+        _value, done = seen[id(value)]
+        # It is read at this moment, so it stands inside itself.
+        if done is _OPEN:
+            raise CalibrationFitError("FIT_INPUT")
+        return done
+    # The value is kept beside its copy, so that its number stays its own.
+    seen[id(value)] = (value, _OPEN)
     copy: object
     if kind in (tuple, frozenset):
         members = tuple(cast("Iterable[object]", value))
-        copies = tuple(_copied(member, above) for member in members)
+        copies = tuple(_copied(member, seen) for member in members)
         copy = value if _same(members, copies) else kind(copies)
     elif kind in _MAPPINGS:
-        copy = _copied_mapping(cast("Mapping[object, object]", value), above)
+        copy = _copied_mapping(cast("Mapping[object, object]", value), seen)
     elif is_dataclass(kind) and kind.__module__.startswith("eii_custodian."):
         record = cast("Any", value)
         changed = {}
         for name in (field.name for field in fields(record)):
             held = getattr(record, name)
-            if not _formed(held, _declared(kind)[name]):
+            settled_field = _copied(held, seen)
+            if not _formed(settled_field, _declared(kind)[name]):
                 raise CalibrationFitError("FIT_INPUT")
-            settled_field = _copied(held, above)
             if settled_field is not held:
                 changed[name] = settled_field
         copy = replace(record, **changed) if changed else record
     else:
         raise CalibrationFitError("FIT_INPUT")
-    above.discard(id(value))
+    seen[id(value)] = (value, copy)
     return copy
 
 
-def _copied_mapping(value: Mapping[object, object], above: set[int]) -> object:
+def _copied_mapping(
+    value: Mapping[object, object], seen: dict[int, tuple[object, object]]
+) -> object:
     """A plain dictionary as it is, a view as a view of a copy of its own."""
     read = tuple(value.items())
     copies = {}
@@ -158,10 +178,10 @@ def _copied_mapping(value: Mapping[object, object], above: set[int]) -> object:
         # A document read back from its file holds its rows as plain lists.
         if type(held) is list:
             rows = tuple(held)
-            settled_rows = _copied(rows, above)
+            settled_rows = _copied(rows, seen)
             copies[key] = held if settled_rows is rows else settled_rows
         else:
-            copies[key] = _copied(held, above)
+            copies[key] = _copied(held, seen)
     if type(value) is MappingProxyType:
         return MappingProxyType(copies)
     return value if _same((v for _k, v in read), copies.values()) else copies
@@ -193,6 +213,39 @@ def nationality_figure(figure: Anchor) -> bool:
     return figure.measure == SHARES or figure.consumer in (SHARES, STOCK_GROUPS)
 
 
+def finer_nationality(
+    pairs: Iterable[tuple[Anchor, Anchor]], anchors: Iterable[Anchor]
+) -> bool:
+    """A pair splits a nationality finer than any public figure does."""
+    public = PUBLIC_NATIONALITY | {
+        anchor.group
+        for anchor in anchors
+        if nationality_figure(anchor) and anchor.origin == "public"
+    }
+    return any(
+        one.group != other.group or one.group not in public
+        for one, other in pairs
+        if nationality_figure(one) or nationality_figure(other)
+    )
+
+
+def selection_finer(selection: Selection) -> bool:
+    pairs = ((check.public, check.private) for check in selection.checks)
+    return finer_nationality(pairs, selection.anchors)
+
+
+def handed_finer(inputs: FitInputs) -> bool:
+    """The same rule for the selections and the pairs that a producer hands in."""
+    held = [
+        evidence.selection
+        for evidence in (inputs.public_size, inputs.pay)
+        if evidence is not None
+    ]
+    anchors = [anchor for selection in held for anchor in selection.anchors]
+    pairs = ((public, private) for public, private, _check, _policy in inputs.matches)
+    return any(map(selection_finer, held)) or finer_nationality(pairs, anchors)
+
+
 def selection_families(selection: Selection) -> frozenset[str]:
     """The families of all anchors and of both sides of every check."""
     figures = list(selection.anchors)
@@ -220,11 +273,14 @@ def _require_table(role: str, table: FurtherTable) -> None:
     names = [column.name for column in table.columns]
     kinds = [column.kind for column in table.columns]
     needed, foreign = TABLE_KINDS[role]
+    # A gender table holds counts or shares, never both and never neither.
+    weights = kinds.count("whole") + kinds.count("share")
     if (
         table.role != role
         or len(set(names)) != len(names)
         or any(kinds.count(kind) != 1 for kind in needed)
         or foreign.intersection(kinds)
+        or (role == GENDER_TABLE and weights != 1)
         or any(set(row) != set(names) for row in table.rows)
     ):
         raise CalibrationFitError("FIT_INPUT")

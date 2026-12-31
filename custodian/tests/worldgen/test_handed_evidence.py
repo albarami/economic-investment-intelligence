@@ -12,6 +12,7 @@ from custodian.tests.worldgen.test_family_declarations import (
     _match,
     _only,
     _pay_run,
+    _size_evidence,
     _size_figure,
 )
 
@@ -103,6 +104,14 @@ def test_a_view_is_read_once_and_only_the_copy_is_used():
     assert hidden.asked == 1
 
 
+def test_a_view_that_stands_twice_is_read_once():
+    hidden = _SecondAnswer()
+    view = MappingProxyType(hidden)
+    twice = settled({"first": view, "last": view}, object)
+    assert [dict(twice["first"]), dict(twice["last"])] == [{"basis": "basic"}] * 2
+    assert hidden.asked == 1
+
+
 def test_a_value_that_holds_itself_ends_in_a_refusal():
     document = {"name": "one"}
     document["again"] = [document]
@@ -117,7 +126,7 @@ def test_a_cycle_is_named_before_the_depth_of_the_program_ends_it():
     document = {"name": "one"}
     document["again"] = document
     with REFUSED:
-        _copied(document, set())
+        _copied(document, {})
 
 
 def test_a_document_that_stands_twice_is_no_cycle():
@@ -268,14 +277,19 @@ def _table(role, *columns, rows):
     return FurtherTable(role, role + ".csv", "a" * 64, decl, rows, "2025-12", "all")
 
 
-def _gender(status="drawn"):
+def _gender(status="drawn", weight="share"):
     whole = _complete_run()["further"]
+    amounts = {"share": ("0.4", "0.6"), "whole": ("4", "6")}[weight]
     table = _table(
         "gender_mix",
+        ("occ", "occupation_group"),
         ("act", "activity"),
         ("cat", "category"),
-        ("share", "share"),
-        rows=({"act": "A", "cat": "mean", "share": "0.4"},),
+        ("weight", weight),
+        rows=tuple(
+            {"occ": "1", "act": "A", "cat": category, "weight": amount}
+            for category, amount in zip(("mean", "other"), amounts, strict=True)
+        ),
     )
     return replace(whole, gender=replace(whole.gender, status=status, table=table))
 
@@ -291,11 +305,16 @@ def _moved(name):
         return replace(
             whole, nationality=empty, gender=replace(whole.gender, table=full)
         )
+    if name == "gender renamed":
+        renamed = replace(full, role="gender_mix")
+        return replace(
+            whole, nationality=empty, gender=replace(whole.gender, table=renamed)
+        )
     renamed = replace(full, role="salary_spread")
     return replace(whole, nationality=empty, salary=renamed)
 
 
-@pytest.mark.parametrize("name", ["salary", "gender", "renamed"])
+@pytest.mark.parametrize("name", ["salary", "gender", "renamed", "gender renamed"])
 def test_a_table_in_the_place_of_another_is_refused_on_every_path(tmp_path, name):
     moved = _moved(name)
     with REFUSED:
@@ -308,9 +327,87 @@ def test_a_table_in_the_place_of_another_is_refused_on_every_path(tmp_path, name
         _door(tmp_path / path, inputs, "FIT_INPUT")
 
 
+@pytest.mark.parametrize("weight", ["whole", "share"])
+@pytest.mark.parametrize("period", [False, True])
+def test_a_gender_table_of_counts_or_of_shares_enters_on_every_path(
+    tmp_path, weight, period
+):
+    drawn = _gender(weight=weight)
+    if period:
+        table = drawn.gender.table
+        dated = replace(
+            table,
+            columns=(*table.columns, ColumnDecl("when", "period")),
+            rows=tuple({**row, "when": "2025-12"} for row in table.rows),
+        )
+        drawn = replace(drawn, gender=replace(drawn.gender, table=dated))
+    given = fit_inputs(further=drawn, undeclared=FAMILIES).further
+    assert given.gender == drawn.gender
+    without = declared_further(drawn, FAMILIES)
+    for path, inputs in (
+        ("outer", fit.FitInputs(further=without)),
+        ("beside", _only(further=without)),
+    ):
+        (tmp_path / path).mkdir()
+        _fidelity(tmp_path / path, lambda _undeclared, inputs=inputs: inputs)
+
+
+@pytest.mark.parametrize("kinds", [(), ("whole", "share"), ("share", "share")])
+def test_a_gender_table_holds_one_weight(kinds):
+    drawn = _gender()
+    table = drawn.gender.table
+    names = [f"weight_{number}" for number, _kind in enumerate(kinds)]
+    other = replace(
+        table,
+        columns=(*table.columns[:3], *map(ColumnDecl, names, kinds)),
+        rows=tuple(
+            {
+                **{k: v for k, v in row.items() if k != "weight"},
+                **dict.fromkeys(names, "1"),
+            }
+            for row in table.rows
+        ),
+    )
+    with REFUSED:
+        further_families(replace(drawn, gender=replace(drawn.gender, table=other)))
+
+
+def _finer(identity):
+    figure = _figure(*identity, group="qatari", origin="public")
+    return figure, replace(figure, group="finer", origin="private_missing_detail")
+
+
+@pytest.mark.parametrize("identity", NATIONALITY_FIGURES)
+@pytest.mark.parametrize("place", ["pay", "size", "match"])
+def test_a_forbidden_subdivision_handed_in_directly_is_refused(
+    tmp_path, identity, place
+):
+    public, finer = _finer(identity)
+    checks = Selection((), (), "not_drawn", checks=(PrivateCheck(public, finer),))
+    if place == "pay":
+        inputs = _only(selection=checks)
+    elif place == "size":
+        inputs = fit.FitInputs(public_size=replace(_size_evidence(), selection=checks))
+    else:
+        inputs = fit.FitInputs(
+            matches=((public, finer, "NATIONALITY", fit.SourcePolicy()),)
+        )
+    _door(tmp_path, inputs, "FIT_UNSUPPORTED_NATIONALITY_SUBDIVISION", *_complete())
+
+
 def _salary(change):
     whole = _complete_run()["further"]
     return replace(whole, salary=change(whole.salary))
+
+
+def test_a_cell_that_is_no_text_is_refused():
+    def listed(table):
+        return replace(
+            table, rows=tuple({**row, "basis": [row["basis"]]} for row in table.rows)
+        )
+
+    with REFUSED:
+        fit_inputs(further=_salary(listed), undeclared=FAMILIES)
 
 
 MALFORMED = {

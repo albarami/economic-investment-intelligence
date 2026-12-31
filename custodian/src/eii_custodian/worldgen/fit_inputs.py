@@ -38,9 +38,10 @@ from eii_custodian.worldgen.family_declarations import (
     missing_families,
 )
 from eii_custodian.worldgen.handed_evidence import (
+    PUBLIC_NATIONALITY,
     declared_further,
     declared_selection,
-    nationality_figure,
+    selection_finer,
     settled,
 )
 from eii_custodian.worldgen.register.reader import RegisterInputs
@@ -58,7 +59,6 @@ CHECK_MAP = MappingProxyType(
         ("pay", "monthly_average_wage"): "MEANS",
     }
 )
-PUBLIC_NATIONALITY = frozenset({"qatari", "non_qatari"})
 PERSON_KEYS = frozenset({"person_id", "person"})
 SEX_KEYS = frozenset({"sex"})
 REGISTER_HASHES = ("pin", "pub_register_company", "activity_map", "frame")
@@ -195,20 +195,8 @@ def _refuse_nationality_subdivision(
     selection: Selection | None,
     public_rows: Sequence[Mapping[str, object]] | None,
 ) -> None:
-    if selection is not None:
-        public_groups = {
-            anchor.group
-            for anchor in selection.anchors
-            if nationality_figure(anchor) and anchor.origin == "public"
-        }
-        for check in selection.checks:
-            if not any(map(nationality_figure, (check.public, check.private))):
-                continue
-            if check.public.group != check.private.group or (
-                check.public.group not in PUBLIC_NATIONALITY
-                and check.public.group not in public_groups
-            ):
-                raise CalibrationFitError("FIT_UNSUPPORTED_NATIONALITY_SUBDIVISION")
+    if selection is not None and selection_finer(selection):
+        raise CalibrationFitError("FIT_UNSUPPORTED_NATIONALITY_SUBDIVISION")
     if public_rows is None:
         return
     for row in public_rows:
