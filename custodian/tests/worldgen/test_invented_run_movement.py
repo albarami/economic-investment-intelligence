@@ -535,6 +535,70 @@ def test_r2_jobs_without_a_cell_are_counted(ready, tmp_path, monkeypatch):
     assert "jobs_without_cell" not in json.dumps(pull)
 
 
+def _workers_of_the_rows(result) -> dict[str, int]:
+    """Where the workers of the month belong, counted from the feeds' rows alone."""
+    cells = {
+        row["establishment_id"]: row["registered_cell"]
+        for row in rows(result.feeds["business_register.v1"], "establishment")
+        if row["as_of_date"].startswith(MONTH)
+    }
+    housing = {
+        row["person_id"]: row["housing_class"]
+        for row in rows(result.feeds["residence.v1"], "residence")
+        if row["as_of_date"].startswith(MONTH)
+    }
+    found = {"family": 0, "labour": 0, "without_cell": 0}
+    for row in rows(result.feeds["employment.v1"], "employment_spell"):
+        if row["reference_month"] == MONTH:
+            if not cells.get(row["establishment_id"]):
+                found["without_cell"] += 1
+            elif housing[row["person_id"]] == LABOUR:
+                found["labour"] += 1
+            else:
+                found["family"] += 1
+    assert all(found.values()) and sum(found.values()) == MOVEMENT_PEOPLE
+    return found
+
+
+def _placed(stocked) -> dict[str, int]:
+    return {
+        "family": sum(
+            int(row.family_office + row.family_shift + row.family_outdoor)
+            for row in stocked.stocks
+        ),
+        "labour": sum(int(row.count) for row in stocked.labour),
+        "without_cell": sum(
+            int(row.people) for row in stocked.remainder if row.reason == "no_work_zone"
+        ),
+    }
+
+
+def test_r3_residents_of_other_sectors_are_no_workers_of_the_feed(
+    ready, tmp_path, monkeypatch
+):
+    seen: dict[str, object] = {}
+    real_stock = invented_movement.zone_stock
+    real_ask = invented_movement.movement_request
+
+    def watching_stock(inputs):
+        seen["stock"] = real_stock(inputs)
+        return seen["stock"]
+
+    def watching_ask(**kwargs):
+        seen["home_zone"] = kwargs["home_zone"]
+        return real_ask(**kwargs)
+
+    monkeypatch.setattr(invented_movement, "zone_stock", watching_stock)
+    monkeypatch.setattr(invented_movement, "movement_request", watching_ask)
+    movement = replace(ready.movement, residents=residents_of(2400, 2000))
+    result = run_invented(again(ready, tmp_path, movement=movement))
+    stocked = seen["stock"]
+    assert sum(row.people for row in stocked.home_zone) == 2400 - 2000
+    assert seen["home_zone"] == stocked.home_zone
+    assert _placed(stocked) == _workers_of_the_rows(result)
+    assert result.trips.vehicle_trips.rows
+
+
 def test_r3_zone_people_match_the_stock_balances(ready, tmp_path, monkeypatch):
     from eii_custodian.worldgen import invented_movement
     from eii_custodian.worldgen.zone_stock import balances
@@ -585,21 +649,8 @@ def test_r3_zone_people_match_the_stock_balances(ready, tmp_path, monkeypatch):
         if row.reason == "private_without_record"
     )
     assert unrecorded == EMPLOYED - MOVEMENT_PEOPLE
-    jobs = [
-        row
-        for row in rows(result.feeds["employment.v1"], "employment_spell")
-        if row["reference_month"] == MONTH
-    ]
-    placed = sum(
-        int(row.family_office + row.family_shift + row.family_outdoor)
-        for row in stocked.stocks
-    )
-    placed += sum(int(row.count) for row in stocked.labour)
-    placed += sum(row.people for row in stocked.home_zone)
-    placed += sum(
-        int(row.people) for row in stocked.remainder if row.reason == "no_work_zone"
-    )
-    assert placed == len(jobs)
+    assert stocked.home_zone == ()
+    assert _placed(stocked) == _workers_of_the_rows(result)
 
 
 def test_r3_a_broken_balance_stops_the_run(ready, tmp_path, monkeypatch):
@@ -728,6 +779,36 @@ def test_r8_errors_and_reprs_hold_no_value(ready, tmp_path):
         str(MOVEMENT_PEOPLE),
     ):
         assert token not in text
+
+
+def test_r8_the_trips_show_no_row_and_no_ratio(world):
+    trips = world.trips
+    for held in (trips, trips.vehicle_trips):
+        # The plain text of an object: its type and its address, nothing it holds.
+        assert repr(held) == object.__repr__(held)
+        assert str(held) == object.__repr__(held)
+    text = str(world)
+    for value in (trips.vehicle_trips.rows[0].origin, "Fraction", "Flow("):
+        assert value not in text
+
+
+@pytest.mark.parametrize(
+    ("field", "value"),
+    [
+        ("seed", "SYN-418"),
+        ("reference_period", WINDOW[-2]),
+        ("observation_start", f"{MONTH}-02"),
+        ("observation_end", f"{MONTH}-30"),
+    ],
+)
+def test_guard_metadata_of_another_run_or_month(ready, tmp_path, field, value):
+    presence = ready.movement.presence
+    metadata = replace(presence.metadata, **{field: value})
+    movement = replace(ready.movement, presence=replace(presence, metadata=metadata))
+    inputs = again(ready, tmp_path, movement=movement)
+    with pytest.raises(WorldRefusal, match=r"^invented_movement_metadata$"):
+        run_invented(inputs)
+    assert nothing_left(inputs)
 
 
 @pytest.mark.parametrize("month", ["", "2024", "2024-0"])
@@ -908,3 +989,153 @@ def test_people_or_plants_handed_in_beside_the_feeds_are_refused(
         run_invented(inputs)
     assert refused.value.args == ("invented_movement_handed",)
     assert nothing_left(inputs)
+
+
+def _refused(inputs, reason):
+    with pytest.raises(WorldRefusal, match=rf"^{reason}$") as caught:
+        run_invented(inputs)
+    assert caught.value.__cause__ is None
+    assert nothing_left(inputs)
+
+
+def _patched_rows(monkeypatch, wanted, change):
+    real = invented_movement._month_rows
+
+    def planted(folder, table, month, field):
+        found = real(folder, table, month, field)
+        return change(found) if table == wanted else found
+
+    monkeypatch.setattr(invented_movement, "_month_rows", planted)
+
+
+def test_guard_movement_of_another_type(ready, tmp_path):
+    _refused(again(ready, tmp_path, movement=object()), "invented_movement_month")
+
+
+def test_guard_an_unexpected_fault_shows_nothing(ready, tmp_path, monkeypatch):
+    def broken(_margins):
+        raise RuntimeError("SYN value")
+
+    monkeypatch.setattr(invented_movement, "people_table", broken)
+    _refused(again(ready, tmp_path), "invented_movement_refused")
+
+
+def test_guard_a_feed_report_that_does_not_pass(ready, tmp_path, monkeypatch):
+    real = invented_movement.write_feed
+
+    def failing(*args):
+        return replace(real(*args), verdict="fail")
+
+    monkeypatch.setattr(invented_movement, "write_feed", failing)
+    _refused(again(ready, tmp_path), "invented_movement_feed")
+
+
+def test_guard_a_frame_without_a_presence_cell(ready, tmp_path):
+    presence = ready.movement.presence
+    coarse = tuple(row for row in presence.frame if row.resolution == 7)
+    assert coarse
+    movement = replace(ready.movement, presence=replace(presence, frame=coarse))
+    _refused(again(ready, tmp_path, movement=movement), "invented_movement_refused")
+
+
+def test_guard_no_row_of_the_month(ready, tmp_path, monkeypatch):
+    real = invented_run.evaluate_invented_movement
+
+    def emptied(movement, root, titles, seed):
+        path = root / FEEDS["residence.v1"] / "residence.csv"
+        with path.open(newline="", encoding="utf-8") as handle:
+            head, *held = csv.reader(handle)
+        at = head.index("as_of_date")
+        kept = [row for row in held if not row[at].startswith(MONTH)]
+        assert 0 < len(kept) < len(held)
+        path.chmod(0o600)
+        with path.open("w", newline="", encoding="utf-8") as handle:
+            csv.writer(handle).writerows([head, *kept])
+        return real(movement, root, titles, seed)
+
+    monkeypatch.setattr(invented_run, "evaluate_invented_movement", emptied)
+    _refused(again(ready, tmp_path), "invented_movement_month")
+
+
+@pytest.mark.parametrize(
+    "change",
+    [
+        lambda found: (*found, found[0]),
+        lambda found: (found[0] | {"person_id": ""}, *found[1:]),
+        lambda found: (found[0] | {"residence_cell": ""}, *found[1:]),
+        lambda found: (found[0] | {"residence_cell": "1"}, *found[1:]),
+        lambda found: (found[0] | {"housing_class": "SYN other"}, *found[1:]),
+    ],
+    ids=["twice", "nobody", "no_cell", "outside", "housing"],
+)
+def test_guard_a_home_that_is_not_one_known_home(ready, tmp_path, monkeypatch, change):
+    _patched_rows(monkeypatch, "residence", change)
+    _refused(again(ready, tmp_path), "invented_movement_home")
+
+
+def test_guard_one_title_for_two_occupations(ready, tmp_path, monkeypatch):
+    real = invented_movement._people
+
+    def doubled(movement, homes, jobs, companies, activities, titles, zones):
+        title = next(iter(titles.values()))
+        two = {**titles, "SYN other": title}
+        return real(movement, homes, jobs, companies, activities, two, zones)
+
+    monkeypatch.setattr(invented_movement, "_people", doubled)
+    _refused(again(ready, tmp_path), "invented_movement_refused")
+
+
+@pytest.mark.parametrize(
+    ("wanted", "field", "value"),
+    [
+        ("employment_spell", "person_id", "SYN nobody"),
+        ("employment_spell", "occupation_text", "SYN unknown"),
+        ("establishment_activity", "activity_text", "SYN unknown"),
+        ("establishment", "registered_cell", "1"),
+    ],
+    ids=["resident", "occupation", "section", "outside"],
+)
+def test_guard_a_worker_without_a_known_place(
+    ready, tmp_path, monkeypatch, wanted, field, value
+):
+    def change(found):
+        return tuple(row | {field: value} if row.get(field) else row for row in found)
+
+    _patched_rows(monkeypatch, wanted, change)
+    _refused(again(ready, tmp_path), "invented_movement_worker")
+
+
+@pytest.mark.parametrize("side", [0, 1], ids=["homes", "jobs"])
+def test_guard_cell_counts_of_one_side_changed(ready, tmp_path, monkeypatch, side):
+    real = invented_movement._cell_counts
+
+    def changed(homes, jobs, missing):
+        found = list(real(homes, jobs, missing))
+        first = found[side][0]
+        found[side] = (replace(first, count=first.count + 1), *found[side][1:])
+        return tuple(found)
+
+    monkeypatch.setattr(invented_movement, "_cell_counts", changed)
+    _refused(again(ready, tmp_path), "invented_movement_cells")
+
+
+def test_guard_a_worker_lost_before_the_stock(ready, tmp_path, monkeypatch):
+    real = invented_movement._workers
+
+    def lost(*args):
+        workers, homes, jobs, missing = real(*args)
+        at = next(i for i, row in enumerate(workers) if row.job_cell is not None)
+        return (*workers[:at], *workers[at + 1 :]), homes, jobs, missing
+
+    monkeypatch.setattr(invented_movement, "_workers", lost)
+    _refused(again(ready, tmp_path), "invented_movement_workers")
+
+
+def test_guard_a_worker_lost_on_the_way_to_the_stock(ready, tmp_path, monkeypatch):
+    real = invented_movement.count_workers
+
+    def lost(workers, zones):
+        return real(workers[1:], zones)
+
+    monkeypatch.setattr(invented_movement, "count_workers", lost)
+    _refused(again(ready, tmp_path), "invented_movement_workers")

@@ -993,14 +993,14 @@ def test_a_failed_match_counts_only_for_a_declared_mean():
     evidence = fit_inputs(**_complete_run()).pay
     (admission,) = evidence.admissions
     public, private = _match()
-    group = admission.category
-    private = replace(private, value=Decimal(5000), group=group)
+    private = replace(private, value=Decimal(5000))
     policy = fit.SourcePolicy()
 
-    def match(source):
-        chain = replace(public.chain, source_id=source)
+    def match(source, period=admission.period, **change):
+        chain = replace(public.chain, source_id=source, period=period)
+        held = dict(group=admission.category, population=admission.population)
         sides = (
-            replace(side, source_id=source, chain=chain, group=group)
+            replace(side, source_id=source, chain=chain, period=period, **held | change)
             for side in (public, private)
         )
         return ((*sides, "MEANS", policy),)
@@ -1014,6 +1014,57 @@ def test_a_failed_match_counts_only_for_a_declared_mean():
     assert _means_state(evidence, more, own) is False
     assert _means_state(evidence, more, other) == "MISSING_DECLARATIONS"
     assert _means_state(evidence, another, own) == "MISSING_DECLARATIONS"
+    # The two sides agree with each other, but not with the mean that is declared.
+    for wrong in (
+        match(admission.source_id, period="invented-other"),
+        match(admission.source_id, population="invented_other"),
+        match(admission.source_id, group="invented_other"),
+    ):
+        assert fit.matched_outcome(*wrong[0][:3], policy=policy) == fit.OUT
+        assert _means_state(evidence, more, wrong) == "MISSING_DECLARATIONS"
+
+
+def test_a_match_that_fits_two_declared_means_is_no_failure_of_either():
+    evidence = fit_inputs(**_complete_run()).pay
+    (first,) = evidence.admissions
+    second = replace(first, basis="basic" if first.basis == "net" else "net")
+    both = (first, second)
+    more = _written((*both, INVENTED_MEAN))
+    public, private = _match()
+    chain = replace(public.chain, source_id=first.source_id, period=first.period)
+    held = dict(
+        source_id=first.source_id,
+        group=first.category,
+        population=first.population,
+        period=first.period,
+        chain=chain,
+    )
+    failed = replace(private, value=Decimal(5000), **held)
+    match = ((replace(public, **held), failed, "MEANS", fit.SourcePolicy()),)
+    code = {"SPREAD": fit.PASS, "MEANS": fit.PASS}
+    with pytest.MonkeyPatch.context() as patch:
+        patch.setattr(fit, "pay_outcomes", lambda _evidence: code)
+        two = replace(evidence, admissions=both)
+        assert _means_state(two, more, match) == "MISSING_DECLARATIONS"
+        assert _means_state(evidence, _written((first, second)), match) is False
+
+
+def test_a_refusal_that_only_the_declared_mean_shows_stands_before_the_gap():
+    evidence = fit_inputs(**_complete_run()).pay
+    (first,) = evidence.admissions
+    second = replace(first, source_id="invented_second", confirmed=False)
+    anchors = tuple(
+        item
+        for item in evidence.selection.anchors
+        if not (item.consumer == "pay" and item.source_id == first.source_id)
+    )
+    bare = replace(evidence.selection, anchors=anchors)
+    both = replace(evidence, admissions=(first, second), selection=bare)
+    alone = replace(both, admissions=(first,))
+    assert fit.pay_outcomes(both)["MEANS"] == "MISSING_DECLARATIONS"
+    assert fit.pay_outcomes(alone)["MEANS"] == "FIT_SOURCE_PRIORITY"
+    with pytest.raises(fit.CalibrationFitError, match=r"^FIT_SOURCE_PRIORITY$"):
+        _means_state(both, _written((first,)))
 
 
 def test_one_mean_more_or_twice_the_same_mean_is_a_named_gap():

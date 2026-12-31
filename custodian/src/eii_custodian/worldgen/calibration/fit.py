@@ -9,6 +9,7 @@ from __future__ import annotations
 
 import hashlib
 import math
+from collections import Counter
 from collections.abc import Callable, Mapping, Sequence
 from dataclasses import dataclass, replace
 from decimal import Decimal
@@ -1178,7 +1179,11 @@ def share_outcome(
 def _declared_mean_failures(
     declared: tuple[PublicMeanDeclaration, ...], inputs: FitInputs
 ) -> list[str]:
-    """The failures of the means that are declared, when another mean is not."""
+    """The failures and refusals of the declared means, when another is not.
+
+    A match counts only when exactly one of these means has its source, its
+    category, its population and its period.
+    """
     if inputs.pay is None:
         return []
     held = tuple(
@@ -1189,14 +1194,17 @@ def _declared_mean_failures(
     )
     if not held:
         return []
-    keys = {(item.source_id, item.category) for item in held}
+    keys = Counter(
+        (item.source_id, item.category, item.population, item.period) for item in held
+    )
     codes = [pay_outcomes(replace(inputs.pay, admissions=held))["MEANS"]]
     codes += [
         matched_outcome(public, private, check_id, policy=policy)
         for public, private, check_id, policy in inputs.matches
-        if check_id == "MEANS" and (public.source_id, public.group) in keys
+        if check_id == "MEANS"
+        and keys[public.source_id, public.group, public.population, public.period] == 1
     ]
-    return [code for code in codes if code in JUDGED and code != PASS]
+    return [code for code in codes if code != PASS and code not in GAPS]
 
 
 def aggregate_outcomes(outcomes: Sequence[str]) -> str:

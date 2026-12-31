@@ -2,10 +2,12 @@
 
 from __future__ import annotations
 
+import calendar
 import csv
 from collections import Counter
 from collections.abc import Mapping
 from dataclasses import dataclass, replace
+from datetime import date
 from fractions import Fraction
 from pathlib import Path
 
@@ -114,16 +116,30 @@ def evaluate_invented_movement(
     seed: str,
 ) -> CongestionCheck:
     """Read this run's feeds, write the movement feed, then make the trips."""
-    del seed
     if type(movement) is not InventedMovement or movement.month not in WINDOW:
         raise WorldRefusal("invented_movement_month")
     try:
+        _require_metadata(movement, seed)
         return _evaluate(movement, root, titles)
     except (WorldRefusal, MobilityRefusal):
         raise
     except Exception:
         pass
     raise WorldRefusal("invented_movement_refused")
+
+
+def _require_metadata(movement: InventedMovement, seed: str) -> None:
+    """The feed carries the seed and the whole month of this run, no other."""
+    held, month = movement.presence.metadata, movement.month
+    first = date.fromisoformat(f"{month}-01")
+    days = calendar.monthrange(first.year, first.month)[1]
+    if (
+        held.seed != seed
+        or held.reference_period != month
+        or held.observation_start != f"{month}-01"
+        or held.observation_end != f"{month}-{days:02d}"
+    ):
+        raise WorldRefusal("invented_movement_metadata")
 
 
 def _evaluate(
@@ -430,12 +446,16 @@ def _require_balances(stocked: StockResult, table: PeopleTable) -> None:
 
 
 def _require_workers(workers: tuple[WorkerCells, ...], stocked: StockResult) -> None:
+    """Each worker of the feed is placed once.
+
+    ``home_zone`` holds the residents who work in another sector. They come from
+    the table, have no job row in the feed and are no part of this count.
+    """
     placed = sum(
         int(row.family_office + row.family_shift + row.family_outdoor)
         for row in stocked.stocks
     )
     placed += sum(int(row.count) for row in stocked.labour)
-    placed += sum(row.people for row in stocked.home_zone)
     placed += sum(
         int(row.people) for row in stocked.remainder if row.reason == "no_work_zone"
     )
