@@ -19,10 +19,13 @@ from collections.abc import Mapping, Sequence
 from contextlib import suppress
 from dataclasses import dataclass, replace
 from pathlib import Path
-from typing import NoReturn
+from typing import TYPE_CHECKING, NoReturn
 
 import sandbox_launch as launch
 import sandbox_profiles as tables
+
+if TYPE_CHECKING:
+    import register_places
 
 SETTING = tables.WORLD_SETTING
 WORLD_OPERATION = tables.WORLD_OPERATION
@@ -543,6 +546,9 @@ def _run_world_step(
     timeout: float,
     world_members: Mapping[str, int],
     world_channels: Mapping[str, int],
+    *,
+    register_inputs: register_places.Opened | None = None,
+    register_step: str | None = None,
 ) -> launch.SandboxResult:
     """Run one private step and keep no output of it on a failure.
 
@@ -551,7 +557,20 @@ def _run_world_step(
     """
     failed = (launch.SandboxError, STEP_SANDBOX_FAILED)
     cause = launch.SandboxError.cause
+    problem = None
     try:
+        # Keep the existing call unchanged when no register setting was supplied.
+        if register_inputs is not None:
+            return launch.run_in_sandbox(
+                "build-world",
+                layout,
+                command,
+                timeout=timeout,
+                world_members=world_members,
+                world_channels=world_channels,
+                register_inputs=register_inputs,
+                register_step=register_step,
+            )
         return launch.run_in_sandbox(
             "build-world",
             layout,
@@ -560,6 +579,8 @@ def _run_world_step(
             world_members=world_members,
             world_channels=world_channels,
         )
+    except WorldInputError as error:
+        problem = error.code
     except launch.SandboxSetupError as error:
         failed, cause = (launch.SandboxSetupError, STEP_SETUP_FAILED), error.cause
     except launch.SandboxTimeout as error:
@@ -568,6 +589,10 @@ def _run_world_step(
         cause = error.cause
     except Exception:
         pass
+    if problem is not None:
+        from register_places import _refuse as refuse_register
+
+        refuse_register(problem)
     kind, sentence = failed
     raise kind(sentence, cause=cause)
 
@@ -579,6 +604,8 @@ def run_world_steps(
     step_one: Sequence[str],
     step_two: Sequence[str],
     timeout: float,
+    *,
+    reviewed_pin_fd: int | None = None,
 ) -> WorldStepsResult:
     """Admit the set and run the two sandboxed steps.
 
@@ -603,9 +630,16 @@ def run_world_steps(
     opened: dict[str, int] = {}
     folder_fd = -1
     scratch_fd = -1
+    register_inputs = None
     scratch = Path(tempfile.mkdtemp(prefix="invented-world-step-"))
     try:
         scratch_fd = _open_scratch(scratch)
+        import register_places
+
+        if register_places.SETTING in environ:
+            register_inputs = register_places.open_bundle(
+                operation, environ, layout, reviewed_pin_fd
+            )
         folder_fd, folder_status = _open_folder(folder)
         seen: set[tuple[int, int]] = set()
         declaration = _open_member(
@@ -631,6 +665,8 @@ def run_world_steps(
                 timeout,
                 {"declaration": declaration},
                 {"out": tables.WORLD_CHANNEL_OUT},
+                register_inputs=register_inputs,
+                register_step="first",
             )
             _close_quietly(out_w.give_up())
             payload = _read_channel(out_r.number)
@@ -688,6 +724,8 @@ def run_world_steps(
                     "in": tables.WORLD_CHANNEL_IN,
                     "out": tables.WORLD_CHANNEL_OUT,
                 },
+                register_inputs=register_inputs,
+                register_step="second",
             )
             _close_quietly(out_w.give_up())
             _close_quietly(in_r.give_up())
@@ -701,6 +739,8 @@ def run_world_steps(
             raise WorldAnswerError
         return WorldStepsResult(answer, gender_drawn)
     finally:
+        if register_inputs is not None:
+            register_inputs.close()
         for descriptor in opened.values():
             _close_quietly(descriptor)
         _close_quietly(folder_fd)

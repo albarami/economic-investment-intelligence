@@ -30,9 +30,13 @@ from collections.abc import Mapping, Sequence
 from dataclasses import dataclass
 from itertools import pairwise
 from pathlib import Path
+from typing import TYPE_CHECKING
 
 import extension_tree
 import sandbox_profiles as tables
+
+if TYPE_CHECKING:
+    import register_places
 
 ROOT = Path(__file__).resolve().parents[1]
 BWRAP_PREFIX = "bwrap: "
@@ -562,6 +566,8 @@ def build_argv(
     *,
     world_members: Mapping[str, int] | None = None,
     world_channels: Mapping[str, int] | None = None,
+    register_members: Mapping[str, int] | None = None,
+    register_step: str | None = None,
 ) -> list[str]:
     """Build the bubblewrap command line (pure; touches no file).
 
@@ -634,7 +640,7 @@ def build_argv(
         )
     members = dict(world_members or {})
     channels = dict(world_channels or {})
-    if members or channels:
+    if members or (channels and register_step != "snapshot"):
         if profile.name != tables.WORLD_OPERATION:
             from world_inputs import WorldInputError
 
@@ -650,6 +656,12 @@ def build_argv(
                 argv += bind(
                     tables.READ_ONLY_BIND, layout.code_root / relative, destination
                 )
+    if register_members:
+        import register_places
+
+        argv += register_places.register_argv(
+            profile.name, register_step, register_members
+        )
     argv += bind(tables.WRITABLE_BIND, layout.vault, str(layout.vault))
     if profile.staging and layout.staging is not None:
         argv += bind(tables.WRITABLE_BIND, layout.staging, str(layout.staging))
@@ -1137,6 +1149,8 @@ def run_in_sandbox(
     venv: Path | None = None,
     world_members: Mapping[str, int] | None = None,
     world_channels: Mapping[str, int] | None = None,
+    register_inputs: register_places.Opened | None = None,
+    register_step: str | None = None,
 ) -> SandboxResult:
     """Run a command inside a profile and return what it did.
 
@@ -1173,6 +1187,18 @@ def run_in_sandbox(
     own lines cannot be told from the program's (no status descriptor is used).
     """
     profile = profile_named(profile_name)
+    register_members: Mapping[str, int] = {}
+    if register_inputs is not None:
+        import register_places
+
+        # The first step checks for a second route but inherits no register fd.
+        register_places.register_argv(
+            profile_name,
+            "second" if register_step == "first" else register_step,
+            register_inputs.members,
+        )
+        if register_step != "first":
+            register_members = register_inputs.members
     if not os.access(tables.BWRAP, os.X_OK):
         raise SandboxError(
             f"bubblewrap is not installed at {tables.BWRAP}: install the distribution package bubblewrap",
@@ -1185,20 +1211,39 @@ def run_in_sandbox(
         from world_inputs import WorldInputError
 
         raise WorldInputError("WORLD_INPUT_OPERATION")
+    if register_inputs is not None:
+        register_inputs.check_layout(profile, layout, interpreter)
     descriptors = open_sources(
         profile, layout, interpreter, world_tables=tables.WORLD_TABLE_ROLE in members
     )
     try:
-        argv = build_argv(
-            profile,
-            layout,
-            interpreter,
-            command,
-            descriptors,
-            world_members=members,
-            world_channels=channels,
+        if register_inputs is not None:
+            register_inputs.check_aliases(descriptors)
+        if register_inputs is None:
+            argv = build_argv(
+                profile,
+                layout,
+                interpreter,
+                command,
+                descriptors,
+                world_members=members,
+                world_channels=channels,
+            )
+        else:
+            argv = build_argv(
+                profile,
+                layout,
+                interpreter,
+                command,
+                descriptors,
+                world_members=members,
+                world_channels=channels,
+                register_members=register_members,
+                register_step=register_step,
+            )
+        extra = tuple(
+            sorted({*members.values(), *channels.values(), *register_members.values()})
         )
-        extra = tuple(sorted({*members.values(), *channels.values()}))
         return _start(
             profile,
             argv,

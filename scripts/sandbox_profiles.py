@@ -87,6 +87,20 @@ WORLD_PUBLIC_FILES = (
     ("custodian/worldgen/isic_rev4.toml", "/world-public/isic_rev4.toml"),
 )
 
+# Decision 0323: each register object has one fixed read-only destination.
+REGISTER_MOUNT_ROLES = (
+    ("bundle_manifest", "/register/bundle/manifest.json"),
+    ("bundle_company", "/register/bundle/tables/pub_register_company.parquet"),
+    ("bundle_snapshot", "/register/bundle/tables/pub_register_snapshot.parquet"),
+    ("pin", "/register/register.pin.json"),
+    ("activity_map", "/register/activity_map.json"),
+    ("snapshot_manifest", "/register/snapshot/feed_manifest.json"),
+    ("snapshot_coverage", "/register/snapshot/coverage.json"),
+    ("snapshot_entity", "/register/snapshot/legal_entity.csv"),
+    ("snapshot_establishment", "/register/snapshot/establishment.csv"),
+    ("snapshot_activity", "/register/snapshot/establishment_activity.csv"),
+)
+
 
 @dataclass(frozen=True)
 class Profile:

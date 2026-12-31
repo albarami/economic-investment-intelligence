@@ -57,6 +57,34 @@ _CALIBRATION_PLACES = (
 )
 _CALIBRATION_ROLE = {place: role for place, role, _mode in _CALIBRATION_PLACES}
 _CALIBRATION_MODE = {place: mode for place, _role, mode in _CALIBRATION_PLACES}
+# Deliberately independent of sandbox_profiles.REGISTER_MOUNT_ROLES.
+_REGISTER_PLACES = (
+    ("/register", "register folder", TEMPORARY),
+    ("/register/bundle", "register bundle folder", DIRECTORY),
+    ("/register/bundle/tables", "register tables folder", DIRECTORY),
+    ("/register/bundle/manifest.json", "register manifest", READ_ONLY),
+    (
+        "/register/bundle/tables/pub_register_company.parquet",
+        "register company",
+        READ_ONLY,
+    ),
+    (
+        "/register/bundle/tables/pub_register_snapshot.parquet",
+        "register snapshot table",
+        READ_ONLY,
+    ),
+    ("/register/register.pin.json", "register pin", READ_ONLY),
+    ("/register/activity_map.json", "register activity map", READ_ONLY),
+    ("/register/snapshot", "register snapshot folder", DIRECTORY),
+    ("/register/snapshot/feed_manifest.json", "sealed manifest", READ_ONLY),
+    ("/register/snapshot/coverage.json", "sealed coverage", READ_ONLY),
+    ("/register/snapshot/legal_entity.csv", "sealed entity", READ_ONLY),
+    ("/register/snapshot/establishment.csv", "sealed establishment", READ_ONLY),
+    ("/register/snapshot/establishment_activity.csv", "sealed activity", READ_ONLY),
+)
+_REGISTER_ROLE = {place: role for place, role, _ in _REGISTER_PLACES}
+_REGISTER_SECOND = _REGISTER_PLACES[:8]
+_REGISTER_SNAPSHOT = (_REGISTER_PLACES[0], *_REGISTER_PLACES[8:])
 _PROFILE_VARIABLE = "EII_SANDBOX_PROFILE"
 # (staging, scenario) for the two profiles. The profile object's own flags are
 # not the source of this table.
@@ -166,6 +194,7 @@ class PolicyInput:
     layout: launch.Layout
     interpreter: launch.Interpreter
     argv: Sequence[str]
+    register_step: str | None = None
     imagery_roles: dict[str, str] = field(init=False, repr=False, compare=False)
 
     def __post_init__(self) -> None:
@@ -356,6 +385,17 @@ def expected_mounts(item: PolicyInput) -> tuple[MountRecord, ...]:
     records.extend(calibration)
     if MountRecord("calibration companies", READ_ONLY) in calibration:
         records.extend(MountRecord(role, READ_ONLY) for _place, role in _WORLD_PUBLIC)
+    if item.profile.name == "build-world":
+        places = (
+            _REGISTER_SECOND
+            if item.register_step == "second"
+            else _REGISTER_SNAPSHOT
+            if item.register_step == "snapshot"
+            else ()
+        )
+        records.extend(MountRecord(role, mode) for _, role, mode in places)
+        if places:
+            records.append(MountRecord("register sealing", SEALED))
     records.append(MountRecord("vault", WRITABLE))
     if staging:
         records.append(MountRecord("release staging", WRITABLE))
@@ -509,6 +549,8 @@ def _environment(name: str, value: str, item: PolicyInput) -> MountRecord:
 
 
 def _remount(destination: str, item: PolicyInput) -> MountRecord:
+    if destination == "/register":
+        return MountRecord("register sealing", SEALED)
     if destination == str(item.layout.extensions):
         return MountRecord("extension sealing", SEALED)
     if destination == "/":
@@ -568,6 +610,10 @@ def _role(destination: str, item: PolicyInput) -> str:
     for place, role in _WORLD_PUBLIC:
         if destination == place:
             return role
+    if destination in _REGISTER_ROLE:
+        return _REGISTER_ROLE[destination]
+    if destination.startswith("/register/"):
+        return "register unknown"
     if destination in _CALIBRATION_ROLE:
         return _CALIBRATION_ROLE[destination]
     if destination == _CALIBRATION_FOLDER or destination.startswith(
