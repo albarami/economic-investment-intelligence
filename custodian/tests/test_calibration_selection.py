@@ -1343,3 +1343,65 @@ def test_public_split_by_sex_never_reaches_the_gender_state(
     for item in with_offer.anchors:
         shown = {item.activity, item.group, item.class_label, item.percentile}
         assert not shown & sexes
+
+
+@pytest.mark.parametrize("bad_period", ["2018", "2017"])
+@pytest.mark.parametrize("bad_index", [0, 1, 2], ids=["first", "middle", "last"])
+@pytest.mark.parametrize("value", [-1, -0.5])
+def test_negative_census_count_withholds_source_anchor(
+    tmp_path: Path, bad_period: str, bad_index: int, value: int | float
+) -> None:
+    row = {
+        "period": "2018",
+        "indicator": "establishments",
+        "value": 4,
+        "unit": "establishments",
+    }
+    records = [
+        dict(row, period="2016" if bad_period == "2018" else "2018"),
+        dict(row, period="2019"),
+    ]
+    records.insert(bad_index, dict(row, period=bad_period, value=value))
+    offer = _offer(
+        "est_census",
+        "establishments",
+        tuple(records),
+        population="invented_sites",
+        release=("pub_census_national",),
+        cache=tmp_path / "pub",
+    )
+    result = _select(
+        _further(tmp_path), (offer,), _request("establishments", "invented_sites")
+    )
+    assert [
+        (gap.table, gap.reason) for gap in result.gaps if gap.table == "est_census"
+    ] == [("est_census", "unreadable_public")]
+    assert not any(item.source_id == "est_census" for item in result.anchors)
+
+
+def test_zero_census_count_keeps_source_anchor(tmp_path: Path) -> None:
+    offer = _offer(
+        "est_census",
+        "establishments",
+        (
+            {
+                "period": "2018",
+                "indicator": "establishments",
+                "value": 0,
+                "unit": "establishments",
+            },
+        ),
+        population="invented_sites",
+        release=("pub_census_national",),
+        cache=tmp_path / "pub",
+    )
+    result = _select(
+        _further(tmp_path), (offer,), _request("establishments", "invented_sites")
+    )
+    chosen = [item for item in result.anchors if item.source_id == "est_census"]
+    assert len(chosen) == 1
+    assert chosen[0].value == Decimal(0)
+    assert chosen[0].period == "2018"
+    assert chosen[0].origin == "public"
+    assert chosen[0].chain == offer.chain
+    assert not any(gap.table == "est_census" for gap in result.gaps)
