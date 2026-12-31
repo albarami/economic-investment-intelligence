@@ -730,8 +730,13 @@ def test_r8_errors_and_reprs_hold_no_value(ready, tmp_path):
         assert token not in text
 
 
-def test_guard_month_outside_the_window(ready, tmp_path):
-    test_r2_a_month_outside_the_window_is_refused(ready, tmp_path)
+@pytest.mark.parametrize("month", ["", "2024", "2024-0"])
+def test_guard_month_outside_the_window(ready, tmp_path, month):
+    """A part of a month begins the stamps of several months; only the window stops it."""
+    inputs = again(ready, tmp_path, movement=replace(ready.movement, month=month))
+    with pytest.raises(WorldRefusal, match=r"^invented_movement_month$"):
+        run_invented(inputs)
+    assert nothing_left(inputs)
 
 
 def test_guard_homes_and_jobs_exchanged(ready, tmp_path, monkeypatch):
