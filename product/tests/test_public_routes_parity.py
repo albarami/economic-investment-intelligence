@@ -1,17 +1,22 @@
 """Scoped embedded execution and stand-in ownership, never two-store evidence."""
 
 from dataclasses import replace
+from pathlib import Path
 from unittest.mock import patch
 
 import public_release_fixture
 import pytest
+from product.tests.public_http_support import Client
+from product.tests.test_mounted_release_http import load_cards
 from product.tests.test_mounted_release_http import loaded as loaded
 from product.tests.test_mounted_release_http import mounted as mounted
 from public_release_fixture import build_fixture
 
 from eii_core.facts import UNITS
 from eii_core.shapes import canonical_ring
+from eii_product.api.app import create_app
 from eii_product.api.area_context import AreaContextFactory
+from eii_product.ledger.local import LocalLedger
 from eii_product.store.embedded import EmbeddedStore
 from eii_product.store.normalise import compare_queries
 from eii_product.store.parity import ParityCase, cover, run_parity
@@ -346,3 +351,49 @@ def test_empty_ownership_is_refused(tmp_path):
             unit_precision=dict.fromkeys(UNITS, 4),
             round_fact=lambda number, precision: number,
         )
+
+
+def test_venue_table_not_released_embedded_and_stand_in(tmp_path):
+    folder = tmp_path / "invented-release"
+    folder.mkdir()
+    identity = build_fixture(
+        folder,
+        cards=True,
+        change=lambda tables: tuple(
+            table for table in tables if table.name != "pub_venue_busyness"
+        ),
+    )
+    load_cards(folder, identity)
+    embedded = EmbeddedStore(folder / "release.duckdb", identity, PACKAGED)
+    answers = []
+    try:
+        for store in (embedded, SecondEngineStandIn(embedded)):
+            ledger = LocalLedger(tmp_path / (store.engine + ".sqlite"))
+            try:
+                client = Client(
+                    create_app(
+                        Path("product/tests/fixtures/tiles"),
+                        store=store,
+                        ledger=ledger,
+                        fc_setting_reader=lambda: None,
+                    )
+                )
+                response = client.post(
+                    "/api/tools/venue_busyness",
+                    json={"place_keys": ["INVENTED-venue-a"]},
+                )
+                assert response.status_code == 200
+                body = response.json()
+                assert body["engine"] == store.engine
+                assert body["status"] == "NO_DATA"
+                assert body["caveat_keys"] == ["table_not_released"]
+                assert body["facts"] == [] and body["blocks"] == []
+                assert body["payload"] is None
+                answers.append(
+                    {k: v for k, v in body.items() if k not in {"call_id", "engine"}}
+                )
+            finally:
+                ledger.close()
+    finally:
+        embedded.close()
+    assert answers[0] == answers[1]

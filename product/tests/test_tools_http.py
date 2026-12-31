@@ -107,6 +107,18 @@ def service(tmp_path):
     ledger.close()
 
 
+@pytest.fixture
+def missing_venue_table(service):
+    _client, _ledger, store, _calls = service
+    del store.tables["pub_venue_busyness"]
+    store.tables["release_manifest"] = [
+        row
+        for row in store.tables["release_manifest"]
+        if row["table_name"] != "pub_venue_busyness"
+    ]
+    return service
+
+
 def shape_area(client):
     shape = client.post("/api/areas/shapes", json=polygon()).json()["shape_id"]
     response = client.post("/api/tools/make_area", json={"shape_id": shape})
@@ -222,6 +234,76 @@ def test_venue_full_week_missing_hour_and_unlisted(service):
         == "OUT_OF_SCOPE"
     )
     refused(client.post("/api/tools/unknown", json={}), 404, "NOT_FOUND")
+
+
+@pytest.mark.parametrize("weekday", [None, "monday"])
+def test_venue_table_not_released(missing_venue_table, weekday):
+    client, ledger, store, _calls = missing_venue_table
+    with patch.object(store, "fetch", wraps=store.fetch) as fetch:
+        response = client.post(
+            "/api/tools/venue_busyness",
+            json={"place_keys": ["INVENTED-venue-a"], "weekday": weekday},
+        )
+    assert response.status_code == 200
+    body = response.json()
+    assert set(body) == KEYS
+    assert body["status"] == "NO_DATA"
+    assert body["caveat_keys"] == ["table_not_released"]
+    assert body["facts"] == [] and body["blocks"] == [] and body["payload"] is None
+    assert [call.args[0].name for call in fetch.call_args_list] == [
+        "venue_busyness_places",
+        "public_release_manifest",
+    ]
+    assert len(ledger.rows()) == 1
+    assert ledger.rows()[0]["status"] == "NO_DATA"
+    assert ledger.rows()[0]["fact_ids"] == []
+
+
+@pytest.mark.parametrize(
+    "failed_read",
+    ["public_release_manifest", "venue_busyness_rows", "public_lineage_for_table"],
+)
+def test_venue_store_error_is_not_missing_table(service, failed_read):
+    client, ledger, store, _calls = service
+    fetch = store.fetch
+
+    def fail_one_read(query, params):
+        if query.name == failed_read:
+            raise RuntimeError("INVENTED-broken-store")
+        return fetch(query, params)
+
+    with patch.object(store, "fetch", side_effect=fail_one_read):
+        response = client.post(
+            "/api/tools/venue_busyness", json={"place_keys": ["INVENTED-venue-a"]}
+        )
+    refused(response, 500, "INTERNAL")
+    assert ledger.rows() == []
+
+
+@pytest.mark.parametrize(
+    "hosting_off,place,reason,reads",
+    [
+        (False, "INVENTED-unknown", "unlisted_place", ["venue_busyness_places"]),
+        (True, "INVENTED-unknown", "hosting_off_source", []),
+        (True, "INVENTED-venue-a", "hosting_off_source", []),
+    ],
+)
+def test_venue_missing_table_refusal_order(
+    missing_venue_table, hosting_off, place, reason, reads
+):
+    client, _ledger, store, _calls = missing_venue_table
+    if hosting_off:
+        client.app.state.area_contexts.hosting_off = frozenset({"busyness"})
+    with patch.object(store, "fetch", wraps=store.fetch) as fetch:
+        response = client.post(
+            "/api/tools/venue_busyness", json={"place_keys": [place]}
+        )
+    assert response.status_code == 200
+    body = response.json()
+    assert body["status"] == "OUT_OF_SCOPE"
+    assert body["caveat_keys"] == [reason]
+    assert body["facts"] == [] and body["payload"] is None
+    assert [call.args[0].name for call in fetch.call_args_list] == reads
 
 
 @pytest.mark.parametrize(
