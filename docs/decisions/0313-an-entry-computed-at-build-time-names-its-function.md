@@ -6,8 +6,8 @@
 | Date | 2026-12-30 |
 | Owner | The owner |
 | Decided by | Nobody yet. Drafted on lead 1's order of 2026-12-30 and on the conditions of the owner's advisor of the same day, under AGENTS.md rule 46. Lead 1 decided item 10 on 2026-12-31, as part of this proposal |
-| Would amend | [Document 05](../05_SYNTHETIC_WORLD_AND_SIMULATION.md) section 3, requirements SYN-06 and SYN-69, in the words of items 6 and 7. The [decision index](../README.md) by one entry |
-| Does not amend | SYN-02, SYN-03, SYN-07, SYN-08, SYN-09, SYN-83, SYN-86 and SYN-89; the table of document 05 section 3.1; [decision 0023](0023-ten-additions-and-the-data-rule.md); [decision 0062](0062-the-tolerances-of-the-calibration-fit.md) and its open points; any tolerance, privacy rule or box of TASKS.md |
+| Would amend | [Document 05](../05_SYNTHETIC_WORLD_AND_SIMULATION.md) sections 3 and 12.4, requirements SYN-06, SYN-69 and SYN-86, in the words of items 6, 7 and 11. The [decision index](../README.md) by one entry |
+| Does not amend | SYN-02, SYN-03, SYN-07, SYN-08, SYN-09, SYN-83 and SYN-89; the table of document 05 section 3.1; [decision 0023](0023-ten-additions-and-the-data-rule.md); [decision 0062](0062-the-tolerances-of-the-calibration-fit.md) and its open points; any tolerance, privacy rule or box of TASKS.md |
 | Purpose | Give nine entries of the calibration manifest a closed form that the check before every generator can accept, without writing a computed number into the file; and let every ANCHORED entry name its registry sources |
 | Read first | Document 05 sections 3, 3.1 and 12.8; decisions 0023 (items 12 and 16), 0031 (item 6), 0062 (open points 1, 2, 6 and 13) and 0314; TASKS.md S4-T04, S4-T07 and S4-T09 |
 
@@ -78,6 +78,7 @@ A second gap was found while this record was written. The entries cite the pack'
     | `worldpop_qat_agesex` | `pop.within_zone_weight_agesex` | `worldpop_qat_agesex` |
 
     A key says where an entry comes from. It does not say that the unit or the mapping of that source is proved: the zone layer `census_zone_lab` states no unit for its counts, and what may be read from it stays as other records leave it.
+11. **SYN-86 is amended: reading the file and applying the smallest number of venues become two steps.** Today SYN-86 asks one function for both. The reason for the change is SYN-83: `mob.hourly_shape_min_venues` is ASSUMED, so a shape that this number has touched cannot stand in an ANCHORED entry. One sentence is added after the sentence on a group with fewer venues: "This is done in two steps (decision 0313): the function that reads the file returns the pooled shape of each group with its number of venues and does not read `mob.hourly_shape_min_venues`; a derived calculation then applies that number and gives a group below it the flat shape." The method of the pooled shape, the number and the flat shape below it do not change.
 
 ## How the code and the tests would follow
 
@@ -85,7 +86,7 @@ A second gap was found while this record was written. The entries cite the pack'
 - `test_mobility_settings_named.py` keeps "no value" and "rule missing" as they are. It gains one check: each declared entry equals its row of the closed table.
 - `custodian/tests/worldgen/test_calibration_manifest_gate.py` marks nine entries as refused today. Each one moves to accepted in the change that declares it, and not before. Every line of the table in item 4 gets a planted case, and so does each refusal of item 10.
 - One test shows that each name of the closed table stands for a function that exists.
-- The two sentences of items 6 and 7 enter document 05 in the first change that builds this form.
+- The three sentences of items 6, 7 and 11 enter document 05 in the first change that builds this form.
 
 ## The nine entries
 
@@ -112,7 +113,7 @@ The method exists on main as `declare_international_visitors` in `custodian/src/
 1. take the arrivals of the confirmed table and period, summed over the source's own categories;
 2. give a cell its part by a stated area assumption;
 3. for presence, multiply by the assumed length of stay in days and divide by the days of the period, which gives the average number present; for flows, multiply by the assumed person trips for each arrival;
-4. divide by the matching full count before the panel draw: all persons of the three segments, or all person trips of the cell.
+4. return two counts for the cell and divide neither: the international visitors, and the rest. The rest is the matching full count before the panel draw, less the international visitors; the full count is all persons of the three segments, or all person trips of the cell.
 
 Four things in the code show what is not proved yet. `admit_anchor` refuses arrivals as a stock with `arrivals_not_a_stock`, and that refusal stays. `splits.py` counts every simulated visitor as an international one and reads no arrivals; this has to end. `movement_outcome` in `fit.py` answers `MISSING_METHOD` for this family even with a complete declaration. The roster of the fit still names `owner.source_choice` and `owner.fit_method` as required.
 
@@ -140,7 +141,7 @@ Four things in the code show what is not proved yet. `admit_anchor` refuses arri
 
 **B, still open in one point: the range and the sweep of the smallest number of venues.** Document 05 calls the hourly shape ANCHORED and `mob.hourly_shape_min_venues` ASSUMED. Under SYN-83 a value that depends on an ASSUMED entry is not ANCHORED.
 
-- **The form: two steps.** The declared function pools every group and returns the shape with its number of venues. A later derived calculation applies the smallest number and gives a group below it the flat shape; its lineage names both entries. What SYN-86 asks for stays: one function reads the file, and a group below the smallest number keeps the flat shape. Today `pool_hourly_shape` does both at once. The other way, a sentence in SYN-83 that lets the smallest number admit without changing a shape, is not proposed: it would loosen a rule for one entry.
+- **The form: two steps.** The declared function pools every group and returns the shape with its number of venues. A later derived calculation applies the smallest number and gives a group below it the flat shape; its lineage names both entries. SYN-86 asks one function for both, and `pool_hourly_shape` does both at once today; item 11 amends SYN-86 for this and gives the reason. The other way, a sentence in SYN-83 that lets the smallest number admit without changing a shape, is not proposed: it would loosen a rule for one entry.
 - **The number: 3.** Decision 0031 item 6, accepted, sets it. It is also the least number with which the tolerance of F21 can be worked out: decision 0062 section 8 says that it equals the leave-one-out rule's own minimum.
 - **What no document holds: the range and the sweep.** Document 05 leaves them to the slice S1 gate, and the calibration manifest has no entry of this name yet. SYN-08 needs both. The reason above holds for the lower end: it is 3. For the upper end no reason was found. The main advisor is asked for it.
 
@@ -150,8 +151,8 @@ This point does not hold up the form. The entry `mob.hourly_shape_by_category` c
 
 **C. Which years?**
 
-- For `mob.visitor_month_shape`: decision 0314 gives the rule, fixed before any run. Only complete years count; 2022 and each year with a documented closure stay out. Code picks the years, and `complete_years` of the entry must equal its answer, or `check_manifest_years` refuses. At least three years are required. With fewer it refuses with `UNSUPPORTED_COVERAGE`, and by item 4 the build stops. The years and τ₁₉ themselves come with the run on the held file.
-- For `weather.hourly_profile_by_season`: the accepted default is the pack's source as registered (decision 0062, open point 2). The lead's answers to the plan of S4-T09 Part B, 2026-11-19, keep the registered reference point and years. The registered period and the present reader hold 2024 and 2025, so nothing is open here but to state it with the entry, as question Q8 of document 05 asks.
+- For `mob.visitor_month_shape`: decision 0314 gives the rule, fixed before any run. Only complete years count; 2022 and each year with a documented closure stay out. Code picks the years, and `complete_years` of the entry must equal its answer, or `check_manifest_years` refuses. At least three years are required. With fewer it refuses with `UNSUPPORTED_COVERAGE`, and by item 4 the build stops.
+- For `weather.hourly_profile_by_season`: decision 0314 says nothing about it. The source is decision 0062, open point 2, whose accepted default is the pack's source as registered. The registered period and the present reader hold 2024 and 2025, so nothing is open here but to state it with the entry, as question Q8 of document 05 asks.
 
 **D. Do the other ANCHORED entries name their registry sources as well?** Yes; lead 1, 2026-12-31. Item 10 holds it.
 
@@ -161,6 +162,6 @@ A result that cannot be given by one function from public files and ANCHORED ent
 
 ## Sources
 
-- Document 05 sections 3, 3.1, 12.8 and 12.9, requirements SYN-12, SYN-83 and SYN-89, and question Q8; document 12, TST-225.
+- Document 05 sections 3, 3.1, 12.8 and 12.9, requirements SYN-12, SYN-83, SYN-86 and SYN-89, and question Q8; document 12, TST-225.
 - Decision 0023 items 12 and 16; decision 0031 item 6; decision 0062 item 11, section 8 and open points 1, 2, 6 and 13; decision 0314; document 04 section on `visitors_markets`.
 - `custodian/src/eii_custodian/worldgen/calibration/manifest.py`; `calibration/fit.py`; `custodian/worldgen/calibration_fit_roster.yaml`; `custodian/src/eii_custodian/publicdata/additions/splits.py`; `visitors.py`, `hourly.py`, `inputs.py`, `declarations.py`, `splits.py` and `cache_admission.py` in `custodian/src/eii_custodian/mobility/`; `custodian/publicdata/sources.yaml`. All were read on 2026-12-30 at commit `51f9a8b04943`. The update of 2026-12-31 read the manifest, its check, `calibration/visitor_years.py`, `hourly.py`, the registry and decisions 0031, 0062 and 0314 at commit `9d7fe9194a78`. No test was run, and no public or private data file was opened.
