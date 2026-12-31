@@ -935,6 +935,27 @@ def test_a_body_of_the_same_size_with_other_bytes_is_no_whole_copy(
     assert not _held(copy)
 
 
+@pytest.mark.parametrize("paper", ("index", "receipt"))
+def test_a_name_that_stands_twice_in_a_paper_of_the_copy_refuses(
+    tmp_path: Path, paper: str
+) -> None:
+    """The last of two values is the true one, so only the repeat can refuse it."""
+    copy = starts._copy(tmp_path, HANDED[0])
+    held = handed_copy.held_copy(copy.folder, copy.identity, copy.key, BOUND)
+    assert held is not None
+    path = copy.folder / (
+        held.receipt if paper == "receipt" else f"index/{copy.identity}.json"
+    )
+    whole = path.read_bytes()
+    row = json.loads(whole)
+    twice = b'{"key": "another key", ' + whole.lstrip()[1:]
+    assert json.loads(twice) == row
+    path.write_bytes(twice)
+    assert handed_copy.held_copy(copy.folder, copy.identity, copy.key, BOUND) is None
+    path.write_bytes(whole)
+    assert handed_copy.held_copy(copy.folder, copy.identity, copy.key, BOUND) == held
+
+
 def test_handed_sources_is_a_required_field_without_a_default(tmp_path: Path) -> None:
     declared = {field.name: field for field in fields(start.StartInputs)}
     assert "handed_sources" in declared

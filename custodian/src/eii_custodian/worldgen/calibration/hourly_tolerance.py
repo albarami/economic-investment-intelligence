@@ -69,6 +69,8 @@ def hourly_tolerance(
     day shorter.
     """
     floor = _require_smallest(smallest)
+    # Both readers below walk the same kept items, never the handed sequence again.
+    rows, links = tuple(rows), tuple(links)
     _require_one_reading(rows, links)
     _checked, link, venue_shapes = _kept_venue_shapes(rows, links, hours=hours)
     kept = _shapes_by_cell(link, venue_shapes)

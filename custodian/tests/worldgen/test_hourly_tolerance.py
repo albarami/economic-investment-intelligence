@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from collections.abc import Sequence
 from dataclasses import FrozenInstanceError, replace
 from fractions import Fraction
 
@@ -618,3 +619,38 @@ def test_result_is_frozen() -> None:
         result.tolerance = Fraction(0)  # type: ignore[misc]
     assert type(result) is HourlyTolerance
     assert all(type(cell) is HourlyCell for cell in result.cells)
+
+
+class _Changing(Sequence):
+    """Yields its first items at the first walk and other ones at every later walk."""
+
+    def __init__(self, first: tuple, later: tuple) -> None:
+        self.first, self.later, self.walks = first, later, 0
+
+    def __len__(self) -> int:
+        return len(self.first)
+
+    def __getitem__(self, index):
+        return self.first[index]
+
+    def __iter__(self):
+        self.walks += 1
+        return iter(self.first if self.walks == 1 else self.later)
+
+
+def test_links_that_change_between_two_walks_name_no_venue() -> None:
+    told = _links((SYN_A, SYN_A + " "), (SYN_B, GROUP), (SYN_C, GROUP))
+    links = _Changing(_worked_links(), told)
+    result = _call(_worked_rows(), links)
+    assert result == _call(_worked_rows(), _worked_links())
+    assert {cell.group for cell in result.cells} == {GROUP}
+    assert links.walks == 1
+
+
+def test_rows_that_change_between_two_walks_are_read_once() -> None:
+    rows = _Changing(
+        _worked_rows(),
+        _rows((SYN_A, WORKED_B), (SYN_B, WORKED_B), (SYN_C, WORKED_B)),
+    )
+    assert _call(rows, _worked_links()) == _call(_worked_rows(), _worked_links())
+    assert rows.walks == 1

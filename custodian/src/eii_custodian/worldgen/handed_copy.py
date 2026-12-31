@@ -12,7 +12,6 @@ could be a body under another name. The module only reads.
 from __future__ import annotations
 
 import hashlib
-import json
 import os
 import re
 import stat
@@ -23,7 +22,7 @@ from pathlib import Path
 
 from eii_custodian.publicdata.fetch.bounded import CHUNK_BYTES
 from eii_custodian.publicdata.fetch.snapshots import utc
-from eii_custodian.worldgen.sealed import valid_hash
+from eii_custodian.worldgen.sealed import json_object, valid_hash
 
 _EXTENSION = re.compile(r"[a-z][a-z0-9.]*")
 _SHARED = ("source_id", "key", "retrieved_utc", "source_modified", "sha256", "bytes")
@@ -88,10 +87,8 @@ def _paper(root: int, relative: str) -> tuple[dict[str, object], str]:
             body += chunk
         if len(body) != size or os.fstat(handle).st_size != size:
             raise ValueError
-    value = json.loads(body)
-    if type(value) is not dict:
-        raise ValueError
-    return value, hashlib.sha256(body).hexdigest()
+    # A name that stands twice refuses: the last value would win unseen.
+    return json_object(body, "RECORD_BINDING"), hashlib.sha256(body).hexdigest()
 
 
 def _names(row: dict[str, object], identity: str) -> tuple[str, str]:
