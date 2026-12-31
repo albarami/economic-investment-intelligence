@@ -90,6 +90,18 @@ def pair(**changes):
     return holdouts.h1(**(values | changes))
 
 
+def four_districts(figures):
+    ids = range(1, 5)
+    zones = dict.fromkeys(ids, "41")
+    return pair(
+        placed=placed({i: i for i in ids}, zones),
+        zones_of_cells=zones,
+        districts_of_cells={i: str(i) for i in ids},
+        population_2020={"41": sum(ids)},
+        census={str(i): n for i, n in zip(ids, figures, strict=True)},
+    )
+
+
 def test_t4_hand_worked_scaling_and_every_gap():
     with localcontext(prec=2):
         result = pair()
@@ -161,18 +173,11 @@ def test_t4_order_and_missing_cell_assignment():
     ],
 )
 def test_t4_existing_fit_judges(target, expected):
-    zones = dict.fromkeys(range(1, 5), "41")
-    counts = {1: 1, 2: 2, 3: 3, 4: 4}
-    result = pair(
-        placed=placed(counts, zones),
-        zones_of_cells=zones,
-        districts_of_cells={c: str(c) for c in counts},
-        population_2020={"41": 10},
-        census={str(i): n for i, n in enumerate(target, 1)},
-    )
+    result = four_districts(target)
     assert (
         fit.fixed_outcome(result.check_id, result.observed, result.target) == expected
     )
+    assert fit.FIT_H1_THRESHOLD == F(4, 5)
 
 
 @pytest.mark.parametrize("field", [f.name for f in fields(SourceChain)])
