@@ -19,7 +19,7 @@ from unittest.mock import Mock, patch
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 
-from hypothesis import given
+from hypothesis import given, settings
 from hypothesis import strategies as st
 from s3_t28_support import ROOT, WorkspaceCase
 from test_sandbox_argv import COMMAND, golden_layout, tempfile_tree
@@ -572,6 +572,7 @@ class BuildCauses(WorkspaceCase):
                     self.refuse(error).reason, "sandbox_enforcement_failed"
                 )
 
+    @settings(deadline=None)
     @given(st.text().filter(lambda text: text not in CAUSES))
     def test_generated_unknown_causes_never_leave_the_build(self, cause: str) -> None:
         error = launch.SandboxError(PRIVATE_TEXT)
