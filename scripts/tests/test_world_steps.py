@@ -41,10 +41,10 @@ def csv_bytes(columns: Sequence[str], rows: Sequence[Sequence[str]]) -> bytes:
     return out.getvalue().encode()
 
 
-def dated_words() -> bytes:
+def dated_words(day: str = "2018-06-01") -> bytes:
     reader = csv.DictReader(io.StringIO((ROOT / WORDS).read_text()))
     assert reader.fieldnames is not None
-    rows = [dict(row, reviewed_on="2018-06-01") for row in reader]
+    rows = [dict(row, reviewed_on=day) for row in reader]
     return csv_bytes(
         reader.fieldnames, [[r[c] for c in reader.fieldnames] for r in rows]
     )
@@ -278,10 +278,16 @@ def test_good_set() -> None:
         assert case.run() == door.WorldStepsResult("passed", True)
 
 
-def test_undated_repository_words() -> None:
+def test_undated_words() -> None:
+    with invented_case() as case:
+        (case.fx.root / WORDS).write_bytes(dated_words(""))
+        assert case.run().code == "unmapped_category"
+
+
+def test_the_signed_words_of_the_repository_pass() -> None:
     with invented_case() as case:
         shutil.copyfile(ROOT / WORDS, case.fx.root / WORDS)
-        assert case.run().code == "unmapped_category"
+        assert case.run().code == "passed"
 
 
 @pytest.mark.parametrize("gender", (False, True))

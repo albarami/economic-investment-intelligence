@@ -85,7 +85,8 @@ REQUIRED_FUNCTIONS: dict[str, dict[str, tuple[str, ...]]] = {
             "confirm-no_word",
         ),
         "test_good_set": (),
-        "test_undated_repository_words": (),
+        "test_undated_words": (),
+        "test_the_signed_words_of_the_repository_pass": (),
         "test_gender_not_drawn": (
             "False",
             "True",
