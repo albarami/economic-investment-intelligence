@@ -60,6 +60,7 @@ from eii_custodian.release import phase_stream, pinned, place_review
 from eii_custodian.release.approval import approval_reason
 from eii_custodian.release.assembly import decode, read_assembly
 from eii_custodian.release.cancelled_flags import refuse_cancelled_faults
+from eii_custodian.release.declared_keys import refuse_key_faults
 from eii_custodian.release.public_only import (
     TableWrite,
     WriterRefusal,
@@ -1219,6 +1220,7 @@ def _candidate(cache: Path, fc_register_sha256: str | None) -> dict[str, Any]:
         written = TableWrite(table["name"], columns, decoded_rows)
         _refuse_table(written)
         refuse_cancelled_faults(written)
+        refuse_key_faults(written)
         held.append(ChainTable(table["name"], decoded_rows))
     require_public_chain(sources, held)
     artefacts = spec["artefacts"]
