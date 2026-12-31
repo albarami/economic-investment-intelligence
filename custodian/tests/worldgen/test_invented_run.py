@@ -525,13 +525,33 @@ def test_an_unfinished_register_runs_through_with_the_open_word(ready, tmp_path)
     inputs = again(ready, tmp_path, registers=registers, interim_register=True)
     run = run_invented(inputs)
     assert run.record["register"] == "interim"
-    # A company without a section is held back from the register and can hold no
-    # job, so the pay is handed no employer for it and misses nobody.
+    # A company without a text of its activity is held back from the register. It
+    # has no section and can hold no job, so the pay is handed no employer for it
+    # and misses nobody.
     assert bare.eligible
     number, _legal = identifier_mapping(registers, SEED)[f"{bare.source}:{bare.key}"]
     listed = rows(run.feeds["business_register.v1"], "establishment")
     assert listed
     assert number not in {row["establishment_id"] for row in listed}
+    jobs = rows(run.feeds["employment.v1"], "employment_spell")
+    assert jobs
+    assert number not in {row["establishment_id"] for row in jobs}
+    assert {name: count for name, count in run.linkage.unlinked if count} == {}
+
+
+def test_a_company_whose_activity_has_no_section_stands_in_the_register_without_a_job(
+    ready, tmp_path
+):
+    """Its text is known and no section belongs to it: listed, and nobody works there."""
+    first, *others = ready.registers.rows
+    bare = replace(first, section=None)
+    registers = replace(ready.registers, rows=(bare, *others))
+    run = run_invented(again(ready, tmp_path, registers=registers))
+    assert bare.eligible and bare.activity_text
+    assert run.record["register"] == "finished"
+    number, _legal = identifier_mapping(registers, SEED)[f"{bare.source}:{bare.key}"]
+    listed = rows(run.feeds["business_register.v1"], "establishment")
+    assert number in {row["establishment_id"] for row in listed}
     jobs = rows(run.feeds["employment.v1"], "employment_spell")
     assert jobs
     assert number not in {row["establishment_id"] for row in jobs}
