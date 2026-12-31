@@ -493,6 +493,34 @@ def test_health_rows_do_not_enter_the_month_shape(tmp_path: Path) -> None:
     assert refused.value.reason == "wrong_series"
 
 
+def test_the_shape_of_the_months_is_of_all_museums_and_of_none_alone(
+    tmp_path: Path,
+) -> None:
+    """Two museums with opposite seasons: their visits are added, then divided."""
+    rows = []
+    for year in ("2031", "2032"):
+        for month in range(1, 13):
+            period = f"{year}-{month:02d}"
+            for venue, value in (
+                ("syn_hall", 13 if month == 1 else 1),
+                ("syn_fort", 26 if month == 12 else 2),
+            ):
+                rows.append(
+                    _visit_row(venue, period, "museum_or_exhibition", "visitors", value)
+                )
+    parsed = FamilyParse("pub_venue_visits", tuple(rows), (), "2031-01", "2032-12", ())
+    both = project_venue_visits(parsed, (_link("syn_hall"), _link("syn_fort")))
+    shares = month_shape(both.rows, both.chain, _manifest(tmp_path)).shares
+    assert shares == (
+        Fraction(15, 72),
+        *(Fraction(3, 72) for _ in range(10)),
+        Fraction(27, 72),
+    )
+    turned = tuple(reversed(both.rows))
+    again = month_shape(turned, _rechain(turned, MUSEUM_SOURCE), _manifest(tmp_path))
+    assert again.shares == shares
+
+
 def test_a_changed_payload_or_digest_is_refused(tmp_path: Path) -> None:
     """The admitted numbers are the hashed bytes, not the row objects beside them."""
     projected = project_venue_visits(*_museum(tmp_path / "museum"))
