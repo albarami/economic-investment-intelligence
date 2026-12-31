@@ -37,7 +37,7 @@ Both texts stand in the catalogue of the national open data portal and were read
 
 2. **The use of `hotel_ext` in document 04** gains one sentence: "One table enters the simulation: guests and nights of stay by month, only as nights for each guest (`mob.visitor_stay_nights`, decision 0330)." Every other table of the source stays outside.
 3. **What must be there before the entry is switched on.** A reviewed list in the repository holds the twelve month labels and the two labels of the measures, as the table writes them, and beside them the publisher's own words for what is counted, with page, date and file hash. A maker other than its writer reads it. If the words do not say that the nights are those of guests, the entry stays off and the length of stay stays ASSUMED, as decision 0313 has it. The labels "Guests" and "Nights" alone are not such words, and neither are those of another table. Nothing is concluded from the size of the result. The same list names the years of the file and the years of the description, and says how the difference was settled; until it is, no latest year is taken.
-4. **From hotel guests to arrivals is an assumption, and it is written as one.** The table counts guests of hotels. Whether residents of Qatar are among them is not said; people who stay with family and people who leave the same day are not in it; and its latest year is not the year of the arrivals. So the length that the declaration takes is a derived calculation (SYN-83): `mob.visitor_stay_nights` times a new ASSUMED entry `mob.visitor_stay_transfer`, the stay of an arrival over the stay of a hotel guest, a number without a unit. Its value is 1, its range 1/2 to 2, its sweep 1/2, 1 and 2. The lineage names both entries. The result is never called ANCHORED, measured or published.
+4. **From hotel guests to arrivals is an assumption, and it is written as one.** The table counts guests of hotels. Whether residents of Qatar are among them is not said. The publisher does not say either whom the table leaves out; people who stay with family and people who leave the same day are possible gaps. Its latest year may differ from the year of the arrivals; the two are compared once both are settled. So the length that the declaration takes is a derived calculation (SYN-83): `mob.visitor_stay_nights` times a new ASSUMED entry `mob.visitor_stay_transfer`, the stay of an arrival over the stay of a hotel guest, a number without a unit. Its value is 1, its range 1/2 to 2, its sweep 1/2, 1 and 2. The lineage names both entries. The result is never called ANCHORED, measured or published.
 
    The two ends are a stress test by a factor of two, the same factor down and up. They are not bounds that anybody observed, and no source gives them. The rule of the entry says so. They are not chosen or changed after a look at the result; what the sweep does to the presence is reported apart from this reason.
 
@@ -45,7 +45,7 @@ Both texts stand in the catalogue of the national open data portal and were read
 
    The product is exact. Today the declaration takes the length as a decimal number, and a quotient of two counts often has no exact one. So the declaration takes the exact fraction; nothing is rounded on the way.
 
-   Nights and days fit: a period of thirty days has thirty nights, and arrivals times nights for each, divided by the nights of the period, is the mean number who stay the night. It is not the number present at noon.
+   Nights and days fit: a period of thirty days has thirty nights, and arrivals times nights for each, divided by the nights of the period, is the mean number who stay the night, on one more assumption: the nights that visitors carry into the period from before are as many as those they carry out of it. An arrival on the last evening counts nights that lie after the period. The lineage says so. It is not the number present at noon.
 5. **A function gets one reviewed list; a check may stand in front of it.** Decision 0313 item 3 names one list today, that of the years. It is to read: "a reviewed public list in the repository that its row names". For the hourly shape this is the list that gives each venue its group. That each venue is matched with its place is checked before the call, together with the projection and its receipt, where the program checks it today. If one venue is not matched, or the receipt does not hold, the entry is refused and nothing is computed.
 6. **A member may have no shape, in one closed word, and its count decides.** A third kind of result stands beside the number and the shape of decision 0313: for each member of a closed index a count, with its unit, and either a shape over a second closed index or the word `no_shape`. Only a row that declares this kind may use the word; every other row refuses it. The row also names the smallest count with which a member has a shape. Below it a shape refuses, for it would show too few; from it on the word refuses. Every member carries its count, for the second step needs it. The word, the count and that smallest number are part of the digest. The runner never turns the word into a zero or into the flat shape; for the hourly shape the smallest count is two, as decision 0325 item 1 gives it, and only the second step of decision 0313 item 11 gives the flat shape.
 
@@ -53,17 +53,20 @@ Both texts stand in the catalogue of the national open data portal and were read
 
 | Check | Planted fault that must turn it red |
 |---|---|
-| The entry is refused while the reviewed list is missing | The labels are written into the program |
+| The entry is refused while the reviewed list is missing | The program takes the entry without the list, with labels of its own |
+| The entry is refused while the list holds the labels and no words of the publisher for what a night counts | The labels alone are taken as enough |
+| The entry is refused while the list does not say how the years were settled | The latest year of the file is taken |
 | The derived stay is ASSUMED, and its lineage names both entries | The stay of a hotel guest goes into the declaration alone, as ANCHORED |
-| Without the anchor there is no transfer entry in the lineage | The factor is applied to the assumed length as well |
+| Without the anchor the transfer entry is not read, it is not in the lineage, and the length is the assumed one, unchanged; shown with a transfer of 2 | The factor is applied to the assumed length as well; with a transfer of 1 nobody would see it |
 | Each value of the sweep reaches the presence of a cell | One value is used for all |
 | A stay such as 10 nights for 3 guests goes through exactly | It is rounded to a decimal number first |
 | The stay changes presence and no flow | It is multiplied into the trips |
 | One venue without a match, and a receipt that does not hold, each refuse, and the function is not called | The check comes after the call |
 | The count 1 with a shape refuses, and so does the count 2 with the word | The count is carried and not compared |
+| A member without a count refuses | The missing count is taken as 0 |
 | A row that does not allow `no_shape` refuses it | The word is let through for every row |
 | `no_shape` leaves the runner as the word with its count | It becomes 0, or 1 in every hour |
-| Another count beside the word gives another digest | The count is left out of the digest |
+| The digest equals one worked out apart, from the word, the count and the smallest count | One of the three is left out |
 
 ## Open questions
 
