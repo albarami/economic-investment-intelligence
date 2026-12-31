@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import errno
+import fcntl
 import gc
 import json
 import os
@@ -1015,6 +1016,78 @@ class WorldDoorDescriptors(unittest.TestCase):
                     done.stdout.strip().endswith(expected),
                     done.stdout,
                 )
+
+    def _foreign_stays(self, failing: int, close_fails: bool) -> None:
+        """A foreign file takes the number at once; it must outlive the refusal."""
+        foreign = os.open(os.devnull, os.O_RDONLY)
+        ends = os.pipe()
+        for end, number in zip(ends, (OUT, IN), strict=True):
+            os.dup2(end, number)
+            os.close(end)
+        target = (OUT, IN)[failing]
+        real_move, real_close = fcntl.fcntl, os.close
+        taken: list[int] = []
+
+        def move(number: int, command: int, floor: int) -> int:
+            if number == target and not close_fails:
+                raise OSError(errno.EMFILE, "invented")
+            return real_move(number, command, floor)
+
+        def close(number: int) -> None:
+            real_close(number)
+            if number == target and not taken:
+                taken.append(os.dup2(foreign, number))
+                if close_fails:
+                    raise OSError(errno.EIO, "invented")
+
+        before = os.fstat(foreign)
+        try:
+            with (
+                patch.object(os, "pipe", return_value=(OUT, IN)),
+                patch.object(fcntl, "fcntl", move),
+                patch.object(os, "close", close),
+                self.assertRaises(OSError),
+            ):
+                world_inputs._held_pipe()
+            self.assertEqual(taken, [target])
+            self.assertIn(target, open_numbers(), "the foreign file was closed")
+            after = os.fstat(target)
+            self.assertEqual(
+                (after.st_dev, after.st_ino), (before.st_dev, before.st_ino)
+            )
+            os.close(target)
+            os.close(foreign)
+            self.assertEqual([n for n in open_numbers() if n >= min(OUT, IN)], [])
+        finally:
+            for number in (OUT, IN):
+                world_inputs._close_quietly(number)
+
+    @in_fresh_process
+    def test_a_first_end_that_cannot_move_is_closed_once(self) -> None:
+        self._foreign_stays(0, close_fails=False)
+
+    @in_fresh_process
+    def test_a_second_end_that_cannot_move_is_closed_once(self) -> None:
+        self._foreign_stays(1, close_fails=False)
+
+    @in_fresh_process
+    def test_a_number_whose_close_fails_is_not_closed_again(self) -> None:
+        self._foreign_stays(0, close_fails=True)
+        self._foreign_stays(1, close_fails=True)
+
+    def test_a_shut_empty_folder_is_empty(self) -> None:
+        with tempfile.TemporaryDirectory(prefix="invented-shut-") as raw:
+            held = os.open(raw, os.O_RDONLY | os.O_DIRECTORY)
+            try:
+                os.fchmod(held, 0)
+                self.assertTrue(world_inputs._folder_empty(held))
+            finally:
+                os.close(held)
+
+    def test_a_folder_that_cannot_be_looked_at_is_not_empty(self) -> None:
+        held = os.open(os.devnull, os.O_RDONLY)
+        os.close(held)
+        self.assertFalse(world_inputs._folder_empty(held))
 
     @in_fresh_process
     def test_n9_a_foreign_descriptor_on_the_fixed_number_is_left_open(self) -> None:

@@ -162,14 +162,16 @@ def _hold_apart(descriptor: int) -> int:
     """Move a descriptor off the two fixed channel numbers and close the first."""
     if descriptor not in (tables.WORLD_CHANNEL_OUT, tables.WORLD_CHANNEL_IN):
         return descriptor
-    moved = -1
     try:
         moved = fcntl.fcntl(descriptor, fcntl.F_DUPFD_CLOEXEC, CHANNEL_FLOOR)
+    except OSError:
+        _close_quietly(descriptor)
+        raise
+    try:
         os.close(descriptor)
     except OSError:
+        # Linux gives the number free also when a close fails: never close it again.
         _close_quietly(moved)
-        if _target_held(descriptor):
-            _close_quietly(descriptor)
         raise
     return moved
 
@@ -491,18 +493,19 @@ def _open_scratch(scratch: Path) -> int:
 
 
 def _held_pipe() -> tuple[int, int]:
-    reader = writer = -1
+    # An end that could not be moved is closed already; only the other one is left.
+    reader, writer = os.pipe()
     try:
-        reader, writer = os.pipe()
         reader = _hold_apart(reader)
-        writer = _hold_apart(writer)
-        return reader, writer
     except OSError:
-        if reader >= 0 and _target_held(reader):
-            _close_quietly(reader)
-        if writer >= 0 and _target_held(writer):
-            _close_quietly(writer)
+        _close_quietly(writer)
         raise
+    try:
+        writer = _hold_apart(writer)
+    except OSError:
+        _close_quietly(reader)
+        raise
+    return reader, writer
 
 
 def _run_world_step(
