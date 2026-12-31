@@ -270,17 +270,27 @@ def _matches(
             raise CalibrationFitError("FIT_INPUT")
         if public.origin != "public" or private.origin != "private_missing_detail":
             raise CalibrationFitError("FIT_SOURCE_PRIORITY")
-        if (
-            public.period != private.period
-            or (public.chain is not None and public.chain.period != public.period)
-            or (private.chain is not None and private.chain.period != private.period)
-        ):
-            raise CalibrationFitError("FIT_INPUT")
+        # Two periods are not two runs: the fit names such a pair MISMATCHED_PERIOD.
         check_id = CHECK_MAP.get((public.consumer, public.measure))
         if check_id is None:
             continue
         matches.append((public, private, check_id, SourcePolicy()))
     return tuple(matches)
+
+
+def unmatched_checks(selection: Selection | None) -> tuple[tuple[str, str], ...]:
+    """Name each check without a line in the map by its public consumer and measure.
+
+    With the matches of `fit_inputs` they are all checks of the selection. The
+    caller reports them; FitInputs has no place for them.
+    """
+    if selection is None:
+        return ()
+    return tuple(
+        key
+        for check in selection.checks
+        if (key := (check.public.consumer, check.public.measure)) not in CHECK_MAP
+    )
 
 
 def _pay_evidence(

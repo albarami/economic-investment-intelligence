@@ -406,23 +406,24 @@ def test_r2_each_mapped_check_is_one_match_public_then_private() -> None:
 
 
 def test_r2_unmapped_check_is_a_named_gap_not_a_guess() -> None:
-    result = _assembled()
+    selection = _selection()
+    result = _assembled(selection=selection)
     assert all(match[2] == "MEANS" for match in result.matches)
-    assert all(match[0].consumer != "census" for match in result.matches)
-    unmapped = [
-        check
-        for check in _selection().checks
-        if (check.public.consumer, check.public.measure)
-        != ("pay", "monthly_average_wage")
-    ]
-    assert len(unmapped) == 1
-    assert unmapped[0].public.consumer == "census"
+    # By hand: of the three checks one is no pay check.
+    assert assembling.unmatched_checks(selection) == (("census", "establishments"),)
+    assert assembling.unmatched_checks(None) == ()
 
 
-def test_r2_period_mismatch_is_not_let_through() -> None:
-    checks = (_pay_check(public_period="2025-12", private_period="2024-12"),)
-    with pytest.raises(fit.CalibrationFitError, match=r"^FIT_INPUT$"):
-        _assembled(selection=_selection(checks))
+def test_r2_a_pair_of_two_periods_is_named_by_the_fit_and_stops_nothing() -> None:
+    checks = (
+        _pay_check(public_period="2023", private_period="2025-12"),
+        _pay_check(PUBLIC_OTHER, PRIVATE_OTHER, activity="B"),
+    )
+    result = _assembled(selection=_selection(checks))
+    assert len(result.matches) == 2
+    public, private, check_id, policy = result.matches[0]
+    outcome = fit.matched_outcome(public, private, check_id, policy=policy)
+    assert outcome == "MISMATCHED_PERIOD"
 
 
 def test_r3_public_size_classes_are_not_put_into_world_bands() -> None:
