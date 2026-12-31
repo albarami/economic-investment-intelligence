@@ -16,7 +16,12 @@ from fractions import Fraction
 from statistics import median
 
 from eii_custodian.mobility.hourly import DAY_TYPES, _kept_venue_shapes
-from eii_custodian.mobility.models import HOURS, MobilityRefusal
+from eii_custodian.mobility.models import (
+    HOURS,
+    BusynessRow,
+    MobilityRefusal,
+    VenueGroupLink,
+)
 from eii_custodian.worldgen.calibration.fit import loo_gaps, max_gap, mean_rows
 from eii_custodian.worldgen.employment.constants import (
     FIT_MIN_SHAPE_ROWS,
@@ -61,6 +66,7 @@ def hourly_tolerance(
     day shorter.
     """
     floor = _require_smallest(smallest)
+    _require_one_reading(rows, links)
     _checked, link, venue_shapes = _kept_venue_shapes(rows, links, hours=hours)
     kept = _shapes_by_cell(link, venue_shapes)
     groups = tuple(sorted(set(link.values())))
@@ -89,6 +95,35 @@ def _require_smallest(smallest: object) -> int:
     if type(smallest) is not int or smallest < FIT_MIN_SHAPE_ROWS:
         raise MobilityRefusal("missing_calibration")
     return smallest
+
+
+def _require_one_reading(rows: Sequence[object], links: Sequence[object]) -> None:
+    """Refuse input whose result would hang on its order, or name a venue.
+
+    A repeated equal row or link says nothing new and stays allowed. An entry of
+    another type is left to the shared reader, which refuses it.
+    """
+    group_of: dict[str, str] = {}
+    for link in links:
+        if type(link) is not VenueGroupLink:
+            continue
+        place, group = link.place_id, link.category_group
+        if type(place) is not str or type(group) is not str or not (place and group):
+            raise MobilityRefusal("unmapped_category")
+        if group_of.setdefault(place, group) != group:
+            raise MobilityRefusal("unmapped_category")
+    # The groups stand in the result, so none may be the name of a venue.
+    if not group_of.keys().isdisjoint(group_of.values()):
+        raise MobilityRefusal("unmapped_category")
+    index_at: dict[tuple[str, str, int], int] = {}
+    for row in rows:
+        if type(row) is not BusynessRow:
+            continue
+        if type(row.place_id) is not str:
+            raise MobilityRefusal("invalid_probability")
+        hour = (row.place_id, row.day_of_week, row.hour)
+        if index_at.setdefault(hour, row.busyness_index) != row.busyness_index:
+            raise MobilityRefusal("invalid_probability")
 
 
 def _shapes_by_cell(

@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from dataclasses import FrozenInstanceError
+from dataclasses import FrozenInstanceError, replace
 from fractions import Fraction
 
 import pytest
@@ -339,6 +339,60 @@ def test_no_venue_is_told() -> None:
     )
     assert caught.value.reason == "unmapped_category"
     assert SYN_A not in blob and SYN_C not in blob
+    assert caught.value.__cause__ is None and caught.value.__context__ is None
+
+
+@pytest.mark.parametrize("turned", (False, True))
+def test_one_venue_under_two_groups_refuses_in_both_orders(turned: bool) -> None:
+    rows = (
+        *_worked_rows(),
+        *_rows((SYN_D, EQUAL_A), (SYN_E, EQUAL_A), (SYN_F, EQUAL_A)),
+    )
+    good = (*_worked_links(), *_links((SYN_D, OTHER), (SYN_E, OTHER), (SYN_F, OTHER)))
+    assert _call(rows, good).tolerance == 0
+    twice = (*good, *_links((SYN_D, THIRD)))
+    assert _refusal(lambda: _call(rows, twice[::-1] if turned else twice)) == (
+        "unmapped_category"
+    )
+    assert _call(rows, (*good, good[3])) == _call(rows, good)
+
+
+@pytest.mark.parametrize("turned", (False, True))
+def test_one_hour_with_two_numbers_refuses_in_both_orders(turned: bool) -> None:
+    rows = _worked_rows()
+    other = (*rows, *_rows((SYN_C, (1, 3, 5)))[:1])
+    assert _refusal(
+        lambda: _call(other[::-1] if turned else other, _worked_links())
+    ) == ("invalid_probability")
+    assert _call((*rows, rows[-1]), _worked_links()) == _call(rows, _worked_links())
+
+
+@pytest.mark.parametrize("own", (True, False))
+def test_a_group_with_the_name_of_a_venue_refuses_without_the_name(own: bool) -> None:
+    named = _links((SYN_A, SYN_A if own else SYN_B), (SYN_B, GROUP), (SYN_C, GROUP))
+    with pytest.raises(MobilityRefusal) as caught:
+        _call(_worked_rows(), named)
+    assert caught.value.args == ("unmapped_category",)
+    assert caught.value.__cause__ is None and caught.value.__context__ is None
+
+
+@pytest.mark.parametrize("pair", ((SYN_A, ""), ("", GROUP), (SYN_A, 3), ((), GROUP)))
+def test_a_link_that_is_no_pair_of_names_refuses(pair) -> None:
+    refused = _links(*((SYN_B, GROUP), (SYN_C, GROUP), pair))
+    assert _refusal(lambda: _call(_worked_rows(), refused)) == "unmapped_category"
+
+
+def test_a_place_that_is_no_name_refuses() -> None:
+    rows = _worked_rows()
+    broken = (replace(rows[0], place_id=[SYN_A]), *rows[1:])
+    assert _refusal(lambda: _call(broken, _worked_links())) == "invalid_probability"
+
+
+def test_three_venues_below_a_smallest_number_of_four_give_no_number() -> None:
+    result = _call(_worked_rows(), _worked_links(), smallest=4)
+    assert result.tolerance is None
+    assert {cell.word for cell in result.cells} == {"too_few_venues"}
+    assert _cell(result, GROUP, "weekday").kept_venues == 3
 
 
 def test_no_tolerance_out_of_nothing() -> None:
