@@ -25,6 +25,14 @@ from eii_custodian.worldgen.calibration.population_ages import (
 )
 from eii_custodian.worldgen.calibration.population_ages import INDEX as AGE_SEX_INDEX
 from eii_custodian.worldgen.calibration.population_ages import UNIT as PERSONS
+from eii_custodian.worldgen.calibration.weather_profiles import (
+    INDEX as SEASON_HOURS,
+)
+from eii_custodian.worldgen.calibration.weather_profiles import UNIT as DEGREES
+from eii_custodian.worldgen.calibration.weather_profiles import (
+    WEATHER_KEY,
+    hourly_weather_by_season,
+)
 from eii_custodian.worldgen.calibration.weekly_hours import (
     SECTIONS,
     weekly_hours_by_section,
@@ -184,5 +192,17 @@ PUBLIC_ENTRIES: tuple[ComputedRow, ...] = (
         ("municipality_split", AGE_SEX_INDEX),
         False,
         (FEMALE_KEY, MALE_KEY),
+    ),
+    ComputedRow(
+        "weather.hourly_profile_by_season",
+        "hourly_weather_by_season",
+        "v1",
+        hourly_weather_by_season,
+        ("weather_openmeteo",),
+        ("S43",),
+        DEGREES,
+        ("season_hour", SEASON_HOURS),
+        False,
+        (WEATHER_KEY,),
     ),
 )
