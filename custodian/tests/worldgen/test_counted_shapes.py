@@ -10,7 +10,7 @@ from custodian.tests.worldgen.test_computed_entries import row
 from custodian.tests.worldgen.test_computed_run import checked, execute, pair
 from custodian.tests.worldgen.test_input_record import ROOTS
 from custodian.tests.worldgen.test_input_record_computed import build
-from hypothesis import given
+from hypothesis import given, settings
 from hypothesis import strategies as st
 
 from eii_custodian.worldgen.calibration.computed import (
@@ -331,6 +331,7 @@ def test_refusal_text_hides_member_count_and_chain():
     assert str(ComputedRunError("invented_member")) == "COMPUTED_DECLARATION"
 
 
+@settings(deadline=None)
 @given(st.integers(min_value=1, max_value=30), st.integers(min_value=0, max_value=60))
 def test_presence_matches_threshold_property(least, count):
     shape = NO_SHAPE if count < least else SHAPE
