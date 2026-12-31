@@ -61,7 +61,7 @@ def _anchor(document: object, key: str, *sources: str) -> object:
     if isinstance(entry, dict):
         if entry.get("source_ids") != list(sources):
             raise MobilityRefusal("missing_provenance")
-        fields = entry.keys() - {"source_ids"}
+        fields = entry.keys() - {"source_ids", "source_keys"}
         if fields == {"status", "value"} and entry["status"] == "ANCHORED":
             return entry["value"]
     raise MobilityRefusal("missing_calibration")

@@ -53,6 +53,7 @@ GAMMA = b""""test.gamma":
 ANCHORED = b""""test.anchor":
   status: ANCHORED
   value: public_value
+  source_keys: [test_public]
   source_ids: [test_public]
 """
 PINNED = b""""sched.block_lunch_start":
@@ -392,7 +393,7 @@ def test_t9_tracked_parts_run_count_and_each_run_file():
             with pytest.raises(ManifestError, match=f"^{expected}$"):
                 validate_manifest(part, sources)
             continue
-        assert set(entry.get("source_ids", [])) <= set(TRACKED_IDS)
+        assert set(entry.get("source_keys", [])) <= set(TRACKED_IDS)
         manifest = validate_manifest(part, sources)
         assert [(item.key, item.status) for item in manifest.parameters] == [
             (key.value, expected)

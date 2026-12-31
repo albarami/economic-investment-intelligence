@@ -27,6 +27,7 @@ WRITTEN = {
     "pop.municipal_total": {
         "status": "ANCHORED",
         "value": "S1",
+        "source_keys": ["pop_muni"],
         "source_ids": ["S1"],
         "kind": "Public",
         "rule": (
@@ -37,6 +38,7 @@ WRITTEN = {
     "pop.housing_split": {
         "status": "ANCHORED",
         "value": "S5",
+        "source_keys": ["census_hh_type_2020"],
         "source_ids": ["S5"],
         "kind": "Public",
         "rule": (
@@ -61,6 +63,7 @@ WRITTEN = {
     "pop.labour_zone_weight": {
         "status": "ANCHORED",
         "value": "S6",
+        "source_keys": ["census_zone_lab"],
         "source_ids": ["S6"],
         "kind": "Public",
         "rule": (
@@ -85,6 +88,7 @@ WRITTEN = {
     "pop.occupation_by_zone": {
         "status": "ANCHORED",
         "value": "S6",
+        "source_keys": ["census_zone_occ"],
         "source_ids": ["S6"],
         "kind": "Public",
         "rule": "employed residents by occupation group per zone, 2020; census layer [S6]",

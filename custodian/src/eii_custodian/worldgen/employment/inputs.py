@@ -83,9 +83,12 @@ def _check_entry(entry: Any) -> None:
         "range",
         "sweep",
         "source_ids",
+        "source_keys",
         "kind",
         "rule",
     }:
+        raise WorldRefusal("invalid_calibration")
+    if "source_keys" in entry and entry.get("status") != "ANCHORED":
         raise WorldRefusal("invalid_calibration")
     if entry.get("status") == "ASSUMED":
         if not {"value", "range", "sweep"} <= entry.keys():

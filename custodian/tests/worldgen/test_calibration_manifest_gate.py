@@ -22,30 +22,26 @@ METADATA = "MANIFEST_METADATA_DECLARATION_REQUIRED"
 DERIVED = "MANIFEST_DERIVED_DECLARATION_REQUIRED"
 PIN = "MANIFEST_CONTRACT_PIN"
 DUPLICATE = "MANIFEST_DUPLICATE"
-SOURCE = b"test.anchor: {status: ANCHORED, value: ok, source_ids: [test_public]}\n"
+SOURCE = b"test.anchor: {status: ANCHORED, value: ok, source_keys: [test_public], source_ids: [test_public]}\n"
 LUNCH = b'sched.block_lunch_start: {status: ASSUMED, value: "12:00", pinned_to: weekday_lunch}\n'
 
 TRACKED_IDS = (
+    "census_hh_type_2020",
+    "census_zone_lab",
+    "census_zone_occ",
     "lic_active",
-    "S8",
-    "S10",
-    "S17",
-    "S22",
-    "S23",
-    "S24",
-    "S25",
-    "S26",
-    "S27",
-    "S28",
-    "S29",
-    "S37",
-    "S39",
-    "S36",
-    "S41",
-    "S43",
-    "S1",
-    "S5",
-    "S6",
+    "pop_muni",
+    "ref_expansion_method",
+    "ref_friday_closure",
+    "ref_gov_hours",
+    "ref_min_wage",
+    "ref_ramadan_private_hours",
+    "ref_ramadan_public_hours",
+    "ref_ramadan_transit_hours",
+    "ref_summer_work",
+    "ref_transit_hours",
+    "ref_truck_hours",
+    "ref_wps_report",
     "worldpop_qat_agesex",
 )
 

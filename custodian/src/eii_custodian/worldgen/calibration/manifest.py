@@ -1,15 +1,14 @@
 """Whole-manifest SYN-06/69/83 gate, independent of private table contents.
 
-Existing mixed producer metadata and computed-vector declarations are named
-reconciliation gaps. They are never silently skipped or treated as scalars.
-T12 owns that reconciliation; this module changes none of its inputs.
+Computed declarations are checked against a closed build table without calling
+its functions. Undeclared methods and mixed producer metadata still refuse.
 """
 
 from __future__ import annotations
 
 import re
 from dataclasses import dataclass, field
-from datetime import date
+from datetime import MAXYEAR, date
 from decimal import Decimal, InvalidOperation
 from pathlib import Path
 from types import MappingProxyType
@@ -19,6 +18,7 @@ import yaml
 
 from eii_custodian.mobility.models import DIAL, CacheEntry, VerifiedPublicCache
 from eii_custodian.publicdata.fetch.registry import Entry, RegistryError, load_registry
+from eii_custodian.worldgen.calibration.computed import COMPUTED, ComputedRow
 from eii_custodian.worldgen.employment.inputs import WorldRefusal
 from eii_custodian.worldgen.sealed import (
     json_object,
@@ -56,6 +56,10 @@ _FIELDS = frozenset(
         "range",
         "sweep",
         "source_ids",
+        "source_keys",
+        "computed_by",
+        "computed_version",
+        "complete_years",
         "unit",
         "rule",
         "affects",
@@ -63,6 +67,7 @@ _FIELDS = frozenset(
         "pinned_to",
     }
 )
+_COMPUTED_FIELDS = _FIELDS - {"value", "range", "sweep", "pinned_to", "kind"}
 _PINS = MappingProxyType(
     {
         "sched.block_lunch_start": "weekday_lunch",
@@ -148,10 +153,24 @@ class Parameter:
     sweep: tuple[str | int | bool | Decimal, ...]
 
 
+@dataclass(frozen=True, slots=True)
+class ComputedEntry:
+    key: str
+    computed_by: str
+    computed_version: str
+    source_keys: tuple[str, ...]
+    source_ids: tuple[str, ...]
+    unit: str
+    rule: str
+    complete_years: tuple[int, ...]
+    affects: tuple[str, ...]
+
+
 @dataclass(frozen=True)
 class Manifest:
     sha256: str
     parameters: tuple[Parameter, ...] = field(repr=False)
+    computed_entries: tuple[ComputedEntry, ...] = field(default=(), repr=False)
 
     def parameter(self, key: str) -> Parameter:
         for entry in self.parameters:
@@ -179,7 +198,11 @@ def _bounds(value: str | int | bool | Decimal) -> Decimal | str:
 
 
 def _assumed(key: str, row: dict[str, Any]) -> tuple[str | int | bool | Decimal, ...]:
-    if row.get("source_ids") or ("pinned_to" in row and key not in _PINS):
+    if (
+        row.get("source_ids")
+        or "source_keys" in row
+        or ("pinned_to" in row and key not in _PINS)
+    ):
         raise ManifestError("MANIFEST_SHAPE")
     if key in _PINS:
         situation = _PINS[key]
@@ -248,7 +271,131 @@ def _assumed(key: str, row: dict[str, Any]) -> tuple[str | int | bool | Decimal,
     return tuple(sweep)
 
 
-def validate_manifest(body: bytes, sources: tuple[PublicAnchor, ...]) -> Manifest:
+def _source_chain(row: dict[str, Any], anchors: dict[str, PublicAnchor]) -> None:
+    """Marks retain their form; registry keys resolve the verified anchors."""
+    for name in ("source_ids", "source_keys"):
+        values = row.get(name)
+        if (
+            type(values) is not list
+            or not values
+            or any(type(v) is not str or not v for v in values)
+            or len(set(values)) != len(values)
+        ):
+            raise ManifestError("MANIFEST_SOURCE_CHAIN")
+    if set(row["source_keys"]) - anchors.keys():
+        raise ManifestError("MANIFEST_SOURCE_CHAIN")
+
+
+def _assumed_dependency(text: str, assumed: set[str]) -> None:
+    if any(
+        re.search(r"(?<![\w.])" + re.escape(name) + r"(?![\w.])", text)
+        for name in assumed
+    ):
+        raise ManifestError("MANIFEST_ASSUMED_DEPENDENCY")
+
+
+def _computed_entry(
+    key: str,
+    row: dict[str, Any],
+    table: tuple[ComputedRow, ...],
+    anchors: dict[str, PublicAnchor],
+) -> ComputedEntry:
+    if (
+        row["status"] != "ANCHORED"
+        or set(row) - _COMPUTED_FIELDS
+        or any(
+            type(row.get(k)) is not str or not row[k].strip() for k in ("rule", "unit")
+        )
+    ):
+        raise ManifestError("MANIFEST_SHAPE")
+    declared = next(
+        (item for item in table if item.computed_by == row["computed_by"]), None
+    )
+    if (
+        declared is None
+        or declared.key != key
+        or row.get("computed_version") != declared.version
+        or row["unit"] != declared.unit
+    ):
+        raise ManifestError("MANIFEST_SHAPE")
+    years = row.get("complete_years", [])
+    if declared.needs_complete_years:
+        if (
+            type(years) is not list
+            or not years
+            or any(type(year) is not int or not 1 <= year <= MAXYEAR for year in years)
+            or len(set(years)) != len(years)
+        ):
+            raise ManifestError("MANIFEST_SHAPE")
+    elif "complete_years" in row:
+        raise ManifestError("MANIFEST_SHAPE")
+    _source_chain(row, anchors)
+    if (
+        tuple(row["source_keys"]) != declared.source_keys
+        or tuple(row["source_ids"]) != declared.source_ids
+    ):
+        raise ManifestError("MANIFEST_SOURCE_CHAIN")
+    return ComputedEntry(
+        key,
+        declared.computed_by,
+        declared.version,
+        declared.source_keys,
+        declared.source_ids,
+        declared.unit,
+        row["rule"],
+        tuple(years) if declared.needs_complete_years else (),
+        tuple(row.get("affects", [])),
+    )
+
+
+def _entry_shape(key: str, row: dict[str, Any]) -> None:
+    if row.get("status") not in {"ANCHORED", "ASSUMED"}:
+        raise ManifestError("MANIFEST_SHAPE")
+    if key in _PINS and row["status"] != "ASSUMED":
+        raise ManifestError("MANIFEST_CONTRACT_PIN")
+    if row["status"] == "ANCHORED" and "value" not in row and "computed_by" not in row:
+        raise ManifestError("MANIFEST_DERIVED_DECLARATION_REQUIRED")
+    if "affects" in row and (
+        type(row["affects"]) is not list
+        or any(type(v) is not str or not v for v in row["affects"])
+    ):
+        raise ManifestError("MANIFEST_SHAPE")
+
+
+def _literal_parameter(
+    key: str, row: dict[str, Any], anchors: dict[str, PublicAnchor], assumed: set[str]
+) -> Parameter:
+    if {"computed_version", "complete_years"} & row.keys():
+        raise ManifestError("MANIFEST_SHAPE")
+    if any(type(row.get(k, "")) is not str for k in ("rule", "unit")):
+        raise ManifestError("MANIFEST_SHAPE")
+    if "value" not in row or not _scalar(row["value"]):
+        raise ManifestError("MANIFEST_SHAPE")
+    if "kind" in row and row["kind"] not in {"PRIVATE", "Public"}:
+        raise ManifestError("MANIFEST_SHAPE")
+    source_ids = row.get("source_ids", [])
+    if (
+        type(source_ids) is not list
+        or any(type(v) is not str for v in source_ids)
+        or len(set(source_ids)) != len(source_ids)
+    ):
+        raise ManifestError("MANIFEST_SOURCE_CHAIN")
+    if row["status"] == "ANCHORED":
+        _source_chain(row, anchors)
+        if {"range", "sweep", "pinned_to"} & row.keys() or row.get("kind") == "PRIVATE":
+            raise ManifestError("MANIFEST_SOURCE_CHAIN")
+        _assumed_dependency(str(row["value"]) + " " + row.get("rule", ""), assumed)
+        sweep: tuple[str | int | bool | Decimal, ...] = ()
+    else:
+        sweep = _assumed(key, row)
+    return Parameter(key, row["status"], row["value"], tuple(source_ids), sweep)
+
+
+def validate_manifest(
+    body: bytes,
+    sources: tuple[PublicAnchor, ...],
+    computed_table: tuple[ComputedRow, ...] = COMPUTED,
+) -> Manifest:
     """Validate all entries before any generator; errors are value free."""
     if type(body) is not bytes:
         raise ManifestError("MANIFEST_SHAPE")
@@ -268,6 +415,7 @@ def validate_manifest(body: bytes, sources: tuple[PublicAnchor, ...]) -> Manifes
             if type(row) is dict and row.get("status") == "ASSUMED"
         }
         parameters = []
+        computed_entries = []
         for key, row in document.items():
             if key in _METADATA:
                 raise ManifestError("MANIFEST_METADATA_DECLARATION_REQUIRED")
@@ -278,51 +426,18 @@ def validate_manifest(body: bytes, sources: tuple[PublicAnchor, ...]) -> Manifes
                 or set(row) - _FIELDS
             ):
                 raise ManifestError("MANIFEST_SHAPE")
-            if row.get("status") not in {"ANCHORED", "ASSUMED"}:
-                raise ManifestError("MANIFEST_SHAPE")
-            if key in _PINS and row["status"] != "ASSUMED":
-                raise ManifestError("MANIFEST_CONTRACT_PIN")
-            if row["status"] == "ANCHORED" and "value" not in row and "rule" in row:
-                raise ManifestError("MANIFEST_DERIVED_DECLARATION_REQUIRED")
-            if "value" not in row or not _scalar(row["value"]):
-                raise ManifestError("MANIFEST_SHAPE")
-            if any(type(row.get(k, "")) is not str for k in ("rule", "unit")):
-                raise ManifestError("MANIFEST_SHAPE")
-            if "kind" in row and row["kind"] not in {"PRIVATE", "Public"}:
-                raise ManifestError("MANIFEST_SHAPE")
-            if "affects" in row and (
-                type(row["affects"]) is not list
-                or any(type(v) is not str or not v for v in row["affects"])
-            ):
-                raise ManifestError("MANIFEST_SHAPE")
-            source_ids = row.get("source_ids", [])
-            if (
-                type(source_ids) is not list
-                or any(type(v) is not str for v in source_ids)
-                or len(set(source_ids)) != len(source_ids)
-            ):
-                raise ManifestError("MANIFEST_SOURCE_CHAIN")
-            if row["status"] == "ANCHORED":
-                if (
-                    not source_ids
-                    or set(source_ids) - anchors.keys()
-                    or {"range", "sweep", "pinned_to"} & row.keys()
-                    or row.get("kind") == "PRIVATE"
-                ):
-                    raise ManifestError("MANIFEST_SOURCE_CHAIN")
-                text = str(row["value"]) + " " + row.get("rule", "")
-                if any(
-                    re.search(r"(?<![\w.])" + re.escape(name) + r"(?![\w.])", text)
-                    for name in assumed
-                ):
-                    raise ManifestError("MANIFEST_ASSUMED_DEPENDENCY")
-                sweep: tuple[str | int | bool | Decimal, ...] = ()
-            else:
-                sweep = _assumed(key, row)
-            parameters.append(
-                Parameter(key, row["status"], row["value"], tuple(source_ids), sweep)
-            )
-        return Manifest(sha256(body), tuple(sorted(parameters, key=lambda p: p.key)))
+            _entry_shape(key, row)
+            if "computed_by" in row:
+                computed = _computed_entry(key, row, computed_table, anchors)
+                _assumed_dependency(row["rule"], assumed)
+                computed_entries.append(computed)
+                continue
+            parameters.append(_literal_parameter(key, row, anchors, assumed))
+        return Manifest(
+            sha256(body),
+            tuple(sorted(parameters, key=lambda p: p.key)),
+            tuple(sorted(computed_entries, key=lambda p: p.key)),
+        )
     except ManifestError:
         raise
     except (
