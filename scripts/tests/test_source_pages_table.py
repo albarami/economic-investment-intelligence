@@ -41,7 +41,11 @@ weather_openmeteo work_hours_act worldpop_qat_2020 worldpop_qat_agesex zone_popu
 )
 SERVICE_HOSTS = {"services.gisqatar.org.qa", "services7.arcgis.com"}
 # Item 6. Address to reason, after the lead's separate opening check.
-EXCEPTIONS: dict[str, str] = {}
+EXCEPTIONS: dict[str, str] = {
+    "https://data.source.coop/fused/fsq-os-places/": (
+        "opened on 2027-01-01: a listing of files, no page to read"
+    ),
+}
 
 
 # These query parameters identify readable catalogue or news pages.

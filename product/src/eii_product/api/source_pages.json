@@ -208,7 +208,7 @@
   "permits_muni/building-permits-issued-by-type-of-permit-and-month-umm-slal-municipality": "https://www.data.gov.qa/explore/dataset/building-permits-issued-by-type-of-permit-and-month-umm-slal-municipality/",
   "permits_muni/total-building-completion-certificates-issued-by-municipality-and-type-of-building-type-of": "https://www.data.gov.qa/explore/dataset/total-building-completion-certificates-issued-by-municipality-and-type-of-building-type-of/",
   "permits_muni/total-building-permits-issued-by-municipality-and-type-of-building-type-of-permit": "https://www.data.gov.qa/explore/dataset/total-building-permits-issued-by-municipality-and-type-of-building-type-of-permit/",
-  "places_fsq": "https://data.source.coop/fused/fsq-os-places/",
+  "places_fsq": null,
   "places_ovt": null,
   "pop_muni": "https://www.data.gov.qa/explore/dataset/population-and-labour-force-by-municipality/",
   "pop_muni_age": "https://www.data.gov.qa/explore/dataset/population-by-municipality-and-age-groups/",
