@@ -2689,7 +2689,7 @@ def _scan_guards(
             )
         }
         forwarding = (
-            node.name == "visitor_levels_from_places"
+            node.name in {"visitor_levels_from_places", "movement_request"}
             and any(
                 arg.arg == "refused_keys"
                 and isinstance(default, ast.Name)
@@ -2745,7 +2745,7 @@ def _call_narrows(node: ast.Call, params: set[str], forwarding: bool = False) ->
         if keyword.arg in _GUARD_KEYWORDS:
             if (
                 forwarding
-                and name == "visitor_levels"
+                and name in {"visitor_levels", "visitor_levels_from_places"}
                 and keyword.arg == "refused_keys"
                 and isinstance(keyword.value, ast.Name)
                 and keyword.value.id == "refused_keys"
