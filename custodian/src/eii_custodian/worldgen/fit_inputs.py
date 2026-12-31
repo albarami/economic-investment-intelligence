@@ -133,7 +133,11 @@ def fit_inputs(
             admissions,
             declared,
         ),
-        matches=tuple(match for match in matches if match[2] not in undeclared),
+        matches=tuple(
+            (public, private, check_id, match_policy)
+            for public, private, check_id, match_policy in matches
+            if check_id not in undeclared
+        ),
         public_size=None,
         people=_people_evidence(
             people, public_rows, zone_rows, people_source, declarations
