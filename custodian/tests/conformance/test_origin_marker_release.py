@@ -356,7 +356,8 @@ def test_t3_empty_table_requires_marker_columns(specimen, key):
         rows=[],
         columns=tuple(column for column in header if column != key),
     )
-    assert (RULE, "MARKER_MISSING") in _pairs(specimen)
+    found = {reason for _rule, reason in _marker_pairs(specimen) if "MISSING" in reason}
+    assert found == {"MARKER_MISSING", "MARKER_MISSING_RECORD"}
 
 
 @pytest.mark.parametrize("level", ["row", "entry", "file", "root"])
