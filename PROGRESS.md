@@ -78570,3 +78570,13 @@ The four lines that `59bb5332dcec` added to `run_residents` have one first read,
 S3L1-R15MEMORYRD.rv3 and S3L1-R15MEMORYRD.rv4 do not count: each had a citation that did not hold what it said, and by their briefs that voids the answer.
 
 Correction to the row "S3-T11 box 2, the reviewer checks every closure": S3L2-GATERECRD.rv3 is named there as the read of decision 0217. Its own brief says that an answer whose first line is not the verdict word counts as no read, and its first line is not that word. It therefore counts as no read. The earlier row stays as it was written; the closures of decision 0217 wait for a new read by a maker other than their writer, and this line claims none.
+
+## Three closing lines of decision 0217 corrected (S3-T11, 2026-12-31)
+
+- **Records only,** by lead 3 (Anthropic, Claude Opus 5.6). Lines are added to OPEN_ITEMS.md and to this file; no earlier line, product file, test or check changes. No box or gate is ticked.
+- **Why.** The read S3L1-CLOSEARD.rv3 (Google, on `9966c65eab40f94cf084cb4a37411f5f990d73d0`) answered APPROVED on the four closing lines that it was shown, and named four small faults in three of them. Its criterion 1 failed for them. The main advisor ordered one correction for either form of release fifteen.
+- **OI-412 is open again.** The 26 groups are accepted. The review of the spelling, article and zone-number proposals has no recorded answer.
+- **OI-413 stays closed.** Dated rows show the independent review on 2026-11-24 and the comparison on 2026-12-23.
+- **OI-431 stays closed,** with only what its two rulings carry, and with its two limits.
+- **The count.** Decision 0217 item 1 names 14 closed rows. From today 13 of them are closed, and OI-412 is open in S3-T11. The record itself is not edited.
+- **Personas.** A senior records editor; a strict gate reviewer. Skills: sanad-provenance, spec-to-code-compliance, verification-before-completion.
