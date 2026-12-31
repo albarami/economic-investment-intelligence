@@ -2,7 +2,7 @@
 
 | | |
 |---|---|
-| Status | Items 1 to 3, 5 and 6 agreed by the main advisor in writing on 2026-12-29, 05:55, for building on invented fixtures, after an independent read by another maker. Item 1 was adopted on 2026-12-31 for question Q21 of document 05, as a stated assumption, by the main advisor and the observer. Item 4 carries the advisor's corrected words and waits for its own read and for the sign-off of the Arabic. The record allows no presence run on the invented world, no real run and no release |
+| Status | Items 1 to 3, 5 and 6 agreed by the main advisor in writing on 2026-12-29, 05:55, for building on invented fixtures, after an independent read by another maker. Item 1 was adopted on 2026-12-31 for question Q21 of document 05, as a stated assumption, by the main advisor and the observer. Item 4 carries the advisor's corrected words; it was read on its own, the English was checked letter for letter and the three Arabic texts were signed off, each by a maker other than their writer. The sentences stand in the catalogue and no card shows them yet; the amendment of 2026-12-31 at the end says where that is held. The record allows no presence run on the invented world, no real run and no release |
 | Date | 2026-12-29 |
 | Owner | Lead 1 |
 | Scope | Where a person who works outside the private sector is during working hours, and which days the simulated presence and flows tell apart |
@@ -54,3 +54,12 @@ The day types are `weekday`, `friday` and `saturday` and the event days. The tas
 
 - Document 05, sections 3.1, 12.1 to 12.5 and Q21; document 03, section 6.5; document 04, the row on station and hourly ridership.
 - Decisions 0023 and 0243, the items named above.
+
+## Amendment of 2026-12-31: the texts belong to S4-T04, their display to S6-T03
+
+The box of S4-T04 asked that the cards of the hours say what one day type covers. No card of the hours exists before slice S6, so the box joined two things that are finished at two times. The main advisor agreed to part them on 2026-12-31.
+
+- S4-T04 keeps the decision of items 2 and 3 and the texts of item 4 in the closed catalogue, in English and in Arabic, each held to this record by a test.
+- S6-T03 gets a box of its own: each hourly card or layer shows the texts that apply to it beside the figures that it qualifies, and a test on the rendered card fails when any one of them is left out.
+- Nothing is dropped. The three texts, their scope, the limits that the cards carry already and the ban on a presence run stay as they are. The display counts as done only when a rendered card proves it.
+- Document 10 offered a choice of a month for the stored hours. By item 3 there is none; the Public monthly series stay on their own cards.
