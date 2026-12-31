@@ -57,3 +57,13 @@ and for each of the two statuses, and a whole kept copy of every source
 that the build names. The first full build calls this check in S4-T05
 before anything else, and it is refused with the name of the first
 condition that is missing.
+
+`company_extract.py` is an unconnected door for a future company-level UTF-8 CSV
+extract: no product or world build calls it yet. Decision 0074 item 1 fixes the
+world-build columns, and item 6 adds activity, activity group and sector for
+counting alone. It admits an exact, nonempty, unrepeated header before reading
+any row byte, refuses the whole extract on an unknown column or malformed row,
+and returns unchanged text with value-free refusals and result representations.
+The first world still opens no workbook extract (decision 0240 item 5). No
+comparison was run; S4-T12's comparison with real counts remains wholly unproved,
+and its box stays open with its words unchanged.
