@@ -670,6 +670,10 @@ WAYS_ROUND = {
         lambda: fit.FitInputs(public_size=_size_check(_size_figure(), _match()[1])),
         ("public_size_declaration",),
     ),
+    "the public side of a check alone": (
+        lambda: fit.FitInputs(public_size=_size_check(_match()[0], _size_figure())),
+        ("public_size_declaration",),
+    ),
     "a mean row of the salary table": (
         lambda: fit.FitInputs(further=_with_the_mean_rows()),
         (),
@@ -680,11 +684,11 @@ WAYS_ROUND = {
     ),
     "the nationality table": (
         lambda: fit.FitInputs(further=_all_of_the_run().further),
-        (),
+        ("public_means",),
     ),
     "the nationality table beside the pay": (
         lambda: _only(further=_all_of_the_run().further),
-        (),
+        ("public_means",),
     ),
 }
 
@@ -770,7 +774,10 @@ class _Shares(tuple):
 
 
 NOT_PLAIN = {
-    "a match that is a list": lambda: dict(matches=([*_match(), "MEANS"],)),
+    "a match that is a list": lambda: dict(
+        matches=([*_match(), "MEANS", fit.SourcePolicy()],)
+    ),
+    "a cell of another type": lambda: dict(further=_salary_rows(({"pay": _Text()},))),
     "the values of a share once": lambda: dict(shares=(("NATIONALITY", iter(())),)),
     "a share of another type": lambda: dict(shares=(_Shares(("F5", ())),)),
     "a check with a name of another type": lambda: dict(shares=((_Text("F5"), ()),)),
@@ -784,14 +791,14 @@ NOT_PLAIN = {
             _size_evidence(), selection=Selection((), (), "not_drawn", iter(()))
         )
     ),
-    "rows once": lambda: dict(further=_rows_once()),
+    "rows once": lambda: dict(further=_salary_rows(iter(()))),
     "an unknown object": lambda: dict(attached=object()),
 }
 
 
-def _rows_once():
+def _salary_rows(rows):
     further = _all_of_the_run().further
-    return replace(further, salary=replace(further.salary, rows=iter(())))
+    return replace(further, salary=replace(further.salary, rows=rows))
 
 
 @pytest.mark.parametrize("form", NOT_PLAIN)
