@@ -398,7 +398,8 @@ the employer sectors it holds. Persons whose sector is outside covered private-s
 "not measured" for pay (master design section 8). Under [decision 0023](decisions/0023-ten-additions-and-the-data-rule.md) item 12 the synthetic feed
 holds the employment of private-sector individuals only, the confirmed source: no spell of another
 employer sector is generated, and the feed declares every other sector as an exclusion. A spell
-names its employer and no worksite; no worksite cell is generated for any job.
+names its employer and no worksite; the place of work of a job stands in the table of
+[decision 0307](decisions/0307-the-place-of-work-of-a-job-and-month.md), and the first world makes no modelled place.
 
 Table `employment_spell` (grain: one row per person, establishment and spell, valid in the month).
 
