@@ -7,6 +7,7 @@ import json
 import os
 import shutil
 import sys
+from collections.abc import Callable
 from dataclasses import replace
 from pathlib import Path
 from unittest.mock import patch
@@ -24,6 +25,8 @@ import sandbox_launch as launch
 import sandbox_policy as policy
 import sandbox_profiles as tables
 import world_inputs as world
+
+type Inputs = tuple[support.Fixture, Path, Path]
 
 BUNDLE = {
     "bundle_manifest": "register_bundle/manifest.json",
@@ -46,7 +49,7 @@ def digest(body: bytes) -> str:
 
 
 @pytest.fixture
-def inputs(tmp_path, monkeypatch):
+def inputs(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Inputs:
     fx = support.make_fixture(tmp_path)
     monkeypatch.setattr(launch, "ROOT", fx.root)
     monkeypatch.setattr(
@@ -69,7 +72,13 @@ def inputs(tmp_path, monkeypatch):
     return fx, staging, snapshot
 
 
-def bundle(inputs, *, operation="build-world", step="second", mode="read-only"):
+def bundle(
+    inputs: Inputs,
+    *,
+    operation: str = "build-world",
+    step: str = "second",
+    mode: str = "read-only",
+) -> register.Opened:
     fx, staging, _ = inputs
     reader, writer = os.pipe()
     os.write(writer, digest((staging / BUNDLE["pin"]).read_bytes()).encode())
@@ -87,7 +96,9 @@ def bundle(inputs, *, operation="build-world", step="second", mode="read-only"):
         os.close(reader)
 
 
-def snapshot(inputs, *, mode="read-only", expected=None):
+def snapshot(
+    inputs: Inputs, *, mode: str = "read-only", expected: str | None = None
+) -> register.Opened:
     _, _, folder = inputs
     expected = (
         digest((folder / "feed_manifest.json").read_bytes())
@@ -97,7 +108,7 @@ def snapshot(inputs, *, mode="read-only", expected=None):
     return register.open_snapshot("build-world", folder, expected, mode=mode)
 
 
-def refused(code, call):
+def refused(code: str, call: Callable[[], object]) -> world.WorldInputError:
     before = support.descriptor_snapshot()
     with pytest.raises(world.WorldInputError) as caught:
         call()
@@ -119,7 +130,7 @@ def refused(code, call):
         ("other", "second"),
     ],
 )
-def test_operation_before_open(inputs, operation, step):
+def test_operation_before_open(inputs: Inputs, operation: str, step: str) -> None:
     refused(
         "WORLD_INPUT_OPERATION", lambda: bundle(inputs, operation=operation, step=step)
     )
@@ -128,13 +139,13 @@ def test_operation_before_open(inputs, operation, step):
 @pytest.mark.parametrize(
     "value", [None, "", "relative", "/invented/../set", "/invented-missing"]
 )
-def test_setting(inputs, value):
+def test_setting(inputs: Inputs, value: str | None) -> None:
     env = {} if value is None else {register.SETTING: value}
     refused("WORLD_INPUT_SETTING", lambda: register.admit("build-world", env))
 
 
 @pytest.mark.parametrize("role", ["bundle", "snapshot"])
-def test_writable_mode(inputs, role):
+def test_writable_mode(inputs: Inputs, role: str) -> None:
     refused(
         "WORLD_INPUT_MODE",
         lambda: (
@@ -146,7 +157,7 @@ def test_writable_mode(inputs, role):
 
 
 @pytest.mark.parametrize("name", list(BUNDLE.values()))
-def test_missing_bundle_member(inputs, name):
+def test_missing_bundle_member(inputs: Inputs, name: str) -> None:
     _, staging, _ = inputs
     reviewed = digest((staging / BUNDLE["pin"]).read_bytes())
     (staging / name).unlink()
@@ -169,25 +180,25 @@ def test_missing_bundle_member(inputs, name):
         os.close(reader)
 
 
-def test_pin_without_bundle(inputs):
+def test_pin_without_bundle(inputs: Inputs) -> None:
     shutil.rmtree(inputs[1] / "register_bundle")
     refused("WORLD_INPUT_MEMBER", lambda: bundle(inputs))
 
 
 @pytest.mark.parametrize("folder", ["", "register_bundle", "register_bundle/tables"])
-def test_additional_bundle_member(inputs, folder):
+def test_additional_bundle_member(inputs: Inputs, folder: str) -> None:
     (inputs[1] / folder / "extra").write_bytes(b"invented")
     refused("WORLD_INPUT_MEMBER", lambda: bundle(inputs))
 
 
 @pytest.mark.parametrize("name", list(SNAPSHOT.values()))
-def test_missing_snapshot_member(inputs, name):
+def test_missing_snapshot_member(inputs: Inputs, name: str) -> None:
     expected = digest((inputs[2] / "feed_manifest.json").read_bytes())
     (inputs[2] / name).unlink()
     refused("WORLD_INPUT_MEMBER", lambda: snapshot(inputs, expected=expected))
 
 
-def test_additional_snapshot_member(inputs):
+def test_additional_snapshot_member(inputs: Inputs) -> None:
     (inputs[2] / "extra").write_bytes(b"invented")
     refused("WORLD_INPUT_MEMBER", lambda: snapshot(inputs))
 
@@ -200,7 +211,7 @@ def test_additional_snapshot_member(inputs):
         ("hardlink", "WORLD_INPUT_LINK"),
     ],
 )
-def test_member_kind_and_links(inputs, kind, code):
+def test_member_kind_and_links(inputs: Inputs, kind: str, code: str) -> None:
     target = inputs[1] / BUNDLE["bundle_company"]
     if kind == "hardlink":
         os.link(target, inputs[1].parent / "other-name")
@@ -214,7 +225,7 @@ def test_member_kind_and_links(inputs, kind, code):
 
 
 @pytest.mark.parametrize("name", ["register_bundle", "register_bundle/tables"])
-def test_directory_symlink(inputs, name):
+def test_directory_symlink(inputs: Inputs, name: str) -> None:
     target = inputs[1] / name
     other = inputs[1].parent / "moved-folder"
     target.rename(other)
@@ -222,7 +233,7 @@ def test_directory_symlink(inputs, name):
     refused("WORLD_INPUT_LINK", lambda: bundle(inputs))
 
 
-def test_pin_digest(inputs):
+def test_pin_digest(inputs: Inputs) -> None:
     reader, writer = os.pipe()
     os.write(writer, b"b" * 64)
     os.close(writer)
@@ -244,7 +255,7 @@ def test_pin_digest(inputs):
 @pytest.mark.parametrize(
     "bad", [b"", b"A" * 64, b"a" * 63, b"a" * 64 + b"\n", b"a" * 5000, b"\xff"]
 )
-def test_reviewed_digest_shape(inputs, bad):
+def test_reviewed_digest_shape(inputs: Inputs, bad: bytes) -> None:
     reader, writer = os.pipe()
     os.write(writer, bad)
     os.close(writer)
@@ -272,7 +283,7 @@ def test_reviewed_digest_shape(inputs, bad):
         ("second", "WORLD_INPUT_MEMBER"),
     ],
 )
-def test_activity_map(inputs, fault, code):
+def test_activity_map(inputs: Inputs, fault: str, code: str) -> None:
     fx, staging, _ = inputs
     if fault == "missing_map":
         (fx.root / register.ACTIVITY_MAP).unlink()
@@ -285,19 +296,19 @@ def test_activity_map(inputs, fault, code):
     refused(code, lambda: bundle(inputs))
 
 
-def test_snapshot_digest(inputs):
+def test_snapshot_digest(inputs: Inputs) -> None:
     refused("digest", lambda: snapshot(inputs, expected="b" * 64))
 
 
-def test_all_members_close_once(inputs):
+def test_all_members_close_once(inputs: Inputs) -> None:
     before = support.descriptor_snapshot()
     real = os.close
-    closed = []
+    closed: list[int] = []
     with bundle(inputs) as held:
         owned = set(held.members.values())
         assert len(owned) == 5
 
-        def close(fd):
+        def close(fd: int) -> None:
             if fd in owned:
                 closed.append(fd)
             real(fd)
@@ -311,7 +322,7 @@ def test_all_members_close_once(inputs):
 
 @pytest.mark.parametrize("role", ["bundle", "snapshot"])
 @pytest.mark.parametrize("relation", ["contains", "inside", "same"])
-def test_writable_alias(inputs, role, relation):
+def test_writable_alias(inputs: Inputs, role: str, relation: str) -> None:
     _fx, staging, snap = inputs
     root = staging if role == "bundle" else snap
     target = (
@@ -332,7 +343,7 @@ def test_writable_alias(inputs, role, relation):
             os.close(fd)
 
 
-def test_cache_reached_by_another_path(inputs):
+def test_cache_reached_by_another_path(inputs: Inputs) -> None:
     _, staging, _ = inputs
     alias = staging.parent / "alias"
     alias.symlink_to(staging, target_is_directory=True)
@@ -345,7 +356,7 @@ def test_cache_reached_by_another_path(inputs):
 
 
 @pytest.mark.parametrize("role", ["bundle", "snapshot"])
-def test_other_bound_folder_alias(inputs, role):
+def test_other_bound_folder_alias(inputs: Inputs, role: str) -> None:
     root = inputs[1] if role == "bundle" else inputs[2]
     with bundle(inputs) if role == "bundle" else snapshot(inputs) as held:
         # The check is over descriptors, independent of a cache/vault name.
@@ -359,7 +370,7 @@ def test_other_bound_folder_alias(inputs, role):
             os.close(fd)
 
 
-def test_silence(inputs):
+def test_silence(inputs: Inputs) -> None:
     target = inputs[1] / BUNDLE["bundle_company"]
     target.unlink()
     target.symlink_to(inputs[2] / "coverage.json")
@@ -372,7 +383,7 @@ def test_silence(inputs):
 
 @settings(max_examples=24, database=None, derandomize=True)
 @given(st.text(alphabet="abcXYZ012_-", min_size=1, max_size=40))
-def test_unlisted_roles_never_mount(name):
+def test_unlisted_roles_never_mount(name: str) -> None:
     refused(
         "WORLD_INPUT_MEMBER",
         lambda: register.register_argv("build-world", "second", {name: 90}),
@@ -384,7 +395,7 @@ def test_unlisted_roles_never_mount(name):
     [("second", role) for role in register.BUNDLE_ROLES]
     + [("snapshot", role) for role in register.SNAPSHOT_ROLES],
 )
-def test_incomplete_set_never_mounts(step, role):
+def test_incomplete_set_never_mounts(step: str, role: str) -> None:
     roles = register.BUNDLE_ROLES if step == "second" else register.SNAPSHOT_ROLES
     members = {name: 90 for name in roles if name != role}
     refused(
@@ -397,7 +408,9 @@ def test_incomplete_set_never_mounts(step, role):
     "operation,step",
     [("build-release", "second"), ("probe", "snapshot"), ("build-world", "first")],
 )
-def test_complete_set_mounts_in_its_own_operation_and_step_only(operation, step):
+def test_complete_set_mounts_in_its_own_operation_and_step_only(
+    operation: str, step: str
+) -> None:
     roles = register.SNAPSHOT_ROLES if step == "snapshot" else register.BUNDLE_ROLES
     refused(
         "WORLD_INPUT_OPERATION",
@@ -405,11 +418,13 @@ def test_complete_set_mounts_in_its_own_operation_and_step_only(operation, step)
     )
 
 
-def test_a_bundle_in_the_writable_folder_stops_the_start(inputs, monkeypatch):
+def test_a_bundle_in_the_writable_folder_stops_the_start(
+    inputs: Inputs, monkeypatch: pytest.MonkeyPatch
+) -> None:
     """The look is at the very folders that are open for the mount."""
     fx, staging, _ = inputs
     layout = replace(fx.layout("build-world"), vault=staging)
-    started = []
+    started: list[object] = []
     monkeypatch.setattr(launch, "_start", lambda *a, **k: started.append(a))
     with bundle(inputs) as held:
         refused(
@@ -425,10 +440,12 @@ def test_a_bundle_in_the_writable_folder_stops_the_start(inputs, monkeypatch):
     assert started == []
 
 
-def test_a_run_without_the_register_keeps_its_old_answer(inputs, monkeypatch):
+def test_a_run_without_the_register_keeps_its_old_answer(
+    inputs: Inputs, monkeypatch: pytest.MonkeyPatch
+) -> None:
     """Only a run that holds register files answers with a register code."""
 
-    def refuse(*args, **kwargs):
+    def refuse(*args: object, **kwargs: object) -> None:
         raise world.WorldInputError("WORLD_INPUT_OPERATION")
 
     monkeypatch.setattr(launch, "run_in_sandbox", refuse)
@@ -482,7 +499,9 @@ assert set(os.environ) == {"HOME", "PATH", "PWD", "PYTHONDONTWRITEBYTECODE", "EI
 """
 
 
-def program(fx, body, name="register_probe.py"):
+def program(
+    fx: support.Fixture, body: str, name: str = "register_probe.py"
+) -> list[str]:
     path = fx.root / "scripts/sandbox_inside" / name
     path.write_text(body)
     return launch.python_command(str(path))
@@ -490,7 +509,7 @@ def program(fx, body, name="register_probe.py"):
 
 @pytest.mark.sandbox
 @pytest.mark.parametrize("role", ["bundle", "snapshot"])
-def test_real_listing_and_erofs(inputs, role):
+def test_real_listing_and_erofs(inputs: Inputs, role: str) -> None:
     fx, _, _ = inputs
     with bundle(inputs) if role == "bundle" else snapshot(inputs) as held:
         result = launch.run_in_sandbox(
@@ -504,12 +523,18 @@ def test_real_listing_and_erofs(inputs, role):
 
 
 @pytest.mark.sandbox
-def test_swapped_source_is_not_mounted(inputs):
+def test_swapped_source_is_not_mounted(inputs: Inputs) -> None:
     fx, staging, _ = inputs
     target = staging / BUNDLE["bundle_company"]
     real = world._judge_member
 
-    def exchange(fd, folder, status, name, seen):
+    def exchange(
+        fd: int,
+        folder: Path,
+        status: os.stat_result,
+        name: str,
+        seen: set[tuple[int, int]],
+    ) -> None:
         real(fd, folder, status, name, seen)
         if name == target.name:
             target.rename(staging.parent / "admitted-object")
@@ -531,7 +556,7 @@ def test_swapped_source_is_not_mounted(inputs):
 
 
 @pytest.mark.sandbox
-def test_world_steps_first_has_nothing_second_has_complete_set(inputs):
+def test_world_steps_first_has_nothing_second_has_complete_set(inputs: Inputs) -> None:
     from test_sandbox_mounts import STEP_ONE, _decl, _install_steps, _write_set
 
     fx, staging, _ = inputs
@@ -552,9 +577,15 @@ def test_world_steps_first_has_nothing_second_has_complete_set(inputs):
     os.close(writer)
     before = support.descriptor_snapshot()
     real = launch._start
-    starts = []
+    starts: list[list[str]] = []
 
-    def start(profile, argv, descriptors, timeout, extra=()):
+    def start(
+        profile: tables.Profile,
+        argv: list[str],
+        descriptors: tuple[int, ...],
+        timeout: float,
+        extra: tuple[int, ...] = (),
+    ) -> launch.SandboxResult:
         starts.append(list(argv))
         return real(profile, argv, descriptors, timeout, extra)
 
@@ -581,7 +612,7 @@ def test_world_steps_first_has_nothing_second_has_complete_set(inputs):
 
 
 @pytest.mark.sandbox
-def test_snapshot_later_step_only_snapshot_and_private_digest(inputs):
+def test_snapshot_later_step_only_snapshot_and_private_digest(inputs: Inputs) -> None:
     fx, _, folder = inputs
     writable = folder.parent / "later-writable"
     writable.mkdir()
@@ -613,7 +644,7 @@ os.close(64)
 
 
 @pytest.mark.sandbox
-def test_later_step_refuses_writable_snapshot_parent(inputs):
+def test_later_step_refuses_writable_snapshot_parent(inputs: Inputs) -> None:
     fx, _, given = inputs
     # The parent holds the snapshot alone: this overlap is the only fault.
     parent = given.parent / "invented-run"
@@ -631,7 +662,7 @@ def test_later_step_refuses_writable_snapshot_parent(inputs):
     )
 
 
-def test_build_release_argv_unchanged(inputs):
+def test_build_release_argv_unchanged(inputs: Inputs) -> None:
     fx, _, _ = inputs
     profile = launch.profile_named("build-release")
     interpreter = launch.interpreter_for(launch.current_venv())
@@ -661,7 +692,9 @@ def test_build_release_argv_unchanged(inputs):
 )
 @pytest.mark.parametrize("profile_name", ["build-world", "build-release"])
 @pytest.mark.parametrize("fault", ["missing", "additional", "writable"])
-def test_policy_each_register_place(inputs, step, roles, profile_name, fault):
+def test_policy_each_register_place(
+    inputs: Inputs, step: str, roles: tuple[str, ...], profile_name: str, fault: str
+) -> None:
     fx, _, _ = inputs
     interpreter = launch.interpreter_for(launch.current_venv())
     profile = launch.profile_named(profile_name)
@@ -700,7 +733,7 @@ def test_policy_each_register_place(inputs, step, roles, profile_name, fault):
             )
 
 
-def test_policy_independent_of_profile_table(inputs):
+def test_policy_independent_of_profile_table(inputs: Inputs) -> None:
     fx = inputs[0]
     profile = launch.profile_named("build-world")
     layout = fx.layout("build-world")
@@ -729,7 +762,7 @@ def test_policy_independent_of_profile_table(inputs):
         )
 
 
-def test_policy_valid_complete_sets(inputs):
+def test_policy_valid_complete_sets(inputs: Inputs) -> None:
     fx = inputs[0]
     interpreter = launch.interpreter_for(launch.current_venv())
     profile = launch.profile_named("build-world")
@@ -770,12 +803,16 @@ def test_policy_valid_complete_sets(inputs):
         ("extra_cell", "frame_hash_mismatch"),
     ],
 )
-def test_inside_load_bundle_faults(inputs, fault, answer):
+def test_inside_load_bundle_faults(inputs: Inputs, fault: str, answer: str) -> None:
+    import importlib
     import subprocess
 
-    from custodian.tests.worldgen.invented_register import stage_bundle
-
     import h3
+
+    # Loaded by name: the strict type check reads `scripts` and no custodian test.
+    stage_bundle = importlib.import_module(
+        "custodian.tests.worldgen.invented_register"
+    ).stage_bundle
 
     fx, staging, _ = inputs
     shutil.rmtree(staging / "register_bundle")
@@ -809,7 +846,7 @@ def test_inside_load_bundle_faults(inputs, fault, answer):
     frame = list(sorted(cells))
     other = next(
         h3.str_to_int(cell)
-        for cell in h3.grid_ring(h3.int_to_str(frame[-1]), 1)
+        for cell in h3.grid_disk(h3.int_to_str(frame[-1]), 1)
         if h3.str_to_int(cell) not in cells
     )
     if fault == "missing_cell":
