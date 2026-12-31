@@ -25,6 +25,7 @@ from eii_custodian.worldgen.calibration.selection import (
     SourceChain,
 )
 from eii_custodian.worldgen.fit_inputs import fit_inputs
+from eii_custodian.worldgen.handed_evidence import declared_further
 from eii_custodian.worldgen.wages.levels import MeanAdmission
 
 # Every figure below is invented for this test file.
@@ -599,6 +600,22 @@ def _size_evidence(*anchors):
     return fit.SizeEvidence(selection, (), INVENTED_CLASSES, "establishments", entry)
 
 
+def _size_figure():
+    return replace(_match()[0], consumer="size", measure="establishments")
+
+
+def _size_check(public, private):
+    evidence = _size_evidence()
+    checks = (PrivateCheck(public, private),)
+    return replace(evidence, selection=replace(evidence.selection, checks=checks))
+
+
+def _with_the_mean_rows():
+    further = _pay_run("NATIONALITY").further
+    assert any(row["basis"] == "mean" for row in further.salary.rows)
+    return further
+
+
 def _all_of_the_run():
     return fit_inputs(**_complete_run())
 
@@ -639,6 +656,28 @@ WAYS_ROUND = {
         ),
         (),
     ),
+    "a wage anchor under the consumer of the size": (
+        lambda: fit.FitInputs(
+            public_size=_size_evidence(replace(_match()[0], consumer="size"))
+        ),
+        ("public_size_declaration",),
+    ),
+    "a wage behind a size check of the size evidence": (
+        lambda: fit.FitInputs(public_size=_size_check(*_match())),
+        ("public_size_declaration",),
+    ),
+    "the private side of a check alone": (
+        lambda: fit.FitInputs(public_size=_size_check(_size_figure(), _match()[1])),
+        ("public_size_declaration",),
+    ),
+    "a mean row of the salary table": (
+        lambda: fit.FitInputs(further=_with_the_mean_rows()),
+        (),
+    ),
+    "a mean row of the salary table beside the pay": (
+        lambda: _only(further=_with_the_mean_rows()),
+        (),
+    ),
     "the nationality table": (
         lambda: fit.FitInputs(further=_all_of_the_run().further),
         (),
@@ -662,9 +701,126 @@ def test_no_other_field_carries_values_of_an_undeclared_family(tmp_path, way):
 
 def test_the_spread_and_the_gender_state_pass_without_the_three_families(tmp_path):
     summary = _fidelity(tmp_path, lambda undeclared: _pay_run(*undeclared))
-    assert "SPREAD" in {row.check_id for row in summary.checks}
+    assert {row.check_id: row.passed for row in summary.checks}["SPREAD"] is True
     assert fit.FitGapRow("MEANS", "MISSING_DECLARATIONS") in summary.gaps
-    assert _pay_run("NATIONALITY").further.gender == _all_of_the_run().further.gender
+    whole, rest = _all_of_the_run(), _pay_run(*families.FAMILIES)
+    assert rest.further == rest.pay.further
+    assert rest.further.gender == whole.further.gender
+    kept = tuple(row for row in whole.further.salary.rows if row["basis"] != "mean")
+    assert rest.further.salary.rows == kept
+    assert {row["basis"] for row in kept} == {"basic", "net"}
+
+
+def test_a_drawn_gender_table_stays_when_the_three_families_are_left_out():
+    whole = _complete_run()["further"]
+    table = replace(whole.salary, role="gender_mix", rows=({"share": "0.4"},))
+    drawn = replace(whole, gender=replace(whole.gender, status="drawn", table=table))
+    assert declared_further(drawn, families.FAMILIES).gender == drawn.gender
+
+
+def _subdivided(checks):
+    """A finer nationality than the public one, in the selection of the run."""
+    figure = replace(
+        _match()[0], consumer="nationality_share", measure="nationality_share"
+    )
+    finer = replace(figure, group="finer", origin="private_missing_detail")
+    held = _complete_run()
+    selection = replace(
+        held["selection"], checks=checks((PrivateCheck(figure, finer),))
+    )
+    return {**held, "selection": selection}
+
+
+@pytest.mark.parametrize(
+    ("form", "code"),
+    [(tuple, "FIT_UNSUPPORTED_NATIONALITY_SUBDIVISION"), (iter, "FIT_INPUT")],
+)
+def test_a_forbidden_subdivision_never_goes_with_the_values_left_out(form, code):
+    with pytest.raises(fit.CalibrationFitError, match=rf"^{code}$"):
+        fit_inputs(**_subdivided(form), undeclared=families.FAMILIES)
+
+
+@pytest.mark.parametrize(
+    ("name", "family"),
+    [
+        ("nationality_draw", "NATIONALITY"),
+        ("public_size_declaration", "SIZE"),
+        ("public_means", "MEANS"),
+    ],
+)
+def test_a_family_is_not_declared_and_left_out_at_once(name, family):
+    declared = {name: _complete()[name]}
+    others = families.FAMILIES - {family}
+    fit_inputs(**_complete_run(), **declared, undeclared=others)
+    with pytest.raises(fit.CalibrationFitError, match=r"^FIT_INPUT$"):
+        fit_inputs(**_complete_run(), **declared, undeclared=frozenset({family}))
+
+
+def test_an_unknown_family_is_never_left_out():
+    with pytest.raises(fit.CalibrationFitError, match=r"^FIT_INPUT$"):
+        fit_inputs(**_complete_run(), undeclared=frozenset({"SPREAD"}))
+
+
+class _Text(str):
+    """A text that is not the plain type."""
+
+
+class _Shares(tuple):
+    """A tuple that is not the plain type."""
+
+
+NOT_PLAIN = {
+    "a match that is a list": lambda: dict(matches=([*_match(), "MEANS"],)),
+    "the values of a share once": lambda: dict(shares=(("NATIONALITY", iter(())),)),
+    "a share of another type": lambda: dict(shares=(_Shares(("F5", ())),)),
+    "a check with a name of another type": lambda: dict(shares=((_Text("F5"), ()),)),
+    "anchors once": lambda: dict(
+        public_size=replace(
+            _size_evidence(), selection=Selection(iter(()), (), "not_drawn")
+        )
+    ),
+    "checks once": lambda: dict(
+        public_size=replace(
+            _size_evidence(), selection=Selection((), (), "not_drawn", iter(()))
+        )
+    ),
+    "rows once": lambda: dict(further=_rows_once()),
+    "an unknown object": lambda: dict(attached=object()),
+}
+
+
+def _rows_once():
+    further = _all_of_the_run().further
+    return replace(further, salary=replace(further.salary, rows=iter(())))
+
+
+@pytest.mark.parametrize("form", NOT_PLAIN)
+def test_the_whole_evidence_holds_plain_values_only(tmp_path, form):
+    handed = _complete()
+    inputs = fit.FitInputs(**NOT_PLAIN[form](), **handed)
+    with pytest.raises(fit.CalibrationFitError, match=r"^FIT_INPUT$"):
+        _fidelity(tmp_path, lambda _undeclared: inputs, **handed)
+    assert sorted(path.name for path in tmp_path.iterdir()) == ["repo"]
+
+
+def test_every_field_of_the_evidence_was_looked_at_for_the_three_families():
+    """A new field turns this red: does it carry one of the three families?"""
+    looked_into = {"fixed", "shares", "further", "pay", "matches", "public_size"}
+    declarations = {"nationality_draw", "public_size_declaration", "public_means"}
+    of_other_checks = {
+        "movement",
+        "hourly_shape_weather",
+        "public_cache_identity",
+        "residence_rank",
+        "people",
+        "attached",
+        "visitor_months",
+        "health_presence",
+        "visitor_municipal_shares",
+    }
+    assert {field.name for field in fields(fit.FitInputs)} == (
+        looked_into | declarations | of_other_checks
+    )
 
 
 @pytest.mark.parametrize("field", ["fixed", "shares", "movement", "matches"])

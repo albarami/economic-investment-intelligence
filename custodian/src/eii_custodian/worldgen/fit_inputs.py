@@ -11,7 +11,6 @@ Indistinguishable whole-group exchanges: people with rows.
 from __future__ import annotations
 
 from collections.abc import Mapping, Sequence
-from dataclasses import replace
 from types import MappingProxyType
 from typing import cast
 
@@ -36,7 +35,12 @@ from eii_custodian.worldgen.family_declarations import (
     NationalityDrawDeclaration,
     PublicMeanDeclaration,
     PublicSizeDeclaration,
-    consumer_families,
+    missing_families,
+)
+from eii_custodian.worldgen.handed_evidence import (
+    declared_further,
+    declared_selection,
+    require_plain,
 )
 from eii_custodian.worldgen.register.reader import RegisterInputs
 from eii_custodian.worldgen.residence.people import PeopleTable
@@ -90,6 +94,13 @@ def fit_inputs(
     left out: they never reach the fit.
     """
     _require_types(selection, further, stock, register, pay, people, public_rows)
+    # Everything below reads these more than once: their form is settled first.
+    require_plain(selection, further, admissions, undeclared)
+    # A family is either declared or left out: both at once is a fault of the caller.
+    if undeclared - missing_families(
+        nationality_draw, public_size_declaration, public_means
+    ):
+        raise CalibrationFitError("FIT_INPUT")
     _refuse_record_join(public_rows)
     _refuse_public_sex(public_rows)
     matches = _matches(selection)
@@ -98,10 +109,9 @@ def fit_inputs(
     if public_rows is not None and people_source is not None:
         _require_people_source(public_rows, people_source)
     if selection is not None:
-        selection = _declared_selection(selection, undeclared)
-    if further is not None and "NATIONALITY" in undeclared:
-        empty = replace(further.nationality, rows=())
-        further = replace(further, nationality=empty)
+        selection = declared_selection(selection, undeclared)
+    if further is not None:
+        further = declared_further(further, undeclared)
     if admissions is not None and "MEANS" in undeclared:
         admissions = ()
     return FitInputs(
@@ -324,22 +334,6 @@ def _matches(
             continue
         matches.append((public, private, check_id, SourcePolicy()))
     return tuple(matches)
-
-
-def _declared_selection(selection: Selection, undeclared: frozenset[str]) -> Selection:
-    return replace(
-        selection,
-        anchors=tuple(
-            anchor
-            for anchor in selection.anchors
-            if not consumer_families(anchor.consumer) & undeclared
-        ),
-        checks=tuple(
-            check
-            for check in selection.checks
-            if not consumer_families(check.public.consumer) & undeclared
-        ),
-    )
 
 
 def unmatched_checks(selection: Selection | None) -> tuple[tuple[str, str], ...]:

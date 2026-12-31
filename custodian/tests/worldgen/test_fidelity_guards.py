@@ -39,6 +39,8 @@ from eii_custodian.worldgen.calibration import fit
 from eii_custodian.worldgen.calibration.manifest import ManifestError, PublicAnchor
 from eii_custodian.worldgen.calibration.sandbox import SandboxGrant
 from eii_custodian.worldgen.calibration.values import CalibrationError
+from eii_custodian.worldgen.family_declarations import FAMILIES
+from eii_custodian.worldgen.handed_evidence import declared_further
 from eii_custodian.worldgen.sealed import SealedWorldError
 
 MOUNTS = frozenset({"invented"})
@@ -300,13 +302,13 @@ def test_seal_before_and_after_candidate(tmp_path, when, change):
         if when == "during":
             alter()
         movement = plan.movement[0]
-        # The plan declares no nationality draw: its table stays behind.
-        nationality = replace(further.nationality, rows=())
+        # The plan declares none of the three families: their rows stay behind.
+        rest = declared_further(further, FAMILIES)
         return fit.FitInputs(
             movement=((movement, movement.expected()),),
             hourly_shape_weather=plan.hourly_shape_weather,
             public_cache_identity=plan.hourly_shape_weather.public_cache_identity,
-            further=replace(further, nationality=nationality),
+            further=rest,
             visitor_months=plan.visitor_months,
             health_presence=plan.health_presence,
             visitor_municipal_shares=plan.visitor_municipal_shares,

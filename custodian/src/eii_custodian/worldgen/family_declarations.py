@@ -3,7 +3,6 @@
 from __future__ import annotations
 
 from dataclasses import dataclass, fields
-from types import MappingProxyType
 from typing import TYPE_CHECKING
 
 from eii_custodian.worldgen.employment.constants import STOCK_PERIOD
@@ -36,16 +35,6 @@ MEAN_DENOMINATOR = "covered workers of the admitted category"
 MEAN_METHOD = "remeasured_final_mean"
 SIZE_MEASURES = frozenset({"employees", "establishments"})
 FAMILIES = frozenset({"NATIONALITY", "SIZE", "MEANS"})
-# The consumer that a selected figure names, and the families it speaks of.
-CONSUMER_FAMILIES = MappingProxyType(
-    {
-        "pay": frozenset({"MEANS"}),
-        "size": frozenset({"SIZE"}),
-        "nationality_share": frozenset({"NATIONALITY"}),
-        "employment.stock._groups": frozenset({"NATIONALITY"}),
-        "census": frozenset(),
-    }
-)
 
 
 @dataclass(frozen=True, repr=False)
@@ -278,14 +267,18 @@ def public_means_gap(
 
 def undeclared_families(plan: FitPlan) -> frozenset[str]:
     """The checks whose values may not be read: no written declaration is held."""
+    return missing_families(
+        plan.nationality_draw, plan.public_size_declaration, plan.public_means
+    )
+
+
+def missing_families(
+    draw: object, size: object, means: tuple[object, ...]
+) -> frozenset[str]:
+    """The families for which this set of declarations holds nothing."""
     held = {
-        "NATIONALITY": plan.nationality_draw is not None,
-        "SIZE": plan.public_size_declaration is not None,
-        "MEANS": bool(plan.public_means),
+        "NATIONALITY": draw is not None,
+        "SIZE": size is not None,
+        "MEANS": bool(means),
     }
     return frozenset(name for name, declared in held.items() if not declared)
-
-
-def consumer_families(consumer: str) -> frozenset[str]:
-    """A consumer that nobody listed may speak of any of the three families."""
-    return CONSUMER_FAMILIES.get(consumer, FAMILIES)
