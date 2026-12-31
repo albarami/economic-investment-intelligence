@@ -52,6 +52,15 @@ CASES: dict[str, tuple[str, dict[str, str], str | None, int]] = {
         1,
     ),
 }
+# the same questions, and one age, whose entry holds an amount and a share
+MIXED = CASES | {
+    "age": (
+        TABLES[1],
+        {"municipality_code": M3, "period": "2024", "age_group": "80 +"},
+        None,
+        1,
+    )
+}
 
 
 def served(
@@ -98,6 +107,23 @@ def shown(
     ]
 
 
+def refused_entries_keep_nothing(result: ResidentsResult) -> None:
+    """No number, amount, share or length; no fact leaves without its shown entry."""
+    rows = entries(result)
+    for entry in rows:
+        if entry["status"] != "OK":
+            kept = {"bar", "value", "share", "fact_id", "share_fact_id"} & entry.keys()
+            assert not kept
+            assert all(type(part) is str for part in entry.values())
+    named = [
+        entry[key]
+        for entry in rows
+        for key in ("fact_id", "share_fact_id")
+        if key in entry
+    ]
+    assert sorted(f.fact_id for f in result.facts) == sorted(named)
+
+
 def lengths_are_right(result: ResidentsResult) -> None:
     """Each drawn length against the largest amount that is itself shown."""
     facts = {f.fact_id: f for f in result.facts}
@@ -132,7 +158,7 @@ def test_a_withheld_amount_moves_no_surviving_figure(
         ] * withheld
         if name == "town of the last year":
             assert [e["kind"] for e in gone] == ["country_year", "municipality"]
-        assert all(not {"bar", "fact_id", "share_fact_id"} & e.keys() for e in gone)
+        refused_entries_keep_nothing(result)
         assert len(shown(result)) >= 2
         seen.append(shown(result))
     assert seen[0] == seen[1] == seen[2]
@@ -159,13 +185,32 @@ def test_an_amount_that_is_no_whole_count_gives_no_length_either(
 
 
 @pytest.mark.parametrize("engine", ENGINES)
+@pytest.mark.parametrize("name", MIXED)
+def test_a_refused_entry_beside_sound_ones_carries_no_number_and_no_length(
+    engine: EngineName, name: str
+) -> None:
+    table, where, town, withheld = MIXED[name]
+    result = served(engine, table, where, town, Decimal("5000.25"), None)
+    rows = entries(result)
+    gone = [e for e in rows if e["status"] != "OK"]
+    assert [(e["status"], e["reason_key"]) for e in gone] == [
+        ("NO_DATA", "chain_refused")
+    ] * withheld
+    refused_entries_keep_nothing(result)
+    kinds = {e["kind"] for e in gone}
+    assert all(any(e["kind"] == kind for e in rows if e not in gone) for kind in kinds)
+    assert all(f.unit == "percent" or f.value % 1 == 0 for f in result.facts)
+    lengths_are_right(result)
+
+
+@pytest.mark.parametrize("engine", ENGINES)
 def test_a_refused_part_of_a_whole_takes_every_age_with_it(engine: EngineName) -> None:
     where = {"municipality_code": M3, "period": "2024", "age_group": "80 +"}
     for amount in (1, 5000):
         result = served(engine, TABLES[1], where, None, amount, "SYN-undeclared")
         ages = entries(result, "age")
         assert [e["reason_key"] for e in ages] == ["source_missing"] * 4
-        assert not any({"bar", "fact_id", "share_fact_id"} & e.keys() for e in ages)
+        refused_entries_keep_nothing(result)
         other = served(engine, TABLES[1], where, M1, amount, "SYN-undeclared")
         assert all(e["status"] == "OK" for e in entries(other))
 
@@ -187,5 +232,11 @@ def test_sound_rows_keep_their_lengths(engine: EngineName, name: str) -> None:
     _, sexes = age_entries(tables[TABLES[2]], places, sex=True)
     rows = entries(result)
     assert all(e["status"] == "OK" for e in rows)
-    assert [e["bar"] for e in rows] == [e["bar"] for e in (*survey, *ages, *sexes)]
+    expected = (*survey, *ages, *sexes)
+    assert [e["bar"] for e in rows] == [e["bar"] for e in expected]
+    facts = {f.fact_id: f.value for f in result.facts}
+    for slot, key in (("value", "fact_id"), ("share", "share_fact_id")):
+        assert [facts[e[key]] if key in e else None for e in rows] == [
+            e.get(slot) for e in expected
+        ]
     lengths_are_right(result)
