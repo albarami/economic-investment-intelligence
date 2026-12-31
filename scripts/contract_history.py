@@ -9,6 +9,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import os
 import re
 import subprocess
 import sys
@@ -47,12 +48,11 @@ TEXT_CODES = frozenset({"semantics_changed", "map_changed", "file_changed"})
 
 
 class CheckError(Exception):
-    """A closed refusal or an inability to judge; the message is the reason."""
+    """A closed reason why the check could not judge, or why it refuses a list."""
 
-    def __init__(self, reason: str, exit_code: int = 1) -> None:
+    def __init__(self, reason: str) -> None:
         super().__init__(reason)
         self.reason = reason
-        self.exit_code = exit_code
 
 
 @dataclass(frozen=True)
@@ -66,13 +66,20 @@ class Entry:
     base: str = ""
 
 
-def git(repository: Path, *arguments: str) -> bytes:
-    """Run one read-only git command; a failure is an unreadable object."""
-    done = subprocess.run(
-        ["git", "-C", str(repository), *arguments],
+def run_git(repository: Path, *arguments: str) -> subprocess.CompletedProcess[bytes]:
+    """Read this repository alone: no setting of a caller, no replaced object."""
+    return subprocess.run(
+        ["git", "--no-replace-objects", "--literal-pathspecs", *arguments],
+        cwd=repository,
+        env={k: v for k, v in os.environ.items() if not k.startswith("GIT_")},
         capture_output=True,
         check=False,
     )
+
+
+def git(repository: Path, *arguments: str) -> bytes:
+    """Run one read-only git command; a failure is an unreadable object."""
+    done = run_git(repository, *arguments)
     if done.returncode != 0:
         raise CheckError("object_unreadable")
     return done.stdout
@@ -83,11 +90,7 @@ def git_text(repository: Path, *arguments: str) -> str:
 
 
 def commit_present(repository: Path, commit: str) -> bool:
-    done = subprocess.run(
-        ["git", "-C", str(repository), "cat-file", "-t", commit],
-        capture_output=True,
-        check=False,
-    )
+    done = run_git(repository, "cat-file", "-t", commit)
     return done.returncode == 0 and done.stdout.strip() == b"commit"
 
 
@@ -107,15 +110,13 @@ def require_commit(repository: Path, commit: str, missing: str) -> None:
 
 
 def names_at(repository: Path, commit: str) -> tuple[str, ...]:
-    raw = git(repository, "ls-tree", "-r", "--name-only", commit)
-    return tuple(line for line in raw.decode().splitlines() if line)
+    # Without -z git writes a name with special characters in another form.
+    raw = git(repository, "ls-tree", "-r", "-z", "--name-only", commit)
+    return tuple(os.fsdecode(name) for name in raw.split(b"\0") if name)
 
 
 def blob_at(repository: Path, commit: str, path: str) -> bytes:
-    try:
-        return git(repository, "show", f"{commit}:{path}")
-    except CheckError as error:
-        raise CheckError("object_unreadable") from error
+    return git(repository, "show", f"{commit}:{path}")
 
 
 def contract_paths(names: Iterable[str]) -> tuple[str, ...]:
@@ -261,10 +262,17 @@ def checked_entry(raw: Mapping[str, object]) -> Entry:
     )
 
 
+def once(pairs: list[tuple[str, object]]) -> dict[str, object]:
+    """One entry; a key that stands twice has no one meaning."""
+    if len({key for key, _value in pairs}) != len(pairs):
+        raise CheckError("list_unknown_key")
+    return dict(pairs)
+
+
 def load_list(raw: bytes) -> tuple[Entry, ...]:
     """Read the closed list of a person's words, or refuse the list."""
     try:
-        value = json.loads(raw)
+        value = json.loads(raw, object_pairs_hook=once)
     except (ValueError, UnicodeError) as error:
         raise CheckError("list_missing_key") from error
     if not isinstance(value, list):
@@ -272,17 +280,11 @@ def load_list(raw: bytes) -> tuple[Entry, ...]:
     return tuple(parse_entry(item) for item in value)
 
 
-def list_bytes(repository: Path, commit: str) -> bytes:
-    try:
-        names = names_at(repository, commit)
-    except CheckError:
-        names = ()
-    if LIST in names:
-        return blob_at(repository, commit, LIST)
-    path = repository / LIST
-    if path.is_file():
-        return path.read_bytes()
-    return b"[]"
+def entries_of(repository: Path, commit: str) -> tuple[Entry, ...]:
+    """The list of that commit; a commit without a list has no entry."""
+    if LIST not in names_at(repository, commit):
+        return ()
+    return load_list(blob_at(repository, commit, LIST))
 
 
 def digest(content: bytes) -> str:
@@ -290,7 +292,9 @@ def digest(content: bytes) -> str:
 
 
 def line(path: str, record: str, field: str, reason: str) -> str:
-    return f"{path} {record or '-'} {field or '-'} {reason}"
+    parts = (path, record or "-", field or "-")
+    shown = (p if p.isascii() and p.isprintable() else ascii(p) for p in parts)
+    return " ".join((*shown, reason))
 
 
 def release_versions(files: Mapping[str, bytes]) -> frozenset[str]:
@@ -313,13 +317,13 @@ def registry_files(names: Iterable[str]) -> tuple[str, ...]:
 def bind_registries(
     repository: Path, candidate: str, after: Mapping[str, bytes]
 ) -> list[str]:
-    versions = release_versions(after)
-    if len(versions) <= 1:
-        return []
-    extras = registry_files(names_at(repository, candidate))
-    if len(extras) > 1:
-        return [line(extras[-1], "-", "-", "second_registry_unbound")]
-    return [line(REGISTRY, "-", "-", "registry_unbound")]
+    """No registry is bound to a version yet: one of each, or a refusal."""
+    registries = registry_files(names_at(repository, candidate))
+    if len(registries) > 1:
+        return [line(registries[-1], "-", "-", "second_registry_unbound")]
+    if len(release_versions(after)) > 1:
+        return [line(REGISTRY, "-", "-", "registry_unbound")]
+    return []
 
 
 def file_digest(files: Mapping[str, bytes], path: str) -> str | None:
@@ -327,9 +331,12 @@ def file_digest(files: Mapping[str, bytes], path: str) -> str | None:
     return None if content is None else digest(content)
 
 
-def history_holds(repository: Path, entry: Entry) -> bool:
+def history_holds(repository: Path, candidate: str, entry: Entry) -> bool:
+    """Does a commit up to the candidate make exactly the change of this entry?"""
     try:
-        commits = git_text(repository, "log", "--format=%H", "--", entry.file).split()
+        commits = git_text(
+            repository, "log", "--format=%H", candidate, "--", entry.file
+        ).split()
     except CheckError:
         return False
     for commit in commits:
@@ -358,14 +365,6 @@ def history_holds(repository: Path, entry: Entry) -> bool:
     return False
 
 
-def same_entry(left: Entry, right: Entry) -> bool:
-    return left == right
-
-
-def entries_of(repository: Path, commit: str) -> tuple[Entry, ...]:
-    return load_list(list_bytes(repository, commit))
-
-
 def check_list_stability(
     before: tuple[Entry, ...], after: tuple[Entry, ...]
 ) -> list[str]:
@@ -380,32 +379,21 @@ def check_list_stability(
         ]
         if not matched:
             found.append(line(LIST, entry.file, "-", "entry_removed"))
-        elif any(not same_entry(item, entry) for item in matched):
+        elif any(item != entry for item in matched):
             found.append(line(LIST, entry.file, "-", "entry_altered"))
     return found
 
 
-def current_change(
-    before: Mapping[str, bytes], after: Mapping[str, bytes], path: str
-) -> bool:
-    return before.get(path) != after.get(path)
-
-
-def match_current(
+def is_current(
     entry: Entry, before: Mapping[str, bytes], after: Mapping[str, bytes]
-) -> str | None:
-    if entry.file not in after and entry.file not in before:
-        return "entry_unmatched"
-    if entry.before_sha256 is None:
-        return None
-    if (
-        file_digest(before, entry.file) == entry.before_sha256
+) -> bool:
+    """Is the change of this entry the change between these two versions?"""
+    return (
+        entry.before_sha256 is not None
+        and file_digest(before, entry.file) == entry.before_sha256
         and file_digest(after, entry.file) == entry.after_sha256
-    ):
-        return None
-    if current_change(before, after, entry.file):
-        return "entry_unmatched"
-    return "past"
+        and before[entry.file] != after[entry.file]
+    )
 
 
 def new_text_fault(
@@ -440,21 +428,20 @@ def new_text_fault(
     return None
 
 
-def statements_for(entries: Iterable[Entry]) -> tuple[Statement, ...]:
-    stated = []
-    for entry in entries:
-        if entry.before_sha256 is None or entry.kind != "minor":
-            continue
-        stated.append(
-            Statement(
-                entry.file,
-                entry.before_sha256,
-                entry.after_sha256,
-                "minor",
-                entry.reason,
-            )
+def statements_for(
+    fresh: Iterable[Entry], before: Mapping[str, bytes], after: Mapping[str, bytes]
+) -> tuple[Statement, ...]:
+    """The new minor words on this very change, one for each file."""
+    stated = {
+        entry.file: Statement(
+            entry.file, entry.before_sha256, entry.after_sha256, "minor", entry.reason
         )
-    return tuple(stated)
+        for entry in fresh
+        if entry.before_sha256 is not None
+        and entry.kind == "minor"
+        and is_current(entry, before, after)
+    }
+    return tuple(stated.values())
 
 
 def judge(
@@ -464,7 +451,7 @@ def judge(
     try:
         return _judge(repository, base, candidate)
     except CheckError as error:
-        return error.exit_code, (line("-", "-", "-", error.reason),), 0
+        return 2, (line("-", "-", "-", error.reason),), 0
 
 
 def _judge(
@@ -475,45 +462,31 @@ def _judge(
     blocking = bind_registries(repository, candidate, after)
     try:
         listed = entries_of(repository, candidate)
-        previous = (
-            load_list(list_bytes(repository, base))
-            if LIST in names_at(repository, base)
-            else ()
-        )
+        previous = entries_of(repository, base)
     except CheckError as error:
         return 1, (line(LIST, "-", "-", error.reason),), compared
+    # An entry that the base holds already has counted once.
+    fresh = tuple(entry for entry in listed if entry not in previous)
     blocking.extend(check_list_stability(previous, listed))
-    blocking.extend(entry_faults(repository, base, before, after, listed))
+    blocking.extend(
+        entry_faults(repository, candidate, before, after, listed, previous)
+    )
+    readers = readers_at_base(repository, base)
+    if readers is None and added_tables(before, after):
+        blocking.append(line(REGISTRY, "-", "-", "readers_missing"))
     try:
         result = compare(
             before,
             after,
-            consumed=consumed_or_empty(repository, base, before, after),
-            stated=statements_for(unique_current(current_minor(listed, before, after))),
+            consumed=readers or frozenset(),
+            stated=statements_for(fresh, before, after),
         )
-    except ValueError:
-        return 1, (line("-", "-", "-", "comparison_error"),), compared
-    blocking.extend(change_lines(result, listed, before, after, repository, base))
+    except Exception:
+        blocking.append(line("-", "-", "-", "comparison_error"))
+        return 1, tuple(dict.fromkeys(blocking)), compared
+    blocking.extend(change_lines(result, fresh, before, after, repository, base))
     unique = tuple(dict.fromkeys(blocking))
-    if unique:
-        return 1, unique, compared
-    return 0, (), compared
-
-
-def consumed_or_empty(
-    repository: Path,
-    base: str,
-    before: Mapping[str, bytes],
-    after: Mapping[str, bytes],
-) -> frozenset[str]:
-    added = added_tables(before, after)
-    if not added:
-        readers = readers_at_base(repository, base)
-        return readers or frozenset()
-    readers = readers_at_base(repository, base)
-    if readers is None:
-        raise CheckError("readers_missing")
-    return readers
+    return (1 if unique else 0), unique, compared
 
 
 def added_tables(
@@ -529,39 +502,18 @@ def added_tables(
     return frozenset(set(new) - set(old))
 
 
-def unique_current(entries: tuple[Entry, ...]) -> tuple[Entry, ...]:
-    seen: set[str] = set()
-    found: list[Entry] = []
-    for entry in entries:
-        if entry.file in seen:
-            continue
-        seen.add(entry.file)
-        found.append(entry)
-    return tuple(found)
-
-
-def current_minor(
-    entries: tuple[Entry, ...], before: Mapping[str, bytes], after: Mapping[str, bytes]
-) -> tuple[Entry, ...]:
-    found = []
-    for entry in entries:
-        if entry.before_sha256 is None:
-            continue
-        if match_current(entry, before, after) is None:
-            found.append(entry)
-    return tuple(found)
-
-
 def entry_faults(
     repository: Path,
-    base: str,
+    candidate: str,
     before: Mapping[str, bytes],
     after: Mapping[str, bytes],
-    entries: tuple[Entry, ...],
+    listed: tuple[Entry, ...],
+    previous: tuple[Entry, ...],
 ) -> list[str]:
     found: list[str] = []
     seen: dict[tuple[str, str | None, str], Entry] = {}
-    for entry in entries:
+    stated = {entry.file for entry in listed if is_current(entry, before, after)}
+    for entry in listed:
         key = (entry.file, entry.before_sha256, entry.after_sha256)
         if key in seen:
             found.append(line(LIST, entry.file, "-", "entry_duplicate"))
@@ -569,37 +521,57 @@ def entry_faults(
                 found.append(line(LIST, entry.file, "-", "entry_disagree"))
             continue
         seen[key] = entry
-        if entry.kind == "major":
-            found.append(line(entry.file, "-", "-", "entry_major"))
-        status = match_current(entry, before, after)
-        if (
-            current_change(before, after, entry.file)
-            and entry.before_sha256 is not None
-            and file_digest(before, entry.file) == entry.after_sha256
-            and history_holds(repository, entry)
+        old = entry in previous
+        current = is_current(entry, before, after)
+        fault = ""
+        if current and old:
+            fault = "entry_used_again"
+        elif (
+            not old
+            and entry.kind == "major"
+            and (current or entry.before_sha256 is None)
         ):
-            found.append(line(entry.file, "-", "-", "entry_used_again"))
-            continue
-        if status == "past":
-            if not history_holds(repository, entry):
-                found.append(line(entry.file, "-", "-", "entry_unmatched"))
-            continue
-        if status is not None:
-            found.append(line(entry.file, "-", "-", status))
+            fault = "entry_major"
+        elif not current and (old or entry.before_sha256 is not None):
+            fault = past_fault(repository, candidate, entry)
+            offered = not old and entry.file not in stated
+            if (
+                not fault
+                and offered
+                and before.get(entry.file) != after.get(entry.file)
+            ):
+                fault = "entry_used_again"
+        if fault:
+            found.append(line(entry.file, "-", "-", fault))
     return found
 
 
+def past_fault(repository: Path, candidate: str, entry: Entry) -> str:
+    """An entry of the past is held to its own change in the history."""
+    return "" if history_holds(repository, candidate, entry) else "entry_unmatched"
+
+
+def unasked_texts(
+    result: Comparison, before: Mapping[str, bytes], after: Mapping[str, bytes]
+) -> list[str]:
+    """Added texts that the comparison passes over: those of a new version."""
+    named = {change.path for change in result.changes}
+    return [
+        path
+        for path in sorted(set(after) - set(before) - named)
+        if not path.endswith(".json")
+    ]
+
+
 def change_lines(
-    result: object,
-    entries: tuple[Entry, ...],
+    result: Comparison,
+    fresh: tuple[Entry, ...],
     before: Mapping[str, bytes],
     after: Mapping[str, bytes],
     repository: Path,
     base: str,
 ) -> list[str]:
-    assert isinstance(result, Comparison)
     found: list[str] = []
-    new_entries = [entry for entry in entries if entry.before_sha256 is None]
     removed = any(
         change.code
         in {"file_removed", "record_removed", "table_removed", "field_renamed"}
@@ -607,12 +579,15 @@ def change_lines(
     )
     major = any(change.kind == "major" for change in result.changes)
     classified_new = set()
-    for entry in new_entries:
+    for entry in (item for item in fresh if item.before_sha256 is None):
         fault = new_text_fault(entry, repository, base, before, after, major, removed)
         if fault:
             found.append(line(entry.file, "-", "-", fault))
         else:
             classified_new.add(entry.file)
+    for path in unasked_texts(result, before, after):
+        if path not in classified_new:
+            found.append(line(path, "-", "-", "unclassified"))
     for change in result.changes:
         if change.path in classified_new and change.code in TEXT_CODES:
             continue
@@ -654,8 +629,8 @@ def main(argv: list[str] | None = None) -> int:
                 on_base_branch=args.on_base_branch,
                 base_branch=args.base_branch,
             )
-    except CheckError:
-        print(line("-", "-", "-", "object_unreadable"))
+    except CheckError as error:
+        print(line("-", "-", "-", error.reason))
         return 2
     code, lines, _count = judge(repository, base, candidate)
     for item in lines:

@@ -503,6 +503,21 @@ def commit_list(folder: Path, payload: bytes, subject: str) -> str:
     return history.git("rev-parse", "HEAD")
 
 
+def add_list(case: Case, payload: bytes) -> str:
+    """Give the judged commit this list and leave its parents as they are.
+
+    The folder keeps its files: the check may read nothing there.
+    """
+    history = History(case.repository)
+    history.git("switch", "-q", "--detach", case.candidate)
+    path = case.repository / LIST
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_bytes(payload)
+    history.git("add", LIST)
+    history.git("commit", "-q", "--amend", "--allow-empty", "--no-edit")
+    return history.git("rev-parse", "HEAD")
+
+
 def entry_altered_since_base(folder: Path) -> Case:
     """The text change and its entry stand; a later commit alters the entry."""
     history = History(folder)

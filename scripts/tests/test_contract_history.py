@@ -3,6 +3,8 @@
 from __future__ import annotations
 
 import json
+from dataclasses import replace
+from itertools import pairwise
 from pathlib import Path
 
 import contract_history_cases as cases
@@ -57,18 +59,17 @@ CLOSED = frozenset(
 )
 
 
-def plant_list(case: cases.Case, payload: bytes | None = None) -> None:
-    path = case.repository / cases.LIST
-    path.parent.mkdir(parents=True, exist_ok=True)
-    path.write_bytes(
-        payload if payload is not None else cases.list_payload(case.entries)
-    )
+def with_list(case: cases.Case, payload: bytes | None = None) -> cases.Case:
+    """The same case with its list in the commit that is judged."""
+    listed = payload if payload is not None else cases.list_payload(case.entries)
+    return replace(case, candidate=cases.add_list(case, listed))
 
 
 def judged(
     case: cases.Case, payload: bytes | None = None
 ) -> tuple[int, tuple[str, ...], int]:
-    plant_list(case, payload)
+    if payload is not None or case.entries:
+        case = with_list(case, payload)
     return check.judge(case.repository, case.base, case.candidate)
 
 
@@ -87,6 +88,12 @@ def refuse_with(case: cases.Case, reason: str, payload: bytes | None = None) -> 
     code, lines, _count = judged(case, payload)
     assert code == 1
     assert reason in reasons(lines)
+
+
+def cannot_judge(case: cases.Case, reason: str) -> None:
+    code, lines, _count = judged(case)
+    assert code == 2
+    assert reasons(lines) == {reason}
 
 
 @pytest.mark.parametrize("name", cases.MAJOR_CHANGES)
@@ -173,6 +180,14 @@ def test_group5_an_unknown_key_refuses_the_list(tmp_path: Path) -> None:
     refuse_with(case, "list_unknown_key", payload)
 
 
+def test_group5_a_key_that_stands_twice_refuses_the_list(tmp_path: Path) -> None:
+    case = cases.text_with_entry(tmp_path)
+    good = cases.list_payload(case.entries)
+    twice = good.replace(b'"kind": "minor"', b'"kind": "major", "kind": "minor"')
+    assert twice != good
+    refuse_with(case, "list_unknown_key", twice)
+
+
 def test_group5_a_missing_key_refuses_the_list(tmp_path: Path) -> None:
     case = cases.text_with_entry(tmp_path)
     payload = cases.list_payload(case.entries, omit="ruling")
@@ -232,11 +247,11 @@ def test_group9_an_added_table(
 
 
 def test_group10_a_short_history_refuses(tmp_path: Path) -> None:
-    refuse_with(cases.short_history(tmp_path), "history_short")
+    cannot_judge(cases.short_history(tmp_path), "history_short")
 
 
 def test_group10_a_missing_base_refuses(tmp_path: Path) -> None:
-    refuse_with(cases.missing_base(tmp_path), "base_missing")
+    cannot_judge(cases.missing_base(tmp_path), "base_missing")
 
 
 def test_group10_a_moved_request_is_held_against_its_present_base(
@@ -261,11 +276,11 @@ def test_group10_the_first_parent_on_the_base_branch(tmp_path: Path) -> None:
 
 
 def test_group10_a_commit_without_contracts_refuses(tmp_path: Path) -> None:
-    refuse_with(cases.commit_without_contracts(tmp_path), "contracts_missing")
+    cannot_judge(cases.commit_without_contracts(tmp_path), "contracts_missing")
 
 
 def test_group10_an_unreadable_object_refuses(tmp_path: Path) -> None:
-    refuse_with(cases.unreadable_object(tmp_path), "object_unreadable")
+    cannot_judge(cases.unreadable_object(tmp_path), "object_unreadable")
 
 
 def test_n2_the_working_tree_is_not_the_commit(tmp_path: Path) -> None:
@@ -311,7 +326,7 @@ def test_group11_each_case_of_a_new_text(
 
 
 def test_group11_null_while_the_history_is_short(tmp_path: Path) -> None:
-    refuse_with(cases.new_semantics_short_history(tmp_path), "history_short")
+    cannot_judge(cases.new_semantics_short_history(tmp_path), "history_short")
 
 
 def test_group12_an_error_of_the_comparison_refuses(
@@ -362,3 +377,168 @@ def test_name_base_for_a_request_is_the_merge_base(tmp_path: Path) -> None:
         tmp_path, candidate, on_base_branch=False, base_branch="main"
     )
     assert named == first
+
+
+def judge_steps(
+    folder: Path, *steps: cases.Files
+) -> list[tuple[int, tuple[str, ...], int]]:
+    """Judge each commit of a history against the commit before it."""
+    history = cases.History(folder)
+    commits = [
+        history.commit(files, f"step {number}") for number, files in enumerate(steps)
+    ]
+    return [
+        check.judge(folder, base, candidate) for base, candidate in pairwise(commits)
+    ]
+
+
+def listed(files: cases.Files, *entries: cases.Entry) -> cases.Files:
+    return {**files, cases.LIST: cases.list_payload(entries)}
+
+
+def text(content: bytes) -> cases.Files:
+    return {**cases.start(), cases.TEXT: content}
+
+
+def word(before: bytes, after: bytes, kind: str = "minor") -> cases.Entry:
+    return cases.Entry(cases.TEXT, cases.digest(before), cases.digest(after), kind)
+
+
+def test_an_entry_that_stands_in_the_folder_alone_is_not_read(tmp_path: Path) -> None:
+    case = cases.text_change(tmp_path)
+    path = tmp_path / cases.LIST
+    path.parent.mkdir(parents=True)
+    path.write_bytes(cases.list_payload((cases.GOOD_ENTRY,)))
+    code, lines, _count = check.judge(tmp_path, case.base, case.candidate)
+    assert code == 1 and reasons(lines) == {"unclassified"}
+
+
+def test_a_text_may_change_again_with_an_entry_of_its_own(tmp_path: Path) -> None:
+    first = word(cases.FIRST_TEXT, cases.SECOND_TEXT)
+    second = word(cases.SECOND_TEXT, cases.THIRD_TEXT)
+    answers = judge_steps(
+        tmp_path,
+        listed(cases.start()),
+        listed(text(cases.SECOND_TEXT), first),
+        listed(text(cases.THIRD_TEXT), first, second),
+        listed({**text(cases.THIRD_TEXT), "other.txt": b"invented"}, first, second),
+    )
+    assert [(code, lines) for code, lines, _count in answers] == [(0, ())] * 3
+
+
+def test_an_old_entry_does_not_count_after_the_way_back(tmp_path: Path) -> None:
+    there = word(cases.FIRST_TEXT, cases.SECOND_TEXT)
+    back = word(cases.SECOND_TEXT, cases.FIRST_TEXT)
+    answers = judge_steps(
+        tmp_path,
+        listed(cases.start()),
+        listed(text(cases.SECOND_TEXT), there),
+        listed(text(cases.FIRST_TEXT), there, back),
+        listed(text(cases.SECOND_TEXT), there, back),
+    )
+    assert [code for code, _lines, _count in answers] == [0, 0, 1]
+    assert reasons(answers[2][1]) == {"entry_used_again", "unclassified"}
+
+
+def test_a_major_word_of_the_past_does_not_stop_a_later_request(tmp_path: Path) -> None:
+    major = word(cases.FIRST_TEXT, cases.SECOND_TEXT, "major")
+    answers = judge_steps(
+        tmp_path,
+        listed(cases.start()),
+        listed(text(cases.SECOND_TEXT), major),
+        listed({**text(cases.SECOND_TEXT), "other.txt": b"invented"}, major),
+    )
+    assert "entry_major" in reasons(answers[0][1])
+    assert answers[1][:2] == (0, ())
+
+
+def test_the_request_after_a_new_text_passes(tmp_path: Path) -> None:
+    case = with_list(cases.new_semantics(tmp_path, "good"))
+    assert check.judge(tmp_path, case.base, case.candidate)[:2] == (0, ())
+    (tmp_path / "other.txt").write_bytes(b"invented")
+    history = cases.History(tmp_path)
+    history.git("add", "-A")
+    history.git("commit", "-q", "-m", "nothing of a contract")
+    later = history.git("rev-parse", "HEAD")
+    assert check.judge(tmp_path, case.candidate, later)[:2] == (0, ())
+
+
+def test_a_new_text_that_a_person_calls_major_refuses(tmp_path: Path) -> None:
+    case = cases.new_semantics(tmp_path, "good")
+    called = tuple(replace(entry, kind="major") for entry in case.entries)
+    refuse_with(replace(case, entries=called), "entry_major")
+
+
+@pytest.mark.parametrize("with_word", [False, True])
+def test_the_text_of_a_new_version_needs_its_entry(
+    tmp_path: Path, with_word: bool
+) -> None:
+    path = "contracts/invented.v2/SEMANTICS.md"
+    history = cases.History(tmp_path)
+    base = history.commit(cases.start(), "version 1")
+    files = {
+        **cases.start(),
+        path: cases.NEW_BYTES,
+        "contracts/invented.v2/row.schema.json": cases.start()[cases.SCHEMA],
+    }
+    if with_word:
+        files = listed(files, cases.new_text_entry(base, path))
+    candidate = history.commit(files, "version 2 beside it")
+    code, lines, _count = check.judge(tmp_path, base, candidate)
+    if with_word:
+        assert (code, lines) == (0, ())
+    else:
+        assert (code, lines) == (1, (f"{path} - - unclassified",))
+
+
+def test_a_file_with_a_special_name_is_compared(tmp_path: Path) -> None:
+    path = "contracts/invented.v1/gr\u00f6\u00dfe wide.schema.json"
+    whole = {**cases.start(), path: cases.start()[cases.SCHEMA]}
+    ((code, lines, count),) = judge_steps(tmp_path, whole, cases.start())
+    assert (code, count) == (1, 4)
+    assert "major" in reasons(lines)
+    assert all(line.isascii() for line in lines)
+
+
+def test_a_second_registry_beside_one_release_folder_refuses(tmp_path: Path) -> None:
+    second = {**cases.start(), cases.SECOND_REGISTRY: b"{}"}
+    ((code, lines, _count),) = judge_steps(tmp_path, cases.start(), second)
+    assert code == 1 and reasons(lines) == {"second_registry_unbound"}
+
+
+def test_missing_readers_do_not_hide_another_change(tmp_path: Path) -> None:
+    tables = {"invented": cases.table(), "added": cases.table()}
+    after = {**text(cases.SECOND_TEXT), cases.REGISTRY: cases.encoded(tables)}
+    ((code, lines, _count),) = judge_steps(tmp_path, cases.start(), after)
+    assert code == 1
+    assert {"readers_missing", "unclassified"} <= reasons(lines)
+
+
+def test_history_is_the_one_of_the_candidate(tmp_path: Path) -> None:
+    """A change that stands on another branch gives an entry no ground."""
+    history = cases.History(tmp_path)
+    base = history.commit(cases.start(), "the base")
+    entry = word(cases.FIRST_TEXT, cases.SECOND_TEXT)
+    history.git("switch", "-q", "-c", "request")
+    candidate = history.commit(listed(cases.start(), entry), "an entry, no change")
+    history.git("switch", "-q", "main")
+    history.commit(text(cases.SECOND_TEXT), "the change, elsewhere")
+    code, lines, _count = check.judge(tmp_path, base, candidate)
+    assert code == 1 and reasons(lines) == {"entry_unmatched"}
+
+
+def test_a_registry_of_an_unknown_form_refuses(tmp_path: Path) -> None:
+    refuse_with(cases.comparison_error_bytes(tmp_path), "unknown_form")
+
+
+@pytest.mark.parametrize("fault", [TypeError, RecursionError, KeyError])
+def test_every_error_of_the_comparison_refuses(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, fault: type[Exception]
+) -> None:
+    case = cases.one_change(tmp_path, cases.start(), "pass")
+
+    def boom(*_args: object, **_kwargs: object) -> object:
+        raise fault("invented comparison fault")
+
+    monkeypatch.setattr(check, "compare", boom)
+    refuse_with(case, "comparison_error")
