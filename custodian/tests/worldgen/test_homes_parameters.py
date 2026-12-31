@@ -9,6 +9,7 @@ from pathlib import Path
 
 import pytest
 import yaml
+from custodian.tests.worldgen.test_calibration_manifest_gate import EXPECTED
 from hypothesis import given, settings
 from hypothesis import strategies as st
 
@@ -21,12 +22,13 @@ SOURCE = "worldpop_qat_agesex"
 SHARE_PREFIX = "res.labour_accommodation_share"
 GROUPS = ("1", "2", "3", "4", "5", "6", "7", "8", "9", "unmapped")
 
-# Document 05 section 3.1 and decision 0050, in the YAML form of standing entries.
+# Document 05 section 3.1 and decisions 0050 and 0219, as standing YAML entries.
 WRITTEN = {
     "pop.municipal_total": {
         "status": "ANCHORED",
         "value": "S1",
         "source_ids": ["S1"],
+        "kind": "Public",
         "rule": (
             "3,219,982 residents in 2025, by municipality; Qatar Open Data "
             "Portal, population and labour force by municipality [S1]"
@@ -36,6 +38,7 @@ WRITTEN = {
         "status": "ANCHORED",
         "value": "S5",
         "source_ids": ["S5"],
+        "kind": "Public",
         "rule": (
             "2020 shares by municipality: households 1,516,965; labour camps "
             "1,326,300; public housing and institutions 2,853; portal, "
@@ -59,6 +62,7 @@ WRITTEN = {
         "status": "ANCHORED",
         "value": "S6",
         "source_ids": ["S6"],
+        "kind": "Public",
         "rule": (
             "small (2 to 6 persons) and large (7 or more) labour gatherings "
             "per zone, 2020; statistics authority census layer [S6]"
@@ -82,6 +86,7 @@ WRITTEN = {
         "status": "ANCHORED",
         "value": "S6",
         "source_ids": ["S6"],
+        "kind": "Public",
         "rule": "employed residents by occupation group per zone, 2020; census layer [S6]",
     },
     "pop.residence_not_measured": {
@@ -274,14 +279,10 @@ def test_real_manifest_holds_the_written_values():
     for key, expected in WRITTEN.items():
         assert key in document, key
         entry = document[key]
-        assert entry["status"] == expected["status"]
-        assert str(entry["value"]) == str(expected["value"])
-        if expected["status"] == "ASSUMED":
-            assert [str(v) for v in entry["range"]] == expected["range"]
-            assert [str(v) for v in entry["sweep"]] == expected["sweep"]
-        else:
-            assert entry["source_ids"] == expected["source_ids"]
-        assert entry.get("rule") == expected["rule"]
+        for field in sorted(entry.keys() | expected.keys()):
+            assert field in entry, f"{key}.{field}: missing from manifest"
+            assert field in expected, f"{key}.{field}: missing from WRITTEN"
+            assert entry[field] == expected[field], f"{key}.{field}"
     parameters = read_parameters(MANIFEST)
     assert parameters.municipal_total == WRITTEN["pop.municipal_total"]["value"]
     assert parameters.housing_split == WRITTEN["pop.housing_split"]["value"]
@@ -304,6 +305,28 @@ def test_real_manifest_holds_the_written_values():
     assert parameters.wage_sorting == WRITTEN["res.wage_sorting"]["value"]
     assert parameters.address_staleness == WRITTEN["res.address_staleness"]["value"]
     assert "pop.within_zone_weight_source" in document
+
+
+def test_housing_split_housing_split_drift_and_municipal_total():
+    document = _load(MANIFEST)
+    for key, source in (("pop.housing_split", "S5"), ("pop.municipal_total", "S1")):
+        entry = document[key]
+        assert (
+            entry.get("status"),
+            entry.get("value"),
+            entry.get("source_ids"),
+            entry.get("kind"),
+        ) == ("ANCHORED", source, [source], "Public"), key
+    drift = document["pop.housing_split_drift"]
+    assert (
+        drift.get("status"),
+        drift.get("value"),
+        drift.get("range"),
+        drift.get("sweep"),
+        drift.get("unit"),
+    ) == ("ASSUMED", "0", ["-5", "5"], ["-5", "0", "5"], "points")
+    # The gate's closed entry list admits no calibration-fit value (decision 0062).
+    assert set(document) == set(EXPECTED)
 
 
 @pytest.mark.parametrize("missing", NEEDED)

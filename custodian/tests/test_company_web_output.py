@@ -37,6 +37,12 @@ def test_unchanged_check_docs_refuses_planted_bare_run_in_git_tree(
     decisions = tmp_path / "docs" / "decisions"
     decisions.mkdir()
     (decisions / "0001-invented.md").write_text(skeleton)
+    # The scanner asks for one index row for each decision record.
+    with (tmp_path / "docs" / "README.md").open("a") as index:
+        index.write(
+            "\n## Decision records\n\n| Record | Decision | Status |\n|---|---|---|\n"
+            "| [0001](decisions/0001-invented.md) | Invented | Fixture |\n"
+        )
     monkeypatch.delenv("EII_FORBIDDEN_PATTERNS_FILE", raising=False)
     initialized = subprocess.run(
         ["git", "init", "-q", str(tmp_path)], capture_output=True

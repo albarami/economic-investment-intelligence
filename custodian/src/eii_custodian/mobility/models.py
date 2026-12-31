@@ -474,6 +474,41 @@ class VerifiedPublicCache:
         raise MobilityRefusal("cache_identity_mismatch")
 
 
+@dataclass(frozen=True)
+class SeasonalProfiles:
+    """Typical local hourly temperatures by season. No calendar date survives."""
+
+    regular: tuple[Decimal, ...]
+    summer: tuple[Decimal, ...]
+
+    def for_season(self, season: str) -> tuple[Decimal, ...]:
+        """Ramadan and the event days take the regular profile."""
+        if season == "summer":
+            return self.summer
+        return self.regular
+
+
+@dataclass(frozen=True)
+class WeatherConstants:
+    """The two manifest weather constants, ranges and declared sweeps."""
+
+    heat_threshold: Decimal
+    threshold_range: tuple[Decimal, Decimal]
+    threshold_sweep: tuple[Decimal, ...]
+    heat_reduction: Decimal
+    reduction_range: tuple[Decimal, Decimal]
+    reduction_sweep: tuple[Decimal, ...]
+
+
+@dataclass(frozen=True)
+class WeatherInput:
+    """The cube's weather input: profiles and the two manifest constants."""
+
+    profiles: SeasonalProfiles
+    heat_threshold: Decimal
+    heat_reduction: Decimal
+
+
 class BoundShapes(tuple[ShapeWeight, ...]):
     """Hourly rows and their replay inputs, held independently of row ordering."""
 
@@ -484,6 +519,8 @@ class BoundShapes(tuple[ShapeWeight, ...]):
     projection: CacheEntry
     weather_source: WeatherSource | None
     weather_status: Literal["used", "off"]
+    weather: WeatherInput | None
+    weather_constants: WeatherConstants | None
 
     def __new__(
         cls,
@@ -492,6 +529,8 @@ class BoundShapes(tuple[ShapeWeight, ...]):
         busyness_spec: BusynessCacheSpec,
         weather_spec: WeatherCacheSpec | Literal["off"],
         weather_source: WeatherSource | None,
+        weather: WeatherInput | None = None,
+        weather_constants: WeatherConstants | None = None,
     ) -> Self:
         instance = super().__new__(cls, rows)
         instance.cache = cache
@@ -500,6 +539,8 @@ class BoundShapes(tuple[ShapeWeight, ...]):
         instance.weather_spec = weather_spec
         instance.projection = busyness_spec.projection
         instance.weather_source = weather_source
+        instance.weather = weather
+        instance.weather_constants = weather_constants
         instance.weather_status = "off" if weather_spec == "off" else "used"
         return instance
 
@@ -783,41 +824,6 @@ class WeatherHistoryRule:
 
     years: tuple[int, ...] | None
     location: tuple[Decimal, Decimal] | None
-
-
-@dataclass(frozen=True)
-class SeasonalProfiles:
-    """Typical local hourly temperatures by season. No calendar date survives."""
-
-    regular: tuple[Decimal, ...]
-    summer: tuple[Decimal, ...]
-
-    def for_season(self, season: str) -> tuple[Decimal, ...]:
-        """Ramadan and the event days take the regular profile."""
-        if season == "summer":
-            return self.summer
-        return self.regular
-
-
-@dataclass(frozen=True)
-class WeatherConstants:
-    """The two manifest weather constants, ranges and declared sweeps."""
-
-    heat_threshold: Decimal
-    threshold_range: tuple[Decimal, Decimal]
-    threshold_sweep: tuple[Decimal, ...]
-    heat_reduction: Decimal
-    reduction_range: tuple[Decimal, Decimal]
-    reduction_sweep: tuple[Decimal, ...]
-
-
-@dataclass(frozen=True)
-class WeatherInput:
-    """The cube's weather input: profiles and the two manifest constants."""
-
-    profiles: SeasonalProfiles
-    heat_threshold: Decimal
-    heat_reduction: Decimal
 
 
 @dataclass(frozen=True)

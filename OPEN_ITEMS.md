@@ -10893,6 +10893,7 @@ Disagreement D2 of the same December set, the digits of the Atlas finished measu
 - OWNER: lead 3, with train eighteen.
 - UPDATE 2026-12-30, evening: the new table is on train eighteen, `c3ecebff69ed`, made by the script from measured times. The item stays OPEN until two hosted runs show no custodian part above 80 per cent of the limit. The estimate before them puts part 1 at 1,956 seconds in the slow case, 81.5 per cent.
 - UPDATE 2026-12-31, request 561: the table of parts is on main. The seconds of the hosted custodian parts are not entered here, and one hosted run is not two, so the item stays OPEN. On the build machine part five was the longest, 3,026 of 3,600 seconds, 84.1 per cent.
+- UPDATE 2026-12-31, request 562: The seconds of the hosted custodian parts are not entered here, so OI-587 stays open. On the build machine part five was the longest, 2,919 of 3,600 seconds, 81.1 per cent.
 
 ## OI-588 — The last check of a pressed place lets a foreign figure and exchanged references through
 
@@ -10937,6 +10938,8 @@ Disagreement D2 of the same December set, the digits of the Atlas finished measu
 - NEEDED: one choice. Either the file is removed with a line that names where its measurement stands, or its command and its purpose are written down as for the other tools with names of their own.
 - CLOSES: when that choice is on main.
 - OWNER: lead 1.
+
+- UPDATE 2026-12-30: keep `custodian/tests/places_read_timing.py` as a hand-run comparison with no timing bound; run `SYN_TIMING_OUTPUT=FILE uv run --locked python -m pytest custodian/tests/places_read_timing.py -q -p no:cacheprovider`; `custodian/tests/test_hand_run_cases.py` guards the closed hand-run list, command reference, early output refusal and one-sample hash parity. Closure is for the lead at merge.
 
 ## OI-591 — The release build says that the sandbox failed and drops the reason
 
@@ -11221,6 +11224,24 @@ FAILED product/tests/test_release_off_the_loop.py::test_release_keeps_a_place_wh
 FAILED product/tests/test_release_off_the_loop.py::test_a_chain_opened_beside_a_register_is_one_right_answer
 5 failed, 9 passed in 115.36s (0:01:55)
 ```
+- THE FIVE PAIRS, 2026-12-31, owed above: Five runs of `product/tests/test_address_search_off_the_loop.py` on each of the heads `541c68c0c07e` and `1e4aa3c5ec92`, in turn, 31 December, 02:35 to 02:41: all ten ended with exit 0, 6 passed each, in 31 to 38 s. They were not all quiet: the load of the machine rose while they ran, from 2.4 to 16.0, and the light checks of the next train ran beside pair 2. The test file has the same bytes on both heads and on the merged head. This result supersedes the words "NOT RUN YET" above; the old line stays as it was written.
+  - NOT REPEATED IN PAIRS: the second file that this item names, `product/tests/test_release_off_the_loop.py`. It differs between the two paired heads, so a pair would compare two forms of the test; request 562 does not change it, and it passed in the whole test of that request. It is to be run in pairs at the next quiet time.
+  - ITS OWN FAULT, CAUSE NOT KNOWN: the store that could not close, "connection is busy with another call", told above, is another fault than the one of this item's title. Nothing in these runs explains it, and it stays open.
+  - THE WORD OF THE TWO WHO WATCH THE BUILD, 02:51: the main advisor and the observer agreed that this item does not hold request 562 at `0f4636cea9b0`, and that both tests and the unexplained fault stay OPEN with lead 1, for a repair by a signal and not by a clock, a planted early return that turns red, and a proof under load, without weakening a test.
+  - The item stays OPEN. Green runs do not close it.
+- SEEN AGAIN, 2026-12-31 05:40, on `dcb1c4e655b2`, whole test TWENTYB, seed 3085541753, part `python-product-4`: exit 1, 1,283 passed, 1 failed in 457.2 s. The first test of this item, line 358, "the place came back before the work ended". The five searches of the case took 10,001, 10,001, 10,002, 9,994 and 10,002 ms. The one reading of the load, 6 seconds after the part ended, was 20.0 over one minute and 24.3 over five. The run stays red in the record.
+- THE CAUSE, MEASURED, 2026-12-31, on `dcb1c4e655b2` with the product unchanged, in a copy that prints the times. This supersedes "LIKELY CAUSE" above; the old line stays as it was written.
+  - CORRECTION: the hold that lets go after 20 s (`LIMIT * 2`) belongs to the helper `Waiting`. Both tests of this item use `Held`, which let go after `LIMIT`, 10 s. The test itself waits 10 s too, and starts that wait later. So the hold always ended first, and the colour of the test hung on which of two events, about a millisecond or some tens of milliseconds apart, was seen first.
+  - A planted head start of 1 s before the cancel: the first test red in five of five runs; the second test, both cases, red in five of five. In each of these runs "ran out" stands in the hold's own list before the answer.
+  - Nothing planted: the first test red in 2 of 5 runs, the second green in 3 of 3. In every green run the hold had run out as well. SO A GREEN OF THESE TWO TESTS PROVED NOTHING EITHER: at the end of the wait the place was free or about to be, and the green runs named above, the five pairs included, do not show that a cancelled request keeps its place.
+- THE REPAIR, in this commit, test files only: `product/tests/test_answers_in_a_thread.py`, `test_address_search_off_the_loop.py` and `test_release_off_the_loop.py`. The hold ends by the signal of the test, one worker at a time, and its own bound (120 s) lies above the limit of the whole scene (60 s). `LIMIT` is unchanged, every other use of `Held` keeps its bound of 10 s, and what was asserted before is still asserted.
+  - The order is written down and checked: four calls inside, one cancelled, one more asks for a place, the cancelled one's work let go, its end, and only then the start of the new one's work, while the three others are still held. The new one is seen waiting for a place, and no worker is left at the end.
+  - A hold that runs out by its own clock is red with words of its own: "a hold ran out by its own clock; nothing is proved". With a planted bound of 1 s all three cases are red with them.
+  - Five of five runs green, three cases each, and five of five green with the head start of 1 s, while the load of the machine stood between 37 and 72.
+  - A planted fault of the product, the place given back at the cancel, in `workers.py`: all three cases red in five of five runs, by "the place came back before the work ended".
+- WHAT THIS SHOWS OF THE PRODUCT: with the repaired tests, a cancelled request keeps its place until its work has ended, on both routes of the second test and on the address search. No fault of the product was found.
+- STILL OPEN: the store that could not close, "connection is busy with another call". The repaired test waits for the cancelled one's work before the store closes, which fits the likely reading above; nobody has proved it.
+- CLOSES, as said above, when this change is on main. A green run alone closes nothing.
 
 ## OI-606 — The page audit of the opening runs close to its own limit of 600 seconds on slow hosted machines
 
@@ -11233,6 +11254,22 @@ FAILED product/tests/test_release_off_the_loop.py::test_a_chain_opened_beside_a_
 - NEEDED: the audit file is split into two parts, each under its own limit, with every test kept. The limit is not made longer and no test is left out.
 - CLOSES: when that split is on main and its hosted runs are green.
 - OWNER: lead 1.
+- SEEN AGAIN 2026-12-31, ended 01:29, in the whole test WT-NINETEEN of request 562 on the build machine, head `0f4636cea9b0`, seed 1927097074: the page audit was cut at its limit. First run, `results/WT-NINETEEN.web-checks-3`, 31 December, ended 01:29: RED, 3 passed, 1 failed, 1,665 s for the whole part. The page audit of the opening is two runs, each with a limit of 600 s. The run "en" took 524 s. The run "rest", 71 cases, was cut at 600 s. The shown part of its log ends after case 28: 27 had passed, and one, 3840x2160 Arabic dark, had failed after 30.2 s, just over the limit of 30 s that each case has. The load of the machine was near 45. A runaway helper script ran until 01:14:19, a product test of another lane ran on the same cores from about 01:17 to 01:20, and light checks for the next train ran on other cores. That this made it slow is likely and not proved.
+- SEEN AGAIN 2026-12-31, ended 02:01, in the whole test WT-NINETEEN of request 562 on the build machine, head `0f4636cea9b0`, the same seed, another clone: cut at its limit once more, an entry of its own. Second run, the same seed 1927097074 and the same commit in another clone, ended 02:01: RED again, 3 passed, 1 failed, 1,627 s. "rest" was cut at 600 s, after case 69 of 71. The shown part of the log holds cases 15 to 69, all passed; the results of cases 1 to 14 are not in it; the case that had failed in the first run passed in 22.1 s. On the 14 cases that both logs show, this run took 245 s and the first 324 s.
+- THIRD RUN 2026-12-31, alone on a quiet machine: GREEN, ended 02:35, the same seed 1927097074 and the same commit: 4 passed, none failed, 783 s for the whole part, 40.3 per cent of its limit of 1,942 s. Its log holds no line for the runs "en" and "rest", so their seconds are not known.
+- AFTER THESE THREE RUNS: Earlier runs of the whole part in the last day took 1,123 to 1,671 s. This train changes no file under `web/`. No green run closes this item. The split of the run "rest" in two, each under the same limit and with every case kept, becomes a piece of its own for train twenty-one, owner lane two.
+
+## OI-608 — The turn from WorldRefusal to SwapRefusal, taken out, is noticed by crashes alone
+
+- ID: OI-608
+- TYPE: OPEN (test only)
+- RAISED BY: S4L1-ADDRAGAINRD.rv1 (Moonshot AI), 2026-12-31
+- CONCERNS: `custodian/src/eii_custodian/worldgen/adapters/residence_swap.py`, line 345, `raise SwapRefusal(str(refusal)) from refusal`
+- EVIDENCE: the line taken out whole on `623dcdb55d62`: 12 tests red, each by a TypeError, none at an assertion. With a wrong reason in place of the right one: 12 tests red at the assertion of the reason.
+- WHAT IT MEANS: no fault of the program is shown. The reader calls it a comment and no blocker for S4-T16 boxes 2 and 5 and S4-T05 box 17.
+- NEEDED: one test of the turn from WorldRefusal to SwapRefusal by itself, red at an assertion when the line is taken out.
+- CLOSES: when that test is on main with its planted fault.
+- OWNER: lead 3.
 
 ## OI-416 — Licence basis of `gis_address` is not confirmed
 

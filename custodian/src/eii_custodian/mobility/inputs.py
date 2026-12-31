@@ -6,6 +6,7 @@ from collections import defaultdict
 from collections.abc import Iterator, Mapping
 from dataclasses import dataclass, fields
 from decimal import Context, Decimal, InvalidOperation, getcontext
+from fractions import Fraction
 from pathlib import Path
 from typing import cast
 
@@ -156,6 +157,8 @@ class CheckedInputs:
     costs: dict[tuple[str, str], Decimal]
     attraction: dict[int, tuple[tuple[str, Decimal], ...]]
     shapes: dict[tuple[str, str, int], Decimal]
+    weather_shapes: dict[tuple[str, str, int], Fraction]
+    weather_status: str
     trip_rates: dict[str, Decimal]
     profiles: tuple[tuple[str, str], ...]
     event_numbers: dict[str, EventNumbers]
@@ -239,8 +242,8 @@ class CheckedInputs:
 
 
 def cell_shares(
-    items: tuple[tuple[int, Decimal], ...],
-    total: Decimal,
+    items: tuple[tuple[int, Decimal | Fraction], ...],
+    total: Decimal | Fraction,
     count: Decimal,
     context: Context,
 ) -> Iterator[tuple[int, Decimal]]:
@@ -257,7 +260,13 @@ def cell_shares(
         if index == len(items) - 1:
             share = context.subtract(count, placed)
         else:
-            share = count * weight / total
+            if isinstance(weight, Fraction):
+                from eii_custodian.mobility.visitors import fraction_to_decimal
+
+                # Weather shapes remain exact until the final person share.
+                share = fraction_to_decimal(Fraction(count) * weight / Fraction(total))
+            else:
+                share = count * weight / cast("Decimal", total)
             if context.prec >= EXACT.prec:
                 share = min(share, context.subtract(count, placed))
             placed = context.add(placed, share)
@@ -593,7 +602,10 @@ def admit_inputs(request: object) -> CheckedInputs:
     shapes = _shapes(request.calibration)
     from eii_custodian.mobility.cache_admission import require_hourly_binding
 
-    require_hourly_binding(request)
+    binding = require_hourly_binding(request)
+    from eii_custodian.mobility.cube import _weather_shapes
+
+    weather_shapes = _weather_shapes(binding)
     attraction = _attraction(request.calibration, request.frame)
     _category_levels(request.calibration)
     costs = _costs(request.costs, request.stocks, request.frame, event_cells)
@@ -606,6 +618,8 @@ def admit_inputs(request: object) -> CheckedInputs:
         costs=costs,
         attraction=attraction,
         shapes=shapes,
+        weather_shapes=weather_shapes,
+        weather_status=binding.weather_status,
         trip_rates=_rates(request.calibration),
         profiles=(
             ("weekday", "regular"),
