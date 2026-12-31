@@ -34,6 +34,7 @@ class Entry:
     kind: str = "minor"
     reason: str = "The invented sentence says the same in fewer words"
     ruling: str = "Invented ruling 1 of an invented person"
+    base: str = ""
 
 
 @dataclass(frozen=True)
@@ -319,3 +320,303 @@ def entry_fault(folder: Path, name: str) -> Case:
     """A changed text with a list that must not let it through."""
     text = THIRD_TEXT if name == USED_AGAIN else SECOND_TEXT
     return replace(text_change(folder, text), entries=ENTRY_FAULTS[name])
+
+
+SQL = "product/src/eii_product/store/sql/invented.toml"
+ADDRESS_SQL = "product/src/eii_product/store/structured_address_sql.py"
+NEW_TEXT = "contracts/invented.v1/SEMANTICS.md"
+OTHER_TEXT = "contracts/invented.v1/NOTES.md"
+RELEASE_V2 = "contracts/release.v2/SEMANTICS.md"
+SECOND_REGISTRY = "custodian/src/eii_custodian/conformance/release_registry.v2.json"
+LIST = "scripts/contract_changes.json"
+
+
+def sql_toml(*names: str) -> bytes:
+    """A stored-query file whose [[tables]] names are the readers of those tables."""
+    blocks = [f'[[tables]]\nname = "{name}"\n' for name in names]
+    return ("\n".join(blocks) if blocks else "# nobody\n").encode()
+
+
+def with_readers(files: Files, *names: str) -> Files:
+    return {**files, SQL: sql_toml(*names)}
+
+
+def registry_key_only(folder: Path) -> Case:
+    """A key changed in the registry; no file under contracts/ is touched."""
+    changed = table()
+    changed["key"] = ["other"]
+    after = {**start(), REGISTRY: encoded({"invented": changed})}
+    return one_change(folder, after, "refuse", "major")
+
+
+def minor_and_unclassified(folder: Path) -> Case:
+    after = {**with_schema(_nullable_added), TEXT: SECOND_TEXT}
+    return one_change(folder, after, "refuse", "minor", "unclassified")
+
+
+def unclassified_and_major(folder: Path) -> Case:
+    after = {**with_schema(_removed), TEXT: SECOND_TEXT}
+    return one_change(folder, after, "refuse", "unclassified", "major")
+
+
+def tree_differs_from_commit(folder: Path) -> Case:
+    """The commit holds a major change; the working tree is put back to the base."""
+    case = major_change(folder, "field removed")
+    for name, content in start().items():
+        path = folder / name
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_bytes(content)
+    return case
+
+
+def commit_without_contracts(folder: Path) -> Case:
+    history = History(folder)
+    base = history.commit(start(), "the version before")
+    candidate = history.commit(
+        {REGISTRY: encoded({"invented": table()})}, "no contracts"
+    )
+    return Case(folder, base, candidate, "refuse")
+
+
+def unreadable_object(folder: Path) -> Case:
+    """The candidate names a blob that is not in the object store."""
+    case = one_change(folder, start(), "pass")
+    blob = History(folder).git("rev-parse", f"{case.candidate}:{SCHEMA}")
+    (folder / ".git" / "objects" / blob[:2] / blob[2:]).unlink()
+    return replace(case, answer="refuse")
+
+
+def added_table_readers(folder: Path, name: str) -> Case:
+    """An added table with stored-query evidence committed at the base."""
+    history = History(folder)
+    readers = {
+        "no evidence of its readers": None,
+        "nobody reads it": (),
+        "the base reads it": ("added",),
+        "only the candidate reads it": (),
+    }[name]
+    before = start() if readers is None else with_readers(start(), *readers)
+    tables = {"invented": table(), "added": table()}
+    after = {**before, REGISTRY: encoded(tables)}
+    answer: Answer
+    kinds: tuple[str, ...]
+    read: frozenset[str] | None
+    if name == "only the candidate reads it":
+        after = with_readers(after, "added")
+        answer, kinds, read = "pass", ("minor",), frozenset()
+    elif name == "no evidence of its readers":
+        answer, kinds, read = "refuse", (), None
+    elif name == "nobody reads it":
+        answer, kinds, read = "pass", ("minor",), frozenset()
+    else:
+        answer, kinds, read = "refuse", ("major",), frozenset({"added"})
+    base = history.commit(before, "the version before")
+    candidate = history.commit(after, "the change")
+    return Case(folder, base, candidate, answer, frozenset(kinds), read_at_base=read)
+
+
+RELEASE_V1 = "contracts/release.v1/SEMANTICS.md"
+
+
+def with_release_v1(files: Files) -> Files:
+    return {**files, RELEASE_V1: FIRST_TEXT}
+
+
+def second_release_folder(folder: Path) -> Case:
+    history = History(folder)
+    before = with_release_v1(start())
+    base = history.commit(before, "one release folder")
+    candidate = history.commit({**before, RELEASE_V2: FIRST_TEXT}, "a second folder")
+    return Case(folder, base, candidate, "refuse")
+
+
+def second_unbound_registry(folder: Path) -> Case:
+    history = History(folder)
+    before = with_release_v1(start())
+    base = history.commit(before, "one release folder")
+    candidate = history.commit(
+        {
+            **before,
+            RELEASE_V2: FIRST_TEXT,
+            SECOND_REGISTRY: encoded({"invented": table()}),
+        },
+        "a second registry",
+    )
+    return Case(folder, base, candidate, "refuse")
+
+
+def reused_entry(folder: Path) -> Case:
+    """The entry of the first text change is offered again for a later text."""
+    history = History(folder)
+    history.commit(start(), "the version before")
+    base = history.commit({**start(), TEXT: SECOND_TEXT}, "the classified change")
+    candidate = history.commit({**start(), TEXT: THIRD_TEXT}, "another text")
+    return Case(folder, base, candidate, "refuse", entries=(GOOD_ENTRY,))
+
+
+def minor_beside_major_form(folder: Path) -> Case:
+    """A person's minor word beside a major change of form; the word does not win."""
+    after = {**with_schema(_removed), TEXT: SECOND_TEXT}
+    return replace(
+        one_change(folder, after, "refuse", "major"),
+        entries=(GOOD_ENTRY,),
+    )
+
+
+def two_entries_for_one_change(folder: Path) -> Case:
+    return replace(text_change(folder), entries=(GOOD_ENTRY, GOOD_ENTRY))
+
+
+def list_payload(
+    entries: tuple[Entry, ...],
+    extra: dict[str, object] | None = None,
+    omit: str = "",
+) -> bytes:
+    rows = []
+    for entry in entries:
+        before: object = None if entry.base and entry.before == "" else entry.before
+        row: dict[str, object] = {
+            "file": entry.file,
+            "before_sha256": before,
+            "after_sha256": entry.after,
+            "kind": entry.kind,
+            "reason": entry.reason,
+            "ruling": entry.ruling,
+        }
+        if entry.base:
+            row["base"] = entry.base
+        if extra:
+            row.update(extra)
+        if omit:
+            row.pop(omit, None)
+        rows.append(row)
+    return encoded(rows)
+
+
+def commit_list(folder: Path, payload: bytes, subject: str) -> str:
+    history = History(folder)
+    path = folder / LIST
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_bytes(payload)
+    history.git("add", "-A")
+    history.git("commit", "-q", "--allow-empty", "-m", subject)
+    return history.git("rev-parse", "HEAD")
+
+
+def entry_altered_since_base(folder: Path) -> Case:
+    """The text change and its entry stand; a later commit alters the entry."""
+    history = History(folder)
+    history.commit(start(), "the version before")
+    history.commit({**start(), TEXT: SECOND_TEXT}, "the change")
+    base = commit_list(folder, list_payload((GOOD_ENTRY,)), "the entry")
+    altered = replace(GOOD_ENTRY, reason="A different invented reason")
+    candidate = commit_list(folder, list_payload((altered,)), "the entry altered")
+    return Case(folder, base, candidate, "refuse", entries=(altered,))
+
+
+def entry_taken_out_since_base(folder: Path) -> Case:
+    history = History(folder)
+    history.commit(start(), "the version before")
+    history.commit({**start(), TEXT: SECOND_TEXT}, "the change")
+    base = commit_list(folder, list_payload((GOOD_ENTRY,)), "the entry")
+    candidate = commit_list(folder, list_payload(()), "the entry taken out")
+    return Case(folder, base, candidate, "refuse")
+
+
+NEW_BYTES = b"the invented semantics of a new text.\n"
+EMPTY = b""
+
+
+def new_text_entry(base: str, path: str = TEXT, after: bytes = NEW_BYTES) -> Entry:
+    return Entry(
+        path,
+        "",
+        digest(after),
+        "minor",
+        "A new invented semantics text",
+        "Invented ruling 1 of an invented person",
+        base,
+    )
+
+
+def new_semantics(folder: Path, kind: str) -> Case:
+    """Each case of a new semantics text; the good one is named first by the caller."""
+    if kind == "stood empty at the base":
+        return _empty_then_filled(folder)
+    if kind in {"beside a removed text", "beside a renamed text"}:
+        return _new_beside_gone(folder, kind)
+    return _new_on_absent(folder, kind)
+
+
+def _empty_then_filled(folder: Path) -> Case:
+    history = History(folder)
+    before = {**start(), TEXT: EMPTY}
+    base = history.commit(before, "an empty text")
+    candidate = history.commit({**before, TEXT: NEW_BYTES}, "filled")
+    return Case(folder, base, candidate, "refuse", entries=(new_text_entry(base),))
+
+
+def _new_beside_gone(folder: Path, kind: str) -> Case:
+    history = History(folder)
+    absent = {name: content for name, content in start().items() if name != TEXT}
+    base = history.commit(start(), "the text stands")
+    if kind == "beside a removed text":
+        candidate = history.commit(
+            {**absent, OTHER_TEXT: NEW_BYTES}, "removed and added"
+        )
+        entry = new_text_entry(base, OTHER_TEXT)
+    else:
+        candidate = history.commit({**absent, OTHER_TEXT: FIRST_TEXT}, "renamed")
+        entry = new_text_entry(base, OTHER_TEXT, FIRST_TEXT)
+    return Case(folder, base, candidate, "refuse", entries=(entry,))
+
+
+def _new_on_absent(folder: Path, kind: str) -> Case:
+    history = History(folder)
+    absent = {name: content for name, content in start().items() if name != TEXT}
+    base = history.commit(absent, "no semantics yet")
+    if kind == "beside a major change":
+        removed = schema()
+        del removed["properties"]["value"]
+        candidate = history.commit(
+            {**absent, TEXT: NEW_BYTES, SCHEMA: encoded(removed)},
+            "new text and a removal",
+        )
+        return Case(
+            folder,
+            base,
+            candidate,
+            "refuse",
+            frozenset({"major"}),
+            (new_text_entry(base),),
+        )
+    candidate = history.commit({**absent, TEXT: NEW_BYTES}, "the new text")
+    if kind == "good":
+        return Case(
+            folder,
+            base,
+            candidate,
+            "pass",
+            frozenset({"minor"}),
+            (new_text_entry(base),),
+        )
+    if kind == "left-out before":
+        return Case(folder, base, candidate, "refuse")
+    if kind == "another base":
+        return Case(
+            folder, base, candidate, "refuse", entries=(new_text_entry("b" * 40),)
+        )
+    return Case(folder, base, candidate, "refuse")
+
+
+def new_semantics_short_history(folder: Path) -> Case:
+    whole = new_semantics(folder / "whole", "good")
+    source = whole.repository.as_uri()
+    History(folder / "whole").git("clone", "-q", "--depth", "1", source, "../copy")
+    return replace(whole, repository=folder / "copy", answer="refuse")
+
+
+def comparison_error_bytes(folder: Path) -> Case:
+    """A registry that is not an object; the comparison reports an unknown form."""
+    after = {**start(), REGISTRY: b"[]"}
+    return one_change(folder, after, "refuse", "unclassified")
