@@ -10972,7 +10972,7 @@
           "coverage_keys": [],
           "caveat_keys": ["calculated"],
           "label_en": "Monthly users as the publisher counts them, summed over the year",
-          "label_ar": "مجموع أعداد المستخدمين كما يحصيهم الناشر في كل شهر من السنة",
+          "label_ar": "المستخدمون الشهريون كما يحصيهم الناشر، مجموع أشهر السنة",
           "lineage_ref": "lin_pub_transit_monthly",
           "release_id": "e002e002e002e002e002e002e002e002e002e002e002e002e002e002e002e002"
         },
@@ -10991,7 +10991,7 @@
           "coverage_keys": [],
           "caveat_keys": ["calculated"],
           "label_en": "Monthly users as the publisher counts them, summed over the year",
-          "label_ar": "مجموع أعداد المستخدمين كما يحصيهم الناشر في كل شهر من السنة",
+          "label_ar": "المستخدمون الشهريون كما يحصيهم الناشر، مجموع أشهر السنة",
           "lineage_ref": "lin_pub_transit_monthly",
           "release_id": "e002e002e002e002e002e002e002e002e002e002e002e002e002e002e002e002"
         },
@@ -11010,7 +11010,7 @@
           "coverage_keys": [],
           "caveat_keys": ["calculated"],
           "label_en": "Change in monthly users as the publisher counts them, against the same month one year before",
-          "label_ar": "التغير في عدد المستخدمين الشهريين كما يحصيهم الناشر، مقارنةً بالشهر نفسه من العام السابق",
+          "label_ar": "التغير في المستخدمين الشهريين كما يحصيهم الناشر، مقارنة بالشهر نفسه قبل سنة",
           "lineage_ref": "lin_pub_transit_monthly",
           "release_id": "e002e002e002e002e002e002e002e002e002e002e002e002e002e002e002e002"
         }
@@ -11318,8 +11318,7 @@
             "termsWords": "SYN-terms",
             "termsReadOn": "2026-01-02",
             "retrievalDate": "2026-01-02",
-            "sha256": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
-            "publisherPage": "https://www.data.gov.qa/explore/dataset/public-transport-users/"
+            "sha256": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"
           }
         ],
         "binding": {
@@ -11355,8 +11354,7 @@
             "termsWords": "SYN-terms",
             "termsReadOn": "2026-01-02",
             "retrievalDate": "2026-01-02",
-            "sha256": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
-            "publisherPage": "https://www.data.gov.qa/explore/dataset/public-transport-users/"
+            "sha256": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"
           }
         ],
         "binding": {
@@ -11392,8 +11390,7 @@
             "termsWords": "SYN-terms",
             "termsReadOn": "2026-01-02",
             "retrievalDate": "2026-01-02",
-            "sha256": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
-            "publisherPage": "https://www.data.gov.qa/explore/dataset/public-transport-users/"
+            "sha256": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"
           }
         ],
         "binding": {
@@ -11429,8 +11426,7 @@
             "termsWords": "SYN-terms",
             "termsReadOn": "2026-01-02",
             "retrievalDate": "2026-01-02",
-            "sha256": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
-            "publisherPage": "https://www.data.gov.qa/explore/dataset/public-transport-users/"
+            "sha256": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"
           }
         ],
         "binding": {
@@ -11466,8 +11462,7 @@
             "termsWords": "SYN-terms",
             "termsReadOn": "2026-01-02",
             "retrievalDate": "2026-01-02",
-            "sha256": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
-            "publisherPage": "https://www.data.gov.qa/explore/dataset/public-transport-users/"
+            "sha256": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"
           }
         ],
         "binding": {
@@ -11503,8 +11498,7 @@
             "termsWords": "SYN-terms",
             "termsReadOn": "2026-01-02",
             "retrievalDate": "2026-01-02",
-            "sha256": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
-            "publisherPage": "https://www.data.gov.qa/explore/dataset/public-transport-users/"
+            "sha256": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"
           }
         ],
         "binding": {
@@ -11540,8 +11534,7 @@
             "termsWords": "SYN-terms",
             "termsReadOn": "2026-01-02",
             "retrievalDate": "2026-01-02",
-            "sha256": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
-            "publisherPage": "https://www.data.gov.qa/explore/dataset/public-transport-users/"
+            "sha256": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"
           }
         ],
         "binding": {
@@ -11577,8 +11570,7 @@
             "termsWords": "SYN-terms",
             "termsReadOn": "2026-01-02",
             "retrievalDate": "2026-01-02",
-            "sha256": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
-            "publisherPage": "https://www.data.gov.qa/explore/dataset/public-transport-users/"
+            "sha256": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"
           }
         ],
         "binding": {
@@ -11614,8 +11606,7 @@
             "termsWords": "SYN-terms",
             "termsReadOn": "2026-01-02",
             "retrievalDate": "2026-01-02",
-            "sha256": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
-            "publisherPage": "https://www.data.gov.qa/explore/dataset/public-transport-users/"
+            "sha256": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"
           }
         ],
         "binding": {
@@ -11651,8 +11642,7 @@
             "termsWords": "SYN-terms",
             "termsReadOn": "2026-01-02",
             "retrievalDate": "2026-01-02",
-            "sha256": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
-            "publisherPage": "https://www.data.gov.qa/explore/dataset/public-transport-users/"
+            "sha256": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"
           }
         ],
         "binding": {
@@ -11688,8 +11678,7 @@
             "termsWords": "SYN-terms",
             "termsReadOn": "2026-01-02",
             "retrievalDate": "2026-01-02",
-            "sha256": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
-            "publisherPage": "https://www.data.gov.qa/explore/dataset/public-transport-users/"
+            "sha256": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"
           }
         ],
         "binding": {
@@ -11725,8 +11714,7 @@
             "termsWords": "SYN-terms",
             "termsReadOn": "2026-01-02",
             "retrievalDate": "2026-01-02",
-            "sha256": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
-            "publisherPage": "https://www.data.gov.qa/explore/dataset/public-transport-users/"
+            "sha256": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"
           }
         ],
         "binding": {
@@ -11762,8 +11750,7 @@
             "termsWords": "SYN-terms",
             "termsReadOn": "2026-01-02",
             "retrievalDate": "2026-01-02",
-            "sha256": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
-            "publisherPage": "https://www.data.gov.qa/explore/dataset/public-transport-users/"
+            "sha256": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"
           }
         ],
         "binding": {
@@ -11799,8 +11786,7 @@
             "termsWords": "SYN-terms",
             "termsReadOn": "2026-01-02",
             "retrievalDate": "2026-01-02",
-            "sha256": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
-            "publisherPage": "https://www.data.gov.qa/explore/dataset/public-transport-users/"
+            "sha256": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"
           }
         ],
         "binding": {
@@ -11836,8 +11822,7 @@
             "termsWords": "SYN-terms",
             "termsReadOn": "2026-01-02",
             "retrievalDate": "2026-01-02",
-            "sha256": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
-            "publisherPage": "https://www.data.gov.qa/explore/dataset/public-transport-users/"
+            "sha256": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"
           }
         ],
         "binding": {
@@ -11873,8 +11858,7 @@
             "termsWords": "SYN-terms",
             "termsReadOn": "2026-01-02",
             "retrievalDate": "2026-01-02",
-            "sha256": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
-            "publisherPage": "https://www.data.gov.qa/explore/dataset/public-transport-users/"
+            "sha256": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"
           }
         ],
         "binding": {
@@ -11910,8 +11894,7 @@
             "termsWords": "SYN-terms",
             "termsReadOn": "2026-01-02",
             "retrievalDate": "2026-01-02",
-            "sha256": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
-            "publisherPage": "https://www.data.gov.qa/explore/dataset/public-transport-users/"
+            "sha256": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"
           }
         ],
         "binding": {
@@ -11947,8 +11930,7 @@
             "termsWords": "SYN-terms",
             "termsReadOn": "2026-01-02",
             "retrievalDate": "2026-01-02",
-            "sha256": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
-            "publisherPage": "https://www.data.gov.qa/explore/dataset/public-transport-users/"
+            "sha256": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"
           }
         ],
         "binding": {
@@ -11984,8 +11966,7 @@
             "termsWords": "SYN-terms",
             "termsReadOn": "2026-01-02",
             "retrievalDate": "2026-01-02",
-            "sha256": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
-            "publisherPage": "https://www.data.gov.qa/explore/dataset/public-transport-users/"
+            "sha256": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"
           }
         ],
         "binding": {
@@ -12021,8 +12002,7 @@
             "termsWords": "SYN-terms",
             "termsReadOn": "2026-01-02",
             "retrievalDate": "2026-01-02",
-            "sha256": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
-            "publisherPage": "https://www.data.gov.qa/explore/dataset/public-transport-users/"
+            "sha256": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"
           }
         ],
         "binding": {
@@ -12058,8 +12038,7 @@
             "termsWords": "SYN-terms",
             "termsReadOn": "2026-01-02",
             "retrievalDate": "2026-01-02",
-            "sha256": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
-            "publisherPage": "https://www.data.gov.qa/explore/dataset/public-transport-users/"
+            "sha256": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"
           }
         ],
         "binding": {
@@ -12095,8 +12074,7 @@
             "termsWords": "SYN-terms",
             "termsReadOn": "2026-01-02",
             "retrievalDate": "2026-01-02",
-            "sha256": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
-            "publisherPage": "https://www.data.gov.qa/explore/dataset/public-transport-users/"
+            "sha256": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"
           }
         ],
         "binding": {
@@ -12132,8 +12110,7 @@
             "termsWords": "SYN-terms",
             "termsReadOn": "2026-01-02",
             "retrievalDate": "2026-01-02",
-            "sha256": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
-            "publisherPage": "https://www.data.gov.qa/explore/dataset/public-transport-users/"
+            "sha256": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"
           }
         ],
         "binding": {
@@ -12169,8 +12146,7 @@
             "termsWords": "SYN-terms",
             "termsReadOn": "2026-01-02",
             "retrievalDate": "2026-01-02",
-            "sha256": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
-            "publisherPage": "https://www.data.gov.qa/explore/dataset/public-transport-users/"
+            "sha256": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"
           }
         ],
         "binding": {
@@ -12206,8 +12182,7 @@
             "termsWords": "SYN-terms",
             "termsReadOn": "2026-01-02",
             "retrievalDate": "2026-01-02",
-            "sha256": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
-            "publisherPage": "https://www.data.gov.qa/explore/dataset/public-transport-users/"
+            "sha256": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"
           }
         ],
         "binding": {
@@ -12243,8 +12218,7 @@
             "termsWords": "SYN-terms",
             "termsReadOn": "2026-01-02",
             "retrievalDate": "2026-01-02",
-            "sha256": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
-            "publisherPage": "https://www.data.gov.qa/explore/dataset/public-transport-users/"
+            "sha256": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"
           }
         ],
         "binding": {
@@ -12280,8 +12254,7 @@
             "termsWords": "SYN-terms",
             "termsReadOn": "2026-01-02",
             "retrievalDate": "2026-01-02",
-            "sha256": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
-            "publisherPage": "https://www.data.gov.qa/explore/dataset/public-transport-users/"
+            "sha256": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"
           }
         ],
         "binding": {
@@ -12317,8 +12290,7 @@
             "termsWords": "SYN-terms",
             "termsReadOn": "2026-01-02",
             "retrievalDate": "2026-01-02",
-            "sha256": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
-            "publisherPage": "https://www.data.gov.qa/explore/dataset/public-transport-users/"
+            "sha256": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"
           }
         ],
         "binding": {
@@ -12354,8 +12326,7 @@
             "termsWords": "SYN-terms",
             "termsReadOn": "2026-01-02",
             "retrievalDate": "2026-01-02",
-            "sha256": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
-            "publisherPage": "https://www.data.gov.qa/explore/dataset/public-transport-users/"
+            "sha256": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"
           }
         ],
         "binding": {
@@ -12391,8 +12362,7 @@
             "termsWords": "SYN-terms",
             "termsReadOn": "2026-01-02",
             "retrievalDate": "2026-01-02",
-            "sha256": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
-            "publisherPage": "https://www.data.gov.qa/explore/dataset/public-transport-users/"
+            "sha256": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"
           }
         ],
         "binding": {
@@ -12428,8 +12398,7 @@
             "termsWords": "SYN-terms",
             "termsReadOn": "2026-01-02",
             "retrievalDate": "2026-01-02",
-            "sha256": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
-            "publisherPage": "https://www.data.gov.qa/explore/dataset/public-transport-users/"
+            "sha256": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"
           }
         ],
         "binding": {
@@ -12465,8 +12434,7 @@
             "termsWords": "SYN-terms",
             "termsReadOn": "2026-01-02",
             "retrievalDate": "2026-01-02",
-            "sha256": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
-            "publisherPage": "https://www.data.gov.qa/explore/dataset/public-transport-users/"
+            "sha256": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"
           }
         ],
         "binding": {
@@ -12998,7 +12966,7 @@
           "coverage_keys": [],
           "caveat_keys": ["calculated"],
           "label_en": "Monthly users as the publisher counts them, summed over the year",
-          "label_ar": "مجموع أعداد المستخدمين كما يحصيهم الناشر في كل شهر من السنة",
+          "label_ar": "المستخدمون الشهريون كما يحصيهم الناشر، مجموع أشهر السنة",
           "lineage_ref": "lin_pub_transit_monthly",
           "release_id": "e005e005e005e005e005e005e005e005e005e005e005e005e005e005e005e005"
         },
@@ -13017,7 +12985,7 @@
           "coverage_keys": [],
           "caveat_keys": ["calculated"],
           "label_en": "Monthly users as the publisher counts them, summed over the year",
-          "label_ar": "مجموع أعداد المستخدمين كما يحصيهم الناشر في كل شهر من السنة",
+          "label_ar": "المستخدمون الشهريون كما يحصيهم الناشر، مجموع أشهر السنة",
           "lineage_ref": "lin_pub_transit_monthly",
           "release_id": "e005e005e005e005e005e005e005e005e005e005e005e005e005e005e005e005"
         },
@@ -13036,7 +13004,7 @@
           "coverage_keys": [],
           "caveat_keys": ["calculated"],
           "label_en": "Change in monthly users as the publisher counts them, against the same month one year before",
-          "label_ar": "التغير في عدد المستخدمين الشهريين كما يحصيهم الناشر، مقارنةً بالشهر نفسه من العام السابق",
+          "label_ar": "التغير في المستخدمين الشهريين كما يحصيهم الناشر، مقارنة بالشهر نفسه قبل سنة",
           "lineage_ref": "lin_pub_transit_monthly",
           "release_id": "e005e005e005e005e005e005e005e005e005e005e005e005e005e005e005e005"
         }
@@ -13343,8 +13311,7 @@
             "termsWords": "SYN-terms",
             "termsReadOn": "2026-01-02",
             "retrievalDate": "2026-01-02",
-            "sha256": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
-            "publisherPage": "https://www.data.gov.qa/explore/dataset/public-transport-users/"
+            "sha256": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"
           }
         ],
         "binding": {
@@ -13380,8 +13347,7 @@
             "termsWords": "SYN-terms",
             "termsReadOn": "2026-01-02",
             "retrievalDate": "2026-01-02",
-            "sha256": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
-            "publisherPage": "https://www.data.gov.qa/explore/dataset/public-transport-users/"
+            "sha256": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"
           }
         ],
         "binding": {
@@ -13417,8 +13383,7 @@
             "termsWords": "SYN-terms",
             "termsReadOn": "2026-01-02",
             "retrievalDate": "2026-01-02",
-            "sha256": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
-            "publisherPage": "https://www.data.gov.qa/explore/dataset/public-transport-users/"
+            "sha256": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"
           }
         ],
         "binding": {
@@ -13454,8 +13419,7 @@
             "termsWords": "SYN-terms",
             "termsReadOn": "2026-01-02",
             "retrievalDate": "2026-01-02",
-            "sha256": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
-            "publisherPage": "https://www.data.gov.qa/explore/dataset/public-transport-users/"
+            "sha256": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"
           }
         ],
         "binding": {
@@ -13491,8 +13455,7 @@
             "termsWords": "SYN-terms",
             "termsReadOn": "2026-01-02",
             "retrievalDate": "2026-01-02",
-            "sha256": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
-            "publisherPage": "https://www.data.gov.qa/explore/dataset/public-transport-users/"
+            "sha256": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"
           }
         ],
         "binding": {
@@ -13528,8 +13491,7 @@
             "termsWords": "SYN-terms",
             "termsReadOn": "2026-01-02",
             "retrievalDate": "2026-01-02",
-            "sha256": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
-            "publisherPage": "https://www.data.gov.qa/explore/dataset/public-transport-users/"
+            "sha256": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"
           }
         ],
         "binding": {
@@ -13565,8 +13527,7 @@
             "termsWords": "SYN-terms",
             "termsReadOn": "2026-01-02",
             "retrievalDate": "2026-01-02",
-            "sha256": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
-            "publisherPage": "https://www.data.gov.qa/explore/dataset/public-transport-users/"
+            "sha256": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"
           }
         ],
         "binding": {
@@ -13602,8 +13563,7 @@
             "termsWords": "SYN-terms",
             "termsReadOn": "2026-01-02",
             "retrievalDate": "2026-01-02",
-            "sha256": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
-            "publisherPage": "https://www.data.gov.qa/explore/dataset/public-transport-users/"
+            "sha256": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"
           }
         ],
         "binding": {
@@ -13639,8 +13599,7 @@
             "termsWords": "SYN-terms",
             "termsReadOn": "2026-01-02",
             "retrievalDate": "2026-01-02",
-            "sha256": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
-            "publisherPage": "https://www.data.gov.qa/explore/dataset/public-transport-users/"
+            "sha256": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"
           }
         ],
         "binding": {
@@ -13676,8 +13635,7 @@
             "termsWords": "SYN-terms",
             "termsReadOn": "2026-01-02",
             "retrievalDate": "2026-01-02",
-            "sha256": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
-            "publisherPage": "https://www.data.gov.qa/explore/dataset/public-transport-users/"
+            "sha256": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"
           }
         ],
         "binding": {
@@ -13713,8 +13671,7 @@
             "termsWords": "SYN-terms",
             "termsReadOn": "2026-01-02",
             "retrievalDate": "2026-01-02",
-            "sha256": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
-            "publisherPage": "https://www.data.gov.qa/explore/dataset/public-transport-users/"
+            "sha256": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"
           }
         ],
         "binding": {
@@ -13750,8 +13707,7 @@
             "termsWords": "SYN-terms",
             "termsReadOn": "2026-01-02",
             "retrievalDate": "2026-01-02",
-            "sha256": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
-            "publisherPage": "https://www.data.gov.qa/explore/dataset/public-transport-users/"
+            "sha256": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"
           }
         ],
         "binding": {
@@ -13787,8 +13743,7 @@
             "termsWords": "SYN-terms",
             "termsReadOn": "2026-01-02",
             "retrievalDate": "2026-01-02",
-            "sha256": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
-            "publisherPage": "https://www.data.gov.qa/explore/dataset/public-transport-users/"
+            "sha256": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"
           }
         ],
         "binding": {
@@ -13824,8 +13779,7 @@
             "termsWords": "SYN-terms",
             "termsReadOn": "2026-01-02",
             "retrievalDate": "2026-01-02",
-            "sha256": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
-            "publisherPage": "https://www.data.gov.qa/explore/dataset/public-transport-users/"
+            "sha256": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"
           }
         ],
         "binding": {
@@ -13861,8 +13815,7 @@
             "termsWords": "SYN-terms",
             "termsReadOn": "2026-01-02",
             "retrievalDate": "2026-01-02",
-            "sha256": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
-            "publisherPage": "https://www.data.gov.qa/explore/dataset/public-transport-users/"
+            "sha256": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"
           }
         ],
         "binding": {
@@ -13898,8 +13851,7 @@
             "termsWords": "SYN-terms",
             "termsReadOn": "2026-01-02",
             "retrievalDate": "2026-01-02",
-            "sha256": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
-            "publisherPage": "https://www.data.gov.qa/explore/dataset/public-transport-users/"
+            "sha256": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"
           }
         ],
         "binding": {
@@ -13935,8 +13887,7 @@
             "termsWords": "SYN-terms",
             "termsReadOn": "2026-01-02",
             "retrievalDate": "2026-01-02",
-            "sha256": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
-            "publisherPage": "https://www.data.gov.qa/explore/dataset/public-transport-users/"
+            "sha256": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"
           }
         ],
         "binding": {
@@ -13972,8 +13923,7 @@
             "termsWords": "SYN-terms",
             "termsReadOn": "2026-01-02",
             "retrievalDate": "2026-01-02",
-            "sha256": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
-            "publisherPage": "https://www.data.gov.qa/explore/dataset/public-transport-users/"
+            "sha256": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"
           }
         ],
         "binding": {
@@ -14009,8 +13959,7 @@
             "termsWords": "SYN-terms",
             "termsReadOn": "2026-01-02",
             "retrievalDate": "2026-01-02",
-            "sha256": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
-            "publisherPage": "https://www.data.gov.qa/explore/dataset/public-transport-users/"
+            "sha256": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"
           }
         ],
         "binding": {
@@ -14046,8 +13995,7 @@
             "termsWords": "SYN-terms",
             "termsReadOn": "2026-01-02",
             "retrievalDate": "2026-01-02",
-            "sha256": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
-            "publisherPage": "https://www.data.gov.qa/explore/dataset/public-transport-users/"
+            "sha256": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"
           }
         ],
         "binding": {
@@ -14083,8 +14031,7 @@
             "termsWords": "SYN-terms",
             "termsReadOn": "2026-01-02",
             "retrievalDate": "2026-01-02",
-            "sha256": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
-            "publisherPage": "https://www.data.gov.qa/explore/dataset/public-transport-users/"
+            "sha256": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"
           }
         ],
         "binding": {
@@ -14120,8 +14067,7 @@
             "termsWords": "SYN-terms",
             "termsReadOn": "2026-01-02",
             "retrievalDate": "2026-01-02",
-            "sha256": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
-            "publisherPage": "https://www.data.gov.qa/explore/dataset/public-transport-users/"
+            "sha256": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"
           }
         ],
         "binding": {
@@ -14157,8 +14103,7 @@
             "termsWords": "SYN-terms",
             "termsReadOn": "2026-01-02",
             "retrievalDate": "2026-01-02",
-            "sha256": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
-            "publisherPage": "https://www.data.gov.qa/explore/dataset/public-transport-users/"
+            "sha256": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"
           }
         ],
         "binding": {
@@ -14194,8 +14139,7 @@
             "termsWords": "SYN-terms",
             "termsReadOn": "2026-01-02",
             "retrievalDate": "2026-01-02",
-            "sha256": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
-            "publisherPage": "https://www.data.gov.qa/explore/dataset/public-transport-users/"
+            "sha256": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"
           }
         ],
         "binding": {
@@ -14231,8 +14175,7 @@
             "termsWords": "SYN-terms",
             "termsReadOn": "2026-01-02",
             "retrievalDate": "2026-01-02",
-            "sha256": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
-            "publisherPage": "https://www.data.gov.qa/explore/dataset/public-transport-users/"
+            "sha256": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"
           }
         ],
         "binding": {
@@ -14268,8 +14211,7 @@
             "termsWords": "SYN-terms",
             "termsReadOn": "2026-01-02",
             "retrievalDate": "2026-01-02",
-            "sha256": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
-            "publisherPage": "https://www.data.gov.qa/explore/dataset/public-transport-users/"
+            "sha256": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"
           }
         ],
         "binding": {
@@ -14305,8 +14247,7 @@
             "termsWords": "SYN-terms",
             "termsReadOn": "2026-01-02",
             "retrievalDate": "2026-01-02",
-            "sha256": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
-            "publisherPage": "https://www.data.gov.qa/explore/dataset/public-transport-users/"
+            "sha256": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"
           }
         ],
         "binding": {
@@ -14342,8 +14283,7 @@
             "termsWords": "SYN-terms",
             "termsReadOn": "2026-01-02",
             "retrievalDate": "2026-01-02",
-            "sha256": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
-            "publisherPage": "https://www.data.gov.qa/explore/dataset/public-transport-users/"
+            "sha256": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"
           }
         ],
         "binding": {
@@ -14379,8 +14319,7 @@
             "termsWords": "SYN-terms",
             "termsReadOn": "2026-01-02",
             "retrievalDate": "2026-01-02",
-            "sha256": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
-            "publisherPage": "https://www.data.gov.qa/explore/dataset/public-transport-users/"
+            "sha256": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"
           }
         ],
         "binding": {
@@ -14760,7 +14699,7 @@
           "coverage_keys": [],
           "caveat_keys": ["calculated", "named_table"],
           "label_en": "Employees per establishment",
-          "label_ar": "متوسط عدد الموظفين لكل منشأة",
+          "label_ar": "الموظفون لكل منشأة",
           "lineage_ref": "lin_pub_establishment_size",
           "release_id": "e015e015e015e015e015e015e015e015e015e015e015e015e015e015e015e015"
         }
@@ -14867,8 +14806,7 @@
             "termsWords": "SYN-terms",
             "termsReadOn": "2026-01-02",
             "retrievalDate": "2026-01-02",
-            "sha256": "1010101010101010101010101010101010101010101010101010101010101010",
-            "publisherPage": "https://www.data.gov.qa/explore/dataset/hotels-and-restaurants-number-establishments-employees-by-size-of-establishment-economic-activity/"
+            "sha256": "1010101010101010101010101010101010101010101010101010101010101010"
           }
         ],
         "binding": {
@@ -14906,8 +14844,7 @@
             "termsWords": "SYN-terms",
             "termsReadOn": "2026-01-02",
             "retrievalDate": "2026-01-02",
-            "sha256": "1010101010101010101010101010101010101010101010101010101010101010",
-            "publisherPage": "https://www.data.gov.qa/explore/dataset/hotels-and-restaurants-number-establishments-employees-by-size-of-establishment-economic-activity/"
+            "sha256": "1010101010101010101010101010101010101010101010101010101010101010"
           }
         ],
         "binding": {
@@ -14945,8 +14882,7 @@
             "termsWords": "SYN-terms",
             "termsReadOn": "2026-01-02",
             "retrievalDate": "2026-01-02",
-            "sha256": "1010101010101010101010101010101010101010101010101010101010101010",
-            "publisherPage": "https://www.data.gov.qa/explore/dataset/hotels-and-restaurants-number-establishments-employees-by-size-of-establishment-economic-activity/"
+            "sha256": "1010101010101010101010101010101010101010101010101010101010101010"
           }
         ],
         "binding": {
@@ -14984,8 +14920,7 @@
             "termsWords": "SYN-terms",
             "termsReadOn": "2026-01-02",
             "retrievalDate": "2026-01-02",
-            "sha256": "1010101010101010101010101010101010101010101010101010101010101010",
-            "publisherPage": "https://www.data.gov.qa/explore/dataset/hotels-and-restaurants-number-establishments-employees-by-size-of-establishment-economic-activity/"
+            "sha256": "1010101010101010101010101010101010101010101010101010101010101010"
           }
         ],
         "binding": {
@@ -15023,8 +14958,7 @@
             "termsWords": "SYN-terms",
             "termsReadOn": "2026-01-02",
             "retrievalDate": "2026-01-02",
-            "sha256": "1010101010101010101010101010101010101010101010101010101010101010",
-            "publisherPage": "https://www.data.gov.qa/explore/dataset/hotels-and-restaurants-number-establishments-employees-by-size-of-establishment-economic-activity/"
+            "sha256": "1010101010101010101010101010101010101010101010101010101010101010"
           }
         ],
         "binding": {
@@ -15062,8 +14996,7 @@
             "termsWords": "SYN-terms",
             "termsReadOn": "2026-01-02",
             "retrievalDate": "2026-01-02",
-            "sha256": "1010101010101010101010101010101010101010101010101010101010101010",
-            "publisherPage": "https://www.data.gov.qa/explore/dataset/hotels-and-restaurants-number-establishments-employees-by-size-of-establishment-economic-activity/"
+            "sha256": "1010101010101010101010101010101010101010101010101010101010101010"
           }
         ],
         "binding": {
@@ -15101,8 +15034,7 @@
             "termsWords": "SYN-terms",
             "termsReadOn": "2026-01-02",
             "retrievalDate": "2026-01-02",
-            "sha256": "1010101010101010101010101010101010101010101010101010101010101010",
-            "publisherPage": "https://www.data.gov.qa/explore/dataset/hotels-and-restaurants-number-establishments-employees-by-size-of-establishment-economic-activity/"
+            "sha256": "1010101010101010101010101010101010101010101010101010101010101010"
           }
         ],
         "binding": {
@@ -15140,8 +15072,7 @@
             "termsWords": "SYN-terms",
             "termsReadOn": "2026-01-02",
             "retrievalDate": "2026-01-02",
-            "sha256": "1010101010101010101010101010101010101010101010101010101010101010",
-            "publisherPage": "https://www.data.gov.qa/explore/dataset/hotels-and-restaurants-number-establishments-employees-by-size-of-establishment-economic-activity/"
+            "sha256": "1010101010101010101010101010101010101010101010101010101010101010"
           }
         ],
         "binding": {
@@ -15179,8 +15110,7 @@
             "termsWords": "SYN-terms",
             "termsReadOn": "2026-01-02",
             "retrievalDate": "2026-01-02",
-            "sha256": "1010101010101010101010101010101010101010101010101010101010101010",
-            "publisherPage": "https://www.data.gov.qa/explore/dataset/hotels-and-restaurants-number-establishments-employees-by-size-of-establishment-economic-activity/"
+            "sha256": "1010101010101010101010101010101010101010101010101010101010101010"
           }
         ],
         "binding": {
@@ -15218,8 +15148,7 @@
             "termsWords": "SYN-terms",
             "termsReadOn": "2026-01-02",
             "retrievalDate": "2026-01-02",
-            "sha256": "1010101010101010101010101010101010101010101010101010101010101010",
-            "publisherPage": "https://www.data.gov.qa/explore/dataset/hotels-and-restaurants-number-establishments-employees-by-size-of-establishment-economic-activity/"
+            "sha256": "1010101010101010101010101010101010101010101010101010101010101010"
           }
         ],
         "binding": {
@@ -15257,8 +15186,7 @@
             "termsWords": "SYN-terms",
             "termsReadOn": "2026-01-02",
             "retrievalDate": "2026-01-02",
-            "sha256": "1010101010101010101010101010101010101010101010101010101010101010",
-            "publisherPage": "https://www.data.gov.qa/explore/dataset/hotels-and-restaurants-number-establishments-employees-by-size-of-establishment-economic-activity/"
+            "sha256": "1010101010101010101010101010101010101010101010101010101010101010"
           }
         ],
         "binding": {
@@ -15296,8 +15224,7 @@
             "termsWords": "SYN-terms",
             "termsReadOn": "2026-01-02",
             "retrievalDate": "2026-01-02",
-            "sha256": "1010101010101010101010101010101010101010101010101010101010101010",
-            "publisherPage": "https://www.data.gov.qa/explore/dataset/hotels-and-restaurants-number-establishments-employees-by-size-of-establishment-economic-activity/"
+            "sha256": "1010101010101010101010101010101010101010101010101010101010101010"
           }
         ],
         "binding": {
@@ -15335,8 +15262,7 @@
             "termsWords": "SYN-terms",
             "termsReadOn": "2026-01-02",
             "retrievalDate": "2026-01-02",
-            "sha256": "1010101010101010101010101010101010101010101010101010101010101010",
-            "publisherPage": "https://www.data.gov.qa/explore/dataset/hotels-and-restaurants-number-establishments-employees-by-size-of-establishment-economic-activity/"
+            "sha256": "1010101010101010101010101010101010101010101010101010101010101010"
           }
         ],
         "binding": {
@@ -15374,8 +15300,7 @@
             "termsWords": "SYN-terms",
             "termsReadOn": "2026-01-02",
             "retrievalDate": "2026-01-02",
-            "sha256": "1010101010101010101010101010101010101010101010101010101010101010",
-            "publisherPage": "https://www.data.gov.qa/explore/dataset/hotels-and-restaurants-number-establishments-employees-by-size-of-establishment-economic-activity/"
+            "sha256": "1010101010101010101010101010101010101010101010101010101010101010"
           }
         ],
         "binding": {
@@ -15413,8 +15338,7 @@
             "termsWords": "SYN-terms",
             "termsReadOn": "2026-01-02",
             "retrievalDate": "2026-01-02",
-            "sha256": "1010101010101010101010101010101010101010101010101010101010101010",
-            "publisherPage": "https://www.data.gov.qa/explore/dataset/hotels-and-restaurants-number-establishments-employees-by-size-of-establishment-economic-activity/"
+            "sha256": "1010101010101010101010101010101010101010101010101010101010101010"
           }
         ],
         "binding": {
@@ -15452,8 +15376,7 @@
             "termsWords": "SYN-terms",
             "termsReadOn": "2026-01-02",
             "retrievalDate": "2026-01-02",
-            "sha256": "1010101010101010101010101010101010101010101010101010101010101010",
-            "publisherPage": "https://www.data.gov.qa/explore/dataset/hotels-and-restaurants-number-establishments-employees-by-size-of-establishment-economic-activity/"
+            "sha256": "1010101010101010101010101010101010101010101010101010101010101010"
           }
         ],
         "binding": {
@@ -15491,8 +15414,7 @@
             "termsWords": "SYN-terms",
             "termsReadOn": "2026-01-02",
             "retrievalDate": "2026-01-02",
-            "sha256": "1010101010101010101010101010101010101010101010101010101010101010",
-            "publisherPage": "https://www.data.gov.qa/explore/dataset/hotels-and-restaurants-number-establishments-employees-by-size-of-establishment-economic-activity/"
+            "sha256": "1010101010101010101010101010101010101010101010101010101010101010"
           }
         ],
         "binding": {
@@ -15530,8 +15452,7 @@
             "termsWords": "SYN-terms",
             "termsReadOn": "2026-01-02",
             "retrievalDate": "2026-01-02",
-            "sha256": "1010101010101010101010101010101010101010101010101010101010101010",
-            "publisherPage": "https://www.data.gov.qa/explore/dataset/hotels-and-restaurants-number-establishments-employees-by-size-of-establishment-economic-activity/"
+            "sha256": "1010101010101010101010101010101010101010101010101010101010101010"
           }
         ],
         "binding": {
@@ -15569,8 +15490,7 @@
             "termsWords": "SYN-terms",
             "termsReadOn": "2026-01-02",
             "retrievalDate": "2026-01-02",
-            "sha256": "1010101010101010101010101010101010101010101010101010101010101010",
-            "publisherPage": "https://www.data.gov.qa/explore/dataset/hotels-and-restaurants-number-establishments-employees-by-size-of-establishment-economic-activity/"
+            "sha256": "1010101010101010101010101010101010101010101010101010101010101010"
           }
         ],
         "binding": {
@@ -16085,7 +16005,7 @@
           "coverage_keys": [],
           "caveat_keys": ["calculated"],
           "label_en": "Monthly users as the publisher counts them, summed over the year",
-          "label_ar": "مجموع أعداد المستخدمين كما يحصيهم الناشر في كل شهر من السنة",
+          "label_ar": "المستخدمون الشهريون كما يحصيهم الناشر، مجموع أشهر السنة",
           "lineage_ref": "lin_pub_transit_monthly",
           "release_id": "e009e009e009e009e009e009e009e009e009e009e009e009e009e009e009e009"
         },
@@ -16104,7 +16024,7 @@
           "coverage_keys": [],
           "caveat_keys": ["calculated", "far_from_neighbours"],
           "label_en": "Change in monthly users as the publisher counts them, against the same month one year before",
-          "label_ar": "التغير في عدد المستخدمين الشهريين كما يحصيهم الناشر، مقارنةً بالشهر نفسه من العام السابق",
+          "label_ar": "التغير في المستخدمين الشهريين كما يحصيهم الناشر، مقارنة بالشهر نفسه قبل سنة",
           "lineage_ref": "lin_pub_transit_monthly",
           "release_id": "e009e009e009e009e009e009e009e009e009e009e009e009e009e009e009e009"
         }
@@ -16407,8 +16327,7 @@
             "termsWords": "SYN-terms",
             "termsReadOn": "2026-01-02",
             "retrievalDate": "2026-01-02",
-            "sha256": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
-            "publisherPage": "https://www.data.gov.qa/explore/dataset/public-transport-users/"
+            "sha256": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"
           }
         ],
         "binding": {
@@ -16444,8 +16363,7 @@
             "termsWords": "SYN-terms",
             "termsReadOn": "2026-01-02",
             "retrievalDate": "2026-01-02",
-            "sha256": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
-            "publisherPage": "https://www.data.gov.qa/explore/dataset/public-transport-users/"
+            "sha256": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"
           }
         ],
         "binding": {
@@ -16481,8 +16399,7 @@
             "termsWords": "SYN-terms",
             "termsReadOn": "2026-01-02",
             "retrievalDate": "2026-01-02",
-            "sha256": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
-            "publisherPage": "https://www.data.gov.qa/explore/dataset/public-transport-users/"
+            "sha256": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"
           }
         ],
         "binding": {
@@ -16518,8 +16435,7 @@
             "termsWords": "SYN-terms",
             "termsReadOn": "2026-01-02",
             "retrievalDate": "2026-01-02",
-            "sha256": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
-            "publisherPage": "https://www.data.gov.qa/explore/dataset/public-transport-users/"
+            "sha256": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"
           }
         ],
         "binding": {
@@ -16555,8 +16471,7 @@
             "termsWords": "SYN-terms",
             "termsReadOn": "2026-01-02",
             "retrievalDate": "2026-01-02",
-            "sha256": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
-            "publisherPage": "https://www.data.gov.qa/explore/dataset/public-transport-users/"
+            "sha256": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"
           }
         ],
         "binding": {
@@ -16592,8 +16507,7 @@
             "termsWords": "SYN-terms",
             "termsReadOn": "2026-01-02",
             "retrievalDate": "2026-01-02",
-            "sha256": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
-            "publisherPage": "https://www.data.gov.qa/explore/dataset/public-transport-users/"
+            "sha256": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"
           }
         ],
         "binding": {
@@ -16629,8 +16543,7 @@
             "termsWords": "SYN-terms",
             "termsReadOn": "2026-01-02",
             "retrievalDate": "2026-01-02",
-            "sha256": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
-            "publisherPage": "https://www.data.gov.qa/explore/dataset/public-transport-users/"
+            "sha256": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"
           }
         ],
         "binding": {
@@ -16666,8 +16579,7 @@
             "termsWords": "SYN-terms",
             "termsReadOn": "2026-01-02",
             "retrievalDate": "2026-01-02",
-            "sha256": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
-            "publisherPage": "https://www.data.gov.qa/explore/dataset/public-transport-users/"
+            "sha256": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"
           }
         ],
         "binding": {
@@ -16703,8 +16615,7 @@
             "termsWords": "SYN-terms",
             "termsReadOn": "2026-01-02",
             "retrievalDate": "2026-01-02",
-            "sha256": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
-            "publisherPage": "https://www.data.gov.qa/explore/dataset/public-transport-users/"
+            "sha256": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"
           }
         ],
         "binding": {
@@ -16740,8 +16651,7 @@
             "termsWords": "SYN-terms",
             "termsReadOn": "2026-01-02",
             "retrievalDate": "2026-01-02",
-            "sha256": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
-            "publisherPage": "https://www.data.gov.qa/explore/dataset/public-transport-users/"
+            "sha256": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"
           }
         ],
         "binding": {
@@ -16777,8 +16687,7 @@
             "termsWords": "SYN-terms",
             "termsReadOn": "2026-01-02",
             "retrievalDate": "2026-01-02",
-            "sha256": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
-            "publisherPage": "https://www.data.gov.qa/explore/dataset/public-transport-users/"
+            "sha256": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"
           }
         ],
         "binding": {
@@ -16814,8 +16723,7 @@
             "termsWords": "SYN-terms",
             "termsReadOn": "2026-01-02",
             "retrievalDate": "2026-01-02",
-            "sha256": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
-            "publisherPage": "https://www.data.gov.qa/explore/dataset/public-transport-users/"
+            "sha256": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"
           }
         ],
         "binding": {
@@ -16851,8 +16759,7 @@
             "termsWords": "SYN-terms",
             "termsReadOn": "2026-01-02",
             "retrievalDate": "2026-01-02",
-            "sha256": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
-            "publisherPage": "https://www.data.gov.qa/explore/dataset/public-transport-users/"
+            "sha256": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"
           }
         ],
         "binding": {
@@ -16888,8 +16795,7 @@
             "termsWords": "SYN-terms",
             "termsReadOn": "2026-01-02",
             "retrievalDate": "2026-01-02",
-            "sha256": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
-            "publisherPage": "https://www.data.gov.qa/explore/dataset/public-transport-users/"
+            "sha256": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"
           }
         ],
         "binding": {
@@ -16925,8 +16831,7 @@
             "termsWords": "SYN-terms",
             "termsReadOn": "2026-01-02",
             "retrievalDate": "2026-01-02",
-            "sha256": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
-            "publisherPage": "https://www.data.gov.qa/explore/dataset/public-transport-users/"
+            "sha256": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"
           }
         ],
         "binding": {
@@ -16962,8 +16867,7 @@
             "termsWords": "SYN-terms",
             "termsReadOn": "2026-01-02",
             "retrievalDate": "2026-01-02",
-            "sha256": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
-            "publisherPage": "https://www.data.gov.qa/explore/dataset/public-transport-users/"
+            "sha256": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"
           }
         ],
         "binding": {
@@ -16999,8 +16903,7 @@
             "termsWords": "SYN-terms",
             "termsReadOn": "2026-01-02",
             "retrievalDate": "2026-01-02",
-            "sha256": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
-            "publisherPage": "https://www.data.gov.qa/explore/dataset/public-transport-users/"
+            "sha256": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"
           }
         ],
         "binding": {
@@ -17036,8 +16939,7 @@
             "termsWords": "SYN-terms",
             "termsReadOn": "2026-01-02",
             "retrievalDate": "2026-01-02",
-            "sha256": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
-            "publisherPage": "https://www.data.gov.qa/explore/dataset/public-transport-users/"
+            "sha256": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"
           }
         ],
         "binding": {
@@ -17073,8 +16975,7 @@
             "termsWords": "SYN-terms",
             "termsReadOn": "2026-01-02",
             "retrievalDate": "2026-01-02",
-            "sha256": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
-            "publisherPage": "https://www.data.gov.qa/explore/dataset/public-transport-users/"
+            "sha256": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"
           }
         ],
         "binding": {
@@ -17110,8 +17011,7 @@
             "termsWords": "SYN-terms",
             "termsReadOn": "2026-01-02",
             "retrievalDate": "2026-01-02",
-            "sha256": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
-            "publisherPage": "https://www.data.gov.qa/explore/dataset/public-transport-users/"
+            "sha256": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"
           }
         ],
         "binding": {
@@ -17147,8 +17047,7 @@
             "termsWords": "SYN-terms",
             "termsReadOn": "2026-01-02",
             "retrievalDate": "2026-01-02",
-            "sha256": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
-            "publisherPage": "https://www.data.gov.qa/explore/dataset/public-transport-users/"
+            "sha256": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"
           }
         ],
         "binding": {
@@ -17184,8 +17083,7 @@
             "termsWords": "SYN-terms",
             "termsReadOn": "2026-01-02",
             "retrievalDate": "2026-01-02",
-            "sha256": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
-            "publisherPage": "https://www.data.gov.qa/explore/dataset/public-transport-users/"
+            "sha256": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"
           }
         ],
         "binding": {
@@ -17221,8 +17119,7 @@
             "termsWords": "SYN-terms",
             "termsReadOn": "2026-01-02",
             "retrievalDate": "2026-01-02",
-            "sha256": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
-            "publisherPage": "https://www.data.gov.qa/explore/dataset/public-transport-users/"
+            "sha256": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"
           }
         ],
         "binding": {
@@ -17258,8 +17155,7 @@
             "termsWords": "SYN-terms",
             "termsReadOn": "2026-01-02",
             "retrievalDate": "2026-01-02",
-            "sha256": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
-            "publisherPage": "https://www.data.gov.qa/explore/dataset/public-transport-users/"
+            "sha256": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"
           }
         ],
         "binding": {
@@ -17295,8 +17191,7 @@
             "termsWords": "SYN-terms",
             "termsReadOn": "2026-01-02",
             "retrievalDate": "2026-01-02",
-            "sha256": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
-            "publisherPage": "https://www.data.gov.qa/explore/dataset/public-transport-users/"
+            "sha256": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"
           }
         ],
         "binding": {
@@ -17332,8 +17227,7 @@
             "termsWords": "SYN-terms",
             "termsReadOn": "2026-01-02",
             "retrievalDate": "2026-01-02",
-            "sha256": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
-            "publisherPage": "https://www.data.gov.qa/explore/dataset/public-transport-users/"
+            "sha256": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"
           }
         ],
         "binding": {
@@ -17369,8 +17263,7 @@
             "termsWords": "SYN-terms",
             "termsReadOn": "2026-01-02",
             "retrievalDate": "2026-01-02",
-            "sha256": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
-            "publisherPage": "https://www.data.gov.qa/explore/dataset/public-transport-users/"
+            "sha256": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"
           }
         ],
         "binding": {
