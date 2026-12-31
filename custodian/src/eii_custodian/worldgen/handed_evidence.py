@@ -6,12 +6,13 @@ these rules, and the fit's door holds every reader to the same rules.
 
 from __future__ import annotations
 
-from collections.abc import Iterable
+from collections.abc import Iterable, Mapping
 from dataclasses import fields, is_dataclass, replace
 from datetime import date, datetime
 from decimal import Decimal
 from fractions import Fraction
 from types import MappingProxyType
+from typing import cast
 
 from eii_custodian.worldgen.calibration.fit import CalibrationFitError, FitInputs
 from eii_custodian.worldgen.calibration.further import FurtherInputs, FurtherTable
@@ -47,7 +48,8 @@ def require_plain(*values: object) -> None:
     """Refuse a value that could read differently the second time.
 
     Only exact types of a closed list and the records of this package may stand
-    anywhere in the evidence: no iterator, no list, no subclass of any of them.
+    anywhere in the evidence: no iterator and no subclass of any of them. A plain
+    list may stand as a value of a mapping alone, the form of a stored document.
     """
     waiting = list(values)
     while waiting:
@@ -56,10 +58,12 @@ def require_plain(*values: object) -> None:
         if kind in _LEAVES:
             continue
         if kind in _MEMBERS:
-            waiting.extend(value)  # type: ignore[call-overload]
+            waiting.extend(cast("Iterable[object]", value))
         elif kind in _MAPPINGS:
-            for key, held in value.items():  # type: ignore[attr-defined]
-                waiting += [key, held]
+            document = cast("Mapping[object, object]", value)
+            for key, held in document.items():
+                # A document read back from its file holds its rows as plain lists.
+                waiting += [key, tuple(held) if type(held) is list else held]
         elif is_dataclass(kind) and kind.__module__.startswith("eii_custodian."):
             waiting.extend(getattr(value, field.name) for field in fields(kind))
         else:

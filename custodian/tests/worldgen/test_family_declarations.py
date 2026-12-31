@@ -25,7 +25,7 @@ from eii_custodian.worldgen.calibration.selection import (
     SourceChain,
 )
 from eii_custodian.worldgen.fit_inputs import fit_inputs
-from eii_custodian.worldgen.handed_evidence import declared_further
+from eii_custodian.worldgen.handed_evidence import declared_further, require_plain
 from eii_custodian.worldgen.wages.levels import MeanAdmission
 
 # Every figure below is invented for this test file.
@@ -769,6 +769,10 @@ class _Text(str):
     """A text that is not the plain type."""
 
 
+class _List(list):
+    """A list that is not the plain type."""
+
+
 class _Shares(tuple):
     """A tuple that is not the plain type."""
 
@@ -808,6 +812,15 @@ def test_the_whole_evidence_holds_plain_values_only(tmp_path, form):
     with pytest.raises(fit.CalibrationFitError, match=r"^FIT_INPUT$"):
         _fidelity(tmp_path, lambda _undeclared: inputs, **handed)
     assert sorted(path.name for path in tmp_path.iterdir()) == ["repo"]
+
+
+def test_a_stored_document_may_hold_plain_lists_and_nothing_else():
+    require_plain({"streams": ["one", "two"], "checks": []})
+    for rows in ([iter(())], [_Text("one")], [["one"]], _List(["one"])):
+        with pytest.raises(fit.CalibrationFitError, match=r"^FIT_INPUT$"):
+            require_plain({"streams": rows})
+    with pytest.raises(fit.CalibrationFitError, match=r"^FIT_INPUT$"):
+        require_plain(["one"])
 
 
 def test_every_field_of_the_evidence_was_looked_at_for_the_three_families():
