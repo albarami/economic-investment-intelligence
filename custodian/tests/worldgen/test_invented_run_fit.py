@@ -587,9 +587,9 @@ def test_undeclared_means_are_never_read_and_the_spread_still_is(
         selection=replace(config.selection, checks=checks),
     )
     seen = []
-    real = fidelity._handed_families
+    real = fidelity.handed_families
     monkeypatch.setattr(
-        fidelity, "_handed_families", lambda given: seen.append(given) or real(given)
+        fidelity, "handed_families", lambda given: seen.append(given) or real(given)
     )
     result = run_invented(again(ready, tmp_path, fit=undeclared))
     (given,) = seen
