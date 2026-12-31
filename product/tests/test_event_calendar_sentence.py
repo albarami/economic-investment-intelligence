@@ -6,12 +6,16 @@ import re
 import unicodedata
 from pathlib import Path
 
+import yaml
+
 from eii_product.assistant.catalogue.load import load_catalogue
 from eii_product.assistant.catalogue.schema import Catalogue
 
 ROOT = Path(__file__).resolve().parents[2]
 SHIPPED = ROOT / "product" / "assistant" / "catalogue"
 SOURCES = ROOT / "docs" / "04_PUBLIC_DATA_PACK.md"
+REGISTRY = ROOT / "custodian" / "publicdata" / "sources.yaml"
+MOVEMENT = ROOT / "custodian" / "src" / "eii_custodian" / "mobility"
 KEY = "event_calendar_used"
 ENGLISH = (
     "Dated events come from one calendar only, the Visit Qatar events calendar. "
@@ -47,3 +51,20 @@ def test_the_sentence_names_the_registered_calendar_in_both_languages() -> None:
     assert "Visit Qatar" in ARABIC
     for text in (ENGLISH, ARABIC):
         assert not any(unicodedata.category(character)[0] == "N" for character in text)
+
+
+def test_the_movement_program_names_no_other_event_calendar() -> None:
+    """The sentence says one calendar only; a second one in use turns this red."""
+    rows = yaml.safe_load(REGISTRY.read_text(encoding="utf-8"))["sources"]
+    calendars = {
+        row["source_id"]
+        for row in rows
+        if row.get("refetch", {}).get("family") == "event_pages"
+    }
+    assert len(calendars) > 1, calendars
+    words = {
+        word
+        for path in MOVEMENT.rglob("*.py")
+        for word in re.findall(r"\w+", path.read_text(encoding="utf-8"))
+    }
+    assert words & calendars == {"events_visit_qatar"}
