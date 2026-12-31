@@ -84,6 +84,19 @@ def _letters(text: str) -> str:
     return "".join(sign for sign in text.casefold() if sign.isalnum())
 
 
+def _only_labels(text: str, labels: tuple[str, ...]) -> bool:
+    """Whether the text is nothing but the labels, one after another, in any order.
+
+    The places that a run of whole labels can reach are followed from the start,
+    so labels that begin or end alike leave no rest behind.
+    """
+    reached = {0}
+    for place in range(len(text)):
+        if place in reached:
+            reached |= {place + len(x) for x in labels if text.startswith(x, place)}
+    return len(text) in reached
+
+
 def _definition(value: object, guests: str, nights: str) -> None:
     if type(value) is not dict or set(value) != _DEFINITION_FIELDS:
         raise ValueError
@@ -91,10 +104,7 @@ def _definition(value: object, guests: str, nights: str) -> None:
     if type(words) is not str:
         raise ValueError
     # The labels alone define nothing, in any order and with any signs between.
-    rest = _letters(words)
-    for label in sorted((_letters(guests), _letters(nights)), key=len, reverse=True):
-        rest = rest.replace(label, "")
-    if not rest:
+    if _only_labels(_letters(words), (_letters(guests), _letters(nights))):
         raise ValueError
     page = _whole(value["page"])
     if page < 1:

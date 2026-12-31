@@ -356,6 +356,29 @@ def test_the_definition(words):
         )
 
 
+@pytest.mark.parametrize("turned", [False, True])
+@pytest.mark.parametrize(
+    "words", ["AB ABA", "ABA AB", "ab, aba, ab", "ABAB ABA", "ABA", "AB AB AB"]
+)
+def test_labels_that_begin_alike_define_nothing_either(words, turned):
+    """No rest is left when one label ends inside the letters of the other."""
+    guests, nights = ("ABA", "AB") if turned else ("AB", "ABA")
+    rows = [
+        {**row, "year": row["year"].replace(GUESTS, guests).replace(NIGHTS, nights)}
+        for row in year_rows(YEAR)
+    ]
+    held = definition(words=words)
+    with pytest.raises(ValueError, match=r"^STAY_REVIEWED$"):
+        visitor_stay(
+            stay_files(rows=rows),
+            (),
+            reviewed(labels(guests_label=guests, nights_label=nights, definition=held)),
+        )
+    held = definition(words=words + " in the month")
+    value = labels(guests_label=guests, nights_label=nights, definition=held)
+    assert visitor_stay(stay_files(rows=rows), (), reviewed(value)) == Fraction(5, 2)
+
+
 def test_the_labels_with_one_more_word_reach_the_second_reader():
     """The program refuses bare labels; whether words say enough is read by a maker."""
     words = f"{NIGHTS} of all {GUESTS} in the month"
