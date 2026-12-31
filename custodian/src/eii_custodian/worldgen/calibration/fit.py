@@ -123,6 +123,8 @@ from eii_custodian.worldgen.zone_stock import _residents
 
 PASS = "PASS"
 OUT = "FIT_OUT_OF_TOLERANCE"
+# The codes that judge a value; every other code is a gap or a refusal.
+JUDGED = frozenset({PASS, OUT, "FIT_EXACT_MISMATCH"})
 UNDEFINED = "FIT_UNDEFINED"
 ANNUAL_AS_MONTHLY = "ANNUAL_AS_MONTHLY"
 UNSUPPORTED_COVERAGE = "UNSUPPORTED_COVERAGE"
@@ -1173,6 +1175,30 @@ def share_outcome(
     return aggregate_outcomes(outcomes)
 
 
+def _declared_mean_failures(
+    declared: tuple[PublicMeanDeclaration, ...], inputs: FitInputs
+) -> list[str]:
+    """The failures of the means that are declared, when another mean is not."""
+    if inputs.pay is None:
+        return []
+    held = tuple(
+        item
+        for item in inputs.pay.admissions
+        if public_means_gap(tuple(d for d in declared if d.admission == item), (item,))
+        is None
+    )
+    if not held:
+        return []
+    keys = {(item.source_id, item.category) for item in held}
+    codes = [pay_outcomes(replace(inputs.pay, admissions=held))["MEANS"]]
+    codes += [
+        matched_outcome(public, private, check_id, policy=policy)
+        for public, private, check_id, policy in inputs.matches
+        if check_id == "MEANS" and (public.source_id, public.group) in keys
+    ]
+    return [code for code in codes if code in JUDGED and code != PASS]
+
+
 def aggregate_outcomes(outcomes: Sequence[str]) -> str:
     if not outcomes:
         return "FIT_UNDEFINED"
@@ -1713,7 +1739,12 @@ def evaluate_fit(
             admitted = inputs.pay.admissions if inputs.pay is not None else ()
             gap = public_means_gap(plan.public_means, admitted)
             if gap is not None:
-                results["MEANS"].append(gap)
+                codes = results["MEANS"]
+                results["MEANS"] = [
+                    *(gap if code in JUDGED else code for code in codes),
+                    *_declared_mean_failures(plan.public_means, inputs),
+                    gap,
+                ]
         if inputs.people is not None:
             for people_id, people_code in people_outcomes(inputs.people).items():
                 if people_id in results:
@@ -1746,12 +1777,11 @@ def evaluate_fit(
             results["F20"] = [municipal_share_outcome(inputs.visitor_municipal_shares)]
         results.setdefault("EMPLOYMENT_GENDER", [gender_result])
         if plan.pay_checks is None:
-            judged = {PASS, OUT, "FIT_EXACT_MISMATCH"}
             for pay_id in PAY_CHECK_IDS:
                 # A judgement needs its declaration; a refusal beside it stands.
                 if codes := results.get(pay_id):
                     results[pay_id] = [
-                        "MISSING_DECLARATIONS" if code in judged else code
+                        "MISSING_DECLARATIONS" if code in JUDGED else code
                         for code in codes
                     ]
         checks, gaps = [], []

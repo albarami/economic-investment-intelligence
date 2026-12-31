@@ -909,6 +909,113 @@ def test_a_mean_declared_for_another_source_is_a_named_gap():
     assert _means_gap(another) == "MISSING_DECLARATIONS"
 
 
+def _means_state(evidence, declared, matches=()):
+    """The passed flag of MEANS, or the name of its gap."""
+    handed = dict(public_means=declared, pay_checks=declare_pay_checks())
+    inputs = fit.FitInputs(pay=evidence, matches=matches, **handed)
+    summary = evaluate(fit.prepare_fit(fit.load_roster(), **handed), inputs)
+    found = [row.passed for row in summary.checks if row.check_id == "MEANS"]
+    found += [row.gap_reason for row in summary.gaps if row.check_id == "MEANS"]
+    assert len(found) == 1
+    return found[0]
+
+
+def _far(evidence, *sources):
+    """The same evidence with the public means of these sources far outside."""
+    anchors = tuple(
+        replace(item, value=item.value * 9)
+        if item.consumer == "pay" and item.source_id in sources
+        else item
+        for item in evidence.selection.anchors
+    )
+    return replace(evidence, selection=replace(evidence.selection, anchors=anchors))
+
+
+def _other(declared, **change):
+    return tuple(
+        replace(item, admission=replace(item.admission, **change)) for item in declared
+    )
+
+
+def test_a_failed_mean_declared_for_another_source_is_a_gap_and_no_failure():
+    evidence = fit_inputs(**_complete_run()).pay
+    (admission,) = evidence.admissions
+    far = _far(evidence, admission.source_id)
+    written = _written(evidence.admissions)
+    assert fit.pay_outcomes(far)["MEANS"] == fit.OUT
+    assert _means_state(far, written) is False
+    another = _other(written, source_id="wage_ann")
+    assert _means_state(far, another) == "MISSING_DECLARATIONS"
+
+
+def test_a_mismatch_of_the_pay_rows_is_no_failure_of_an_undeclared_mean(monkeypatch):
+    evidence = fit_inputs(**_complete_run()).pay
+    code = {"SPREAD": "FIT_EXACT_MISMATCH", "MEANS": "FIT_EXACT_MISMATCH"}
+    monkeypatch.setattr(fit, "pay_outcomes", lambda _evidence: code)
+    written = _written(evidence.admissions)
+    assert _means_state(evidence, written) is False
+    another = _other(written, source_id="wage_ann")
+    assert _means_state(evidence, another) == "MISSING_DECLARATIONS"
+
+
+def test_a_refusal_of_the_means_stands_beside_the_gap(monkeypatch):
+    evidence = fit_inputs(**_complete_run()).pay
+    code = {"SPREAD": fit.PASS, "MEANS": "FIT_SOURCE_PRIORITY"}
+    monkeypatch.setattr(fit, "pay_outcomes", lambda _evidence: code)
+    another = _other(_written(evidence.admissions), source_id="wage_ann")
+    with pytest.raises(fit.CalibrationFitError, match=r"^FIT_SOURCE_PRIORITY$"):
+        _means_state(evidence, another)
+
+
+def test_a_declared_mean_that_failed_is_not_hidden_by_an_undeclared_one():
+    evidence = fit_inputs(**_complete_run()).pay
+    (first,) = evidence.admissions
+    second = replace(first, source_id="invented_second")
+    (anchor,) = (
+        item
+        for item in evidence.selection.anchors
+        if item.source_id == first.source_id
+        and item.group == first.category
+        and item.consumer == "pay"
+    )
+    chain = replace(anchor.chain, source_id=second.source_id)
+    twin = replace(anchor, source_id=second.source_id, chain=chain)
+    selection = replace(evidence.selection, anchors=(*evidence.selection.anchors, twin))
+    both = replace(evidence, admissions=(first, second), selection=selection)
+    one = _written((first,))
+    assert _means_state(both, _written((first, second))) is True
+    assert _means_state(both, one) == "MISSING_DECLARATIONS"
+    assert _means_state(_far(both, second.source_id), one) == "MISSING_DECLARATIONS"
+    assert _means_state(_far(both, first.source_id), one) is False
+
+
+def test_a_failed_match_counts_only_for_a_declared_mean():
+    evidence = fit_inputs(**_complete_run()).pay
+    (admission,) = evidence.admissions
+    public, private = _match()
+    group = admission.category
+    private = replace(private, value=Decimal(5000), group=group)
+    policy = fit.SourcePolicy()
+
+    def match(source):
+        chain = replace(public.chain, source_id=source)
+        sides = (
+            replace(side, source_id=source, chain=chain, group=group)
+            for side in (public, private)
+        )
+        return ((*sides, "MEANS", policy),)
+
+    own, other = match(admission.source_id), match("wage_ann")
+    assert fit.matched_outcome(*own[0][:3], policy=policy) == fit.OUT
+    written = _written(evidence.admissions)
+    more = _written((*evidence.admissions, INVENTED_MEAN))
+    another = _other(written, source_id="wage_ann")
+    assert _means_state(evidence, written, own) is False
+    assert _means_state(evidence, more, own) is False
+    assert _means_state(evidence, more, other) == "MISSING_DECLARATIONS"
+    assert _means_state(evidence, another, own) == "MISSING_DECLARATIONS"
+
+
 def test_one_mean_more_or_twice_the_same_mean_is_a_named_gap():
     def more(admissions):
         return _written((*admissions, INVENTED_MEAN))
