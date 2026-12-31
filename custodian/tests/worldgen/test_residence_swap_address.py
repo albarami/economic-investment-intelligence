@@ -505,3 +505,38 @@ def test_t9_version_and_unused_row_bind_the_receipt(tmp_path: Path) -> None:
     assert len({table.sha256 for table in (MAP, changed, versioned)}) == 3
     assert_same_bytes(outputs[0], outputs[1])
     assert_same_bytes(outputs[0], outputs[2])
+
+
+@pytest.mark.parametrize(
+    "real_input,reason",
+    [(True, "address_receipt_keys"), (False, "address_input")],
+    ids=["real-input", "stand-in"],
+)
+def test_address_step_preserves_world_refusal(tmp_path: Path, real_input, reason):
+    table = replace(MAP, sha256="0" * 64) if real_input else MAP
+    request = _request(tmp_path, table=table)
+    original = address.resolve_homes
+    first_refusals = []
+
+    def resolve(homes, handed_map):
+        try:
+            if not real_input:
+                raise WorldRefusal(reason)
+            return original(homes, handed_map)
+        except WorldRefusal as refusal:
+            first_refusals.append(refusal)
+            raise
+
+    returned = None
+    with patch.object(address, "resolve_homes", side_effect=resolve) as resolver:
+        try:
+            residence_swap._resolve_rows(request)
+        except Exception as refusal:
+            returned = refusal
+    assert resolver.call_count == 1
+    assert len(first_refusals) == 1
+    assert first_refusals[0].args == (reason,)
+    assert type(returned) is SwapRefusal
+    assert returned.reason == reason
+    assert returned.args == (reason,)
+    assert returned.__cause__ is first_refusals[0]
