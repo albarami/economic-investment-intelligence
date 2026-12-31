@@ -16,6 +16,11 @@ from eii_custodian.worldgen.calibration.month_shape import (
     visitor_month_shape,
 )
 from eii_custodian.worldgen.calibration.month_shape import UNIT as MONTH_UNIT
+from eii_custodian.worldgen.calibration.weekly_hours import (
+    SECTIONS,
+    weekly_hours_by_section,
+)
+from eii_custodian.worldgen.calibration.weekly_hours import UNIT as HOURS_UNIT
 
 
 def _file(
@@ -144,5 +149,17 @@ PUBLIC_ENTRIES: tuple[ComputedRow, ...] = (
         MONTH_UNIT,
         ("month", MONTH_INDEX),
         True,
+    ),
+    # The list of names and sections is proposed; another maker reads it before use.
+    ComputedRow(
+        "mob.weekly_hours_by_activity",
+        "weekly_hours_by_section",
+        "v1",
+        weekly_hours_by_section,
+        ("work_hours_act",),
+        ("S14",),
+        HOURS_UNIT,
+        ("isic_section", SECTIONS),
+        False,
     ),
 )

@@ -24,7 +24,12 @@ from eii_custodian.worldgen.computed_run import run_computed
 from eii_custodian.worldgen.sealed import canonical
 
 KEYS = ("mob.hotel_occupancy", "mob.summer_discretionary_proxy")
-READY = (*KEYS, "mob.visitor_share_by_municipality", "mob.visitor_month_shape")
+READY = (
+    *KEYS,
+    "mob.visitor_share_by_municipality",
+    "mob.visitor_month_shape",
+    "mob.weekly_hours_by_activity",
+)
 SOURCES = ("hotel_segment", "transit_monthly")
 MARKS = ("S36", "S15")
 UNITS = (
@@ -68,12 +73,14 @@ def test_closed_rows():
         "summer_rider_ratio",
         "municipal_hotel_shares",
         "museum_month_shape",
+        "weekly_hours_by_section",
     )
     assert tuple(row.function for row in rows) == (
         public_entries.hotel_occupancy,
         public_entries.summer_discretionary_proxy,
         public_entries.hotel_share_by_municipality,
         public_entries.visitor_month_shape,
+        public_entries.weekly_hours_by_section,
     )
     for index, row in enumerate(rows[:2]):
         assert row.version == "v1"
@@ -98,6 +105,13 @@ def test_closed_rows():
     assert months.unit == "share of the visits of a year"
     assert months.result[0] == "month"
     assert months.needs_complete_years is True
+    hours = rows[4]
+    assert hours.version == "v1"
+    assert hours.source_keys == ("work_hours_act",)
+    assert hours.source_ids == ("S14",)
+    assert hours.unit == "average actual hours in a week for each employed person"
+    assert hours.result[0] == "isic_section"
+    assert hours.needs_complete_years is False
 
 
 @pytest.mark.parametrize("index", [0, 1])
