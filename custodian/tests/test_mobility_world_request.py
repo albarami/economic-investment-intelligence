@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import json
 from contextlib import contextmanager
-from dataclasses import FrozenInstanceError, replace
+from dataclasses import FrozenInstanceError, fields, replace
 from decimal import Decimal
 from fractions import Fraction
 from pathlib import Path
@@ -50,7 +50,12 @@ from eii_custodian.mobility.models import (
     MobilityRefusal,
 )
 from eii_custodian.mobility.visitors import GUEST_KEY, ROOM_KEY, fraction_to_decimal
-from eii_custodian.mobility.world_request import movement_request
+from eii_custodian.mobility.world_request import (
+    MovementRequest,
+    PlaceInputs,
+    RunInputs,
+    movement_request,
+)
 
 ZONE_A = "zone-alpha"
 ZONE_B = "zone-beta"
@@ -200,8 +205,20 @@ def _parts(directory: Path, **changed: object) -> dict[str, object]:
     return found
 
 
+def _ask(**parts: object) -> MovementRequest:
+    """Give the run and the places their own object and the rest by name."""
+
+    def taken(kind: type) -> dict[str, object]:
+        names = {item.name for item in fields(kind)}
+        return {name: parts.pop(name) for name in sorted(names & parts.keys())}
+
+    run = RunInputs(**taken(RunInputs))  # type: ignore[arg-type]
+    places = PlaceInputs(**taken(PlaceInputs))  # type: ignore[arg-type]
+    return movement_request(run=run, places=places, **parts)  # type: ignore[arg-type]
+
+
 def _make(directory: Path, **changed: object):
-    return movement_request(**_parts(directory, **changed)).request  # type: ignore[arg-type]
+    return _ask(**_parts(directory, **changed)).request
 
 
 def _refusal(directory: Path, reason: str, **changed: object) -> None:
@@ -341,7 +358,7 @@ def test_place_file_is_opened_exactly_once(tmp_path, monkeypatch):
         return original(path, *args, **kwargs)
 
     monkeypatch.setattr(Path, "open", opened)
-    movement_request(**parts)
+    _ask(**parts)
     assert len(openings) == 1
 
 
@@ -369,7 +386,7 @@ def test_exchange_after_read_keeps_first_visitors_and_attraction(tmp_path, monke
                 output.write(exchanged if len(reads) == 1 else first)
 
     monkeypatch.setattr(Path, "open", opened)
-    result = movement_request(**parts)
+    result = _ask(**parts)
     request = getattr(result, "request", result)
     assert tuple(row.visitors for row in request.stocks) == (Decimal(1), Decimal(2))
     assert request.calibration.attraction == (
@@ -387,7 +404,7 @@ def test_repeated_zone_stock_refuses_before_read(tmp_path, monkeypatch):
 
     monkeypatch.setattr(Path, "open", no_open)
     with pytest.raises(MobilityRefusal, match=r"^repeated_row$"):
-        movement_request(**parts)
+        _ask(**parts)
 
 
 @pytest.mark.parametrize("handed", ("visitors", "attraction", "weights"))
@@ -411,7 +428,7 @@ def test_handed_values_refuse_without_opening_any_file(tmp_path, monkeypatch, ha
 
     monkeypatch.setattr(Path, "open", no_open)
     with pytest.raises(MobilityRefusal, match=r"^missing_calibration$"):
-        movement_request(**parts)
+        _ask(**parts)
 
 
 def test_evidence_is_the_exact_frozen_producer_results(tmp_path, monkeypatch):
@@ -439,7 +456,7 @@ def test_evidence_is_the_exact_frozen_producer_results(tmp_path, monkeypatch):
 
     monkeypatch.setattr(world, "cell_pull", pull)
     monkeypatch.setattr(world, "visitor_levels_from_rows", visitors)
-    result = movement_request(**parts)
+    result = _ask(**parts)
     assert hasattr(result, "request"), "movement result must retain its evidence"
     assert result.pull is pulls[0]
     assert result.visitors is levels[0]
@@ -466,7 +483,7 @@ def test_evidence_is_the_exact_frozen_producer_results(tmp_path, monkeypatch):
 
 def test_municipality_without_lodging_keeps_all_places_and_fallback_code(tmp_path):
     rows = tuple((key, "SYN-eatery", cell) for key, _, cell in FIRST_PLACES)
-    result = movement_request(**_parts(tmp_path, places_path=_places(tmp_path, rows)))
+    result = _ask(**_parts(tmp_path, places_path=_places(tmp_path, rows)))
     assert hasattr(result, "visitors"), "fallback evidence must survive"
     assert result.visitors.fallback_codes == (MUNICIPALITY,)
     assert result.visitors.cell_visitors == (
@@ -501,7 +518,7 @@ def test_r4_an_unreadable_place_file_is_refused(tmp_path: Path) -> None:
     missing = tmp_path / "absent.jsonl"
     parts = _parts(tmp_path, places_path=missing)
     with pytest.raises(MobilityRefusal, match=r"^input_unreadable$") as caught:
-        movement_request(**parts)
+        _ask(**parts)
     assert caught.value.__context__ is None
     assert caught.value.__cause__ is None
     assert str(missing) not in repr((caught.value.args, caught.value.__dict__))
@@ -571,15 +588,28 @@ def _assert_exact_built_visitor_totals(request):
         assert actual == Fraction(3)
 
 
-@pytest.mark.parametrize("change", ("missing", "extra"))
-def test_keyword_schema_stays_closed(tmp_path, change):
+@pytest.mark.parametrize(
+    ("change", "words"),
+    (
+        ("hotels", r"missing 1 required positional argument: 'hotels'$"),
+        ("frame", r"missing 1 required keyword-only argument: 'frame'$"),
+        ("unexpected", r"got an unexpected keyword argument 'unexpected'$"),
+    ),
+)
+def test_keyword_schema_stays_closed(tmp_path, monkeypatch, change, words):
+    """The call itself refuses, names the argument alone and opens no file."""
     parts = _parts(tmp_path)
-    if change == "missing":
-        del parts["hotels"]
+    if change in parts:
+        del parts[change]
     else:
-        parts["unexpected"] = None
-    with pytest.raises(MobilityRefusal, match=r"^input_shape$"):
-        movement_request(**parts)
+        parts[change] = None
+
+    def no_open(*args, **kwargs):
+        pytest.fail("file opened before the call was refused")
+
+    monkeypatch.setattr(Path, "open", no_open)
+    with pytest.raises(TypeError, match=words):
+        _ask(**parts)
 
 
 @pytest.mark.parametrize(
@@ -601,7 +631,7 @@ def test_missing_parts_refuse_before_any_file(tmp_path, monkeypatch, missing):
 
     monkeypatch.setattr(Path, "open", no_open)
     with pytest.raises(MobilityRefusal, match=r"^missing_calibration$"):
-        movement_request(**parts)
+        _ask(**parts)
 
 
 @pytest.mark.parametrize("outside", (False, True))
@@ -620,4 +650,4 @@ def test_zone_coverage_refuses_before_cell_pull(tmp_path, monkeypatch, outside):
 
     monkeypatch.setattr(world, "cell_pull", no_pull)
     with pytest.raises(MobilityRefusal, match=r"^missing_calibration$"):
-        movement_request(**parts)
+        _ask(**parts)

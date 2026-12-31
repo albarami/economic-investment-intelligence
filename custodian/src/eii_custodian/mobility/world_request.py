@@ -6,7 +6,6 @@ from collections.abc import Mapping
 from dataclasses import dataclass, replace
 from fractions import Fraction
 from pathlib import Path
-from typing import TypedDict, Unpack
 
 from eii_custodian.mobility.cell_weights import (
     CellCount,
@@ -34,7 +33,7 @@ from eii_custodian.mobility.models import (
     VerifiedPublicCache,
     ZoneStock,
 )
-from eii_custodian.mobility.place_counts import read_places
+from eii_custodian.mobility.place_counts import PlaceRow, read_places
 from eii_custodian.mobility.visitor_places import visitor_levels_from_rows
 from eii_custodian.mobility.visitors import (
     RoomGuestCarry,
@@ -43,41 +42,33 @@ from eii_custodian.mobility.visitors import (
 )
 
 
-class MovementParts(TypedDict):
-    """Existing keyword inputs, closed while separating assembly steps."""
+@dataclass(frozen=True)
+class RunInputs:
+    """The files, the gate and the metadata of one run."""
 
     rules_path: Path
     gate_record: Mapping[str, object]
     manifest_path: Path
     events_path: Path
-    frame: tuple[FrameCell, ...]
-    stocks: tuple[ZoneStock, ...]
-    labour: tuple[LabourPlacement, ...]
-    costs: tuple[TravelCost, ...]
-    calibration: Calibration
-    nationality: tuple[NationalityCount, ...]
-    age_chain: SourceChain
-    events: dict[str, EventNumbers]
     metadata: BuildMetadata
-    hotels: SourceChain | None
-    occupancy: SourceChain | None
+
+
+@dataclass(frozen=True)
+class PlaceInputs:
+    """What the place file, the homes and the jobs of the cells are read with."""
+
     places_path: Path
     reviewed_categories: frozenset[str]
     lodging_categories: frozenset[str]
+    hotels: SourceChain | None
+    occupancy: SourceChain | None
+    carry: RoomGuestCarry | None
+    venue_keys: frozenset[str]
     mapping: GroupTable | None
     sweep_points: Mapping[str, str]
     homes: tuple[CellCount, ...]
     jobs: tuple[CellCount, ...]
     jobs_without_cell: int
-    carry: RoomGuestCarry | None
-    venue_keys: frozenset[str]
-    visitor_seasons: BoundSeasons | None
-    dated_events: BoundEvents | None
-    home_zone: tuple[HomeZoneCount, ...]
-    public_cache: VerifiedPublicCache | None
-    nationality_groups: tuple[str, ...] | None
-    arrivals_chain: SourceChain | None
-    cell_weights: tuple[CellWeight, ...]
 
 
 @dataclass(frozen=True)
@@ -89,95 +80,97 @@ class MovementRequest:
     visitors: VisitorLevels
 
 
-@dataclass(frozen=True)
-class _Ready:
-    hotels: SourceChain
-    occupancy: SourceChain
-    mapping: GroupTable
-    visitor_seasons: BoundSeasons
-    dated_events: BoundEvents
-    public_cache: VerifiedPublicCache
-
-
 def movement_request(
     *,
+    run: RunInputs,
+    places: PlaceInputs,
+    frame: tuple[FrameCell, ...],
+    stocks: tuple[ZoneStock, ...],
+    labour: tuple[LabourPlacement, ...],
+    costs: tuple[TravelCost, ...],
+    calibration: Calibration,
+    nationality: tuple[NationalityCount, ...],
+    age_chain: SourceChain,
+    events: dict[str, EventNumbers],
+    visitor_seasons: BoundSeasons | None,
+    dated_events: BoundEvents | None,
+    home_zone: tuple[HomeZoneCount, ...],
+    public_cache: VerifiedPublicCache | None,
+    nationality_groups: tuple[str, ...] | None,
+    arrivals_chain: SourceChain | None,
+    cell_weights: tuple[CellWeight, ...],
     refused_keys: frozenset[str] = S1_UNWRITTEN,
-    **parts: Unpack[MovementParts],
 ) -> MovementRequest:
     """Read places once and hand those same rows to both tested producers."""
-    if parts.keys() != MovementParts.__required_keys__:
-        raise MobilityRefusal("input_shape")
-    _refuse_handed(parts["stocks"], parts["calibration"], parts["cell_weights"])
-    ready = _Ready(
-        _required(parts["hotels"]),
-        _required(parts["occupancy"]),
-        _required(parts["mapping"]),
-        _required(parts["visitor_seasons"]),
-        _required(parts["dated_events"]),
-        _required(parts["public_cache"]),
+    _refuse_handed(stocks, calibration, cell_weights)
+    hotels, occupancy = _required(places.hotels), _required(places.occupancy)
+    mapping = _required(places.mapping)
+    request = PresenceRequest(
+        rules_path=run.rules_path,
+        gate_record=run.gate_record,
+        manifest_path=run.manifest_path,
+        events_path=run.events_path,
+        frame=frame,
+        stocks=stocks,
+        labour=labour,
+        costs=costs,
+        calibration=calibration,
+        nationality=nationality,
+        age_chain=age_chain,
+        events=events,
+        metadata=run.metadata,
+        nationality_groups=nationality_groups,
+        arrivals_chain=arrivals_chain,
+        visitor_seasons=_required(visitor_seasons),
+        dated_events=_required(dated_events),
+        home_zone=home_zone,
+        public_cache=_required(public_cache),
     )
-    places = read_places(parts["places_path"])
+    rows = read_places(places.places_path)
     levels = visitor_levels_from_rows(
-        ready.hotels,
-        ready.occupancy,
-        parts["manifest_path"],
-        parts["frame"],
-        places,
-        parts["reviewed_categories"],
-        parts["lodging_categories"],
+        hotels,
+        occupancy,
+        run.manifest_path,
+        frame,
+        rows,
+        places.reviewed_categories,
+        places.lodging_categories,
         refused_keys=refused_keys,
-        carry=parts["carry"],
-        venue_keys=parts["venue_keys"],
+        carry=places.carry,
+        venue_keys=places.venue_keys,
     )
-    filled = _stocks_with_visitors(
-        parts["stocks"], parts["frame"], levels.zone_visitors
-    )
+    return _with_places(request, places, mapping, rows, levels)
+
+
+def _with_places(
+    request: PresenceRequest,
+    inputs: PlaceInputs,
+    mapping: GroupTable,
+    rows: tuple[PlaceRow, ...],
+    levels: VisitorLevels,
+) -> MovementRequest:
+    """Write the visitors, the attraction and the cell weights into the request."""
+    filled = _stocks_with_visitors(request.stocks, request.frame, levels.zone_visitors)
     pull = cell_pull(
-        frame=parts["frame"],
+        frame=request.frame,
         stocks=filled,
-        homes=parts["homes"],
-        jobs=parts["jobs"],
-        jobs_without_cell=parts["jobs_without_cell"],
-        places=places,
-        mapping=ready.mapping,
-        manifest=parts["manifest_path"],
-        sweep_points=parts["sweep_points"],
+        homes=inputs.homes,
+        jobs=inputs.jobs,
+        jobs_without_cell=inputs.jobs_without_cell,
+        places=rows,
+        mapping=mapping,
+        manifest=request.manifest_path,
+        sweep_points=inputs.sweep_points,
     )
     weights = (*pull.cell_weights, *levels.cell_weights)
     once(tuple((row.zone, row.cell, row.kind) for row in weights))
-    request = _presence_request(parts, ready, filled, pull, weights)
-    return MovementRequest(request, pull, levels)
-
-
-def _presence_request(
-    parts: MovementParts,
-    ready: _Ready,
-    filled: tuple[ZoneStock, ...],
-    pull: CellPull,
-    weights: tuple[CellWeight, ...],
-) -> PresenceRequest:
-    return PresenceRequest(
-        rules_path=parts["rules_path"],
-        gate_record=parts["gate_record"],
-        manifest_path=parts["manifest_path"],
-        events_path=parts["events_path"],
-        frame=parts["frame"],
+    ready = replace(
+        request,
         stocks=filled,
-        labour=parts["labour"],
-        costs=parts["costs"],
-        calibration=replace(parts["calibration"], attraction=pull.attraction),
-        nationality=parts["nationality"],
-        age_chain=parts["age_chain"],
-        events=parts["events"],
-        metadata=parts["metadata"],
+        calibration=replace(request.calibration, attraction=pull.attraction),
         cell_weights=weights,
-        nationality_groups=parts["nationality_groups"],
-        arrivals_chain=parts["arrivals_chain"],
-        visitor_seasons=ready.visitor_seasons,
-        dated_events=ready.dated_events,
-        home_zone=parts["home_zone"],
-        public_cache=ready.public_cache,
     )
+    return MovementRequest(ready, pull, levels)
 
 
 def _refuse_handed(
