@@ -610,6 +610,14 @@ These come in addition to the one plant per value above. All are executable deri
 - The values that stay open keep their gap rows, so S4-T12 acceptance stays incomplete until they close.
 - The work stays beside the S2 critical path and does not block it.
 
+## Addition of 2026-12-31: what "only in this task" covers
+
+This addition changes no value, tolerance, method, plant or acceptance of this record, and it adds no box and ticks none. It says how one clause of the S4-T12 amendment line in TASKS.md is read: "`custodian/mobility/scorecard.yaml`, the calibration manifest and the fit roster change only in this task".
+
+1. The clause controls the fit values and the tolerances of this record. In the scorecard, the calibration manifest, the fit roster and the test constants they change only through S4-T12.
+2. Entries of the same files other than the fit values and tolerances of this record, which another task names as its own, S4-T03 and S4-T07 among them, change in that task.
+3. The guards on how a value was derived, and their tests, stay as they are.
+
 ## Open points for the owner (r2; r3) and the defaults accepted
 
 The owner's plain yes of 2026-11-19 accepted the stated default of every point below, as the lead's question of 2026-11-19 01:53 listed them. Each point keeps its text and adds the default accepted. A point whose default is to stay open stays open as written.

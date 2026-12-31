@@ -59,6 +59,18 @@ An invented example: a municipality has 1,000 residents, 600, 300 and 100 in the
 
 A published split after 2020, or another default, range or sweep, needs a new decision record. To roll back, revert this record and its four amendments in one reviewed pull request.
 
+## Addition of 2026-12-31: what the census table counts
+
+This is the dated note that the Consequences of this record ask for. It confirms the table and the four points that the record asks for, from the publisher's titles, the source registry and the reader of the table. It changes no value, tolerance, item or box, and it does not make F3 pass.
+
+1. **The table.** `census_hh_type_2020`, "Population by type of household, gender and place of residence on the census night, December 2020", National Planning Council, CC BY 4.0. It feeds `pub_census_night_people`.
+2. **The fields.** Year, place, household type, gender and value; the place, the type and the gender each stand in Arabic and in English. The two rows for women and men are added up before a row is kept, and no split goes further.
+3. **What is counted.** Persons who were counted on the census night, not households and not dwellings. Only the years 2015 and 2020 are loaded; the other years repeat one of these, and 2014 is left out because the source does not explain it.
+4. **The household types.** There are three: households, labour camps, and public housing. They stand for `family_housing`, `labour_accommodation` and `institution`. That public housing stands for institutions stays the assumption named under "Not decided here".
+5. **The places.** The municipalities of the census. The publisher calls the field the place of residence on the census night. That is where a person was counted that night. It is not shown that this is the usual home.
+
+Point 5 leaves the first question under "Not decided here" open, so F3 stays withheld until a further record accepts the count of that night as the base of the 2020 shares. The two zone tables of the same census, `census_zone_hh` and `census_zone_lab`, are not covered by this note: their unit is not stated by the source, and they give no number of persons.
+
 ## Sources
 
 - The plan S4L2-T12HHFITFIX.p2, section 3, approved by S4L2-T12HHFITFIXRD.rv1 on 2026-12-23 (project records held outside this repository), and lead 1's answers to its questions of the same day.
