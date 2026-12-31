@@ -3,7 +3,9 @@
 from __future__ import annotations
 
 import io
+import json
 import os
+import stat
 import subprocess
 import sys
 import tempfile
@@ -675,6 +677,66 @@ class WorldAdmissionRules(unittest.TestCase):
                         with self.assertRaises(world_inputs.WorldInputError) as caught:
                             world_inputs.admit("build-world", env)
                         self.assertEqual(caught.exception.code, "WORLD_INPUT_SETTING")
+
+    def test_no_folder_above_the_repository_is_admitted(self) -> None:
+        with _outside_folder() as raw:
+            above = Path(raw) / "invented-above"
+            root = above / "invented-between" / "invented-repository"
+            root.mkdir(parents=True)
+            with patch("sandbox_launch.ROOT", root):
+                for folder in (root.parent, above):
+                    with self.subTest(folder=folder.name):
+                        env = _RecordEnv({tables.WORLD_SETTING: str(folder)})
+                        with self.assertRaises(world_inputs.WorldInputError) as caught:
+                            world_inputs.admit("build-world", env)
+                        self.assertEqual(caught.exception.code, "WORLD_INPUT_SETTING")
+
+    def test_a_role_or_a_name_twice_in_the_answer_is_refused(self) -> None:
+        first = [["companies", "companies.csv"], ["workforce", "workforce.csv"]]
+        one = ["nationality_mix", "invented-one.csv"]
+        cases = {
+            "a role with two names": ["nationality_mix", "invented-two.csv"],
+            "a name under two roles": ["salary_spread", "invented-one.csv"],
+        }
+        digest = "a" * 64
+        for label, second in {"neither": None, **cases}.items():
+            members = [*first, one, *([] if second is None else [second])]
+            payload = json.dumps({"digest": digest, "members": members}).encode()
+            with self.subTest(label=label):
+                if second is None:
+                    expected = (digest, [(role, name) for role, name in members])
+                    self.assertEqual(world_inputs._parse_step_one(payload), expected)
+                    continue
+                with self.assertRaises(world_inputs.WorldInputError) as caught:
+                    world_inputs._parse_step_one(payload)
+                self.assertEqual(caught.exception.code, "WORLD_INPUT_MEMBER")
+                self.assertIsNone(caught.exception.__context__)
+
+    def test_a_seen_object_and_another_device_are_each_refused(self) -> None:
+        with _outside_folder() as raw:
+            folder = Path(raw)
+            (folder / "companies.csv").write_text("invented\n", encoding="utf-8")
+            member = os.open(folder / "companies.csv", os.O_PATH | os.O_CLOEXEC)
+            self.addCleanup(os.close, member)
+            own = os.stat(folder)
+            status = os.fstat(member)
+            values = list(own)
+            values[stat.ST_DEV] += 1
+            identity = (status.st_dev, status.st_ino)
+            seen: set[tuple[int, int]] = set()
+            world_inputs._judge_member(member, folder, own, "companies.csv", seen)
+            self.assertEqual(seen, {identity})
+            cases: dict[str, tuple[os.stat_result, set[tuple[int, int]]]] = {
+                "the same object once more": (own, {identity}),
+                "another device": (os.stat_result(values), set()),
+            }
+            for label, (place, before) in cases.items():
+                with self.subTest(label=label):
+                    with self.assertRaises(world_inputs.WorldInputError) as caught:
+                        world_inputs._judge_member(
+                            member, folder, place, "companies.csv", before
+                        )
+                    self.assertEqual(caught.exception.code, "WORLD_INPUT_ALIAS")
 
     def test_a_refused_answer_keeps_no_byte_of_it(self) -> None:
         cases = (
