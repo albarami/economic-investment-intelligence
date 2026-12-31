@@ -78786,3 +78786,56 @@ Three faults were planted against the two edits. A key taken out of the shared l
 **Not claimed.** No task finished, no gate and no release. No value of the simulated world changes. The world build stays shut. OI-606 stays open.
 
 **Not run when this was written.** The three page audits in a real browser on the new runs, which the hosted checks do; the hosted checks and the whole test on the head that holds this entry.
+
+## Release sixteen, first request: the join (2027-01-01)
+
+Base: `1103af5f05a2`, the head of request 566 (train twenty-two of slice four). Lead 1 joined it; Claude (Anthropic) is the maker of the join. The pieces were joined before, on 30 and 31 December, and stand here with the server and page of release fifteen beneath them. The card of visits comes in a second request that changes no file under `custodian/`.
+
+The third column names the last read of each piece and the maker of the reader, not of the builder. The early commits were read under their older numbers. Three reads confirm that the numbers changed and the lines did not: S3L2-SIXTEENJOINRD.rv1 (Moonshot AI), S4L3-SIXTEENMOVERD.rv1 and S4L3-SIXTEENREADRD.rv1 (both OpenAI), all APPROVED.
+
+| Commits here | What | Last read, APPROVED |
+|---|---|---|
+| `d1b3dfb5`, `875418315e48`, `99011d4d` | the service areas of the health centres name their own dataset (S2-T19) | S3L2-HEALTHAREARD.rv3 (Google) |
+| `4ab4ca83` | the held references name their records without the word of a file link (S2-T19) | S3L1-R16LINKNAMERD.rv1 (Google) |
+| `0caa1c06` | two texts of the source link, two of the guide and three labels in formal wording (S3-T39) | S3L2-TABWORDSRD.rv2 (Moonshot AI) |
+| `e1619fa7`, `b531fced`, `2429f292` | the cards of riders of public transport and of sizes of workplaces, with the publisher's names (S3-T38, S6-T03, S7-T07) | S3L2-PAGEFIGURESRD.rv3 (Moonshot AI); S3L2-PAGETESTSRD.rv1 (OpenAI) |
+| `23f59ba8`, `92c45c9b`, `f7c2fa69` | the search by building numbers no longer waits for an outside map (S3-T31) | S3L2-SEARCHSWITCHRD.rv3 (Moonshot AI) |
+| `74d84ffa`, `1ba4f9d3`, `0b87c73e` | two compared places, tests only (S3-T31, S3-T33) | S3L2-COMPAREPAIRRD.rv2 (Moonshot AI) |
+| `651919b7`, `696c07c4` | monthly asking rents are read strictly (S6-T40, box 9 in part) | S3L2-RENTMEDIANSRD.rv2 (OpenAI) |
+| `58471be0`, `37b36123` | an Arabic district name comes with its numbers (S3-T12) | S3L2-LANDNUMBERSRD.rv2 (Moonshot AI) |
+| `77dd51fc`, `decaf20c` | a visit that never came back makes room for a new one (S3-T46) | S3L2-VISITSBACKRD.rv1, S3L2-VISITSBACKMORERD.rv2 (OpenAI) |
+| `ae642444` | the health warnings of the service reach a bounded file (S3-T28, OPS-39) | S3L2-HEALTHLINERD.rv1 (Moonshot AI) |
+| `bbb37efb`, `206a4180`, `d1beeb96` | each naming slot of a pressed place holds its own figure (S3-T40) | S3L2-NAMEDFACTRD.rv4 (Google) |
+| `4005f579`, `96bf788f`, `2e37629b` | both ends of a published range of guide prices, server (S3-T40) | S3L2-RANGEPOINTRD.rv3 (OpenAI); S3L2-RANGEGROUNDRD.rv1 (Moonshot AI) |
+| `db3d9275`, `c85e1e26` | the same range and the growth of a zone on the card | S3L2-RANGEZONERD.rv3 (Moonshot AI) |
+| `2104cf8b`, `916609c7`, `4d15f44b` | the words over the guide prices are checked apart from their maker (S3-T40) | S3L2-PRICEAPARTRDC.rv2 (Google) |
+| `996a9d6a`, `94764fe2`, `6050eae1` | choose a place by its name while typing (S3-T31, S3-T39) | S3L2-CHOOSENAMERD.rv2 (Moonshot AI) |
+| `15d3641a`, `32b7ccdb` | the search field stays in view over the keyboard of a phone (S3-T31, S3-T35) | S3L1-PHONEPRESSRD.rv1 (OpenAI) |
+| `cc702e9f` | the opening audit runs in four launches (S3-T10) | S3L2-AUDITFOURRD.rv1 (Moonshot AI) |
+| `f3feed79` | one test case in a file of its own (S3-T40) | S3L3-HERESPLITRD.rv4 (Google) |
+| `cbd009f2`, `bfb6c418`, `2722e6c4` | recorded answers and the two cards on the page of release fifteen | S3L1-FORCED16KRD.rv2 (Moonshot AI) |
+| `def216c4`, `f91ef65c`, `2b066278`, `ed32f57d`, `4bbb88ba` | one new receipt for the census night, for release sixteen alone (S3-T28, decision 0321) | S3L1-CENSUSKEYRD.rv1 (OpenAI) |
+| `35dd777c`, `8672c060` | a municipality is found by its short name (S3-T39, decision 0316) | S3L3-DOHASEARCHRD.rv2 (OpenAI) |
+| `8b161292`, `aa3bb2c5` | a key for the plain map layers on the phone (S3-T39, S3-T40) | S3L3-PAGEFOURRD.rv1 (Moonshot AI) |
+| `3e3ab4cc`, `2fc3f6d2`, `964828a3` | the start check and the mount read all table files on one reader (S3-T28) | S3L3-ONEREADERRD.rv4 (Google) |
+| `793348e3` | the recorded card answers follow the words of the server on main | S4L2-THREECARDSRD.rv2 (Google) |
+
+**Not read by another maker when this was written.** The first group goes to a read of its own, the others to the read of the join:
+
+- `c45b4d14`, `2f30e352`, `6907c0dd`, `f14ffb7b`: small and short windows, the guide's missing and done marks, and the link to the publisher's own page with decision 0304. Their builder's maker is OpenAI. Their read was planned on 30 December and never came back; I found this while writing this table, on 1 January. S3L2-SIXTEENJOINRD.rv1 saw only how `f14ffb7b` was joined. A read by a maker other than OpenAI and Anthropic comes before the merge.
+- `48cbd05f`, `457f82ef`: two small corrections after a read, the table of publisher pages and a list of test names.
+- `6f978e4e`, `6d44c703`, `294648d9`: the age cards say since when the source repeats its count. S4L2-AGEREMARKRD.rv1 and rv2 (OpenAI) are both REJECTED, and both findings were right. The first: the remark stood before any source had come, and its words said more than equal figures prove. The second: a share alone, with every count unreachable, showed no remark. Both are repaired. With the shares taken out again the new case is red in both languages; without the question for the source four cases are red.
+- `cd876d11`, the commit that refuses an empty or a repeated declared key (OI-593), with its test file.
+- `d1d5baa6`, `96ecbeaa`, `6a08530b`, the sentence on the joined view in decision 0321 item 5, and this record: made for the join.
+
+**The registry.** Against the commit of the assembly on hand, `3910cbf343c9`, 907 sources are common. In a field that a receipt carries exactly one differs, `census_hh_type_2020` in `release_tables`, as decision 0321 says. One note differs that no receipt carries, and one source is new without a receipt of its own. This is repeated on the exact merge commit before anything is written.
+
+**The key check, a fault of mine on the way.** Its first form took the checker's own module into the release build. A guard refused it, 38 cases red: that import runs code that a writer of the release may not run. The guard is unchanged; the check now takes the keys from the catalogue.
+
+**Runs on this machine.** On the head with the key check: every custodian test file that builds a release, in three parts: 505, 822 and 1,041 passed. The guard of the write places: 336 passed. The new test file: 98 passed. On `294648d9`: the two test files of the cards, 213 passed. On the head before: the test files under `custodian/tests` that the join changes, 1,287 passed; product, in two groups, 892 and 760 passed; core 136 passed. ruff, the formatter, mypy, the document check, the tree check, and for the page types, lint, format and build: exit 0.
+
+**No box is ticked.** The boxes of release sixteen are ticked after the looks at the installed release.
+
+**Not claimed.** No release, no gate, no finished task. The data of release sixteen are not assembled; that needs merged code.
+
+**Not run when this was written.** The whole test and the hosted checks on the head that holds this entry.

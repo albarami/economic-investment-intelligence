@@ -10990,7 +10990,9 @@ Disagreement D2 of the same December set, the digits of the Atlas finished measu
 - MEASURED by lead 1 on the releases `b19742f95089`, which is live, and `97d0af694cc7`, all 78 tables of each: 76 tables have no equal and no empty key. In `pub_customs_import` 63 keys stand twice, 126 of 1,082,542 rows and 0.0367 per cent of the value; no two rows are wholly equal, the value differs in all 63. In the same table 373 rows have an empty origin or code. In `pub_licence_cancelled` 1,221 of 40,472 rows have an empty period, where document 03 says `UNDATED` (OI-592). `pub_dated_event` stands in neither release.
 - NEEDED: the release build refuses equal and empty keys of every table by its declared key, with a planted case for each; and a decision that says what the keys of the two tables are, for customs a published line split in two, for licences the word `UNDATED`.
 - CLOSES: when both are on main.
-- OWNER: to be named by lead 1, with release sixteen or later.
+- BUILT for release sixteen, 2027-01-01: `custodian/src/eii_custodian/release/declared_keys.py` holds every row of a table against its declared key at both places where the release build makes a table, and refuses with `null_not_allowed` or `duplicate_key`. A test compares its answer with the one of the checker for the same rows. Two tables are left out by name, `pub_customs_import` and `pub_licence_cancelled`: their publishers' files give such rows. For each release their rows are compared one by one with the release before.
+- STILL OPEN: the decision on the keys of these two tables.
+- OWNER: lead 1.
 
 ## OI-594 — One property test of the pay table can fail by time alone on a busy machine
 
@@ -11345,6 +11347,7 @@ FAILED product/tests/test_release_off_the_loop.py::test_a_chain_opened_beside_a_
 - THIRD RUN 2026-12-31, alone on a quiet machine: GREEN, ended 02:35, the same seed 1927097074 and the same commit: 4 passed, none failed, 783 s for the whole part, 40.3 per cent of its limit of 1,942 s. Its log holds no line for the runs "en" and "rest", so their seconds are not known.
 - AFTER THESE THREE RUNS: Earlier runs of the whole part in the last day took 1,123 to 1,671 s. This train changes no file under `web/`. No green run closes this item. The split of the run "rest" in two, each under the same limit and with every case kept, becomes a piece of its own for train twenty-one, owner lane two.
 - UPDATE 2026-12-31, STAYS OPEN: the split is written and read (`a7ac156ed628`, S3L2-OPENSPLITRD.rv2, OpenAI, APPROVED) and comes with train twenty-two as `cc3ebac6df94`: the run "rest" becomes two runs of 20 and 51 cases, each under the same limit of 600 seconds, and all 130 cases stay. Still to show: runs of the whole part `web-checks-3` with the new split on a quiet machine and on the hosted machines, with the seconds of each run.
+- SEEN AGAIN 2026-12-31, request 567, head `169962417b64`: the part `web-checks-3` was red in the first hosted run, one grouped browser run cut at its limit of 600 seconds; no assertion failed in the log. One repeat on the same head was green in 1,407 seconds for the whole part. The same part on the build machine, same head, seed 3700024456: 4 passed in 1,370 seconds. The green repeat does not close this item.
 
 ## OI-608 — The turn from WorldRefusal to SwapRefusal, taken out, is noticed by crashes alone
 
@@ -11535,3 +11538,40 @@ FAILED product/tests/test_release_off_the_loop.py::test_a_chain_opened_beside_a_
 - NEEDED: the feed check keeps the names of the keys when a value cannot be read, as the release check does.
 - CLOSES: when that change is on main with the three cases, read by another maker.
 - OWNER: lead 3.
+
+## OI-612 — A test folder that takes tool files from a running one by links changes the files of both
+
+- ID: OI-612
+- TYPE: OPEN (the way test folders are made ready on the build machine; no fault of the product)
+- RAISED BY: lead 1, 2027-01-01
+- CONCERNS: every script or hand that fills the uncommitted folders `data/tools/` and `data/engine_extensions/` of a clone from another clone
+- EVIDENCE: on 1 January 2027 at 00:05 lead 1 filled a second clone with hard links to the tool files of a clone whose whole test was running. A guard of that test asks that such a file has one link; its part `python-guards-2` of the run with seed 3055263193 ended red by it. The links were taken back and the part is repeated alone; the red run stays on file.
+- WHAT IT MEANS: two folders that share a file by links are not apart. A write in one is a write in the other, and a check of the link count is right to refuse.
+- NEEDED: one script makes a folder ready. It copies, never links, and refuses a source whose test is running. The hand way falls away.
+- PROOF WANTED: a planted link is refused; a source with a running test is refused; after the script each file has one link.
+- CLOSES: when that script is in use by all three leads, read by another maker.
+- OWNER: lead 1.
+
+## OI-613 — Visits have no card on the page of release fifteen
+
+- ID: OI-613
+- TYPE: OPEN (a figure of the store that no screen shows)
+- RAISED BY: lead 1, 2026-12-31, after the looks at the private copy of release fifteen in both languages, wide and phone
+- CONCERNS: visits of museums and of health centres; also sizes of workplaces by line of business and monthly riders of public transport
+- EVIDENCE: the server of release fifteen holds the tools `business_size_sheet`, `transit_sheet` and `visits_sheet`; no file under `web/src` of `ffa9e02a6fe9` calls one of them. The page says for sizes and for health centres that they come later. No wrong figure is shown.
+- DONE in the join of release sixteen: the cards of sizes and of riders.
+- NEEDED: a card of visits. Museums and health centres stay two figures and are never added together.
+- CLOSES: when all three are seen in both languages, wide and phone, on the installed release sixteen.
+- OWNER: lead 2 builds, lead 1 looks.
+
+## OI-614 — The start check may not name a column that only the store has
+
+- ID: OI-614
+- TYPE: OPEN (a store check that may let one form pass)
+- RAISED BY: S3L1-KEYGATEGRD.rv3 (Google), 2026-12-31, not blocking
+- CONCERNS: `product/src/eii_product/store/startup.py`, the comparison of row digests
+- EVIDENCE: by the reviewer's reading, a column that stands in a store and not in the release schema is left out before the digest is made, so the digests agree.
+- NOT CHECKED: the case was not run.
+- NEEDED: the names of the columns are compared before the digests, with a planted extra column in each store.
+- CLOSES: when that is on main, read by another maker.
+- OWNER: lead 1.
