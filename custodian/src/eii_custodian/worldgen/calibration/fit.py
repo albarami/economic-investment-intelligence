@@ -1155,18 +1155,20 @@ def share_outcome(
         _cell_outcome(family.declaration, spec, values, plan.family_size)
         for spec, values in zip(family.cells, observed, strict=True)
     )
-    if check_id == "NATIONALITY":
-        # An out-of-limits count becomes a gap later: it may hide no refusal.
-        outcomes = tuple(sorted(outcomes, key=lambda code: code == OUT))
     return aggregate_outcomes(outcomes)
 
 
 def aggregate_outcomes(outcomes: Sequence[str]) -> str:
     if not outcomes:
         return "FIT_UNDEFINED"
-    # A missing stratum never masks a measured failure; both are incomplete.
+    # A refusal says that a value may not be judged at all, so a judgement that
+    # failed never hides it. A missing stratum in turn never masks a failure.
+    failed = (OUT, "FIT_EXACT_MISMATCH")
     for code in outcomes:
-        if code in REFUSALS:
+        if code in REFUSALS and code not in failed:
+            return code
+    for code in outcomes:
+        if code in failed:
             return code
     for code in outcomes:
         if code in GAPS:
