@@ -820,14 +820,18 @@ def test_guard_job_without_a_cell_dropped(ready, tmp_path, monkeypatch):
     assert nothing_left(inputs)
 
 
-def test_guard_people_of_another_month(ready, tmp_path, monkeypatch):
+@pytest.mark.parametrize(
+    "foreign",
+    ["residence", "employment_spell", "establishment", "establishment_activity"],
+)
+def test_guard_rows_of_another_month(ready, tmp_path, monkeypatch, foreign):
     from eii_custodian.worldgen import invented_movement
 
     real = invented_movement._month_rows
 
     def other(folder, table, month, field):
         rows = real(folder, table, month, field)
-        extra = real(folder, table, WINDOW[0], field)
+        extra = real(folder, table, WINDOW[0], field) if table == foreign else ()
         return (*rows, *extra)
 
     monkeypatch.setattr(invented_movement, "_month_rows", other)
