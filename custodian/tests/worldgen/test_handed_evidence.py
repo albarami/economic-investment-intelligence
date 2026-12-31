@@ -423,6 +423,21 @@ def test_an_altered_size_figure_opens_no_subdivision_on_the_direct_way(
     _door(tmp_path, inputs, "FIT_UNSUPPORTED_NATIONALITY_SUBDIVISION", *_complete())
 
 
+@pytest.mark.parametrize("identity", NATIONALITY_FIGURES[2:])
+def test_a_private_figure_called_public_opens_no_subdivision_on_the_direct_way(
+    tmp_path, identity
+):
+    """The figure keeps its private source and chain; its origin alone is changed."""
+    private = _figure(*identity, group="other", origin="private_missing_detail")
+    called = replace(private, origin="public")
+    assert called.source_id == called.chain.source_id == "nationality_mix"
+    selection = Selection(
+        (called,), (), "not_drawn", checks=(PrivateCheck(called, private),)
+    )
+    code = "FIT_UNSUPPORTED_NATIONALITY_SUBDIVISION"
+    _door(tmp_path, _only(selection=selection), code, *_complete())
+
+
 def _finer(identity):
     figure = _figure(*identity, group="qatari", origin="public")
     return figure, replace(figure, group="finer", origin="private_missing_detail")
@@ -452,7 +467,6 @@ def test_only_a_public_figure_of_a_nationality_makes_its_group_public(identity):
     figure = _figure(*identity, group="other", origin="public")
     pair = (figure, replace(figure, origin="private_missing_detail"))
     size = replace(_size_figure(), group="other", origin="public")
-    assert not finer_nationality([pair], [figure])
     assert finer_nationality([pair], [])
     assert finer_nationality([pair], [pair[1]])
     assert finer_nationality([pair], [size])
@@ -463,6 +477,17 @@ def test_only_a_public_figure_of_a_nationality_makes_its_group_public(identity):
     assert finer_nationality([pair], [replace(size, consumer=identity[0])])
     basic = tuple(replace(side, group="qatari") for side in pair)
     assert not finer_nationality([basic], [figure])
+
+
+@pytest.mark.parametrize("origin", ["public", "private_missing_detail"])
+@pytest.mark.parametrize("identity", NATIONALITY_FIGURES)
+def test_of_all_figures_of_a_nationality_two_open_their_group(identity, origin):
+    anchor = _figure(*identity, group="other", origin=origin)
+    opens = origin == "public" and identity[1] == "comp_nat_act"
+    for asked in NATIONALITY_FIGURES:
+        figure = _figure(*asked, group="other", origin="public")
+        pair = (figure, replace(figure, origin="private_missing_detail"))
+        assert finer_nationality([pair], [anchor]) is not opens
 
 
 class _BadOnce(_SecondAnswer):

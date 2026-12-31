@@ -216,11 +216,16 @@ def nationality_figure(figure: Anchor) -> bool:
 def finer_nationality(
     pairs: Iterable[tuple[Anchor, Anchor]], anchors: Iterable[Anchor]
 ) -> bool:
-    """A pair splits a nationality finer than any public figure does."""
+    """A pair splits a nationality finer than any public figure does.
+
+    A figure of the private table opens no group, whatever origin it names.
+    """
     public = PUBLIC_NATIONALITY | {
         anchor.group
         for anchor in anchors
-        if anchor.origin == "public" and _one_figure(anchor) == _NATIONALITY
+        if anchor.origin == "public"
+        and anchor.source_id == SHARE_SOURCE
+        and _one_figure(anchor) == _NATIONALITY
     }
     return any(
         one.group != other.group or one.group not in public
