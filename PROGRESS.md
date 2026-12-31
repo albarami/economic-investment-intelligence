@@ -78627,3 +78627,20 @@ The changed lines of every commit but those marked as made for the join are equa
 - S3L1-PAYTIME, S4L1-NEGCOUNT, the table of one source and the basis of the activities: no read that counts.
 
 **Not claimed.** No task is finished, no gate and no release. No real record, register file or company extract was read. The world build stays shut: decision 0323 is a proposed text, both programs behind the new door work on invented stand-ins alone, and the door for a company extract is called by no program. S4-T12 boxes 1, 9 and 13, S4-T02 boxes 6 and 13, S4-T10 box 4 and S4-T20 box 1 stay open.
+
+## Repairs after the first whole test of the train after twenty (2026-12-31)
+
+The first whole test (TWENTYONE, seed 2706104893) and the hosted checks ran on `b76930f7d910`. Both were red in the same two parts of the guards, the second and the third. No check was changed to answer that.
+
+| Red | Cause | Repair | Commits |
+|---|---|---|---|
+| 39 tests of `scripts/tests/test_world_steps.py`: "world channel descriptors are in use" | `write_beside` in `scripts/review_place_keys.py` left the handle of its new file open when the file could not be opened for writing. The planted faults of `test_review_place_keys.py` raised the open handles of the test process from 13 to 117, past the two that the door of the world steps needs free. The door was right to refuse. | The tool alone closes the handle, once, and a failed close hides no earlier failure. Each planted case now compares the open handles before and after. | `ccabc87d`, `629654be4103` |
+| One guard of `scripts/tests/test_test_bootstrap.py` | A Hypothesis test with file work in `custodian/tests/worldgen/test_company_extract.py` had no setting for its deadline. | The setting, as the guard asks. The number of examples and the assertions are unchanged. | `81af9654b459` |
+
+**Read.** S4L1-T21FIXRD.rv1 (OpenAI) rejected the first form on `81af9654b459`: a handle could be closed twice, and an error of the close could take the place of the first failure. The third commit answers it. S4L1-T21FIXRD.rv3 (OpenAI) APPROVED the three commits on `629654be4103`, without a finding. rv2 was sealed and withdrawn before a start. Claude (Anthropic) wrote the repairs.
+
+**Runs.** The faults of `test_review_place_keys.py` and then `test_world_steps.py` in one process: 39 failed and 18 passed before; 59 passed after, with 13 handles open at the end. The new comparison is red without the repair. The two new tests on ownership are red on the first form. `test_review_place_keys.py`, class by class: 118 passed. `test_company_extract.py`: 140 passed. ruff, the formatter and mypy: exit 0.
+
+**Known limits, from the reader.** The comparison of open handles assumes that nothing else in the process opens or closes one. The new test counts successful closes, not attempts. An error of the stream's own close can still take the place of a write error, as before. That the leak was the only cause is strongly shown and not proved; the whole test on the new head answers it.
+
+**Not run when this was written.** The hosted checks and the whole test on the head that holds this entry.
