@@ -135,6 +135,11 @@ CALIBRATION_INPUTS: InputFields = {
     ((*CALIBRATION_FOLDER, "fit.py"), "SourcePolicy"): _names(
         "subdivide_nationality public_sex_worker_anchor"
     ),
+    # The column names of one published count of residents by age and municipality.
+    # The file holds counts of the source and no person; the names are only read.
+    ((*CALIBRATION_FOLDER, "population_ages.py"), "AGE_FIELDS"): _names(
+        "age_groups_in_years"
+    ),
 }
 # The four requests that hand a feed file to the ordinary checks. Their one field
 # holds the closed list of permitted nationality-group words that the feed check
