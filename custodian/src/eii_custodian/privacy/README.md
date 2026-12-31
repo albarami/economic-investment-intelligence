@@ -18,4 +18,31 @@ This task cannot prove that no world is built with another file. No world build 
 
 The check is a function. Tests call it. There is no command.
 
+## Protected admission before geographic selection
+
+`admission.require_registered_cells` checks the establishment rows of
+`business_register.v1` for every input month, including companies without staff.
+The caller supplies a nonempty sequence of nonempty monthly row sequences from
+the conformed feed reader; `registered_cell` uses that reader's text form.
+An empty or null cell refuses with `unplaced_rule_required`; absent or malformed
+source structure refuses with `unplaced_source`. No switch or exception list
+bypasses this check. Linkage and generation continue to retain unplaced jobs,
+wages and homes. Public-only releases do not call this protected admission.
+
+`admission.refuse_single_group_difference` takes two contribution multisets of
+the same month inside the vault. Each `Contribution` holds person and employer
+group tokens, net pay and basic pay as finite `Decimal` riyals. It cancels exact
+matches once each and checks the remaining contributions on each side
+independently. A nonempty residual from one employer group refuses with
+`unplaced_disclosure`. The refusal carries only its closed reason, with no cause
+or context. Neither function returns a count, amount or release authorisation.
+
+Passing these checks permits no release. Two remaining companies, a dominant
+company, disclosure thresholds and insider knowledge belong to the full audit
+of S5-T03. These functions do not prove complete source identities or coverage,
+replace geographic eligibility, implement proposed decision 0328, or activate
+the protected builder. A source guard in `test_privacy_admission.py` requires
+future linked-table consumers outside linkage and world generation to import
+admission; that import requirement alone does not prove the checks are called.
+
 See [PRV-59](../../../../docs/06_PRIVACY_AND_DISCLOSURE_CONTROL.md), [DAT-129](../../../../docs/03_DATA_CONTRACTS.md), [SYN-12](../../../../docs/05_SYNTHETIC_WORLD_AND_SIMULATION.md) and [PLN-25](../../../../docs/14_IMPLEMENTATION_PLAN.md).
