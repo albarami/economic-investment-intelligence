@@ -44,6 +44,11 @@ WEEKDAY_NAMES = (
 DAY_TYPE_OF = {name: "weekday" for name in WEEKDAY_NAMES[:5]}
 DAY_TYPE_OF.update({"friday": "friday", "saturday": "saturday"})
 SHA_HEX = re.compile(r"[0-9a-f]{64}")
+# Latitude and longitude, in degrees. The first pair is the point that the source
+# registry asks for. The second is the grid point that the provider answers with; the
+# lead read it in every held file. Another pair is another place and needs a new review.
+WEATHER_POINT = (25.2854, 51.531)
+WEATHER_GRID_POINT = (25.272406, 51.567566)
 
 
 def _check_rows(rows: Sequence[object]) -> tuple[BusynessRow, ...]:

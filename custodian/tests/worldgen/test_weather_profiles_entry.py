@@ -53,8 +53,8 @@ def table():
         degrees.append(round(low + now.hour + MORE.get(day, 0), 1))
         now += timedelta(hours=1)
     return {
-        "latitude": 25.25,
-        "longitude": 51.5,
+        "latitude": 25.272406,
+        "longitude": 51.567566,
         "utc_offset_seconds": 10800,
         "timezone": "Asia/Qatar",
         "hourly_units": {"time": "iso8601", "temperature_2m": "°C"},
@@ -68,17 +68,14 @@ BODY = json.dumps(table()).encode()
 def files_for(body=BODY, *, digest=None, **changed):
     entry = replace(REGISTRY[KEY], **changed)
     held = replace(
-        anchor("weather_openmeteo"),
+        anchor("weather_openmeteo", KEY),
         publisher=entry.publisher,
         dataset=entry.title_en,
         url=entry.url,
         payload=body,
         sha256=digest or sha256_hex(body),
     )
-    fields = ("source_id", "publisher", "dataset", "url", "licence")
-    receipt = {
-        name: getattr(held, name) for name in (*fields, "retrieved_on", "sha256")
-    }
+    receipt = {name: getattr(held, name) for name in json.loads(held.receipt)}
     return ((entry, replace(held, receipt=canonical(receipt))),)
 
 
@@ -104,6 +101,14 @@ def test_w2_the_window_is_the_handed_one():
     with localcontext(weather_profiles.DECIMAL_CONTEXT):
         assert later["summer 00"] == Decimal("6381.4") / 212
         assert later["regular 00"] == Decimal("5561.6") / 519
+
+
+def test_w13_the_end_of_the_window_moves_alone():
+    earlier = dict(compute(reviewed=b'{"end":"14 September","start":"1 June"}'))
+    # 15 September leaves the summer and carries as much as 1 June does.
+    with localcontext(weather_profiles.DECIMAL_CONTEXT):
+        assert earlier["summer 00"] == Decimal("6381.4") / 212
+        assert earlier["regular 00"] == Decimal("5561.6") / 519
 
 
 def test_w3_the_caller_context_changes_no_digit():
@@ -164,8 +169,31 @@ def test_w6_one_file_of_the_registered_period_and_place():
         {"period_last": "2025-12-30T23:00"},
         {"variables": ("temperature_2m", "rain")},
         {"point": None},
+        {"point": (25.2854, 51.5)},
+        {"point": (25.3, 51.531)},
+        {"point": (51.531, 25.2854)},
     ):
         refuse("public_files", files=files_for(**changed))
+
+
+@pytest.mark.parametrize(
+    "place",
+    [
+        {"latitude": 24.5},
+        {"longitude": 50.5},
+        {"latitude": 25.2854, "longitude": 51.531},
+        {"latitude": 51.567566, "longitude": 25.272406},
+        {"latitude": 25.272407},
+    ],
+)
+def test_w11_a_whole_file_of_another_place_refuses_before_any_mean(place, monkeypatch):
+    calls = []
+    monkeypatch.setattr(
+        weather_profiles, "typical_weather_profiles", lambda *a: calls.append(a)
+    )
+    body = json.dumps({**table(), **place}).encode()
+    refuse("public_computation", files=files_for(body))
+    assert calls == []
 
 
 @pytest.mark.parametrize("years", [(2024, 2025), [], None])
@@ -216,7 +244,7 @@ def test_w9_the_window_comes_from_two_anchored_entries(tmp_path):
         weather_profiles.weather_reviewed_bytes(tmp_path / "none.yaml")
 
 
-def test_w10_the_row_runs_the_whole_way_and_stays_off():
+def test_w10_the_row_runs_the_whole_way_and_stays_off(tmp_path):
     table_of = public_entries.PUBLIC_ENTRIES
     row = next(row for row in table_of if row.key == LINE)
     assert row.function is weather_profiles.hourly_weather_by_season
@@ -224,26 +252,63 @@ def test_w10_the_row_runs_the_whole_way_and_stays_off():
     assert row.source_ids == ("S43",)
     assert row.needs_complete_years is False
     assert computed.COMPUTED == ()
+    result = run_from(summer_rows(), tmp_path)
+    assert result.value == EXPECTED
+    assert result.record.sources[0].sha256 == sha256_hex(BODY)
+    assert result.record.reviewed_list_sha256 == sha256_hex(WINDOW)
+
+
+def summer_rows():
+    held = yaml.safe_load(MANIFEST.read_text("utf-8"))
+    return {key: held[key] for key in ("sched.summer_start", "sched.summer_end")}
+
+
+def run_from(rows, tmp_path, function=weather_profiles.hourly_weather_by_season):
+    """The window and the declaration come from the same bytes of one manifest."""
+    declared = {
+        "status": "ANCHORED",
+        "computed_by": "hourly_weather_by_season",
+        "computed_version": "v1",
+        "source_keys": ["weather_openmeteo"],
+        "source_ids": ["S43"],
+        "unit": "degrees Celsius",
+        "rule": "Mean of each local hour over the days of a season.",
+    }
+    path = tmp_path / "manifest.yaml"
+    path.write_text(yaml.safe_dump({**rows, LINE: declared}))
+    table_of = tuple(
+        replace(row, function=function) if row.key == LINE else row
+        for row in public_entries.PUBLIC_ENTRIES
+    )
     files = files_for()
     manifest = validate_manifest(
-        yaml.safe_dump(
-            {
-                LINE: {
-                    "status": "ANCHORED",
-                    "computed_by": "hourly_weather_by_season",
-                    "computed_version": "v1",
-                    "source_keys": ["weather_openmeteo"],
-                    "source_ids": ["S43"],
-                    "unit": "degrees Celsius",
-                    "rule": "Mean of each local hour over the days of a season.",
-                }
-            }
-        ).encode(),
-        (files[0][1],),
-        table_of,
+        path.read_bytes(), (files[0][1], anchor("ref_summer_work")), table_of
     )
-    reviewed = {"hourly_weather_by_season": WINDOW}
-    (result,) = run_computed(manifest, files, reviewed, table_of)
-    assert result.value == EXPECTED
-    assert result.record.sources[0].sha256 == files[0][1].sha256
-    assert result.record.reviewed_list_sha256 == sha256_hex(WINDOW)
+    window = weather_profiles.weather_reviewed_bytes(path)
+    return run_computed(
+        manifest, files, {"hourly_weather_by_season": window}, table_of
+    )[0]
+
+
+@pytest.mark.parametrize("change", ["missing", "assumed"])
+def test_w12_a_window_without_an_anchored_end_stops_before_the_call(change, tmp_path):
+    calls = []
+
+    def note(*handed):
+        calls.append(handed)
+        return EXPECTED
+
+    rows = summer_rows()
+    assert run_from(rows, tmp_path, note).value == EXPECTED
+    assert len(calls) == 1
+    end = rows.pop("sched.summer_end")
+    if change == "assumed":
+        rows["sched.summer_end"] = {
+            "status": "ASSUMED",
+            "value": end["value"],
+            "range": ["1 September", end["value"]],
+            "sweep": ["1 September", end["value"]],
+        }
+    with pytest.raises(ValueError, match=r"^public_reviewed$"):
+        run_from(rows, tmp_path, note)
+    assert len(calls) == 1

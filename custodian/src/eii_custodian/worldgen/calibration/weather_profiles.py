@@ -15,7 +15,11 @@ from typing import Any, cast
 
 import yaml
 
-from eii_custodian.mobility.hourly import typical_weather_profiles
+from eii_custodian.mobility.hourly import (
+    WEATHER_GRID_POINT,
+    WEATHER_POINT,
+    typical_weather_profiles,
+)
 from eii_custodian.mobility.models import (
     HOURS,
     MobilityRefusal,
@@ -77,10 +81,8 @@ def hourly_weather_by_season(
     window = _window(reviewed)
     try:
         weather = _weather(entry, anchor)
-        latitude, longitude = weather.requested_coordinates
-        rule = WeatherHistoryRule(
-            _years(entry), (Decimal(str(latitude)), Decimal(str(longitude)))
-        )
+        latitude, longitude = (Decimal(str(degrees)) for degrees in WEATHER_POINT)
+        rule = WeatherHistoryRule(_years(entry), (latitude, longitude))
         # The last digit of a mean must not depend on the caller's own context.
         with localcontext(DECIMAL_CONTEXT):
             profiles = typical_weather_profiles(weather, rule, window)
@@ -111,7 +113,7 @@ def _file(files: tuple[tuple[Entry, PublicAnchor], ...]) -> tuple[Entry, PublicA
             and (pair[0].key, pair[0].source_id) == (WEATHER_KEY, SOURCE)
             and (pair[0].period_first, pair[0].period_last) == PERIOD
             and pair[0].variables == VARIABLES
-            and pair[0].point is not None
+            and pair[0].point == WEATHER_POINT
         ):
             return pair
     raise ValueError("public_files")
@@ -159,6 +161,8 @@ def _weather(entry: Entry, anchor: PublicAnchor) -> ValidatedWeather:
         entry.period_first,
         entry.period_last,
     )
+    if tuple(held["provider_coordinates"]) != WEATHER_GRID_POINT:
+        raise ValueError("source_place")
     return ValidatedWeather(
         source_id=held["source_id"],
         requested_coordinates=tuple(held["requested_coordinates"]),

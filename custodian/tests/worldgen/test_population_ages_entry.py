@@ -89,17 +89,14 @@ def files_for(both=None, *, body=None, digest=None):
         if body is not None and number == 1:
             payload = body
         held = replace(
-            anchor("pop_muni_age_sex"),
+            anchor("pop_muni_age_sex", entry.key),
             publisher=entry.publisher,
             dataset=entry.title_en,
             url=entry.url,
             payload=payload,
             sha256=digest or sha256_hex(payload),
         )
-        fields = ("source_id", "publisher", "dataset", "url", "licence")
-        receipt = {
-            name: getattr(held, name) for name in (*fields, "retrieved_on", "sha256")
-        }
+        receipt = {name: getattr(held, name) for name in json.loads(held.receipt)}
         handed.append((entry, replace(held, receipt=canonical(receipt))))
     return tuple(handed)
 
