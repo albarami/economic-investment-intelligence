@@ -188,7 +188,7 @@ def fixture_reads(
     stack.enter_context(
         patch(
             "eii_product.store.loader._parquet_rows",
-            side_effect=lambda path, columns: left.rows[path.stem],
+            side_effect=lambda path, columns, reader=None: left.rows[path.stem],
         )
     )
     return stack

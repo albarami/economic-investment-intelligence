@@ -58,6 +58,7 @@ from eii_product.store.release_check import (
     digest_rows,
     manifest_rows,
 )
+from eii_product.store.startup import LOW_MEMORY_READER
 from eii_product.tools.plot_index import AREA_TABLES, PLOT_TABLES, PlotIndex
 from eii_product.tools.public_context_tools import read
 
@@ -457,13 +458,22 @@ class MountedRelease:
                 )
             ):
                 raise ValueError("mount_unverified")
-            self.rows = {
-                name: _parquet_rows(
-                    folder / ("tables/" + name + ".parquet"), checked.schemas[name]
-                )
-                for name in ("fact_lineage", "source_registry", *POINT_TABLES)
-                if name in checked.schemas
-            }
+            import duckdb
+
+            rows_reader = duckdb.connect()
+            try:
+                rows_reader.execute(LOW_MEMORY_READER)
+                self.rows = {
+                    name: _parquet_rows(
+                        folder / ("tables/" + name + ".parquet"),
+                        checked.schemas[name],
+                        rows_reader,
+                    )
+                    for name in ("fact_lineage", "source_registry", *POINT_TABLES)
+                    if name in checked.schemas
+                }
+            finally:
+                rows_reader.close()
             for name, rows in self.rows.items():
                 key = cast(CatalogueTable, by_name(name)).key
                 if digest_rows(rows, checked.schemas[name], key) != digests[name]:
@@ -496,8 +506,6 @@ class MountedRelease:
             # checked file of that table, or nothing is mounted.
             self.month_keys: list[str] = []
             if "pub_night_lights" in checked.schemas:
-                import duckdb
-
                 from eii_product.store.release_shape import _select_distinct
 
                 reader = duckdb.connect()
