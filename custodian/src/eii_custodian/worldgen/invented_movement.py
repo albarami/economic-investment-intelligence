@@ -47,6 +47,7 @@ from eii_custodian.worldgen.residence.people import (
 )
 from eii_custodian.worldgen.wages.feed import WINDOW
 from eii_custodian.worldgen.zone_stock import (
+    Activity,
     StockInputs,
     StockResult,
     WorkerCells,
@@ -95,7 +96,7 @@ class InventedMovement:
     month: str
     residents: PeopleInputs
     frame: tuple[FrameCell, ...]
-    activities: Mapping[tuple[str, str], str]
+    activities: Mapping[tuple[str, str], Activity]
     sections: Mapping[str, str]
     run: RunInputs
     places: MovementPlaces
@@ -234,7 +235,7 @@ def _people(
     companies: tuple[dict[str, str], ...],
     activities: tuple[dict[str, str], ...],
     titles: Mapping[str, str],
-    zones: Mapping[int, str],
+    zones: dict[int, str],
 ) -> tuple[tuple[CellCount, ...], tuple[CellCount, ...], int, StockResult]:
     residents = _residents(homes, movement.month, zones)
     workers, home_counts, job_counts, missing = _workers(
