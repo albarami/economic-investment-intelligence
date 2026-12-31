@@ -40,12 +40,22 @@ function Repeated({
   rows: Resident[];
   d: Display;
 }) {
-  const shown = rows.find((r) => r.status === 'OK' && canShow(d, r.fact_id));
+  // The first count whose source is there, and without one the first such share.
+  const figures = rows.filter((r) => r.status === 'OK');
+  const shown = [
+    ...figures.map((r) => r.fact_id),
+    ...figures.map((r) => r.share_fact_id),
+  ].find((id) => id && canShow(d, id));
   if (!since || !shown) return null;
   return (
     <p className="market-remark" data-repeated-since="">
       {text(d.language, 'market.sheet.repeatedSince')}{' '}
-      <Reference d={d} value={since} kind="calendar_year" row={shown} />
+      <Reference
+        d={d}
+        value={since}
+        kind="calendar_year"
+        row={{ status: 'OK', fact_id: shown }}
+      />
     </p>
   );
 }

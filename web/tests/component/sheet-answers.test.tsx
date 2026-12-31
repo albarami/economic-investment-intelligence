@@ -562,6 +562,43 @@ it.each(['en', 'ar'] as const)(
   },
 );
 
+it.each(['en', 'ar'] as const)(
+  'G12 names the repeated year beside a share when no count has its source in %s',
+  async (language) => {
+    const sample = answers['residents'];
+    const { waiting } = hold(sample as unknown as Population);
+    const rows = sample.body.payload.entries.flatMap((e) =>
+      e.kind === 'age' && 'fact_id' in e && e.fact_id ? [e] : [],
+    );
+    const counts = rows.map((e) => e.fact_id);
+    const shares = rows.flatMap((e) =>
+      'share_fact_id' in e && e.share_fact_id ? [e.share_fact_id] : [],
+    );
+    await act(async () => {
+      render(<Card language={language} />);
+    });
+    const remark = () =>
+      all('[data-repeated-since]').find((node) =>
+        node.textContent!.includes(sample.body.payload.age_since),
+      );
+    for (let i = 0; i <= sample.body.facts.length; i++) {
+      const next = waiting.find((r) => r.id !== shares[0]);
+      await next?.answer(
+        counts.includes(next.id) || shares.includes(next.id)
+          ? offline
+          : undefined,
+      );
+    }
+    expect(waiting.map((r) => r.id)).toEqual([shares[0]]);
+    expect(all('tr[data-row="age"] ' + ready)).toHaveLength(0);
+    expect(remark()).toBeUndefined();
+    await waiting[0]!.answer();
+    const year = remark()!.querySelector('[data-record]')!;
+    fireEvent.click(year.closest('button')!);
+    expect(dialog()?.getAttribute('data-fact-id')).toBe(shares[0]);
+  },
+);
+
 it.each(places)(
   'G3 requests each figure once, four in flight in %s',
   async (name) => {
