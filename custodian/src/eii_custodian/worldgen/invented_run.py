@@ -23,6 +23,7 @@ from eii_custodian.conformance.models import NationalityList
 from eii_custodian.conformance.report import Report
 from eii_custodian.linkage import link
 from eii_custodian.linkage.link_report import LinkageReport
+from eii_custodian.mobility.traffic import CongestionCheck
 from eii_custodian.worldgen.calibration.values import CalibrationTable, WorkerGroups
 from eii_custodian.worldgen.employment import spells
 from eii_custodian.worldgen.employment.company_lists import company_lists
@@ -45,6 +46,12 @@ from eii_custodian.worldgen.invented_fit import (
     InventedFit,
     evaluate_invented_fit,
     quiet_fit,
+)
+from eii_custodian.worldgen.invented_movement import (
+    FOLDER,
+    MOVEMENT,
+    InventedMovement,
+    evaluate_invented_movement,
 )
 from eii_custodian.worldgen.register.months import write_register_window
 from eii_custodian.worldgen.register.reader import RegisterInputs
@@ -136,15 +143,17 @@ class InventedInputs:
     scratch: Path
     destination: Path
     fit: InventedFit | None = None
+    movement: InventedMovement | None = None
 
 
 @dataclass(frozen=True, slots=True, repr=False)
 class InventedRun:
-    """The four feeds by contract, the linkage report and the written record."""
+    """The feeds by contract, the linkage report, the record and the checked trips."""
 
     feeds: Mapping[str, Path]
     linkage: LinkageReport
     record: Mapping[str, object]
+    trips: CongestionCheck | None = None
 
     def __repr__(self) -> str:
         return "InventedRun()"
@@ -167,8 +176,14 @@ def _run_invented(inputs: InventedInputs) -> InventedRun:
         verify_fidelity(inputs.fit.root, inputs.fit.frozen)
     scratch.mkdir(parents=True)
     try:
-        report, finished, fit_record = _steps(inputs, scratch)
-        record = _record(scratch, inputs.seed, finished, fit_record)
+        report, finished, fit_record, trips = _steps(inputs, scratch)
+        record = _record(
+            scratch,
+            inputs.seed,
+            finished,
+            fit_record,
+            movement=inputs.movement is not None,
+        )
         (scratch / RECORD).write_text(
             json.dumps(record, sort_keys=True, indent=1) + "\n", encoding="utf-8"
         )
@@ -178,7 +193,9 @@ def _run_invented(inputs: InventedInputs) -> InventedRun:
         if scratch.exists():
             shutil.rmtree(scratch)
     feeds = {contract: destination / name for contract, name in FEEDS.items()}
-    return InventedRun(MappingProxyType(feeds), report, MappingProxyType(record))
+    if inputs.movement is not None:
+        feeds[MOVEMENT] = destination / FOLDER
+    return InventedRun(MappingProxyType(feeds), report, MappingProxyType(record), trips)
 
 
 def _require_invented(inputs: InventedInputs) -> None:
@@ -192,7 +209,7 @@ def _require_invented(inputs: InventedInputs) -> None:
 
 def _steps(
     inputs: InventedInputs, root: Path
-) -> tuple[LinkageReport, bool, dict[str, object] | None]:
+) -> tuple[LinkageReport, bool, dict[str, object] | None, CongestionCheck | None]:
     identifiers = identifier_mapping(inputs.registers, inputs.seed)
     december = build_december_stock(
         inputs.registers,
@@ -251,6 +268,11 @@ def _steps(
         root / "linked",
         NationalityList(values=inputs.groups.keys),
     )
+    trips = None
+    if inputs.movement is not None:
+        trips = evaluate_invented_movement(
+            inputs.movement, root, inputs.titles, inputs.seed
+        )
     fit_record = None
     if inputs.fit is not None:
         fit_record = evaluate_invented_fit(
@@ -262,7 +284,7 @@ def _steps(
             employers,
             policy,
         )
-    return linked, window.finished, fit_record
+    return linked, window.finished, fit_record, trips
 
 
 def _homes_and_pay(
@@ -341,24 +363,29 @@ def _require_sealed[Sealed](step: str, result: Sealed | ConformanceFailure) -> S
 
 
 def _record(
-    root: Path, seed: str, finished: bool, fit_record: dict[str, object] | None = None
+    root: Path,
+    seed: str,
+    finished: bool,
+    fit_record: dict[str, object] | None = None,
+    movement: bool = False,
 ) -> dict[str, object]:
+    called: set[str] = set()
+    if fit_record is not None:
+        called.update({"calibration_fit", "fidelity_report"})
+    feeds = {
+        contract: feed_sha256(root / name, contract) for contract, name in FEEDS.items()
+    }
+    if movement:
+        called.update({"movement", "vehicle_trips"})
+        feeds[MOVEMENT] = feed_sha256(root / FOLDER, MOVEMENT)
     record: dict[str, object] = {
         "homes": HOMES_HANDED_IN,
         "standing": NO_WORLD,
-        "steps_not_called": list(NOT_CALLED),
+        "steps_not_called": [step for step in NOT_CALLED if step not in called],
         "register": "finished" if finished else "interim",
         "seed": seed,
-        "feeds": {
-            contract: feed_sha256(root / name, contract)
-            for contract, name in FEEDS.items()
-        },
+        "feeds": feeds,
     }
     if fit_record is not None:
-        record["steps_not_called"] = [
-            step
-            for step in NOT_CALLED
-            if step not in {"calibration_fit", "fidelity_report"}
-        ]
         record["fit"] = fit_record
     return record
