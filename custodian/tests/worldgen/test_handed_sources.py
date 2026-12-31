@@ -7,6 +7,7 @@ the registry may be read.
 from __future__ import annotations
 
 import json
+import os
 import traceback
 from dataclasses import MISSING, FrozenInstanceError, fields, replace
 from datetime import date
@@ -19,8 +20,14 @@ from custodian.tests.worldgen.test_sealed_world_entry import request
 from hypothesis import given, settings
 from hypothesis import strategies as st
 
+from eii_custodian.publicdata.fetch.bounded import file_hash
 from eii_custodian.publicdata.fetch.registry import load_registry
-from eii_custodian.worldgen import build
+from eii_custodian.publicdata.fetch.snapshots import (
+    SnapshotError,
+    publish_snapshot,
+    read_snapshot,
+)
+from eii_custodian.worldgen import build, handed_copy
 from eii_custodian.worldgen import start_conditions as start
 from eii_custodian.worldgen.employment.inputs import WorldRefusal
 from eii_custodian.worldgen.handed_sources import read_handed_sources
@@ -216,32 +223,225 @@ def test_a_body_of_exactly_the_bound_passes(tmp_path: Path) -> None:
     start.require_start(inputs)
 
 
-def test_a_body_over_its_bound_is_never_opened(
+class _Watch:
+    """The files that the copy reader opens, and how many bytes it takes."""
+
+    def __init__(self, monkeypatch: pytest.MonkeyPatch, before=None) -> None:
+        self.read: dict[Path, int] = {}
+        self.names: dict[int, Path] = {}
+        real_open, real_read = os.open, os.read
+
+        def watch_open(path, flags):
+            if before is not None:
+                before(Path(path))
+            handle = real_open(path, flags)
+            self.names[handle] = Path(path).resolve()
+            self.read.setdefault(self.names[handle], 0)
+            assert flags & (os.O_WRONLY | os.O_RDWR | os.O_CREAT | os.O_TRUNC) == 0
+            return handle
+
+        def watch_read(handle, count):
+            chunk = real_read(handle, count)
+            self.read[self.names[handle]] += len(chunk)
+            return chunk
+
+        monkeypatch.setattr(handed_copy.os, "open", watch_open)
+        monkeypatch.setattr(handed_copy.os, "read", watch_read)
+
+
+def _held(copy: start.SourceCopy, *, key: str | None = None, bound=BOUND) -> bool:
+    return handed_copy.held_within(copy.folder, copy.identity, key or copy.key, bound)
+
+
+def test_no_byte_of_a_body_over_its_bound_is_read(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    inputs = _world(tmp_path)
-    body = starts._body(inputs.sources[0])
-    bounds = {copy.key: starts._body(copy).stat().st_size for copy in inputs.sources}
-    bounds[HANDED[0]] -= 1
-    inputs = replace(inputs, handed_sources=_confirmed(tmp_path, bounds=bounds))
-    opened: list[Path] = []
-    hashed: list[Path] = []
-    original_open = Path.open
-    original_read = start.read_snapshot
+    copy = starts._copy(tmp_path, HANDED[0])
+    body = starts._body(copy)
+    size = body.stat().st_size
+    watch = _Watch(monkeypatch)
+    assert not _held(copy, bound=size - 1)
+    assert watch.read[body] == 0
+    assert _held(copy, bound=size)
+    assert watch.read[body] == size
 
-    def watch_open(self: Path, *args: object, **kwargs: object):
-        opened.append(self)
-        return original_open(self, *args, **kwargs)
 
-    def watch_read(directory: Path, identity: str):
-        hashed.append(directory)
-        return original_read(directory, identity)
+@pytest.mark.parametrize("way", ["up", "suffix", "link", "receipt"])
+def test_no_name_leads_the_reader_to_a_body_as_an_index(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, way: str
+) -> None:
+    copy = starts._copy(tmp_path, HANDED[0])
+    body, index = starts._body(copy), starts._index(copy)
+    if way == "up":
+        copy = replace(copy, identity=f"../{starts.DAY}/{copy.identity}")
+        assert (copy.folder / "index" / f"{copy.identity}.json").read_bytes()
+    elif way == "suffix":
+        copy = replace(copy, identity=copy.identity + "\n")
+    elif way == "link":
+        index.unlink()
+        index.symlink_to(body)
+    else:
+        row = json.loads(index.read_bytes())
+        row |= {"extension": "meta.json", "path": row["receipt"]}
+        index.write_text(json.dumps(row))
+        body = starts._receipt(copy)
+    watch = _Watch(monkeypatch)
+    assert not _held(copy)
+    assert body.resolve() not in watch.read
 
-    monkeypatch.setattr(Path, "open", watch_open)
-    monkeypatch.setattr(start, "read_snapshot", watch_read)
-    assert start.missing_conditions(inputs) == (HANDED[0],)
-    assert body not in opened
-    assert inputs.sources[0].folder not in hashed
+
+def test_a_linked_receipt_and_a_linked_folder_are_missing(tmp_path: Path) -> None:
+    copy = starts._copy(tmp_path / "one", HANDED[0])
+    receipt = starts._receipt(copy)
+    kept = receipt.rename(receipt.with_name("kept"))
+    receipt.symlink_to(kept)
+    assert not _held(copy)
+    other = starts._copy(tmp_path / "two", HANDED[0])
+    away = (other.folder / "index").rename(tmp_path / "away")
+    (other.folder / "index").symlink_to(away)
+    assert starts._index(other).is_file()
+    assert not _held(other)
+
+
+def _published(folder: Path, body: bytes) -> start.SourceCopy:
+    key = HANDED[0]
+    side = {"source_id": key, "key": key, "retrieved_utc": starts.STAMP}
+    kept = publish_snapshot(folder, "json", body, {**side, "source_modified": ""})
+    return start.SourceCopy(key=key, folder=folder, identity=kept.sha256)
+
+
+def test_a_pipe_in_the_place_of_an_empty_body_is_missing(tmp_path: Path) -> None:
+    copy = _published(tmp_path, b"")
+    assert _held(copy)
+    body = starts._body(copy)
+    body.unlink()
+    os.mkfifo(body)
+    assert not _held(copy)
+
+
+@pytest.mark.parametrize("change", ["extension", "bytes"])
+def test_a_name_or_a_size_in_another_form_is_missing(
+    tmp_path: Path, change: str
+) -> None:
+    """An ending in capitals, and a size that is equal and no whole number."""
+    copy = starts._copy(tmp_path, HANDED[0])
+    index, receipt = starts._index(copy), starts._receipt(copy)
+    row, side = json.loads(index.read_bytes()), json.loads(receipt.read_bytes())
+    if change == "extension":
+        body = starts._body(copy)
+        body.rename(body.with_suffix(".JSON"))
+        row |= {"extension": "JSON", "path": row["path"].replace(".json", ".JSON")}
+    else:
+        row["bytes"] = side["bytes"] = float(row["bytes"])
+        receipt.write_text(json.dumps(side))
+        row["receipt_sha256"] = file_hash(receipt)
+    index.write_text(json.dumps(row))
+    assert not _held(copy)
+    with pytest.raises(SnapshotError):
+        read_snapshot(copy.folder, copy.identity)
+
+
+def test_a_body_exchanged_before_the_opening_is_measured_itself(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    copy = starts._copy(tmp_path, HANDED[0])
+    body = starts._body(copy)
+
+    def exchange(path: Path) -> None:
+        if path == body:
+            body.write_bytes(b"x" * (BOUND + 1))
+
+    watch = _Watch(monkeypatch, exchange)
+    assert not _held(copy)
+    assert watch.read[body] == 0
+
+
+def test_a_body_that_grows_while_it_is_read_is_missing(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    copy = starts._copy(tmp_path, HANDED[0])
+    body = starts._body(copy)
+    size = body.stat().st_size
+    real = os.read
+    taken: list[int] = []
+
+    def grow(handle, count):
+        chunk = real(handle, count)
+        if os.fstat(handle).st_ino == body.stat().st_ino:
+            taken.append(len(chunk))
+            with body.open("ab") as more:
+                more.write(b"x" * BOUND)
+        return chunk
+
+    monkeypatch.setattr(handed_copy.os, "read", grow)
+    assert not _held(copy)
+    assert sum(taken) == size
+
+
+def test_the_copy_of_another_source_is_refused_before_its_body_opens(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    copy = starts._copy(tmp_path, HANDED[0])
+    watch = _Watch(monkeypatch)
+    assert not _held(copy, key=HANDED[1])
+    assert set(watch.read) == {starts._index(copy)}
+
+
+FIELDS_OF_A_ROW = (
+    "source_id",
+    "key",
+    "retrieved_utc",
+    "source_modified",
+    "sha256",
+    "bytes",
+    "extension",
+    "path",
+    "identity",
+    "receipt",
+    "receipt_sha256",
+    "body_date",
+)
+VALUES = (None, True, 0, "", "invented", "0" * 64, "2031-01-02", "../x", [], "absent")
+
+
+@pytest.mark.parametrize("field", FIELDS_OF_A_ROW)
+@pytest.mark.parametrize("part", ["index", "receipt", "both"])
+def test_the_reader_agrees_with_the_reader_of_the_cache(
+    tmp_path: Path, field: str, part: str
+) -> None:
+    """Each changed index row and receipt is judged as read_snapshot judges it."""
+    copy = starts._copy(tmp_path, HANDED[0])
+    index, receipt = starts._index(copy), starts._receipt(copy)
+    row, side = json.loads(index.read_bytes()), json.loads(receipt.read_bytes())
+    assert _held(copy)
+    for value in VALUES:
+        rows = [dict(row), dict(side)]
+        for changed, name in zip(rows, ("index", "receipt"), strict=True):
+            if part in (name, "both"):
+                changed[field] = value
+                if value == "absent":
+                    del changed[field]
+        receipt.write_text(json.dumps(rows[1]))
+        if not (field == "receipt_sha256" and part != "receipt"):
+            rows[0]["receipt_sha256"] = file_hash(receipt)
+        index.write_text(json.dumps(rows[0]))
+        try:
+            found = read_snapshot(copy.folder, copy.identity).sidecar["key"]
+        except (SnapshotError, KeyError):
+            found = None
+        assert _held(copy) is (found == copy.key), (field, part, value)
+
+
+def test_the_reader_of_a_copy_only_reads() -> None:
+    source = Path(handed_copy.__file__).read_text(encoding="utf-8")
+    _imports, names = starts._imports_and_names(source)
+    assert names & starts.WRITERS == {"open"}
+    assert {name for name in names if name.startswith("O_")} == {
+        "O_RDONLY",
+        "O_NOFOLLOW",
+        "O_NONBLOCK",
+        "O_CLOEXEC",
+    }
 
 
 def test_a_body_that_is_no_regular_file_is_missing(tmp_path: Path) -> None:

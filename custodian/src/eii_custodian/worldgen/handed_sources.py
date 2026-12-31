@@ -124,8 +124,8 @@ def _words(node: yaml.Node) -> str | None:
 
 
 def _fills(node: yaml.Node) -> str:
-    text = _text(node)
-    if text is None or not text.strip():
+    text = _words(node)
+    if text is None:
         _refuse()
     return text
 

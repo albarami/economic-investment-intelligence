@@ -8,16 +8,14 @@ nothing of a path, a word, a published text or a hash.
 
 from __future__ import annotations
 
-import json
 import re
-import stat
 from collections.abc import Callable, Iterator
 from dataclasses import dataclass
 from datetime import date
 from pathlib import Path
 
-from eii_custodian.publicdata.fetch.snapshots import read_snapshot
 from eii_custodian.worldgen.employment.inputs import WorldRefusal
+from eii_custodian.worldgen.handed_copy import held_within
 from eii_custodian.worldgen.handed_sources import HandedSources, read_handed_sources
 from eii_custodian.worldgen.isic import IsicReference
 from eii_custodian.worldgen.register import activity_sections
@@ -149,50 +147,12 @@ def _words(fields: frozenset[str]) -> Callable[[StartInputs], bool]:
     return there
 
 
-def _whole(copy: SourceCopy) -> bool:
-    """The kept copy is whole, and its receipt key is the key handed over."""
-    try:
-        snapshot = read_snapshot(copy.folder, copy.identity)
-    except Exception:  # any refusal or failure of the reader
-        return False
-    key = snapshot.sidecar.get("key")
-    return isinstance(key, str) and key == copy.key
-
-
 def _bounds(inputs: StartInputs) -> HandedSources | None:
     """The confirmed file, or nothing when it does not read."""
     try:
         return read_handed_sources(inputs.handed_sources.read_bytes())
     except Exception:  # any refusal or failure of the reader
         return None
-
-
-def _body_path(copy: SourceCopy) -> Path | None:
-    """The body named by the index, without opening or hashing that body."""
-    try:
-        raw = (copy.folder / "index" / (copy.identity + ".json")).read_bytes()
-        row = json.loads(raw)
-        relative = row["path"]
-        if not isinstance(relative, str):
-            return None
-        body = copy.folder / relative
-        if not body.resolve().is_relative_to(copy.folder.resolve()):
-            return None
-    except Exception:  # missing, unreadable or shapeless index
-        return None
-    return body
-
-
-def _within_bound(copy: SourceCopy, bound: int) -> bool:
-    """The body is a regular file whose size is at most the confirmed bound."""
-    body = _body_path(copy)
-    if body is None:
-        return False
-    try:
-        info = body.lstat()
-    except OSError:
-        return False
-    return stat.S_ISREG(info.st_mode) and info.st_size <= bound
 
 
 def _held(copy: SourceCopy, bounds: HandedSources | None) -> bool:
@@ -202,7 +162,7 @@ def _held(copy: SourceCopy, bounds: HandedSources | None) -> bool:
     row = bounds.rows.get(copy.key)
     if row is None or row.byte_bound is None:
         return False
-    return _within_bound(copy, row.byte_bound) and _whole(copy)
+    return held_within(copy.folder, copy.identity, copy.key, row.byte_bound)
 
 
 def _missing_sources(inputs: StartInputs) -> Iterator[str]:
