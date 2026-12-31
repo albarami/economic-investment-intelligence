@@ -42,9 +42,9 @@ Decision 0291 gives 23 methods and sources one home each. A comparison with the 
 | METHOD-05 | A vector extension of the database (pgvector) | S6-T30 | The exact index in the process | Only after a measured miss of size: same answers, rebuild, load, memory, work without a network | S8-T01 | 33 |
 | METHOD-06 | A record of experiments (MLflow) | S6-T27 | The evidence ledger of today | One forecast is made again from its record alone; nothing is uploaded; one record is kept | S6-T27 | 23 |
 | METHOD-07 | Timing of each step of an answer (Langfuse, run by ourselves) | S8-T05 | The replay of today | Time and failure of each step on invented examples; a planted forbidden field is refused before it is stored | S8-T06 | 33 |
-| METHOD-08 | The release grid (H3) | S5-T02 | Nothing: it is in use | A whole released area gives the same cells and the same treatment again; no second grid | S6-T02 | 20 |
+| METHOD-08 | The release grid (H3) | S5-T02 | Nothing: it is in use | A whole released area gives the same cells and the same treatment again, checked in delivery 20 and repeated for delivery 21; no second grid | S6-T02, box 10 | 20 |
 | METHOD-09 | A model of the road network (PyTorch Geometric) | S6-T29 | The historical mean and a simple network | Error on unseen roads and hours; a good demand figure does not prove a route | S6-T17 | 24 |
-| METHOD-10 | Regression with place | S6-T32 | The present model without place | Error on areas that lie apart, and what pattern the errors still show on the map | S6-T11 | 24 |
+| METHOD-10 | Regression with place | S6-T32 | The present model without place | Error on areas that lie apart, and what pattern the errors still show on the map; repeated with the demand model of S6-T17 | S6-T11 | 24 |
 | METHOD-11 | Concentrations on the map | S7-T23 | The present map without them | Stable over borders and periods, against a stated pattern of chance | S7-T23 | 31 |
 | METHOD-12 | Boosted trees: XGBoost and CatBoost | S6-T17, and S6-T27 for series | The simple baselines of decision 0329 item 6 | Error in later periods and in unseen areas; a gain only in places already seen is a rejection | S6-T17 | 24 |
 | METHOD-13 | Forecasts over time, with pretrained models | S6-T27 | The seasonal baseline and the statistical ensemble | Error by horizon and the share that the interval covers, on unseen periods | S6-T27 | 23 |
@@ -53,7 +53,7 @@ Decision 0291 gives 23 methods and sources one home each. A comparison with the 
 | METHOD-16 | Adapting a model: LoRA, distillation, contrastive learning, supervised training | S8-T05 | The strongest model without it | Whole unseen conversations. Only after a measured gap, and with a permission of its own | S8-T06 | 33 |
 | METHOD-17 | Effects of a measure | S7-T16 | The scenario of today | Whether date, comparison group and course before the measure allow any statement at all; causal claims stay refused | S7-T16 | 30 |
 | METHOD-18 | Offers of premises | S6-T40 | The asking rents by area of today | Rights, age, the exact unit, doubled and withdrawn offers; an asking rent is not a signed rent | S6-T40 | 25 |
-| METHOD-19 | Road traffic of the past | S6-T19 | The simulated flows of S4-T08 | Whether a right to past figures exists; a live reply is never stored | S6-T19 | 25 |
+| METHOD-19 | Road traffic of the past | S6-T19 | The simulated flows of S4-T08 | Whether a right to past figures exists, checked for delivery 25 and again by delivery 26; a live reply is never stored | S6-T19 | 25 |
 | METHOD-20 | The hotel market | S4-T07, shown in S7-T12 | The published tables as they are | One class, unit and period; no national figure on one site | S7-T12 | 30 |
 | METHOD-21 | Change between dated pictures | S7-T31 | "No change", and the plain difference | Decision 0329 item 7 | S7-T31 | 32 |
 | METHOD-22 | Openings and closures | S6-T15, shown in S7-T10 | The licence counts as published | Licence events, stock and businesses at work stay three things | S7-T10 | 30 |
