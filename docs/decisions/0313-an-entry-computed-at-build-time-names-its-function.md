@@ -7,7 +7,7 @@
 | Owner | The owner |
 | Decided by | Nobody yet. Drafted on lead 1's order of 2026-12-30 and on the conditions of the owner's advisor of the same day, under AGENTS.md rule 46. Lead 1 decided item 10 on 2026-12-31, as part of this proposal |
 | Would amend | [Document 05](../05_SYNTHETIC_WORLD_AND_SIMULATION.md) section 3, requirements SYN-06 and SYN-69, in the words of items 6 and 7. The [decision index](../README.md) by one entry |
-| Does not amend | SYN-02, SYN-03, SYN-07, SYN-08, SYN-09, SYN-83 and SYN-89; the table of document 05 section 3.1; [decision 0023](0023-ten-additions-and-the-data-rule.md); [decision 0062](0062-the-tolerances-of-the-calibration-fit.md) and its open points; any tolerance, privacy rule or box of TASKS.md |
+| Does not amend | SYN-02, SYN-03, SYN-07, SYN-08, SYN-09, SYN-83, SYN-86 and SYN-89; the table of document 05 section 3.1; [decision 0023](0023-ten-additions-and-the-data-rule.md); [decision 0062](0062-the-tolerances-of-the-calibration-fit.md) and its open points; any tolerance, privacy rule or box of TASKS.md |
 | Purpose | Give nine entries of the calibration manifest a closed form that the check before every generator can accept, without writing a computed number into the file; and let every ANCHORED entry name its registry sources |
 | Read first | Document 05 sections 3, 3.1 and 12.8; decisions 0023 (items 12 and 16), 0031 (item 6), 0062 (open points 1, 2, 6 and 13) and 0314; TASKS.md S4-T04, S4-T07 and S4-T09 |
 
@@ -37,11 +37,11 @@ A second gap was found while this record was written. The entries cite the pack'
    The form and a literal exclude each other: the entry has no `value`, `range`, `sweep`, `pinned_to` or `kind`. Nothing stands in for the missing number: no zero, no null, no word such as "computed", and no source mark used as a value.
 2. **The closed table.** One table in the code has one row for each computed entry: the entry's key, the name for `computed_by`, the version, the function that the name stands for, the `source_keys`, the pack's marks, the unit, the kind of result (one number, or a shape over a named closed index) and whether complete years are needed. A name in the manifest is only looked up in this table. It is never used as a path to import. A new row needs a function that exists and is tested. A change of the method raises the version in the row and in the entry together.
 3. **What the function may read.** Only the hashed files of its `source_keys`, the `complete_years` of its own entry where its row asks for them, a reviewed public list in the repository that its row names (today only `custodian/worldgen/visitor_years.yaml` of decision 0314), and other ANCHORED entries that its row names. It reads no ASSUMED entry (SYN-83). An unknown category or unit, and a missing file, field, month or year, each refuses with a closed word; nothing is filled in. The function is deterministic: the same files give the same exact result, with no clock, no random draw and no network.
-4. **What refuses the entry.** The closed list of refusals does not grow.
+4. **What refuses the entry.** The closed list of refusals does not grow. The first and the fifth row hold for every ANCHORED entry, the last row as today, the others for an entry with a `computed_by` or a `complete_years`. An ASSUMED entry without these fields is checked as today.
 
    | Fault | Refusal |
    |---|---|
-   | No `value` and no `computed_by` | `MANIFEST_DERIVED_DECLARATION_REQUIRED`, as today |
+   | An ANCHORED entry with no `value` and no `computed_by` | `MANIFEST_DERIVED_DECLARATION_REQUIRED`, as today |
    | `computed_by` together with a `value`, `range`, `sweep`, `pinned_to` or `kind`; an ASSUMED status; an empty or missing `rule` or `unit`; an unknown field | `MANIFEST_SHAPE` |
    | A name outside the closed table, a name of another entry, or a version or unit that differs from the row | `MANIFEST_SHAPE` |
    | `complete_years` missing, empty, repeated or not whole years where the row needs them; or present where it does not | `MANIFEST_SHAPE` |
@@ -54,7 +54,7 @@ A second gap was found while this record was written. The entries cite the pack'
 7. **SYN-69, one sentence added** before its last sentence: "For a computed entry the test checks the closed form of decision 0313 in place of a value, and it computes nothing; for every ANCHORED entry it checks that each of its `source_keys` has a verified anchor."
 8. **Independent review.** Each new row of the closed table, with its function and tests, is read by a maker other than its builder before the entry counts as declared. The read recomputes one invented case by hand.
 9. **What stays unchanged.** Every other entry keeps exactly one scalar or one choice. ASSUMED entries keep value, range and sweep, and the sweep of SYN-08 covers them alone. A result that combines an ASSUMED entry stays a derived calculation and never becomes an entry (SYN-83). An entry without a complete declaration still stops the whole build, so a missing method below cannot pass unnoticed.
-10. **Every ANCHORED entry names its registry sources.** The 31 ANCHORED entries that hold a value gain `source_keys` too, and nothing else about them changes: value, rule, unit and marks stay. The check compares `source_keys`, and no longer the marks, with the verified anchors; a key without a verified anchor, an empty list or a key named twice refuses with `MANIFEST_SOURCE_CHAIN`. The marks stay for the reader. Each source stands in the registry already:
+10. **Every ANCHORED entry names its registry sources.** The 31 ANCHORED entries that hold a value gain `source_keys` too, and nothing else about them changes: value, rule, unit and marks stay. The check compares `source_keys`, and no longer the marks, with the verified anchors; a key without a verified anchor, an empty list or a key named twice refuses with `MANIFEST_SOURCE_CHAIN`. The marks stay for the reader. Some of these entries hold a source mark as their `value`, by the present convention of the manifest; that stays, for item 1 forbids it to a computed entry alone. Each source stands in the registry already:
 
     | Mark or name today | Entries | `source_keys` |
     |---|---|---|
@@ -140,7 +140,7 @@ Four things in the code show what is not proved yet. `admit_anchor` refuses arri
 
 **B, still open in one point: the range and the sweep of the smallest number of venues.** Document 05 calls the hourly shape ANCHORED and `mob.hourly_shape_min_venues` ASSUMED. Under SYN-83 a value that depends on an ASSUMED entry is not ANCHORED.
 
-- **The form: two steps.** The declared function pools every group and returns the shape with its number of venues. A later derived calculation applies the smallest number and gives a group below it the flat shape; its lineage names both entries. Today `pool_hourly_shape` does both at once. The other way, a sentence in SYN-83 that lets the smallest number admit without changing a shape, is not proposed: it would loosen a rule for one entry.
+- **The form: two steps.** The declared function pools every group and returns the shape with its number of venues. A later derived calculation applies the smallest number and gives a group below it the flat shape; its lineage names both entries. What SYN-86 asks for stays: one function reads the file, and a group below the smallest number keeps the flat shape. Today `pool_hourly_shape` does both at once. The other way, a sentence in SYN-83 that lets the smallest number admit without changing a shape, is not proposed: it would loosen a rule for one entry.
 - **The number: 3.** Decision 0031 item 6, accepted, sets it. It is also the least number with which the tolerance of F21 can be worked out: decision 0062 section 8 says that it equals the leave-one-out rule's own minimum.
 - **What no document holds: the range and the sweep.** Document 05 leaves them to the slice S1 gate, and the calibration manifest has no entry of this name yet. SYN-08 needs both. The reason above holds for the lower end: it is 3. For the upper end no reason was found. The main advisor is asked for it.
 
