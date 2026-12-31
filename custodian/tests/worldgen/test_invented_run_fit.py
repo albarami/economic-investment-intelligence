@@ -138,7 +138,7 @@ def watch_run(monkeypatch):
 
         return observed
 
-    for name in ("build_december_stock", "build_reference"):
+    for name in ("build_december_stock", "build_reference", "_homes_and_pay"):
         monkeypatch.setattr(
             invented_run, name, watching(name, getattr(invented_run, name))
         )
@@ -157,6 +157,9 @@ def watch_run(monkeypatch):
         assert active == [True], "fit_inputs must run inside evaluate_fidelity"
         assert kwargs["stock"] is made["build_december_stock"], "stock of this run"
         assert kwargs["pay"] is made["build_reference"], "pay of this run"
+        _homes, employers, policy, *_rest = made["_homes_and_pay"]
+        assert kwargs["employers"] is employers, "employers of this run"
+        assert kwargs["policy"] is policy, "policy of this run"
         result = real_inputs(*args, **kwargs)
         assembled.append((kwargs, result))
         return result
