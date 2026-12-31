@@ -1644,7 +1644,7 @@ def test_activity_of_that_name_stands_before_municipality_short_name(text, lang,
     assert result.status == "OK"
     found = [(item["kind"], item["match"]) for item in result.payload["candidates"]]
     assert found == [("activity", match), ("place", "normalised")]
-    assert _keys(result)[1] == _MUNI_KEY
+    assert _keys(result) == ["activity:SYN-a", _MUNI_KEY]
 
 
 @pytest.mark.parametrize(

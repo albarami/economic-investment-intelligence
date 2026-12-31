@@ -33,7 +33,12 @@ from eii_product.store.release_check import (
     digest_rows,
     manifest_rows,
 )
-from eii_product.store.startup import Snapshot, StartupRefusal, verify_snapshots
+from eii_product.store.startup import (
+    LOW_MEMORY_READER,
+    Snapshot,
+    StartupRefusal,
+    verify_snapshots,
+)
 
 _HELPER = importlib.import_module("product.tests.test_mounted_release_http")
 _MOUNT = importlib.import_module("eii_product.api.release")
@@ -449,14 +454,10 @@ def test_load_cards_opens_four_in_memory_connections(
     assert all(_closed(connection) for connection in counter.opened)
 
 
-def test_verify_snapshots_reader_gives_memory_back(
-    release: Path, monkeypatch: pytest.MonkeyPatch, tmp_path: Path
-) -> None:
-    folder = _copy_release(release, tmp_path)
-    checked, receipt, snapshot = _sound_snapshot(folder)
-    expected = _settings_display()
-    seen: list[str] = []
-    real = loader._parquet_rows
+def _settings_seen(
+    real: Callable[..., tuple[dict[str, object], ...]], seen: list[str]
+) -> Callable[..., tuple[dict[str, object], ...]]:
+    """The real table read, noting first which settings its reader carries."""
 
     def wrapped(
         path: Path,
@@ -479,7 +480,18 @@ def test_verify_snapshots_reader_gives_memory_back(
             if own is not None:
                 own.close()
 
-    monkeypatch.setattr(loader, "_parquet_rows", wrapped)
+    return wrapped
+
+
+def test_verify_snapshots_reader_gives_memory_back(
+    release: Path, monkeypatch: pytest.MonkeyPatch, tmp_path: Path
+) -> None:
+    folder = _copy_release(release, tmp_path)
+    checked, receipt, snapshot = _sound_snapshot(folder)
+    expected = _settings_display()
+    seen: list[str] = []
+    real: Callable[..., tuple[dict[str, object], ...]] = loader._parquet_rows
+    monkeypatch.setattr(loader, "_parquet_rows", _settings_seen(real, seen))
     verify_snapshots(checked, receipt, snapshot, None)
     assert seen
     assert all(value == expected for value in seen)
@@ -494,35 +506,75 @@ def test_mount_reader_gives_memory_back(
     seen: list[str] = []
 
     real: Callable[..., tuple[dict[str, object], ...]] = _MOUNT._parquet_rows
-
-    def wrapped(
-        path: Path,
-        columns: Sequence[ColumnSpec],
-        reader: duckdb.DuckDBPyConnection | None = None,
-    ) -> tuple[dict[str, object], ...]:
-        held = reader
-        own: duckdb.DuckDBPyConnection | None = None
-        if held is None:
-            own = duckdb.connect()
-            held = own
-        try:
-            row = held.execute(_READ_SETTINGS).fetchone()
-            assert row is not None
-            seen.append(str(row[0]))
-            if reader is None:
-                return real(path, columns)
-            return real(path, columns, reader)
-        finally:
-            if own is not None:
-                own.close()
-
-    monkeypatch.setattr(_MOUNT, "_parquet_rows", wrapped)
+    monkeypatch.setattr(_MOUNT, "_parquet_rows", _settings_seen(real, seen))
     try:
         MountedRelease(store, folder)
     finally:
         store.close()
     assert seen
     assert all(value == expected for value in seen)
+
+
+class _RefusesSettings:
+    """A reader whose settings statement fails; everything else is the real one."""
+
+    def __init__(self, inner: duckdb.DuckDBPyConnection) -> None:
+        self.inner = inner
+        self.asked = False
+
+    def execute(self, query: str, *args: object) -> object:
+        if query == LOW_MEMORY_READER:
+            self.asked = True
+            raise duckdb.InvalidInputException("invented settings refusal")
+        return self.inner.execute(query, *args)
+
+    def __getattr__(self, name: str) -> object:
+        return getattr(self.inner, name)
+
+
+def _refuse_settings(monkeypatch: pytest.MonkeyPatch) -> list[_RefusesSettings]:
+    opened: list[_RefusesSettings] = []
+    real = duckdb.connect
+
+    def connect(
+        database: str | None = None, *, read_only: bool | None = None
+    ) -> object:
+        if database is not None:
+            return real(database, read_only=bool(read_only))
+        opened.append(_RefusesSettings(real()))
+        return opened[-1]
+
+    monkeypatch.setattr(duckdb, "connect", connect)
+    return opened
+
+
+def test_verify_snapshots_closes_a_reader_that_refuses_its_settings(
+    release: Path, monkeypatch: pytest.MonkeyPatch, tmp_path: Path
+) -> None:
+    checked, receipt, snapshot = _sound_snapshot(_copy_release(release, tmp_path))
+    opened = _refuse_settings(monkeypatch)
+    with pytest.raises(
+        duckdb.InvalidInputException, match=r"^invented settings refusal$"
+    ):
+        verify_snapshots(checked, receipt, snapshot, None)
+    assert [reader.asked for reader in opened] == [True]
+    assert all(_closed(reader.inner) for reader in opened)
+
+
+def test_mount_closes_a_reader_that_refuses_its_settings(
+    release: Path, monkeypatch: pytest.MonkeyPatch, tmp_path: Path
+) -> None:
+    folder = _copy_release(release, tmp_path)
+    _checked, store = _load_folder(folder)
+    opened = _refuse_settings(monkeypatch)
+    try:
+        with pytest.raises(ValueError, match=r"^mount_unverified$"):
+            MountedRelease(store, folder)
+        # The release check's reader never asks; the rows' reader is the last.
+        assert [reader.asked for reader in opened] == [False, True]
+        assert all(_closed(reader.inner) for reader in opened)
+    finally:
+        store.close()
 
 
 def _orders(checked: CheckedRelease) -> dict[str, list[str]]:
@@ -596,11 +648,27 @@ def test_readers_stay_on_the_opening_thread(
         store.close()
 
 
+_NATIVE_REFUSALS: dict[str, type[duckdb.Error]] = {
+    "cut": duckdb.InvalidInputException,
+    "missing": duckdb.IOException,
+}
+
+
 def _refusal_word(error: BaseException) -> tuple[str, str]:
     word = getattr(error, "reason", None)
     if type(word) is not str:
         word = str(error).split("\n", 1)[0]
     return type(error).__name__, word
+
+
+def _assert_same_refusal(
+    error: BaseException, fault: str, path: Path, columns: Sequence[ColumnSpec]
+) -> None:
+    """A cut or missing file is refused as a reader of its own refuses it."""
+    with pytest.raises(duckdb.Error) as alone:
+        loader._parquet_rows(path, columns)
+    assert _refusal_word(error) == _refusal_word(alone.value)
+    assert type(error) is _NATIVE_REFUSALS[fault]
 
 
 @pytest.mark.parametrize("fault", _FAULTS)
@@ -643,8 +711,8 @@ def test_start_check_refuses_exchanged_table(
         assert kind == "StartupRefusal"
         assert word == "startup_parity_failed"
     else:
-        assert kind in {"InvalidInputException", "IOException"}
-        assert word
+        path = seen_paths[target - 1]
+        _assert_same_refusal(caught.value, fault, path, columns_of[path])
     if previous_rows:
         prev = seen_paths[target - 2]
         assert previous_rows["held"] == real(prev, columns_of[prev])
@@ -769,8 +837,8 @@ def test_helper_refuses_exchanged_table(
         assert kind == "AssertionError"
         assert word
     else:
-        assert kind in {"InvalidInputException", "IOException"}
-        assert word
+        path = order[target - 1]
+        _assert_same_refusal(caught.value, fault, path, columns_of[path])
     if previous_rows:
         prev = order[target - 2]
         if prev.exists():
