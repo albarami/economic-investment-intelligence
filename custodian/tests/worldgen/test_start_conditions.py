@@ -60,8 +60,16 @@ REGISTRATION_ROW = (
 LICENCE_ROW = (
     "licence_status,fc_register,SYN Licence Word,SYN list,,no_value,2031-01-02\n"
 )
-# Handed over in this order, which is not the order of the alphabet.
-SOURCE_KEYS = ("syn_source_b", "syn_source_a")
+# Two of the handed-over keys, in an order that is not the alphabet.
+SOURCE_KEYS = ("fc_register", "events_visit_qatar")
+HANDED_FILLS = (
+    ("fc_register", "world_input"),
+    ("events_visit_qatar", "pub_dated_event"),
+    ("weather_openmeteo/2024-2025/point", "world_input"),
+)
+CONFIRMED_BOUND = 4096
+CONFIRMED_DAY = "2031-05-06"
+CONFIRMED_EVIDENCE = "invented confirmation of an invented bound"
 STAMP = "2031-05-06T07:08:09Z"
 DAY = "2031-05-06"
 PLANTED_FOLDER = "syn-planted-folder"
@@ -75,6 +83,20 @@ Change = Callable[[start.StartInputs], start.StartInputs]
 def _write(path: Path, text: str) -> Path:
     path.write_text(text, encoding="utf-8")
     return path
+
+
+def _confirmed_bounds(path: Path) -> Path:
+    """An invented file whose three handed-over bounds are confirmed."""
+    rows = []
+    for key, fills in HANDED_FILLS:
+        rows.append(
+            f'"{key}":\n'
+            f"  byte_bound: {CONFIRMED_BOUND}\n"
+            f'  confirmed_on: "{CONFIRMED_DAY}"\n'
+            f'  evidence: "{CONFIRMED_EVIDENCE}"\n'
+            f"  fills: {fills}\n"
+        )
+    return _write(path, "".join(rows))
 
 
 def _table(*rows: str) -> str:
@@ -137,6 +159,7 @@ def _world(
         words=_write(folder / "words.csv", HEADER + rows),
         sources=copies[1:] if "source" in away else copies,
         required_sources=frozenset(SOURCE_KEYS),
+        handed_sources=_confirmed_bounds(folder / "handed_sources.yaml"),
     )
 
 
@@ -582,6 +605,7 @@ def test_the_keys_that_must_be_there_are_an_argument_without_a_default(
         "activity_sections": inputs.activity_sections,
         "isic": inputs.isic,
         "words": inputs.words,
+        "handed_sources": inputs.handed_sources,
     }
     with pytest.raises(TypeError, match="required_sources"):
         start.StartInputs(**fields, sources=())
@@ -733,6 +757,7 @@ def test_the_committed_state_refuses_and_nothing_is_written(tmp_path: Path) -> N
         words=COMMITTED_WORDS,
         sources=(),
         required_sources=frozenset(),
+        handed_sources=ROOT / "custodian/worldgen/handed_sources.yaml",
     )
     invented = _world(tmp_path / "world")
     watched = (ROOT / "docs/decisions", ROOT / "custodian/worldgen", tmp_path)
@@ -756,7 +781,10 @@ READ_ONLY_IMPORTS = {
     "pathlib",
     "eii_custodian.publicdata.fetch.snapshots",
     "eii_custodian.worldgen.employment.inputs",
+    "eii_custodian.worldgen.handed_sources",
     "eii_custodian.worldgen.isic",
+    "json",
+    "stat",
     "eii_custodian.worldgen.register",
     "eii_custodian.worldgen.register.reader",
     "eii_custodian.worldgen.register.words",
@@ -863,6 +891,7 @@ def _one_record(folder: str, status: str) -> start.StartInputs:
         words=decisions / "absent.csv",
         sources=(),
         required_sources=frozenset(),
+        handed_sources=decisions / "handed_sources.yaml",
     )
 
 

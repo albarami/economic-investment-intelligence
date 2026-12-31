@@ -1,0 +1,17 @@
+# Byte bounds of the sources that slice two handed over to the world build.
+# A null bound is not confirmed. The start of a world build refuses such a source.
+fc_register:
+  byte_bound: null
+  confirmed_on: null
+  evidence: null
+  fills: world_input
+events_visit_qatar:
+  byte_bound: null
+  confirmed_on: null
+  evidence: null
+  fills: pub_dated_event
+"weather_openmeteo/2024-2025/point":
+  byte_bound: null
+  confirmed_on: null
+  evidence: null
+  fills: world_input

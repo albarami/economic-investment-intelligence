@@ -301,7 +301,9 @@ def test_json_contains_mapped_rows_only(tmp_path: Path) -> None:
     )
     target = sections.write_section_map(source, tmp_path / "map.json", ISIC)
     assert json.loads(target.read_bytes()) == {"syn alpha": "A"}
-    inputs = StartInputs(tmp_path, target, source, ISIC, tmp_path, (), frozenset())
+    inputs = StartInputs(
+        tmp_path, target, source, ISIC, tmp_path, (), frozenset(), tmp_path
+    )
     assert _map_there(inputs)
 
 

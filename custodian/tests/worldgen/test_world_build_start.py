@@ -510,7 +510,7 @@ def test_missing_additional_source_uses_a_closed_code(tmp_path):
             (starts._index(extra), starts._receipt(extra), starts._body(extra)),
         ),
     )
-    with pytest.raises(build.WorldBuildError, match=r"^WORLD_CACHE_SOURCE_MISSING$"):
+    with pytest.raises(WorldRefusal, match=r"^start_source$"):
         build.prepare_world(inputs)
 
 
@@ -524,6 +524,7 @@ def test_no_field_says_that_a_handed_over_source_is_off():
         "words",
         "sources",
         "required_sources",
+        "handed_sources",
     }
 
 

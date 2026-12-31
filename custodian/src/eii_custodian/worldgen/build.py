@@ -207,6 +207,7 @@ def _plain_sources(inputs: WorldInputs) -> bool:
         )
         and type(files) is tuple
         and all(type(paths) is tuple for paths in files)
+        and isinstance(start.handed_sources, Path)
     )
 
 
@@ -218,6 +219,7 @@ def _start_files(inputs: WorldInputs) -> list[FileDigest]:
         ("start/activity_sections", file_hash(start.activity_sections)),
         ("start/words", file_hash(start.words)),
         ("start/isic", _digest(start.isic)),
+        ("start/handed_sources", file_hash(start.handed_sources)),
     ]
     # Only the busyness of venues can be off, by its own field; no handed-over source.
     if inputs.busyness == "off":

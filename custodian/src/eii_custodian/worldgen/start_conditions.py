@@ -8,7 +8,9 @@ nothing of a path, a word, a published text or a hash.
 
 from __future__ import annotations
 
+import json
 import re
+import stat
 from collections.abc import Callable, Iterator
 from dataclasses import dataclass
 from datetime import date
@@ -16,6 +18,7 @@ from pathlib import Path
 
 from eii_custodian.publicdata.fetch.snapshots import read_snapshot
 from eii_custodian.worldgen.employment.inputs import WorldRefusal
+from eii_custodian.worldgen.handed_sources import HandedSources, read_handed_sources
 from eii_custodian.worldgen.isic import IsicReference
 from eii_custodian.worldgen.register import activity_sections
 from eii_custodian.worldgen.register.reader import _activity_map
@@ -61,6 +64,7 @@ class StartInputs:
     words: Path
     sources: tuple[SourceCopy, ...]
     required_sources: frozenset[str]
+    handed_sources: Path
 
 
 def _head_table(text: str) -> list[str]:
@@ -155,8 +159,55 @@ def _whole(copy: SourceCopy) -> bool:
     return isinstance(key, str) and key == copy.key
 
 
+def _bounds(inputs: StartInputs) -> HandedSources | None:
+    """The confirmed file, or nothing when it does not read."""
+    try:
+        return read_handed_sources(inputs.handed_sources.read_bytes())
+    except Exception:  # any refusal or failure of the reader
+        return None
+
+
+def _body_path(copy: SourceCopy) -> Path | None:
+    """The body named by the index, without opening or hashing that body."""
+    try:
+        raw = (copy.folder / "index" / (copy.identity + ".json")).read_bytes()
+        row = json.loads(raw)
+        relative = row["path"]
+        if not isinstance(relative, str):
+            return None
+        body = copy.folder / relative
+        if not body.resolve().is_relative_to(copy.folder.resolve()):
+            return None
+    except Exception:  # missing, unreadable or shapeless index
+        return None
+    return body
+
+
+def _within_bound(copy: SourceCopy, bound: int) -> bool:
+    """The body is a regular file whose size is at most the confirmed bound."""
+    body = _body_path(copy)
+    if body is None:
+        return False
+    try:
+        info = body.lstat()
+    except OSError:
+        return False
+    return stat.S_ISREG(info.st_mode) and info.st_size <= bound
+
+
+def _held(copy: SourceCopy, bounds: HandedSources | None) -> bool:
+    """A source stands only with a confirmed bound that its body does not exceed."""
+    if bounds is None:
+        return False
+    row = bounds.rows.get(copy.key)
+    if row is None or row.byte_bound is None:
+        return False
+    return _within_bound(copy, row.byte_bound) and _whole(copy)
+
+
 def _missing_sources(inputs: StartInputs) -> Iterator[str]:
     """The keys handed over, in their order, then the keys nobody handed over."""
+    bounds = _bounds(inputs)
     keys = [copy.key for copy in inputs.sources]
     for place, copy in enumerate(inputs.sources):
         if copy.key in keys[:place]:
@@ -164,7 +215,7 @@ def _missing_sources(inputs: StartInputs) -> Iterator[str]:
         if (
             keys.count(copy.key) != 1
             or copy.key not in inputs.required_sources
-            or not _whole(copy)
+            or not _held(copy, bounds)
         ):
             yield copy.key
     yield from sorted(inputs.required_sources.difference(keys))
