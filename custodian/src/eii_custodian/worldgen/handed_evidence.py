@@ -67,7 +67,7 @@ TABLE_KINDS = MappingProxyType(
         SALARY_TABLE: ({"measure", "amount"}, {"category", "whole", "share"}),
         GENDER_TABLE: (
             {"occupation_group", "activity", "category"},
-            {"measure", "amount"},
+            {"measure", "amount", "percentile"},
         ),
     }
 )
@@ -119,8 +119,8 @@ def _formed(value: object, form: object) -> bool:
         return kind is frozenset and all(
             _formed(member, parts[0]) for member in cast("frozenset[object]", value)
         )
-    if origin is Mapping:
-        return kind in _MAPPINGS and all(
+    if origin in (Mapping, dict):
+        return kind in (_MAPPINGS if origin is Mapping else {dict}) and all(
             _formed(key, parts[0]) and _formed(held, parts[1])
             for key, held in cast("Mapping[object, object]", value).items()
         )
@@ -129,11 +129,15 @@ def _formed(value: object, form: object) -> bool:
     return True
 
 
-def _copied(value: object, seen: dict[int, tuple[object, object]]) -> object:
+def _copied(
+    value: object, seen: dict[int, tuple[object, object]], *, listed: bool = False
+) -> object:
     """Read each object once: a second place gets the copy of the first."""
     kind = type(value)
     if kind in _LEAVES:
         return value
+    if kind is list and not listed:
+        raise CalibrationFitError("FIT_INPUT")
     if id(value) in seen:
         _value, done = seen[id(value)]
         # It is read at this moment, so it stands inside itself.
@@ -143,10 +147,11 @@ def _copied(value: object, seen: dict[int, tuple[object, object]]) -> object:
     # The value is kept beside its copy, so that its number stays its own.
     seen[id(value)] = (value, _OPEN)
     copy: object
-    if kind in (tuple, frozenset):
+    if kind in (tuple, frozenset, list):
         members = tuple(cast("Iterable[object]", value))
         copies = tuple(_copied(member, seen) for member in members)
-        copy = value if _same(members, copies) else kind(copies)
+        whole = frozenset if kind is frozenset else tuple
+        copy = value if _same(members, copies) else whole(copies)
     elif kind in _MAPPINGS:
         copy = _copied_mapping(cast("Mapping[object, object]", value), seen)
     elif is_dataclass(kind) and kind.__module__.startswith("eii_custodian."):
@@ -176,12 +181,7 @@ def _copied_mapping(
         if type(key) not in _LEAVES:
             raise CalibrationFitError("FIT_INPUT")
         # A document read back from its file holds its rows as plain lists.
-        if type(held) is list:
-            rows = tuple(held)
-            settled_rows = _copied(rows, seen)
-            copies[key] = held if settled_rows is rows else settled_rows
-        else:
-            copies[key] = _copied(held, seen)
+        copies[key] = _copied(held, seen, listed=True)
     if type(value) is MappingProxyType:
         return MappingProxyType(copies)
     return value if _same((v for _k, v in read), copies.values()) else copies
@@ -220,7 +220,7 @@ def finer_nationality(
     public = PUBLIC_NATIONALITY | {
         anchor.group
         for anchor in anchors
-        if nationality_figure(anchor) and anchor.origin == "public"
+        if anchor.origin == "public" and _one_figure(anchor) == _NATIONALITY
     }
     return any(
         one.group != other.group or one.group not in public

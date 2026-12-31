@@ -113,6 +113,31 @@ def test_a_view_that_stands_twice_is_read_once():
     assert hidden.asked == 1
 
 
+def test_a_list_that_stands_twice_is_read_once():
+    rows = []
+
+    class _Clearing(dict):
+        """A mapping that empties the list it stands in when it is read."""
+
+        def items(self):
+            rows.clear()
+            return [("basis", "mean")]
+
+    rows += [MappingProxyType(_Clearing())]
+    twice = settled({"first": rows, "last": rows}, object)
+    assert twice["first"] is twice["last"]
+    assert [dict(row) for row in twice["last"]] == [{"basis": "mean"}]
+
+
+@pytest.mark.parametrize(
+    "wrong", [{"basis": ["mean"]}, {"basis": 1}, {1: "mean"}, MappingProxyType({})]
+)
+def test_a_declared_dictionary_holds_its_declared_keys_and_members(wrong):
+    assert settled({"basis": "mean"}, dict[str, str]) == {"basis": "mean"}
+    with REFUSED:
+        settled(wrong, dict[str, str])
+
+
 def test_a_value_that_holds_itself_ends_in_a_refusal():
     document = {"name": "one"}
     document["again"] = [document]
@@ -373,6 +398,31 @@ def test_a_gender_table_holds_one_weight(kinds):
         further_families(replace(drawn, gender=replace(drawn.gender, table=other)))
 
 
+def test_a_gender_table_holds_no_percentile():
+    drawn = _gender()
+    table = drawn.gender.table
+    wider = replace(
+        table,
+        columns=(*table.columns, ColumnDecl("pct", "percentile")),
+        rows=tuple({**row, "pct": "50"} for row in table.rows),
+    )
+    with REFUSED:
+        further_families(replace(drawn, gender=replace(drawn.gender, table=wider)))
+
+
+@pytest.mark.parametrize("identity", NATIONALITY_FIGURES)
+def test_an_altered_size_figure_opens_no_subdivision_on_the_direct_way(
+    tmp_path, identity
+):
+    figure = _figure(*identity, group="other", origin="public")
+    check = PrivateCheck(figure, replace(figure, origin="private_missing_detail"))
+    altered = replace(
+        _size_figure(), group="other", origin="public", measure="nationality_share"
+    )
+    inputs = _only(selection=Selection((altered,), (), "not_drawn", checks=(check,)))
+    _door(tmp_path, inputs, "FIT_UNSUPPORTED_NATIONALITY_SUBDIVISION", *_complete())
+
+
 def _finer(identity):
     figure = _figure(*identity, group="qatari", origin="public")
     return figure, replace(figure, group="finer", origin="private_missing_detail")
@@ -406,6 +456,11 @@ def test_only_a_public_figure_of_a_nationality_makes_its_group_public(identity):
     assert finer_nationality([pair], [])
     assert finer_nationality([pair], [pair[1]])
     assert finer_nationality([pair], [size])
+    source, measure = size.chain.source_id, identity[2]
+    assert source == size.source_id != identity[1]
+    # One altered word of a size figure makes it no figure of a nationality.
+    assert finer_nationality([pair], [replace(size, measure=measure)])
+    assert finer_nationality([pair], [replace(size, consumer=identity[0])])
     basic = tuple(replace(side, group="qatari") for side in pair)
     assert not finer_nationality([basic], [figure])
 
