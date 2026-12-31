@@ -1654,9 +1654,12 @@ def evaluate_fit(
         if plan.pay_checks is None:
             judged = {PASS, OUT, "FIT_EXACT_MISMATCH"}
             for pay_id in PAY_CHECK_IDS:
-                codes = results.get(pay_id)
-                if codes and any(code in judged for code in codes):
-                    results[pay_id] = ["MISSING_DECLARATIONS"]
+                # A judgement needs its declaration; a refusal beside it stands.
+                if codes := results.get(pay_id):
+                    results[pay_id] = [
+                        "MISSING_DECLARATIONS" if code in judged else code
+                        for code in codes
+                    ]
         checks, gaps = [], []
         for entry in plan.roster:
             outcome = (

@@ -129,7 +129,8 @@ def declare_pay_checks() -> tuple[PayCheckDeclaration, ...]:
             "fixed_pack",
             (
                 "a worker of the covered private stock is in; a worker outside "
-                "that stock is out; a record without pay is out; the months are "
+                "that stock is out; the documents leave open whether a month "
+                "without pay counts in this mean; the months are "
                 "the months of the reference year, not the Public anchor year; "
                 "the documents leave open whether this monthly wage is basic or net"
             ),
@@ -151,8 +152,9 @@ def declare_pay_checks() -> tuple[PayCheckDeclaration, ...]:
             "strict_occupation_mean_order",
             (
                 "covered private workers; a worker outside the covered stock is "
-                "out; a record without pay is out; the documents leave open "
-                "whether the occupation means are basic or net"
+                "out; the documents leave open whether a month without pay "
+                "counts in this mean and whether the occupation means are "
+                "basic or net"
             ),
             (
                 "identical order of the covered occupation means with the named "
@@ -172,8 +174,9 @@ def declare_pay_checks() -> tuple[PayCheckDeclaration, ...]:
             (
                 "covered private workers whose employer activity is restaurant "
                 "ISIC 5610; a worker of another activity is out; a worker outside "
-                "the covered stock is out; a record without pay is out; the "
-                "documents leave open how annual pay is formed from the monthly "
+                "the covered stock is out; the documents leave open whether a "
+                "month without pay counts in this mean, "
+                "how annual pay is formed from the monthly "
                 "records and which world year is the annual figure"
             ),
             (
@@ -229,7 +232,8 @@ def declare_pay_checks() -> tuple[PayCheckDeclaration, ...]:
                 "only a Public monthly mean admitted with confirmed basis, "
                 "population, period and category; an annual figure is never "
                 "compared as monthly; a worker outside the covered stock is out; "
-                "a record without pay is out"
+                "the documents leave open whether a month without pay counts in "
+                "this mean"
             ),
             (
                 "the remeasured covered mean against the Public monthly mean, "

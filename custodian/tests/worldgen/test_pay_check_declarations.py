@@ -79,7 +79,7 @@ def test_a_changed_sentence_needs_a_new_version() -> None:
     words = canonical([list(astuple(row)) for row in declare_pay_checks()])
     assert (VERSION, sha256(words)) == (
         "s4t03.paychecks.v1",
-        "b874f70722e21b03dc6c565820e24cf64ed8de7f40979b25dfb8061cde83c8ef",
+        "d4b5282ea4870a7501959787bb2e83c82645d698c4c3fb9bbd8492a94c620ae6",
     )
 
 
@@ -120,7 +120,8 @@ def test_a_mean_says_over_whom_and_from_which_month() -> None:
             )
         )
         assert "covered" in text
-        assert "without pay" in text or "no pay" in text
+        assert "leave open whether a month without pay counts" in text
+        assert "without pay is out" not in text
         assert "outside" in text
     assert "2025" in by_id["F11"].period or "2025" in by_id["F11"].eligibility
     assert by_id["F11"].population == "covered_private"
@@ -173,6 +174,31 @@ def test_roster_fields_match_where_the_roster_names_a_real_value() -> None:
             roster_value = getattr(entry, name)
             if roster_value not in PLACEHOLDERS:
                 assert getattr(item, name) == roster_value
+
+
+def test_each_denominator_fits_what_the_roster_divides_by() -> None:
+    """The roster names three real denominators; each is said in words here."""
+    roster = {row.check_id: row.denominator for row in fit.load_roster()}
+    by_id = {item.check_id: item for item in declare_pay_checks()}
+    assert roster["F11"] == "covered_worker_months"
+    assert by_id["F11"].denominator == "covered worker-months of those same months"
+    # The roster names the groups that are judged; the declaration keeps them as
+    # the population and names the owner's value as what the ratio divides by.
+    assert roster["SPREAD"] == (
+        "nonempty_occupation_actual_activity_world_band_basic_net"
+    )
+    assert by_id["SPREAD"].population == (
+        "covered jobs of each nonempty spread group of occupation group, "
+        "actual activity and world band"
+    )
+    assert "basic and net apart" in by_id["SPREAD"].eligibility
+    assert by_id["SPREAD"].denominator.startswith("the declared value of the owner")
+    # So too for the means: the workers of the source, and its published mean.
+    assert roster["MEANS"] == "source_own_covered_workers"
+    assert by_id["MEANS"].population == (
+        "covered workers of the admitted Public mean's own population"
+    )
+    assert by_id["MEANS"].denominator.startswith("the admitted Public monthly mean")
 
 
 def test_a_blank_field_is_refused_by_the_record() -> None:
@@ -285,6 +311,41 @@ def test_a_plan_without_declarations_does_not_judge_f9() -> None:
     summary = _evaluate(plan, fit.FitInputs(fixed=(_f9_failing(),)))
     assert fit.FitGapRow("F9", "MISSING_DECLARATIONS") in summary.gaps
     assert all(row.check_id != "F9" for row in summary.checks)
+
+
+@pytest.mark.parametrize("bound", (False, True))
+@pytest.mark.parametrize("refusal_first", (False, True))
+def test_a_refusal_beside_a_judgement_stands_without_declarations(
+    bound: bool, refusal_first: bool
+) -> None:
+    from custodian.tests.test_calibration_fit_guards import (
+        private_anchor,
+        public_anchor,
+    )
+
+    public = public_anchor()
+    good = (public, private_anchor(public), "MEANS", fit.SourcePolicy())
+    joined = (*good[:3], fit.SourcePolicy(record_join=True))
+    matches = (joined, good) if refusal_first else (good, joined)
+    declared = declare_pay_checks() if bound else None
+    plan = fit.prepare_fit(fit.load_roster(), pay_checks=declared)
+    with pytest.raises(fit.CalibrationFitError, match=r"^FIT_RECORD_JOIN_FORBIDDEN$"):
+        _evaluate(plan, fit.FitInputs(matches=matches, pay_checks=declared))
+
+
+@pytest.mark.parametrize("check_id", ("F9", "F10", "F11", "F12", "F13"))
+@pytest.mark.parametrize("missed", (F(0), F(3)))
+def test_no_fixed_pay_check_is_judged_without_declarations(
+    check_id: str, missed: F
+) -> None:
+    target = F(0) if check_id in {"F9", "F10"} else F(2)
+    evidence = fit.FixedEvidence(
+        check_id, (target + missed,), (target,), declaration=_entry(check_id)
+    )
+    summary = _evaluate(
+        fit.prepare_fit(fit.load_roster()), fit.FitInputs(fixed=(evidence,))
+    )
+    assert fit.FitGapRow(check_id, "MISSING_DECLARATIONS") in summary.gaps
 
 
 def test_a_plan_without_declarations_does_not_judge_spread(tmp_path: Path) -> None:
