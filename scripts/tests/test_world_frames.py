@@ -1046,9 +1046,11 @@ class WorldDoorDescriptors(unittest.TestCase):
                 patch.object(os, "pipe", return_value=(OUT, IN)),
                 patch.object(fcntl, "fcntl", move),
                 patch.object(os, "close", close),
-                self.assertRaises(OSError),
+                self.assertRaises(OSError) as caught,
             ):
                 world_inputs._held_pipe()
+            expected = errno.EIO if close_fails else errno.EMFILE
+            self.assertEqual(caught.exception.errno, expected)
             self.assertEqual(taken, [target])
             self.assertIn(target, open_numbers(), "the foreign file was closed")
             after = os.fstat(target)

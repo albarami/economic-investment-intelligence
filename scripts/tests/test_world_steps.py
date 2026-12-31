@@ -229,6 +229,43 @@ def test_confirm_entry_point() -> None:
     answer.assert_called_once_with(b"digest")
 
 
+class NearlyText(str):
+    """Equal to a closed code and still not a plain text."""
+
+
+@pytest.mark.parametrize(
+    "words",
+    (
+        (["digest"],),
+        (NearlyText("digest"),),
+        ("digest", "invented word"),
+        ("invented word",),
+        (),
+    ),
+    ids=("list", "other_text", "two_words", "unknown_word", "no_word"),
+)
+@pytest.mark.parametrize(
+    ("name", "step", "answer"),
+    (
+        ("world_declare", "declaration_answer", b'{"code":"declared_format_shape"}'),
+        ("world_confirm", "confirm", b"step_failed"),
+    ),
+)
+def test_only_one_plain_closed_word_of_an_error_is_answered(
+    name: str, step: str, answer: bytes, words: tuple[object, ...]
+) -> None:
+    module = support.load_module(name, ROOT / INSIDE / f"{name}.py")
+    assert "digest" in module.CLOSED_CODES
+    error = module.CalibrationError("digest")
+    error.args = words
+    with (
+        patch.object(module, step, side_effect=error),
+        patch("world_channel.answer") as sent,
+    ):
+        module.main()
+    sent.assert_called_once_with(answer)
+
+
 def test_good_set() -> None:
     with invented_case() as case:
         assert case.run() == door.WorldStepsResult("passed", True)
