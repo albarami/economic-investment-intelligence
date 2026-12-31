@@ -506,8 +506,10 @@ def test_size_evidence_without_its_declaration_never_reaches_the_size_check(
     assert fit.FitGapRow("SIZE", "MISSING_DECLARATIONS") in summary.gaps
 
 
-def test_a_foreign_declaration_does_not_hide_behind_a_mean_admitted_twice():
+@pytest.mark.parametrize("declared_twice", [True, False])
+def test_one_mean_twice_never_hides_another_one(declared_twice):
     other = replace(INVENTED_MEAN, source_id="another_source")
-    declared = tuple(map(families.declare_public_mean, (INVENTED_MEAN, other)))
-    twice = (INVENTED_MEAN, INVENTED_MEAN)
-    assert families.public_means_gap(declared, twice) == "MISSING_DECLARATIONS"
+    twice, both = (INVENTED_MEAN, INVENTED_MEAN), (INVENTED_MEAN, other)
+    held, admitted = (twice, both) if declared_twice else (both, twice)
+    declared = tuple(map(families.declare_public_mean, held))
+    assert families.public_means_gap(declared, admitted) == "MISSING_DECLARATIONS"
