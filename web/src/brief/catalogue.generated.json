@@ -640,6 +640,42 @@
       ],
       "key": "opening_electricity_unavailable",
       "kind": "headline"
+    },
+    {
+      "fields": [
+        [
+          "template_en",
+          "People who work outside the private sector are kept in their home zone during working hours. The published sources used here do not locate these jobs. Their trips to and from work are missing. So areas with many homes can look too full in working hours, and areas with many such jobs too empty."
+        ],
+        [
+          "template_ar",
+          "يُبقى الأشخاص الذين يعملون خارج القطاع الخاص في منطقة سكنهم خلال ساعات العمل. المصادر المنشورة المستخدمة هنا لا تحدد مواقع هذه الوظائف. رحلاتهم إلى العمل ومنه ناقصة. لذلك قد تبدو المناطق ذات المساكن الكثيرة ممتلئة أكثر مما ينبغي في ساعات العمل، والمناطق ذات الوظائف الكثيرة من هذا النوع فارغة أكثر مما ينبغي."
+        ]
+      ],
+      "key": "work_outside_private_sector",
+      "kind": "headline"
+    },
+    {
+      "fields": [
+        [
+          "template_en",
+          "The weekday profile covers Sunday to Thursday. It does not tell Thursday evening apart."
+        ],
+        [
+          "template_ar",
+          "يغطي ملف أيام الأسبوع من الأحد إلى الخميس. وهو لا يميّز مساء الخميس."
+        ]
+      ],
+      "key": "weekday_profile",
+      "kind": "headline"
+    },
+    {
+      "fields": [
+        ["template_en", "A typical day of the season, not of a named month."],
+        ["template_ar", "يوم معتاد من الموسم، لا من شهر مسمّى."]
+      ],
+      "key": "typical_day_season",
+      "kind": "headline"
     }
   ],
   "questions": [
@@ -674,5 +710,5 @@
       "slots": []
     }
   ],
-  "version": "b27e232fc1212803a3c2d82702e8d5757d0d2b50663059f7e469b372674c3c00"
+  "version": "9e296257f54e2ac8776961a1878cf0e44ca33f5f6ce6a3b8a251f69b87bc76aa"
 }
