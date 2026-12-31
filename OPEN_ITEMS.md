@@ -1783,9 +1783,10 @@
 - TYPE: OPEN
 - NEEDED: A later decision record on the new read-only mount roles of the `build-world` profile, with a security review.
 - WHY: [decision 0033](docs/decisions/0033-the-part-a-defaults-of-the-register-and-employment-world.md) item 9 leaves this part of document 05 Q11 to its own pass; it does not decide those roles.
-- DONE SO FAR: Part A proves the existing proofs unchanged, explicit input arguments or settings, and snapshot staging in an explicitly supplied scratch folder. [decision 0241](docs/decisions/0241-what-the-world-build-may-read-of-the-owners-calibration-set.md) item 7 (2026-12-25) decides the roles for the calibration set. This item closes only with their build and the sandbox proof.
+- DONE SO FAR: Part A proves the existing proofs unchanged, explicit input arguments or settings, and snapshot staging in an explicitly supplied scratch folder. [decision 0241](docs/decisions/0241-what-the-world-build-may-read-of-the-owners-calibration-set.md) item 7 (2026-12-25) decides the roles for the calibration set. This item closes only with their build and the sandbox proof. Proposed [decision 0323](docs/decisions/0323-how-the-register-bundle-enters-the-world-build.md) (2026-12-31) names the places for the register bundle, its pin and the sealed snapshot; no real file is bound before it is accepted, its security review is approved and the sandbox proof passes.
 - OPTIONS: **Default until decided:** S4-T02's “sandbox proof passes” criterion is NOT PROVED for the new inputs. The later record and security review must rule the roles before that criterion can be claimed.
 - NEEDED BY: before task S4-T02's pull request claims that criterion.
+- UPDATE 2026-12-31: decision 0323, proposed, names the read-only places of the register bundle; its text is accepted by both advisors, for the text alone. The door, its two programs and the places are built on invented stand-ins. STILL OPEN: the reads of the last commits, the independent security approval, the merge of the base and item 11 of that record. No real register file is opened before.
 
 ## OI-186 — Register rows without a registration number
 
@@ -10669,6 +10670,11 @@ Disagreement D2 of the same December set, the digits of the Atlas finished measu
 - CLOSES: when decision 0300 is on main with a table that names every product test file of that tree, and two whole tests in a row end with each product part green at its first try.
 - OWNER: lead 1.
 - STATUS 2026-12-30, after pull request 557, STAYS OPEN: on main `0350f28af420` the table of the parts names all 217 product test files. In the whole test WT-SEVENTA of that tree, seed 2346244879, each product part ended green at its first try, in 343.6 to 476.0 seconds. It is the first whole test since the cuts in SIXREAL; the closing line asks for two in a row.
+- STATUS 2026-12-31, after pull request 563, STAYS OPEN. Whole test TWENTYC of the head `9d7fe9194a78`, seed 1629242123: four parts were cut at their limit with no failed test shown. Each passed in one repeat with the same head, seed and limit; the red logs are kept.
+  - `python-custodian-1`, `-2` and `-3`: cut at 3,600 seconds at 90, 99 and 99 per cent. The one repeat of each passed: 5,330 tests in 1,855.6 seconds, 6,066 in 1,768.6 and 6,604 in 1,710.1.
+  - `python-product-1`: cut at 600 seconds at 51 per cent. Its one repeat passed 1,548 tests in 432.3 seconds.
+  - The other five product parts were green in the first run, in 403.4 to 589.2 seconds; part two stood at 98.2 per cent of its limit.
+  - Likely cause, not proved: tests and checks of other work on the same cores, against the rule of 30 December above. A rule that each starter keeps by himself has now failed; OI-609 asks for more.
 
 ## OI-572 — A time limit test of the remote check fails at random under load
 
@@ -10928,7 +10934,7 @@ Disagreement D2 of the same December set, the digits of the Atlas finished measu
 ## OI-590 — The timing case of the places reader is never run
 
 - ID: OI-590
-- TYPE: OPEN (a test file that no command names)
+- TYPE: CLOSED (was OPEN)
 - RAISED BY: lane two, 2026-12-30 03:06, from a count of defined against planned tests
 - CONCERNS: `custodian/tests/places_read_timing.py`
 - EVIDENCE, on main `51f9a8b04943`: the file holds one test, `test_untraced_timing`, for the two kinds place and building. Its name does not begin with `test_`, and no setting of the repository widens the names that pytest collects, so a run of the folder leaves it out. No other tracked file names it. It writes its result to a path from the variable `SYN_TIMING_OUTPUT`. It came to main with `fd6bc1e3230a` (request 179, 2026-11-28) and has not changed since. The heads of release sixteen, `c1313ad4bc3d`, and of train seventeen, `aac8f036814a`, hold it unchanged.
@@ -10940,11 +10946,12 @@ Disagreement D2 of the same December set, the digits of the Atlas finished measu
 - OWNER: lead 1.
 
 - UPDATE 2026-12-30: keep `custodian/tests/places_read_timing.py` as a hand-run comparison with no timing bound; run `SYN_TIMING_OUTPUT=FILE uv run --locked python -m pytest custodian/tests/places_read_timing.py -q -p no:cacheprovider`; `custodian/tests/test_hand_run_cases.py` guards the closed hand-run list, command reference, early output refusal and one-sample hash parity. Closure is for the lead at merge.
+- CLOSED 2026-12-31, with pull request 563, `b8f9a422d7ec`: the choice named above is on main. The file stays as a case that is run by hand, with its command and its purpose, and `custodian/tests/test_hand_run_cases.py` holds the closed list of such cases. Read of `662f2967670d`: S4L2-HANDCASESRD.rv3 (Moonshot AI, APPROVED). The file gives no timing bound, and no run of it is claimed here.
 
 ## OI-591 — The release build says that the sandbox failed and drops the reason
 
 - ID: OI-591
-- TYPE: OPEN (words of a refusal; the refusal itself is right and stays)
+- TYPE: CLOSED (was OPEN)
 - RAISED BY: lead 1, 2026-12-30, after the reds explained in OI-584
 - CONCERNS: `scripts/operations/build.py:114-115`; `SandboxError` in `scripts/sandbox_launch.py`
 - EVIDENCE, on main `51f9a8b04943`, unchanged in `c1313ad4bc3d` and `aac8f036814a`: `except sandbox_launch.SandboxError: raise Refusal("sandbox_enforcement_failed", 1) from None`. `sandbox_launch.py` raises that error in 27 places, each with a text of its own, for example for a missing extension folder, a mount source that is not absolute, or overlapping mounts. None of these texts reaches the person who runs the build.
@@ -10953,6 +10960,7 @@ Disagreement D2 of the same December set, the digits of the Atlas finished measu
 - PROOF WANTED: one planted case for each cause, and one that shows that no path is printed. The present test, `scripts/tests/test_s3_t28_boundaries.py:256`, asks for the general word only.
 - CLOSES: when that change is on main, read by another maker as a change near a security check.
 - OWNER: lead 1.
+- CLOSED 2026-12-31, with pull request 563, `b8f9a422d7ec`: the release build names one of a closed set of causes, still stops with exit 1 and prints no path. Read of `06f369ef4835`: S3L3-REFCAUSERD.rv1 (Google, APPROVED, seven of seven criteria, no finding), with the planted cases and the proof that no path is printed.
 
 ## OI-592 — Cancelled licences without a date are stored with an empty period, while document 03 says UNDATED
 
@@ -11033,6 +11041,10 @@ Disagreement D2 of the same December set, the digits of the Atlas finished measu
 - CONCERNS AND NEEDED: (1) S4L3-HOLDOUTNAMEDRD.rv1: `test_holdouts_named.py` sets up the same four places as `test_holdout_districts.py` and `test_holdouts.py`; one shared helper would do. (2) `test_t32_a_destination_that_cannot_be_looked_at_counts_as_present` of `custodian/tests/conformance/test_set_aside.py` denies a look at every name `out` and is red when a run keeps its files below a folder of that name; it should name the one path that it means. (3) The linter at the later Python target is run by one guard test only, so a line that it refuses can pass a read and the custodian run; a lead runs `ruff check --target-version py314 .` before a read is packed. (4) S4L3-SWEEPLISTRD.rv2: the planted fault N8a of the sweep list ends in a `ValueError` of the program; the test should catch it and assert the closed reason. The check of the parent run in `custodian/src/eii_custodian/worldgen/calibration/sweep.py` lost its look at the type of the hash and should have it back, with a case. The length of the list that test T9 expects should come from the settings file itself. The names of the anchors stand in two test files and belong in one. (5) `custodian/tests/conformance/test_set_aside.py` depends on the umask of its caller: below a folder that the group may write to, 215 of its 235 cases fail, because the step rightly refuses such a place with `PLACE_OPEN_TO_OTHERS`. The tests should make a closed folder of their own or say in one plain refusal what they need.
 - CLOSES: when each is mended the next time its file is touched.
 - OWNER: lead 3.
+- UPDATE 2026-12-31: point 1 is mended by `2d8f9ecfb98e`, one shared helper builds the four places; read by S4L1-HOLDPLACESRD.rv3 (Google, APPROVED). The other points stay open.
+- MEASURED 2026-12-31 on 0ecd49b7b43a, `custodian/tests/conformance/test_set_aside.py`, 235 cases, outside any workspace of a worker: below a closed folder 235 pass with umask 022 and with 077; with umask 002 two fail (`test_t16_changed_report_digest_refuses`, `test_t16_extra_file_at_each_place_refuses`), because they make folders of their own with the caller's mask; below a folder of mode 0775, 215 fail, the count named here; below a folder named `out`, one fails (point 2).
+- WHY A WORKER CANNOT SHOW IT GREEN: the rule `_only_this_user` of `custodian/src/eii_custodian/conformance/set_aside.py` takes a place only when every folder above it belongs to this account or to root. A worker's workspace is a user namespace in which root's folders carry the number of a stranger, so the rule refuses every place there, also a closed one. Its docstring says so. Seen in S4L1-SETASIDE.b2: 215 of 235 red there in each of four forms, also below a closed folder. This is the rule at work and no fault of the program. The rule and the workspace stay as they are.
+- WHAT FOLLOWS: a test that goes through this rule is proved by a run outside the workspace; the worker writes the change and marks these runs NOT RUN, and the packet of the reader says who ran them.
 
 ## OI-599 — The release writer's one form of the geometry footer waits behind release fifteen
 
@@ -11050,7 +11062,7 @@ Disagreement D2 of the same December set, the digits of the Atlas finished measu
 ## OI-601 — Two tests of a cancelled request can fail by time alone on a busy machine
 
 - ID: OI-601
-- TYPE: OPEN (chance failure under load, project rule 39; test only)
+- TYPE: OPEN in part (was OPEN): the fault of the clock is CLOSED, the store that could not close is OPEN; test only
 - RAISED BY: lead 1, 2026-12-30
 - CONCERNS: `product/tests/test_address_search_off_the_loop.py`, `test_a_cancelled_search_keeps_its_place_until_work_ends`; and `product/tests/test_release_off_the_loop.py`, `test_a_cancelled_request_keeps_its_place_until_work_ends`, built the same way. The first file is byte-equal on both heads named here.
 - EVIDENCE, 30 December 2026, on the old head `1e4aa3c5ec92` and on `dd4862e233cb`, which changes six other test files and no product code. Each red has the same message, "the place came back before the work ended", and is the only red case of its run.
@@ -11242,6 +11254,8 @@ FAILED product/tests/test_release_off_the_loop.py::test_a_chain_opened_beside_a_
 - WHAT THIS SHOWS OF THE PRODUCT: with the repaired tests, a cancelled request keeps its place until its work has ended, on both routes of the second test and on the address search. No fault of the product was found.
 - STILL OPEN: the store that could not close, "connection is busy with another call". The repaired test waits for the cancelled one's work before the store closes, which fits the likely reading above; nobody has proved it.
 - CLOSES, as said above, when this change is on main. A green run alone closes nothing.
+- CLOSED IN PART, 2026-12-31: the fault that this item is named after. The repair is on main with pull request 563, `b8f9a422d7ec`. It was green under a planted head start and a load of 37 to 72, and red in five of five runs when the product was made to give the place back too early. Read on `9d7fe9194a78`: S4L1-CONFIRMTWENTYRD.rv5 (Google, APPROVED, seven of seven boxes, no finding). `python-product-4`, which holds the first test, was green in the whole test of that head: 1,284 passed.
+- STAYS OPEN: the store that could not close, "connection is busy with another call". Its cause is not known. NEEDED: the next step named above, the thread of the cancelled request held on purpose while the test ends. This item closes when that is proved or refuted and what it shows is mended.
 
 ## OI-606 — The page audit of the opening runs close to its own limit of 600 seconds on slow hosted machines
 
@@ -11262,7 +11276,7 @@ FAILED product/tests/test_release_off_the_loop.py::test_a_chain_opened_beside_a_
 ## OI-608 — The turn from WorldRefusal to SwapRefusal, taken out, is noticed by crashes alone
 
 - ID: OI-608
-- TYPE: OPEN (test only)
+- TYPE: CLOSED (was OPEN)
 - RAISED BY: S4L1-ADDRAGAINRD.rv1 (Moonshot AI), 2026-12-31
 - CONCERNS: `custodian/src/eii_custodian/worldgen/adapters/residence_swap.py`, line 345, `raise SwapRefusal(str(refusal)) from refusal`
 - EVIDENCE: the line taken out whole on `623dcdb55d62`: 12 tests red, each by a TypeError, none at an assertion. With a wrong reason in place of the right one: 12 tests red at the assertion of the reason.
@@ -11270,6 +11284,7 @@ FAILED product/tests/test_release_off_the_loop.py::test_a_chain_opened_beside_a_
 - NEEDED: one test of the turn from WorldRefusal to SwapRefusal by itself, red at an assertion when the line is taken out.
 - CLOSES: when that test is on main with its planted fault.
 - OWNER: lead 3.
+- CLOSED: 2026-12-31, by S4L1-TWOGAPS. `test_address_step_preserves_world_refusal` in `custodian/tests/worldgen/test_residence_swap_address.py` holds the type, the reason and the first cause of the turned refusal, once with an input that the address step refuses by itself and once with a stand-in. Planted: the turn taken out, the refusal passed on unturned, another reason, no cause: each red at an assertion of that test, two of two cases. Read by S4L1-TWOGAPSRD.rv1 (Google, APPROVED, no finding). The closing holds when the train after twenty is on main.
 
 ## OI-416 — Licence basis of `gis_address` is not confirmed
 
@@ -11420,3 +11435,29 @@ FAILED product/tests/test_release_off_the_loop.py::test_a_chain_opened_beside_a_
 - TYPE: CLOSED (was OPEN)
 - RECORD: OI-496 — Open, 2026-12-10. The supplied value-free preflight facts, section 2, give `مبنى خدمات` with usage `villas or residential houses`. The label means a service building without naming the service. Community, commercial and unspecified are candidate use keys; the label does not distinguish them, and the usage cannot classify a building. No row is added. Its census case in `test_reviewed_public_labels.py::test_reviewed_pair_census[pair-03]` retains `unmapped_label`. A reviewed meaning is needed before admission.
 - RECORD: OI-496 — Closed, 2026-12-10. Added the reviewed key (`prop_sales`, `مبنى خدمات`, `*`, `unspecified`, `built`) from the supplied value-free preflight facts, section 2. The label names a building without naming its service; building usage is not read and cannot classify it. The existing `unspecified` class makes no claim, following similar building rows. The census case `test_reviewed_public_labels.py::test_reviewed_pair_census[pair-03]` now asserts the mapped row. A later reviewed row change may reclassify it when a public source names the service.
+
+## OI-609 — Whole tests lose their time limits to other checks on the same cores
+
+- ID: OI-609
+- TYPE: OPEN (the way tests are started on the build machine; no fault of the product)
+- RAISED BY: lead 1, 2026-12-31
+- CONCERNS: every start of tests on the build machine: whole tests, light checks and the runs of builders
+- EVIDENCE: in the whole test TWENTYC of 31 December four of 21 parts were cut at their limits while other work ran on the same cores; repeated on free cores they took 48 to 72 per cent of the same limits (OI-571). In SIXREAL, 30 December, three product parts were cut beside two groups of tests that were bound to no cores (OI-571). In WT-NINETEEN, 31 December, the page audit was cut twice beside other parts and was green alone (OI-606).
+- NOT PROVED: that the other work was the only cause of each cut. No cut was repeated with the same neighbours on purpose.
+- WHAT IT MEANS: each cut costs a repeat and a doubt, and the rule that every starter binds his tests to cores of his own does not hold by itself, because nobody sees which cores are taken.
+- NEEDED: one place that hands out cores. A start of tests asks it for cores and gets a set that nobody else has, or waits; the set comes back when the run ends, also after a crash; a start without a set is refused. No limit is raised and no test is left out.
+- PROOF WANTED: two starts at the same time never get the same core; a run that crashes gives its cores back; a start without a set is refused. Each with a planted fault.
+- CLOSES: when that place is in use for every start of tests, and two whole tests in a row end without a cut while other work runs.
+- OWNER: lead 1.
+
+## OI-611 — A marker on a public feed file is not seen when its value is no text
+
+- ID: OI-611
+- TYPE: OPEN (a feed check that lets one form pass)
+- RAISED BY: S4L3-MARKLEVELRD.rv1 (OpenAI), 2026-12-31
+- CONCERNS: `custodian/src/eii_custodian/conformance/marker.py`, `_footer`
+- EVIDENCE: a register feed file in Parquet form whose footer holds one of the three marker keys with a value that is not UTF-8 gives no finding. The three cases, one for each key, were run by lead 3 before the repair: each ended with an empty list of refusals where `MARKER_ON_PUBLIC` is due. The release check asks for the keys alone in that case and refuses.
+- WHAT IT MEANS: no feed of this project has such a file; every producer writes text. A feed handed in from outside could carry the marker unseen.
+- NEEDED: the feed check keeps the names of the keys when a value cannot be read, as the release check does.
+- CLOSES: when that change is on main with the three cases, read by another maker.
+- OWNER: lead 3.

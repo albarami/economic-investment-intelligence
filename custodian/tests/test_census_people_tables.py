@@ -938,3 +938,85 @@ def test_b4_fields_message_of_pop_muni_stays():
     assert str(missing.value) == (
         "pop_muni: missing fields ['year']; unknown fields []"
     )
+
+
+PEOPLE_TABLE_FAULTS = (
+    pytest.param("unit", "households", "unit", id="unit"),
+    pytest.param("source_id", "invented_other_source", "source", id="source"),
+    pytest.param("period", "2014", "year", id="year"),
+    pytest.param("repeat", None, "repeated cell", id="repeated-cell"),
+    pytest.param(
+        "household_type",
+        "invented_household_type",
+        "household type refused",
+        id="household-type",
+    ),
+)
+
+
+def faulted_people_rows(rows, field, value):
+    changed = deepcopy(rows)
+    if field == "repeat":
+        changed.append(deepcopy(changed[0]))
+    elif field == "missing_column":
+        del changed[0][value]
+    else:
+        changed[0][field] = value
+    return changed
+
+
+@pytest.mark.parametrize(
+    "field,value,reason",
+    [
+        pytest.param(None, None, "missing table", id="missing-table"),
+        pytest.param("extra", "invented", "census night columns", id="extra-column"),
+        pytest.param(
+            "missing_column", "value", "census night columns", id="missing-column"
+        ),
+        pytest.param(
+            "municipality_code",
+            "INV-MUNI-ABSENT",
+            "unknown geography key",
+            id="geography",
+        ),
+        *PEOPLE_TABLE_FAULTS,
+    ],
+)
+def test_validate_people_table_refuses_each_fault(field, value, reason):
+    from eii_custodian.publicdata.frame.census_people import validate_people_table
+
+    rows, _report = load(invented_file())
+    tables = {} if field is None else {TABLE: faulted_people_rows(rows, field, value)}
+    returned = None
+    try:
+        validate_people_table(tables, {code for _en, _ar, code in PLACES})
+    except Exception as refusal:
+        returned = refusal
+    assert type(returned) is FrameError
+    assert str(returned) == f"{TABLE}: {reason}"
+
+
+def test_validate_people_table_accepts_good_table():
+    from eii_custodian.publicdata.frame.census_people import validate_people_table
+
+    rows, _report = load(invented_file())
+    tables = {TABLE: rows}
+    before = deepcopy(tables)
+    assert validate_people_table(tables, {code for _en, _ar, code in PLACES}) is None
+    assert tables == before
+
+
+@pytest.mark.parametrize("field,value,reason", PEOPLE_TABLE_FAULTS)
+def test_frame_build_refuses_faulted_people_table(
+    tmp_path, monkeypatch, field, value, reason
+):
+    from eii_custodian.publicdata.frame import live
+
+    def faulty_people(*args, **kwargs):
+        rows, report = people_rows(*args, **kwargs)
+        return faulted_people_rows(rows, field, value), report
+
+    monkeypatch.setattr(live, "people_rows", faulty_people)
+    with pytest.raises(FrameError) as caught:
+        run_invented_people_frame(tmp_path, people_rows=invented_frame_source_rows())
+    assert str(caught.value) == f"{TABLE}: {reason}"

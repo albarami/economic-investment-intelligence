@@ -105,74 +105,102 @@ def test_planted_removal_of_baci_terms_reading_is_detected() -> None:
         _assert_baci_terms_reading(planted)
 
 
-@pytest.mark.parametrize(
-    ("field", "value"),
-    [
-        ("terms_url", ""),
-        ("terms_url", " \t "),
-        ("terms_words", ""),
-        ("terms_words", " \t "),
-        ("terms_read_on", ""),
-        ("terms_read_on", " \t "),
-        ("terms_read_on", "2026-02-30"),
-        ("terms_read_on", "pending"),
-        ("licence_basis", "invented_basis"),
-        ("terms_words", "terms to be read"),
-    ],
-)
-def test_planted_incomplete_or_malformed_record_is_detected(
-    tmp_path: Path, field: str, value: str
-) -> None:
+def _source_row(key: str) -> dict:
     document = read_yaml(registry_path())
     assert isinstance(document, dict)
-    row = document["sources"][0]
-    document = {"sources": [row]}
+    return next(row for row in document["sources"] if row["key"] == key)
+
+
+def _dataset_row() -> dict:
+    row = _source_row("lic_active")
     row.update(
         licence_basis="dataset",
         terms_url="https://example.invalid/terms",
         terms_words="Invented terms for a synthetic guard plant.",
         terms_read_on="2026-11-19",
     )
-    row[field] = value
-    path = tmp_path / "planted.yaml"
-    path.write_text(yaml.safe_dump(document), encoding="utf-8")
-    with pytest.raises((AssertionError, RegistryError)):
+    return row
+
+
+def _write_row(path: Path, row: dict) -> None:
+    path.write_text(yaml.safe_dump({"sources": [row]}), encoding="utf-8")
+
+
+def test_terms_plant_controls_pass(tmp_path: Path) -> None:
+    for row in (_dataset_row(), _source_row("biz_register")):
+        path = tmp_path / "control.yaml"
+        _write_row(path, row)
         _assert_terms_records(path)
 
 
-def _register_row() -> dict:
-    document = read_yaml(registry_path())
-    assert isinstance(document, dict)
-    return next(row for row in document["sources"] if row["key"] == "biz_register")
+def _assert_planted_refusal(
+    path: Path, row: dict, field: str, value: str, error: type[Exception], reason: str
+) -> None:
+    assert row[field] != value
+    planted = {**row, field: value}
+    _write_row(path, planted)
+    with pytest.raises((AssertionError, RegistryError)) as refused:
+        _assert_terms_records(path)
+    assert refused.type is error
+    message = str(refused.value)
+    if error is AssertionError:
+        # Pytest appends its assertion explanation after the failure list.
+        assert message.partition("\n")[0] == str([(row["key"], reason)])
+    else:
+        assert message == reason
+
+
+@pytest.mark.parametrize(
+    ("field", "value", "error", "reason"),
+    [
+        ("terms_url", "", AssertionError, "terms_url"),
+        ("terms_url", " \t ", AssertionError, "terms_url"),
+        ("terms_words", "", AssertionError, "terms_words"),
+        ("terms_words", " \t ", AssertionError, "terms_words"),
+        ("terms_read_on", "", AssertionError, "terms_read_on"),
+        ("terms_read_on", " \t ", AssertionError, "terms_read_on"),
+        ("terms_read_on", "2026-02-30", RegistryError, "terms_read_on is not a date"),
+        ("terms_read_on", "pending", AssertionError, "terms_read_on"),
+        ("licence_basis", "invented_basis", RegistryError, "unknown licence_basis"),
+        (
+            "terms_words",
+            "terms to be read",
+            AssertionError,
+            "unread terms claim an open basis",
+        ),
+    ],
+)
+def test_planted_incomplete_or_malformed_record_is_detected(
+    tmp_path: Path, field: str, value: str, error: type[Exception], reason: str
+) -> None:
+    _assert_planted_refusal(
+        tmp_path / "planted.yaml", _dataset_row(), field, value, error, reason
+    )
 
 
 def test_register_file_reading_is_audited_on_its_landing_page(tmp_path: Path) -> None:
-    row = _register_row()
+    row = _source_row("biz_register")
     assert row["kind"] == "register_file"
     assert row["terms_url"] == ""
     path = tmp_path / "register.yaml"
-    path.write_text(yaml.safe_dump({"sources": [row]}), encoding="utf-8")
+    _write_row(path, row)
     _assert_terms_records(path)
 
 
 @pytest.mark.parametrize(
-    ("field", "value"),
+    ("field", "value", "error", "reason"),
     [
-        ("landing_url", ""),
-        ("terms_words", ""),
-        ("terms_read_on", ""),
-        ("terms_read_on", "pending"),
+        ("landing_url", "", AssertionError, "landing_url"),
+        ("terms_words", "", AssertionError, "terms_words"),
+        ("terms_read_on", "", AssertionError, "terms_read_on"),
+        ("terms_read_on", "pending", AssertionError, "terms_read_on"),
     ],
 )
 def test_planted_incomplete_register_file_reading_is_detected(
-    tmp_path: Path, field: str, value: str
+    tmp_path: Path, field: str, value: str, error: type[Exception], reason: str
 ) -> None:
-    row = _register_row()
-    row[field] = value
-    path = tmp_path / "planted.yaml"
-    path.write_text(yaml.safe_dump({"sources": [row]}), encoding="utf-8")
-    with pytest.raises((AssertionError, RegistryError)):
-        _assert_terms_records(path)
+    row = _source_row("biz_register")
+    _assert_planted_refusal(tmp_path / "planted.yaml", row, field, value, error, reason)
 
 
 @pytest.mark.parametrize("basis", ["pending", ""])

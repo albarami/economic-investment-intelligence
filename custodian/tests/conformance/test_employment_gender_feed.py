@@ -197,16 +197,15 @@ def test_T8_row_status_guard_empty():
     assert any(entry.reason == "GENDER_COVERAGE_MISMATCH" for entry in tally.entries())
 
 
-def test_T9_codebook_proxy():
+@pytest.mark.parametrize("place", ["enum", "breakdown"])
+def test_T9_codebook_proxy(place):
     from eii_custodian.conformance import schema_check
 
     assert hasattr(schema_check, "gender_structure_reason")
-    assert (
-        schema_check.gender_structure_reason(
-            {"properties": {"invented_proxy": {"enum": ["g1"]}}}, ("g1",)
-        )
-        == "SCHEMA_REJECTED"
-    )
+    reason = schema_check.gender_structure_reason
+    for codes, answer in ((["g1"], "SCHEMA_REJECTED"), (["other"], None)):
+        schema = {"properties": {"invented_proxy": {place: codes}}}
+        assert reason(schema, ("g1",)) == answer
 
 
 def test_T9_annotation_tokens_are_whole():
@@ -228,6 +227,7 @@ def test_T9_annotation_tokens_are_whole():
     [
         "gap_absent",
         "gap_not_list",
+        "gap_as_text",
         "gap_missing",
         "drawn_gap",
         "unknown_code",
@@ -245,6 +245,8 @@ def test_T8_disagreements(tmp_path, empty, fault):
         gaps = []
     elif fault == "gap_not_list":
         gaps = "invented"
+    elif fault == "gap_as_text":
+        gaps = "Employment gender: not drawn"
     elif fault == "gap_missing":
         gaps = "missing"
     elif fault == "drawn_gap":
@@ -307,3 +309,17 @@ def test_T7_feed_writer(tmp_path, status):
         f"{walk.companies_without_date} companies have no registration date.",
     ]
     assert coverage["known_gaps"] == expected
+
+
+@pytest.mark.parametrize("empty", [False, True])
+@pytest.mark.parametrize("status", ["drawn", "not_drawn"])
+def test_T8_agreement_passes(tmp_path, empty, status):
+    """The harmless form of the cases above: rows, status and gap list agree."""
+    _state, declaration = invented_gender(tmp_path / "input")
+    drawn = status == "drawn"
+    rows = [] if empty else [employment_row(gender="g1" if drawn else "")]
+    gaps = [] if drawn else ["Employment gender: not drawn"]
+    report = checked(tmp_path, rows, status=status, gaps=gaps, declaration=declaration)
+    assert not [entry for entry in report.entries if entry.rule_id == "DAT-170"]
+    if not empty:
+        assert report.verdict == "pass", report.text()

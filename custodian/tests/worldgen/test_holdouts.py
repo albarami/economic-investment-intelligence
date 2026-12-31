@@ -78,6 +78,16 @@ def _ends(**changes):
     return holdouts.h2(**(values | changes))
 
 
+def four_zones(figures):
+    ids = range(1, 5)
+    return _ends(
+        trips=tuple(_trip(i, i, i) for i in ids),
+        frame=tuple(_cell(i, str(i)) for i in ids),
+        crosswalk={i: str(i) for i in ids},
+        accidents=dict(zip(ids, figures, strict=True)),
+    )
+
+
 def _rides(**changes):
     values = dict(
         trips=(_trip(1, 2, 200),),
@@ -215,14 +225,9 @@ def _outcome(pair):
     ],
 )
 def test_t4_h2_limit(targets, expected):
-    ids = range(1, 5)
-    pair = _ends(
-        trips=tuple(_trip(i, i, i) for i in ids),
-        frame=tuple(_cell(i, str(i)) for i in ids),
-        crosswalk={i: str(i) for i in ids},
-        accidents=dict(zip(ids, targets, strict=True)),
-    )
+    pair = four_zones(targets)
     assert _outcome(pair) == expected
+    assert fit.FIT_H2_THRESHOLD == F(3, 5)
 
 
 @pytest.mark.parametrize(

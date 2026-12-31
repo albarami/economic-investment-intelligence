@@ -107,6 +107,7 @@ class SpineReviewTest(unittest.TestCase):
                 )
             )
         )
+        write_invented_english_names(self.review, tuple(row.code for row in rows))
         return signed, audited, record
 
     def assemble(
@@ -1034,3 +1035,163 @@ for _field in (
     "maker_record_sha256",
 ):
     setattr(SpineReviewTest, "test_refuses_draw_" + _field, draw_change_case(_field))
+
+
+def write_invented_english_names(
+    review: Path,
+    codes: tuple[str, ...],
+    *,
+    reader_role: str = "model review: invented_reader model, names specialist",
+    reader_maker: str = "invented_reader",
+) -> None:
+    import csv
+
+    from eii_custodian.publicdata.review.activity_names import NAMES_COLUMNS
+
+    path = review.with_name("activity_names.en.csv")
+    held: dict[str, tuple[str, ...]] = {}
+    if path.is_file():
+        with path.open("r", encoding="utf-8", newline="") as handle:
+            reader = csv.DictReader(handle)
+            for row in reader:
+                held[row["code"]] = tuple(row[name] for name in NAMES_COLUMNS)
+    for code in codes:
+        held[code] = (
+            code,
+            "Invented activity label",
+            "invented source page",
+            "invented section 2",
+            "model review: invented_writer model, names specialist",
+            "invented_writer",
+            reader_role,
+            reader_maker,
+            "2026-11-22",
+        )
+    with path.open("w", encoding="utf-8", newline="") as handle:
+        writer = csv.writer(handle, lineterminator="\n")
+        writer.writerow(NAMES_COLUMNS)
+        for code in sorted(held):
+            writer.writerow(held[code])
+
+
+def _snapshot_review_files(review: Path) -> dict[str, bytes]:
+    folder = review.parent
+    held: dict[str, bytes] = {}
+    for path in sorted(folder.iterdir()):
+        if path.is_file():
+            held[path.name] = path.read_bytes()
+    return held
+
+
+class SpineEnglishNamesTest(unittest.TestCase):
+    def setUp(self) -> None:
+        self.case = SpineReviewTest()
+        self.case.setUp()
+        self.addCleanup(self.case.doCleanups)
+
+    def test_batch_without_an_english_name_is_refused_and_leaves_nothing(self) -> None:
+        from spine_triage_io import Refusal
+
+        prepared = self.case.prepare()
+        paths = self.case.returns(prepared)
+        names = self.case.review.with_name("activity_names.en.csv")
+        names.unlink()
+        before = _snapshot_review_files(self.case.review)
+        with self.assertRaisesRegex(Refusal, "^names_file_missing$"):
+            self.case.assemble(prepared, paths)
+        self.assertFalse((self.case.cache / "spine_review/invented-assembled").exists())
+        self.assertEqual(_snapshot_review_files(self.case.review), before)
+
+    def test_batch_with_one_name_missing_among_the_others_is_refused(self) -> None:
+        from spine_triage_io import Refusal
+
+        prepared = self.case.prepare()
+        paths = self.case.returns(prepared)
+        names = self.case.review.with_name("activity_names.en.csv")
+        lines = names.read_text(encoding="utf-8").splitlines(keepends=True)
+        self.assertGreater(len(lines), 2)
+        names.write_text("".join(lines[:-1]), encoding="utf-8")
+        with self.assertRaisesRegex(Refusal, "^names_batch_code_missing$"):
+            self.case.assemble(prepared, paths)
+        self.assertFalse((self.case.cache / "spine_review/invented-assembled").exists())
+
+    def test_the_names_are_asked_before_a_refused_audit_is_written(self) -> None:
+        from spine_triage_io import Refusal
+
+        prepared = self.case.prepare()
+        paths = self.case.returns(prepared)
+        draw = self.case.draw(prepared, paths)
+        audited = list(read_review_csv(paths[1]))
+        audited[0] = replace(
+            audited[0],
+            status="not_mappable_rejected",
+            isic_class="",
+            reason="reviewer_rejected",
+        )
+        write_review_csv(paths[1], audited)
+        self.case.review.with_name("activity_names.en.csv").unlink()
+        before = _snapshot_review_files(self.case.review)
+        with self.assertRaisesRegex(Refusal, "^names_file_missing$"):
+            self.case.assemble(prepared, paths, draw=draw)
+        self.assertFalse((self.case.cache / "spine_review/invented-assembled").exists())
+        self.assertEqual(_snapshot_review_files(self.case.review), before)
+
+    def test_the_signer_of_a_class_may_have_read_the_name(self) -> None:
+        prepared = self.case.prepare()
+        paths = self.case.returns(prepared)
+        codes = tuple(row.code for row in read_review_csv(paths[0]))
+        write_invented_english_names(
+            self.case.review,
+            codes,
+            reader_role="model review: invented_signer model, classification specialist",
+            reader_maker="invented_signer",
+        )
+        self.case.assemble(prepared, paths)
+        self.assertTrue((self.case.cache / "spine_review/invented-assembled").exists())
+
+    def test_a_names_file_that_is_a_link_is_refused_before_it_is_read(self) -> None:
+        from test_spine_refusals import commit_refusals
+
+        from spine_triage_io import Refusal
+
+        # Outside the cache, whose own check already refuses every link in it.
+        folder = self.case.root / "review"
+        folder.mkdir()
+        self.case.review.rename(folder / "activity_spine.csv")
+        self.case.baskets.rename(folder / "baskets.yaml")
+        self.case.review = folder / "activity_spine.csv"
+        self.case.baskets = folder / "baskets.yaml"
+        commit_refusals(self.case, [])
+        prepared = self.case.prepare()
+        paths = self.case.returns(prepared)
+        names = self.case.review.with_name("activity_names.en.csv")
+        with tempfile.TemporaryDirectory() as outside:
+            target = Path(outside) / "invented-names.csv"
+            target.write_bytes(names.read_bytes())
+            names.unlink()
+            names.symlink_to(target)
+            with patch(
+                "spine_review.admit_batch_english_names",
+                side_effect=AssertionError("reader reached"),
+            ):
+                with self.assertRaisesRegex(Refusal, "^input refused$"):
+                    self.case.assemble(prepared, paths)
+        self.assertFalse((self.case.cache / "spine_review/invented-assembled").exists())
+
+    def test_a_name_taken_away_after_the_assembly_stops_the_final_check(self) -> None:
+        from spine_review import finalise_check
+        from spine_triage_io import Refusal
+
+        prepared = self.case.prepare()
+        assembled = self.case.assemble(prepared, self.case.returns(prepared))
+        names = self.case.review.with_name("activity_names.en.csv")
+        lines = names.read_text(encoding="utf-8").splitlines(keepends=True)
+        names.write_text("".join(lines[:-1]), encoding="utf-8")
+        with self.assertRaisesRegex(Refusal, "^names_batch_code_missing$"):
+            finalise_check(
+                self.case.root,
+                prepared / "manifest.json",
+                assembled / "activity_spine.csv",
+                "invented-final",
+            )
+        self.assertFalse((self.case.cache / "spine_review/invented-final").exists())

@@ -3,8 +3,11 @@
 from dataclasses import fields, replace
 from decimal import Decimal as D
 from decimal import Inexact, Rounded, localcontext
+from fractions import Fraction
 
 import pytest
+from hypothesis import given
+from hypothesis import strategies as st
 
 from eii_core.calc.apportion import (
     COUNT_TABLES,
@@ -317,10 +320,82 @@ def test_exact_multirow_half_up():
     assert apportion(rows, "invented_shape").value == 5290
 
 
-def test_exact_presence_bounds_half_up():
-    r = replace(simulated(), value=D(140), low=D(14), high=D(154), area=D(28))
+@pytest.mark.parametrize(
+    "value,low,high,area,expected",
+    [
+        # By hand: 140/28 = 5; 14/28 = 0.5, down to 0; 154/28 = 5.5, up to 6.
+        (140, 14, 154, 28, (5, 0, 6)),
+        # 30/10 = 3; 27/10 = 2.7, down to 2; 32/10 = 3.2, up to 4.
+        (30, 27, 32, 10, (3, 2, 4)),
+        # Whole ends stay: 20/10 = 2 and 40/10 = 4.
+        (30, 20, 40, 10, (3, 2, 4)),
+        (0, 0, 0, 10, (0, 0, 0)),
+    ],
+)
+def test_the_ends_of_a_range_are_rounded_outward(value, low, high, area, expected):
+    r = replace(simulated(), value=D(value), low=D(low), high=D(high), area=D(area))
     result = apportion((r,), "invented_shape")
-    assert (result.value, result.low, result.high) == (5, 1, 6)
+    assert (result.value, result.low, result.high) == expected
+
+
+def test_the_ends_of_two_unequal_units_are_rounded_outward():
+    # By hand: value 15/4 + 14/3 = 8.42, low 13/4 + 10/3 = 6.58, high 17/4 + 6 = 10.25.
+    # Half-up would give 7 and 10, inside the exact ends.
+    first = replace(simulated(), value=D(15), low=D(13), high=D(17), area=D(4))
+    second = replace(
+        first,
+        geography="invented_U2",
+        value=D(7),
+        low=D(5),
+        high=D(9),
+        area=D(3),
+        intersection=D(2),
+    )
+    result = apportion((first, second), "invented_shape")
+    assert (result.value, result.low, result.high) == (8, 6, 11)
+
+
+def test_the_ends_are_rounded_once_after_the_sum():
+    # By hand: lows 0.5 + 0.5 = 1, highs 1.5 + 1.5 = 3; each row alone gives 0 and 4.
+    r = replace(simulated(), value=D(2), low=D(1), high=D(3))
+    result = apportion((r, replace(r, geography="invented_U2")), "invented_shape")
+    assert (result.value, result.low, result.high) == (2, 1, 3)
+
+
+@given(
+    st.lists(
+        st.tuples(
+            st.integers(0, 500),
+            st.integers(0, 500),
+            st.integers(0, 500),
+            st.integers(1, 40),
+            st.integers(1, 40),
+        ),
+        min_size=1,
+        max_size=5,
+    )
+)
+def test_a_range_of_a_drawn_area_never_shrinks(parts):
+    rows, exact = [], [Fraction(0)] * 3
+    for n, (a, b, c, over, more) in enumerate(parts):
+        ends = sorted((a, b, c))
+        area = over + more
+        rows.append(
+            replace(
+                simulated(),
+                geography=f"invented_U{n}",
+                low=D(ends[0]),
+                value=D(ends[1]),
+                high=D(ends[2]),
+                area=D(area),
+                intersection=D(over),
+            )
+        )
+        exact = [e + Fraction(v * over, area) for e, v in zip(exact, ends, strict=True)]
+    result = apportion(tuple(rows), "invented_shape")
+    assert result.low <= exact[0] < result.low + 1
+    assert result.high - 1 < exact[2] <= result.high
+    assert result.low <= result.value <= result.high
 
 
 def test_exact_grid_half_up():

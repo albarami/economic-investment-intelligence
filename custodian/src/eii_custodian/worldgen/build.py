@@ -60,6 +60,7 @@ from eii_custodian.worldgen.sealed import (
 )
 from eii_custodian.worldgen.start_conditions import (
     CONDITIONS,
+    SourceCopy,
     StartInputs,
     require_start,
 )
@@ -188,6 +189,27 @@ HANDED_OVER = frozenset(
 KEYS_BENEATH = frozenset({"fc_register/file"})
 
 
+def _plain_sources(inputs: WorldInputs) -> bool:
+    """The parts that say which sources are handed over have their exact types.
+
+    They are read more than once. A list that is read once, a set that drops a
+    key or a key that equals every key would leave a later check with nothing.
+    """
+    start, files = inputs.start, inputs.source_files
+    return (
+        type(start.required_sources) is frozenset
+        and type(start.sources) is tuple
+        and all(
+            type(copy) is SourceCopy
+            and type(copy.key) is str
+            and type(copy.identity) is str
+            for copy in start.sources
+        )
+        and type(files) is tuple
+        and all(type(paths) is tuple for paths in files)
+    )
+
+
 def _start_files(inputs: WorldInputs) -> list[FileDigest]:
     """Bind only the handed files identified by the successful start check."""
     start = inputs.start
@@ -196,10 +218,9 @@ def _start_files(inputs: WorldInputs) -> list[FileDigest]:
         ("start/words", file_hash(start.words)),
         ("start/isic", _digest(start.isic)),
     ]
-    off = start.switched_off | (
-        {"busy_besttime"} if inputs.busyness == "off" else set()
-    )
-    files.extend(("start/off/" + key, sha256(canonical("off"))) for key in sorted(off))
+    # Only the busyness of venues can be off, by its own field; no handed-over source.
+    if inputs.busyness == "off":
+        files.append(("start/off/busy_besttime", sha256(canonical("off"))))
     decisions = (
         key.removeprefix("decision_")
         for key in CONDITIONS
@@ -328,25 +349,16 @@ class _Admission:
         if (
             type(inputs.start) is not StartInputs
             or type(inputs.decision_files) is not tuple
-            or type(inputs.source_files) is not tuple
+            or not _plain_sources(inputs)
         ):
             refuse()
-        off = inputs.start.switched_off
-        if (
-            type(off) is not frozenset
-            or not off <= HANDED_OVER
-            or any(source.key in off for source in inputs.start.sources)
-            or (
-                inputs.busyness != "off"
-                and type(inputs.busyness) is not BusynessCacheSpec
-            )
-        ):
+        if inputs.busyness != "off" and type(inputs.busyness) is not BusynessCacheSpec:
             raise WorldBuildError("WORLD_SOURCE_DECLARATION")
         # These are required even if the caller drops one from both lists.
         require_start(
             replace(
                 inputs.start,
-                required_sources=(inputs.start.required_sources | HANDED_OVER) - off,
+                required_sources=inputs.start.required_sources | HANDED_OVER,
             )
         )
         self.files = _start_files(inputs)

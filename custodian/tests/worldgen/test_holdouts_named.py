@@ -9,9 +9,8 @@ import json
 from itertools import product
 
 import pytest
-from custodian.tests.worldgen.test_holdout_districts import pair as districts
-from custodian.tests.worldgen.test_holdout_districts import placed
-from custodian.tests.worldgen.test_holdouts import _cell, _ends, _rides, _trip
+from custodian.tests.worldgen.test_holdout_districts import four_districts
+from custodian.tests.worldgen.test_holdouts import _rides, four_zones
 
 from eii_custodian.worldgen.calibration import fit
 from eii_custodian.worldgen.fidelity import (
@@ -24,7 +23,6 @@ from eii_custodian.worldgen.fidelity import (
 
 NAMES = ("H1", "H2", "H3")
 MISSING = "MISSING_DECLARATIONS"  # The word of the committed list of checks.
-IDS = range(1, 5)
 # Four places in the order 1, 2, 3, 4 against these figures. The rank
 # correlation is 0.8 and 0.6 for H1, whose limit is 0.80, and 0.6 and 0.4 for H2,
 # whose limit is 0.60. H3 has 200 trips a day, of which 5 in a hundred are rides.
@@ -41,21 +39,9 @@ FIGURES = {
 def _pair(name, near):
     figures = FIGURES[name, near]
     if name == "H1":
-        zones = dict.fromkeys(IDS, "41")
-        return districts(
-            placed=placed({i: i for i in IDS}, zones),
-            zones_of_cells=zones,
-            districts_of_cells={i: str(i) for i in IDS},
-            population_2020={"41": sum(IDS)},
-            census={str(i): n for i, n in zip(IDS, figures, strict=True)},
-        )
+        return four_districts(figures)
     if name == "H2":
-        return _ends(
-            trips=tuple(_trip(i, i, i) for i in IDS),
-            frame=tuple(_cell(i, str(i)) for i in IDS),
-            crosswalk={i: str(i) for i in IDS},
-            accidents=dict(zip(IDS, figures, strict=True)),
-        )
+        return four_zones(figures)
     return _rides(riders=figures).scorecard
 
 

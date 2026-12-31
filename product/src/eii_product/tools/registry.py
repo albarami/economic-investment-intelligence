@@ -308,6 +308,7 @@ def public_card_descriptors(context: MakeAreaContext) -> tuple[ToolDescriptor, .
             "sector_facts_sources",
         ),
         "venue_busyness": (
+            "public_release_manifest",
             "venue_busyness_rows",
             "venue_busyness_places",
             "public_lineage_for_table",

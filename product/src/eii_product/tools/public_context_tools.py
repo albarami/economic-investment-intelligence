@@ -313,13 +313,22 @@ def run_card(
 
 
 def venue(store: ReleaseStore, args: Mapping[str, Any]) -> PublicResult:
+    # The point and layer readers import this module, so share their reason lazily.
+    from eii_product.tools.point_here import NOT_RELEASED
+
     places = {r["place_id"] for r in read(store, "venue_busyness_places")}
     if any(key not in places for key in args["place_keys"]):
         return PublicResult(
             "venue_busyness", "OUT_OF_SCOPE", store.release_id, reason="unlisted_place"
         )
-    rows = read(store, "venue_busyness_rows", place_keys=args["place_keys"])
     table = "pub_venue_busyness"
+    if table not in {
+        row["table_name"] for row in read(store, "public_release_manifest")
+    }:
+        return PublicResult(
+            "venue_busyness", "NO_DATA", store.release_id, reason=NOT_RELEASED
+        )
+    rows = read(store, "venue_busyness_rows", place_keys=args["place_keys"])
     source, lines, sources = chain(store, table)
     facts = []
     entries = []

@@ -97,7 +97,15 @@ def read_coverage(
         ):
             tally.once("DAT-170", "GENDER_COVERAGE_MISMATCH")
     _structure(document, tally, contract, reference_period)
-    check_level(tally, contract, document, manifest, "DAT-06", "COVERAGE_INVALID")
+    check_level(
+        tally,
+        contract,
+        document,
+        manifest,
+        "DAT-06",
+        "COVERAGE_INVALID",
+        level="coverage",
+    )
     return _months(document.get("months"), tally, reference_period)
 
 

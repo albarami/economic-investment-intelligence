@@ -27,6 +27,11 @@ CONTRACT_MARKERS = {
 }
 # Only a decision record may add a real-source adapter name.
 NULL_ADAPTERS: frozenset[str] = frozenset()
+# The level a missing marker belongs to, as a reason of its own for each.
+MISSING_AT = {
+    level: "MARKER_MISSING_" + level.upper()
+    for level in ("record", "table", "file", "bundle", "coverage", "release")
+}
 _VERSION = re.compile(r"v[a-z]{1,4}")
 
 
@@ -69,6 +74,7 @@ def check_level(
     rule: str,
     missing: str,
     *,
+    level: str,
     marker_rule: str = "DAT-173",
     independent: bool = False,
 ) -> None:
@@ -82,6 +88,7 @@ def check_level(
         return
     if any(not _text(key, document.get(key)) for key in MARKER_KEYS):
         tally.once(rule, missing)
+        tally.once(marker_rule, MISSING_AT[level])
     if manifest is None or independent:
         if any(
             _text(key, document.get(key)) and document[key] != expected[key]
@@ -131,10 +138,12 @@ def check_file(
             manifest,
             "DAT-173",
             "MARKER_MISSING",
+            level="file",
         )
     elif contract in CONTRACT_MARKERS:
         if not rows:
             tally.once("DAT-173", "MARKER_MISSING")
+            tally.once("DAT-173", MISSING_AT["file"])
         elif _differs(_csv_marker(rows), manifest, known_only=True):
             tally.once("DAT-173", "MARKER_DIFFERS")
 

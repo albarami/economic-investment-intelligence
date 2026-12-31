@@ -23,7 +23,7 @@ from eii_custodian.conformance.constants import (
 )
 from eii_custodian.conformance.identifiers import holds_identifier
 from eii_custodian.conformance.locate import PathRefusal, resolve_inside, under_vault
-from eii_custodian.conformance.marker import MARKER_KEYS, check_level
+from eii_custodian.conformance.marker import MARKER_KEYS, MISSING_AT, check_level
 from eii_custodian.conformance.models import NationalityList, ReleaseDependencies
 from eii_custodian.conformance.nationality import resolve_nationality_groups
 from eii_custodian.conformance.readers import (
@@ -154,7 +154,7 @@ def check_release(
 
 
 def _marker_level(
-    contract: str, document: Json, parent: Json | None, tally: Tally
+    contract: str, document: Json, parent: Json | None, tally: Tally, level: str
 ) -> None:
     """Validate this level in its own right before comparing it with its parent."""
     check_level(
@@ -164,6 +164,7 @@ def _marker_level(
         parent,
         "DAT-174",
         "MARKER_MISSING",
+        level=level,
         marker_rule="DAT-174",
         independent=True,
     )
@@ -199,15 +200,17 @@ def _markers(
         reference = None
         if contract != "business_register.v1":
             reference = generators.setdefault(contract, item)
-        _marker_level(contract, item, reference, tally)
-        _marker_level(contract, metadata.get(name, {}), item, tally)
+        _marker_level(contract, item, reference, tally, "table")
+        _marker_level(contract, metadata.get(name, {}), item, tally, "file")
         if contract == "business_register.v1":
-            _marker_level(contract, dict.fromkeys(headers.get(name, ())), None, tally)
+            columns: Json = dict.fromkeys(headers.get(name, ()))
+            _marker_level(contract, columns, None, tally, "record")
         elif name in PROTECTED:
             if any(key not in headers.get(name, ()) for key in MARKER_KEYS):
                 tally.once("DAT-174", "MARKER_MISSING")
+                tally.once("DAT-174", MISSING_AT["record"])
             for row in tables.get(name, ()):
-                _marker_level(contract, row, item, tally)
+                _marker_level(contract, row, item, tally, "record")
     root_contract = (
         "business_register.v1"
         if public_only
@@ -215,7 +218,8 @@ def _markers(
         if any(str(item.get("name")) in SIMULATED for item in entries)
         else "employment.v1"
     )
-    _marker_level(root_contract, manifest, generators.get(root_contract), tally)
+    parent = generators.get(root_contract)
+    _marker_level(root_contract, manifest, parent, tally, "release")
 
 
 def _wkb_rejected(path: Path, exc: ReadFailure, reader: ParquetReader) -> bool:
