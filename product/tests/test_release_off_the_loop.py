@@ -5,10 +5,12 @@ from __future__ import annotations
 import asyncio
 import gc
 import hashlib
+import json
 import threading
 from dataclasses import replace
 from types import SimpleNamespace
 from unittest.mock import patch
+from uuid import UUID
 
 import public_release_fixture as fixture
 import pytest
@@ -90,9 +92,16 @@ def fresh(tmp_path):
 
 
 def refusal_of(response):
-    assert set(response.json()) == {"error"}
+    """The refusal without its own id; its bytes, id and length are proved here."""
     error = dict(response.json()["error"])
-    error.pop("error_id")
+    error_id = error.pop("error_id")
+    assert str(UUID(error_id)) == error_id
+    assert UUID(error_id).version == 4
+    # Only the id differs between two answers: every other byte is written out.
+    body = {"code": error["code"], "message_key": error["message_key"]}
+    whole = {"error": {**body, "error_id": error_id}}
+    assert response.content == json.dumps(whole, separators=(",", ":")).encode()
+    assert response.headers["content-length"] == str(len(response.content))
     headers = {
         key: value for key, value in response.headers.items() if key != "content-length"
     }
