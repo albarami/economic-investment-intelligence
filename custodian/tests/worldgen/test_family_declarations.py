@@ -1047,6 +1047,11 @@ def test_a_match_that_fits_two_declared_means_is_no_failure_of_either():
         two = replace(evidence, admissions=both)
         assert _means_state(two, more, match) == "MISSING_DECLARATIONS"
         assert _means_state(evidence, _written((first, second)), match) is False
+        # The gap may also come from a third mean of the run that nobody declared.
+        three = replace(evidence, admissions=(*both, INVENTED_MEAN))
+        assert _means_state(three, _written(both), match) == "MISSING_DECLARATIONS"
+        lone = replace(evidence, admissions=(first, INVENTED_MEAN))
+        assert _means_state(lone, _written((first,)), match) is False
 
 
 def test_a_refusal_that_only_the_declared_mean_shows_stands_before_the_gap():

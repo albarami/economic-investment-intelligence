@@ -9,6 +9,7 @@ from decimal import Decimal
 from fractions import Fraction
 from functools import partial
 from pathlib import Path
+from types import SimpleNamespace
 
 import pytest
 from custodian.tests.mobility_fixtures import (
@@ -809,6 +810,27 @@ def test_guard_metadata_of_another_run_or_month(ready, tmp_path, field, value):
     with pytest.raises(WorldRefusal, match=r"^invented_movement_metadata$"):
         run_invented(inputs)
     assert nothing_left(inputs)
+
+
+@pytest.mark.parametrize(
+    ("month", "last"), [("2024-02", 29), ("2025-02", 28), ("2024-04", 30)]
+)
+def test_guard_metadata_ends_on_the_last_day_of_its_own_month(month, last):
+    def held(day):
+        ends = f"{month}-{day}"
+        metadata = SimpleNamespace(
+            seed=SEED,
+            reference_period=month,
+            observation_start=f"{month}-01",
+            observation_end=ends,
+        )
+        presence = SimpleNamespace(metadata=metadata)
+        return SimpleNamespace(presence=presence, month=month)
+
+    invented_movement._require_metadata(held(last), SEED)
+    for day in (last - 1, last + 1):
+        with pytest.raises(WorldRefusal, match=r"^invented_movement_metadata$"):
+            invented_movement._require_metadata(held(day), SEED)
 
 
 @pytest.mark.parametrize("month", ["", "2024", "2024-0"])
