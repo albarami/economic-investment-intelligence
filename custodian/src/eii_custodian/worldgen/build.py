@@ -60,6 +60,7 @@ from eii_custodian.worldgen.sealed import (
 )
 from eii_custodian.worldgen.start_conditions import (
     CONDITIONS,
+    SourceCopy,
     StartInputs,
     require_start,
 )
@@ -186,6 +187,27 @@ HANDED_OVER = frozenset(
 
 # Sources of their own whose registry key stands beneath a handed-over one.
 KEYS_BENEATH = frozenset({"fc_register/file"})
+
+
+def _plain_sources(inputs: WorldInputs) -> bool:
+    """The parts that say which sources are handed over have their exact types.
+
+    They are read more than once. A list that is read once, a set that drops a
+    key or a key that equals every key would leave a later check with nothing.
+    """
+    start, files = inputs.start, inputs.source_files
+    return (
+        type(start.required_sources) is frozenset
+        and type(start.sources) is tuple
+        and all(
+            type(copy) is SourceCopy
+            and type(copy.key) is str
+            and type(copy.identity) is str
+            for copy in start.sources
+        )
+        and type(files) is tuple
+        and all(type(paths) is tuple for paths in files)
+    )
 
 
 def _start_files(inputs: WorldInputs) -> list[FileDigest]:
@@ -327,7 +349,7 @@ class _Admission:
         if (
             type(inputs.start) is not StartInputs
             or type(inputs.decision_files) is not tuple
-            or type(inputs.source_files) is not tuple
+            or not _plain_sources(inputs)
         ):
             refuse()
         if inputs.busyness != "off" and type(inputs.busyness) is not BusynessCacheSpec:
