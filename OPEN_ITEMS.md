@@ -277,6 +277,7 @@
 - OPTIONS: **Recommendation:** keep conservative defaults until evidence and reviewers exist; reconcile differences by decision record before the full world build.
 - NEEDED BY: slice S4 world and validation scorecard.
 - UPDATE: 2026-11-14, by [decision 0026](docs/decisions/0026-public-sources-used-in-full-locally.md): the consent question is replaced: transport-survey summaries readable as a visitor are used in version 1 whatever their reuse terms, their terms recorded in the publisher's own words with the date read in document 04 and any permission needed for real use listed in document 17; what stays open is the mapping of published parameters to the manifest entries (document 05, Q1).
+- UPDATE: 2026-12-31, proposed by [decision 0333](docs/decisions/0333-from-person-trips-to-vehicle-trips-by-assumed-values.md) and in force only when that record is accepted: the summaries of the national transport survey are not registered and were not read for this; until they are, the assumed values stand for the people in a vehicle, the share of trips without a vehicle and the share by public transport, each with its range and its sweep.
 
 
 ## OI-24 — Privacy-audit scope
