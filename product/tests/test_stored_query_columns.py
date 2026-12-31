@@ -132,6 +132,7 @@ def test_every_contract_names_the_columns_its_query_reads() -> None:
 def test_a_column_left_out_of_a_contract_is_found(name) -> None:
     spec = next(query for query in PACKAGED.queries if query.name == name)
     table = spec.tables[0]
+    assert "source_id" in {column.name for column in table.columns}
     short = replace(
         table, columns=tuple(c for c in table.columns if c.name != "source_id")
     )
@@ -195,3 +196,84 @@ def test_only_a_listed_table_may_be_absent(reader, tmp_path) -> None:
     )
     assert faults == {}
     assert absent == set(ABSENT_TABLES)
+
+
+@pytest.mark.parametrize(
+    "sql,expected",
+    [
+        (
+            "SELECT a.missing FROM pub_population_age a UNION ALL "
+            "SELECT a.source_id FROM pub_population_age_sex a",
+            [("pub_population_age", "missing")],
+        ),
+        (
+            "SELECT a.source_id FROM pub_population_age a UNION ALL "
+            "SELECT a.missing FROM pub_population_age_sex a",
+            [("pub_population_age_sex", "missing")],
+        ),
+        (
+            "SELECT a.source_id FROM pub_population_age a UNION ALL "
+            "SELECT a.source_id FROM pub_population_age_sex a",
+            [],
+        ),
+        (
+            "WITH step AS (SELECT a.source_id FROM pub_population_age a) "
+            "SELECT step.missing FROM pub_population_age_sex step",
+            [("pub_population_age_sex", "missing")],
+        ),
+        (
+            "WITH step AS (SELECT a.source_id FROM pub_population_age a) "
+            "SELECT step.source_id FROM pub_population_age_sex step",
+            [],
+        ),
+        (
+            "SELECT a.missing FROM pub_population_age a WHERE EXISTS ("
+            "WITH pub_population_age AS ("
+            "SELECT b.source_id FROM pub_population_age_sex b) "
+            "SELECT c.source_id FROM pub_population_age c)",
+            [("pub_population_age", "missing")],
+        ),
+        (
+            "SELECT a.source_id FROM pub_population_age a WHERE EXISTS ("
+            "WITH pub_population_age AS ("
+            "SELECT b.source_id FROM pub_population_age_sex b) "
+            "SELECT c.source_id FROM pub_population_age c)",
+            [],
+        ),
+        (
+            "SELECT a.source_id FROM pub_population_age a WHERE EXISTS ("
+            "SELECT b.source_id FROM pub_population_age_sex b "
+            "WHERE b.source_id = a.missing)",
+            [("pub_population_age", "missing")],
+        ),
+        (
+            "SELECT a.source_id FROM pub_population_age a WHERE EXISTS ("
+            "SELECT b.source_id FROM pub_population_age_sex b "
+            "WHERE b.source_id = a.source_id)",
+            [],
+        ),
+        (
+            "WITH step AS (SELECT a.source_id FROM pub_population_age a) "
+            "SELECT a.source_id FROM pub_population_age_sex a JOIN step "
+            "ON step.source_id = a.source_id",
+            [],
+        ),
+    ],
+    ids=[
+        "alias-first",
+        "alias-second",
+        "alias-control",
+        "step-alias",
+        "step-alias-control",
+        "step-table",
+        "step-table-control",
+        "correlated",
+        "correlated-control",
+        "step-reference-control",
+    ],
+)
+def test_column_names_resolve_in_their_select(sql, expected) -> None:
+    specs = {query.name: query for query in PACKAGED.queries}
+    age, both = specs["residents_reads_age"], specs["residents_reads_age_sex"]
+    planted = replace(age, text=sql, tables=(age.tables[0], both.tables[0]))
+    assert undeclared([planted]) == ({age.name: expected} if expected else {})

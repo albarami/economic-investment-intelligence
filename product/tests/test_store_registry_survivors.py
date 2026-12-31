@@ -11,6 +11,8 @@ from typing import Any
 
 import pytest
 import sqlglot
+from hypothesis import given
+from hypothesis import strategies as st
 
 from eii_product.store.protocol import StoreRefusal
 from eii_product.store.registry import (
@@ -551,3 +553,34 @@ def test_unknown_engine_refusal_is_exact() -> None:
     with pytest.raises(StoreRefusal) as caught:
         _geometry_sql(as_any("other"), "g.shape", "shape", None)
     refusal(caught, "unknown engine")
+
+
+@pytest.mark.parametrize("separated", [False, True], ids=["adjacent", "separated"])
+def test_duplicate_contract_column_is_refused(separated: bool) -> None:
+    raw = _column_table()
+    column = {"name": "unit_id", "type": "string", "nullable": False}
+    middle = [{"name": "other", "type": "string", "nullable": False}]
+    raw["columns"] = [column, *(middle if separated else []), dict(column)]
+    with pytest.raises(StoreRefusal) as caught:
+        _contract_table(raw)
+    refusal(caught, "query header invalid")
+
+
+@given(
+    st.lists(
+        st.sampled_from(["unit_id", "other", "third", "fourth"]),
+        min_size=1,
+        max_size=4,
+        unique=True,
+    )
+)
+def test_duplicating_any_valid_contract_column_is_refused(names: list[str]) -> None:
+    raw = _column_table()
+    raw["key"] = []
+    columns = [{"name": name, "type": "string", "nullable": False} for name in names]
+    raw["columns"] = columns
+    assert [column.name for column in _contract_table(raw).columns] == names
+    raw["columns"] = [*columns, dict(columns[0])]
+    with pytest.raises(StoreRefusal) as caught:
+        _contract_table(raw)
+    refusal(caught, "query header invalid")
