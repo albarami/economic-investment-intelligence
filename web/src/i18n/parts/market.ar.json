@@ -1,6 +1,7 @@
 {
   "strings": {
     "market.loading": "جارٍ قراءة الأرقام…",
+    "market.ready": "الأرقام جاهزة.",
     "market.failed": "تعذّرت قراءة هذه الأرقام.",
     "market.missing": "هذه الأرقام غير متاحة هنا.",
     "market.not_published": "لم يُنشر عدد لهذه البلدية",
@@ -125,6 +126,7 @@
     "market.origin.ZAF": "جنوب أفريقيا",
     "market.sheet.missing_input": "تنقص بعض الأرقام اللازمة لهذا البند.",
     "market.sheet.chain_refused": "تعذّر التحقق من مصدر هذا الرقم.",
+    "market.sheet.source_missing": "لا يوجد ملف مصدر خاص بهذا الرقم، لذلك لا يُعرض.",
     "market.sheet.period_incomplete": "بيانات هذه الفترة غير مكتملة في الجدول المنشور.",
     "market.sheet.not_published": "لم يُنشر رقم لهذا البند.",
     "market.sheet.no_shared_month": "لا توجد أشهر يمكن إدراجها على هذا الأساس.",
@@ -189,6 +191,7 @@
   },
   "review": {
     "market.loading": "pending-native-review",
+    "market.ready": "pending-native-review",
     "market.failed": "pending-native-review",
     "market.missing": "pending-native-review",
     "market.not_published": "pending-native-review",
@@ -313,6 +316,7 @@
     "market.origin.ZAF": "pending-native-review",
     "market.sheet.missing_input": "pending-native-review",
     "market.sheet.chain_refused": "pending-native-review",
+    "market.sheet.source_missing": "pending-native-review",
     "market.sheet.period_incomplete": "pending-native-review",
     "market.sheet.not_published": "pending-native-review",
     "market.sheet.no_shared_month": "pending-native-review",

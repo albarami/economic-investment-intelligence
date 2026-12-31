@@ -78645,6 +78645,102 @@ The first whole test (TWENTYONE, seed 2706104893) and the hosted checks ran on `
 
 **Not run when this was written.** The hosted checks and the whole test on the head that holds this entry.
 
+## Release fifteen, repaired: its commits and their reads (2026-12-30)
+
+| Field | Value |
+|---|---|
+| Joined | 16 commits on `b7517a3ba3a2`, main after request 560, and this change of records on top of them. |
+| How the reads relate to these commits | Most reads were made on earlier ids of the same work. A program compared them: the patches are equal, or each file that was read has the same bytes here. One patch differs, `f3545cd683db`, because main had added other items at the same place of OPEN_ITEMS.md; both sides stand. |
+| The join | S3L1-R15JOINRD.rv1, OpenAI: APPROVED on `541c68c0c07e`, five of five points, two remarks that do not block; this entry answers both. The two commits after it are not in that read. |
+| What "Open" means here | The read did not exist at this entry. It is no pass and no refusal. An unapproved part does not ride: the request for this branch waits for the first reads. |
+| Personas | A senior release engineer; the readers are strict reviewers of other makers. |
+| Skills used for this entry | project-orientation, task-standards, sanad-provenance, verification-before-completion, muhasabah-gate, github-flow. |
+| Not claimed | No gate, no box, no finished task and no release. The event calendars are off, and nothing here speaks for switching them on. |
+
+| Commit | What it does | Built by | Reads |
+|---|---|---|---|
+| `07e166a60612` | corners of touching outlines are counted once | xAI | S3L1-CORNERFIXRDA.rv1, RDB.rv1, RDC.rv1 and S3L1-CORNERUNITSGRD.rv1, Google: APPROVED, for the parts that each names |
+| `7a4da7ef5f77` | test T4 of the corners | xAI | S3L1-CORNERT4RD.rv1, Google: APPROVED |
+| `ee3cf5784810` | one sentence of document 03 | Anthropic | S3L3-RESIDENTSDOCRD.rv1, Moonshot: APPROVED |
+| `59bb5332dcec` | the sources of the residents figures, server | OpenAI | by parts: S3L1-RESSOURCESGRD.rv1, RESCARDGRD.rv1, RESCHAINGRD.rv1 and RESTESTSGRD.rv3, Google: APPROVED for the parts that each names. **Open:** the four age queries, the parts M and W of the program, the check of stored query columns in its first form |
+| `f8b0f4a26a2a` | contracts and guard of the same | Anthropic | **Open:** no first read of its own on record at this entry |
+| `5f983602cc68` | the same figures on the page | OpenAI | by parts: S3L1-PAGEFIGURESGRD.rv1 and PAGEQUEUEGRD.rv4, Google: APPROVED. **Open:** thirteen test rows have no first read; other rows miss a second one |
+| `dafab266718d` | the joint test of page and server | Anthropic | S3L1-JOINTTESTRD.rv1, OpenAI: APPROVED with comments |
+| `416f45d753ca` | the pin of the source panel | Anthropic, after a change by OpenAI | S3L1-R15PINGRD.rv1, Google: APPROVED |
+| `dd3db3734b36` | the narrow map keeps its width | OpenAI | S3L1-MAPRETURNRD.rv2, Google: APPROVED |
+| `607e7ca3aff7` | a place with a closing date is not shown and not counted | OpenAI | S3L1-R15CLOSECODEGRD.rv1 and R15CLOSETESTSGRD.rv1, Google: APPROVED. **Open:** the second read of the code |
+| `f3545cd683db`, `bbf1292ab1c8`, `55ff1a952f84` | the test that holds both event calendars off, and OI-597 | OpenAI; Anthropic added three rows, six points and three names | S3L1-CALOFFGRD.rv2 and CALOFFSERVEGRD.rv2, Google: APPROVED |
+| `e090ef6e3e71`, `541c68c0c07e` | the shared invented place, tests only | Anthropic | S3L1-OPENROWRD.rv1, Google: APPROVED |
+| `e3f5f25e2a70` | the check of stored query columns names a column written without its table, tests only; five other forms are OI-603 | Anthropic; the code of the two changed lines of the function came from Google, in S3L1-RESTESTSGRD.rv1 | **Open:** not read at this entry |
+
+Rejections of the older form of these parts that are mended here and still wait for a read of the mended text:
+
+| Part | Read that rejected | What changed |
+|---|---|---|
+| `residents_reads_age_sex.sql` and `.toml` | S3L2-R15PARTGBRD.rv1 and rv2, Google | the query gives its source and the declaration names it |
+| the parts M and W of the residents program | S3L2-AREAPOPRD.rv1, Moonshot; S3L2-R15PARTGBRD.rv2, Google, one remark | the sources of each figure are held alone, and a figure with a foreign one is refused |
+| the check of stored query columns | S3L1-RESTESTSGRD.rv1, Google; that answer is void for a refused call, its finding was right | `e3f5f25e2a70` |
+
+Test runs on the joined code, 30 December:
+
+| Run | Head | Result |
+|---|---|---|
+| `scripts/tests/test_calendar_off_until_read.py` | `541c68c0c07e` | 70 passed, exit 0, at 21:22 |
+| `product/tests/test_release_off_the_loop.py` | `541c68c0c07e` | 14 passed, exit 0 |
+| the product tests | `1e4aa3c5ec92`, an earlier id | red: 7,156 passed, 4 failed, all four in the file above; the shared invented place had been changed under them. `e090ef6e3e71` and `541c68c0c07e` repair it |
+| Not run or not ended before this entry | | the hosted checks, the whole test with a fresh seed on the merged result, the whole-tree list, and the last of 109 test files that use the shared invented place |
+
+## Release fifteen: two commits before its move onto train twenty (2026-12-31)
+
+| Commit here | Read as | What it does | Built by | Reads |
+|---|---|---|---|---|
+| `cd8b1aa58ee5` | `f4eecd0778ca` | a start that fails keeps its own reason when a close fails after it; the codes of the failed closes stand beside it in the start record | OpenAI | S3L1-STARTREASONRD.rv1, Google: APPROVED, six of six points, no finding |
+| `1e20dd943bad` | `473bd9053ee2` | tests only: an outline that is closed twice answers as the clean outline, with a triangle and with a hole | Anthropic | S3L1-CLOSEDTWICEARD.rv1, OpenAI: APPROVED on `473bd9053ee2`, two of two points, two remarks of polish that do not block. **Open:** the read by Google |
+
+Both commits were laid on this branch again under its usual author mark. A program compared them: the patches are equal, and each file has the same bytes.
+
+The three commits after the entry of 30 December. Every read named here is a first read by Google; **no second read by another maker is on record for any of them, and the second is open**:
+
+| Commit | What it does | Built by | Reads |
+|---|---|---|---|
+| `81f295c161af` | a residents figure without its own declared file opens as source_missing | OpenAI | the rule and the check at the opening: S3L1-SRCPGRD.rv1, APPROVED on `f1af47166f22`, where the bytes are the same. The new cases of `product/tests/test_residents_sources.py`: S3L1-SRCTGRD.rv1, APPROVED on the same commit but for its box 3 (b), whose places were wrong; that question is answered by S3L1-FAILLINESGRD.rv1, APPROVED on `9966c65eab40`, and by the letters (c) to (f) of S3L1-R15RUNSAGRD.rv1 |
+| `f1af47166f22` | tests only: four faults of a residents chain are tested as conflicts between two chains | Anthropic | S3L1-R15FAULTSGRD.rv2, APPROVED on this commit, after S3L1-R15FAULTSGRD.rv1 had rejected the older test |
+| `9966c65eab40` | a withheld residents figure sets no bar length for the figures that are shown | OpenAI | the program: S3L1-SRCMGRD.rv2, APPROVED on this commit. **Not found:** a read of its tests, `product/tests/test_residents_bars.py` and the new cases of `core/tests/test_residents_reads.py` |
+
+| Rejection beside these reads | State |
+|---|---|
+| S3L1-R15RUNSAGRD.rv1, Google, REJECTED on its letter (g), a table that is said not to be checked | settled by S3L1-TABLEWAYGRD.rv1, the same maker: the finding does not hold on these bytes. Both answers are kept, and no line was changed |
+| S3L1-SRCMGRD.rv1, S3L1-R15EMITGRD.rv1 and S3L2-AREAPOPRD.rv1, on the function that builds the residents answer | answered by S3L1-SRCMGRD.rv2 for that function. They stay **open** until a second read by another maker and the word of both advisors; for the function `run_residents` S3L2-AREAPOPRD.rv1 is not answered |
+
+The four lines that `59bb5332dcec` added to `run_residents` have one first read, S3L1-SRCWADDGRD.rv1, Google, APPROVED on `9966c65eab40`; the whole function has none. The argument that a held assembly gives the same tables was approved by S3L1-JOINEDRD.rv2, Google, on `3ba6436aac54` alone; for the three commits above only our own program compared the bytes, and that is no read.
+
+| Field | Value |
+|---|---|
+| A limit of the start repair | A server that ends by an interrupt or by a system exit, for example because its port is taken, writes no start record, as before. A close that fails then is written nowhere; before the repair it took the place of the exit. The exit code still says that the start failed, and every close runs. It is noted for later and not repaired here. |
+| Not run before this entry | The hosted checks and the whole test with a fresh seed on the merged result. The pull request records the results. |
+| Not claimed | No gate, no box, no finished task and no release. |
+
+## Reads of release fifteen that take the place of older reads, and one correction (2026-12-31)
+
+| Earlier read | Read of today | What it carries | What it does not carry |
+|---|---|---|---|
+| S3L2-HEALTHWAITRD.rv1 | S3L1-R15HEALTHRD.rv2 (Google), APPROVED on `9966c65eab40f94cf084cb4a37411f5f990d73d0`; its open question 2(b), what is reported when a close itself fails, is answered by S3L1-STARTREASONRD.rv1 (Google), APPROVED on `f4eecd0778cabb328665ab173400b262adde9b2f` | The six files of the health answer as they stand in fifteen | Three answers are thinner than their question: 4(a) gives no full table, 4(c) does not tell its search, 9(c) shows samples of the changed test lines |
+| S3L2-STALLRD.rv1 | S3L1-R15STARTRD.rv2 (Google), REJECTED on `9966c65eab40f94cf084cb4a37411f5f990d73d0` with three findings, its points 1 to 5 PASS; S3L1-STARTREASONRD.rv1 (Google), APPROVED on `f4eecd0778cabb328665ab173400b262adde9b2f`, calls the three findings settled | The reason of a failed start and of a failed close, `scripts/operations/serve.py` with its tests | 3(b) does not say what became of the close error before the change; 5(a) judges one test by name. Our own ten planted faults and the red run of the new tests on the old file fill 5(a) |
+| S3L2-NEARONERD.rv1 and S3L2-T31REPAIRRD.rv1 | S3L1-R15MEMORYRD.rv2 (Google), REJECTED on `9966c65eab40f94cf084cb4a37411f5f990d73d0` on one point, the guard of texts, its points 1, 2, 3, 5 and 6 PASS; S3L1-R15MEMORYRD.rv5 (Google), APPROVED on the same commit, judges that one point anew | The memory of the pressed point: in 201 tests of the mounted page with invented answers the point and its identifier reach no browser store | "NOT ESTABLISHED" in S3L1-R15MEMORYRD.rv5 is the reader's word on its objection, not on the proof: it could not show that a point is stored. It does not say that the guard knows every form of a point. The guard answered "no coordinates" to all eight texts of the run and was not called in the journeys; that nothing is stored rests on the page making no such call. To remove or widen the unused guard is noted for after the opening |
+
+S3L1-R15MEMORYRD.rv3 and S3L1-R15MEMORYRD.rv4 do not count: each had a citation that did not hold what it said, and by their briefs that voids the answer.
+
+Correction to the row "S3-T11 box 2, the reviewer checks every closure": S3L2-GATERECRD.rv3 is named there as the read of decision 0217. Its own brief says that an answer whose first line is not the verdict word counts as no read, and its first line is not that word. It therefore counts as no read. The earlier row stays as it was written; the closures of decision 0217 wait for a new read by a maker other than their writer, and this line claims none.
+
+## Three closing lines of decision 0217 corrected (S3-T11, 2026-12-31)
+
+- **Records only,** by lead 3 (Anthropic, Claude Opus 5.6). Lines are added to OPEN_ITEMS.md and to this file; no earlier line, product file, test or check changes. No box or gate is ticked.
+- **Why.** The read S3L1-CLOSEARD.rv3 (Google, on `9966c65eab40f94cf084cb4a37411f5f990d73d0`) answered APPROVED on the four closing lines that it was shown, and named four small faults in three of them. Its criterion 1 failed for them. The main advisor ordered one correction for either form of release fifteen.
+- **OI-412 is open again.** The 26 groups are accepted. The review of the spelling, article and zone-number proposals has no recorded answer.
+- **OI-413 stays closed.** Dated rows show the independent review on 2026-11-24 and the comparison on 2026-12-23.
+- **OI-431 stays closed,** with only what its two rulings carry, and with its two limits.
+- **The count.** Decision 0217 item 1 names 14 closed rows. From today 13 of them are closed, and OI-412 is open in S3-T11. The record itself is not edited.
+- **Personas.** A senior records editor; a strict gate reviewer. Skills: sanad-provenance, spec-to-code-compliance, verification-before-completion.
 ## The train after twenty of slice four is merged, as train twenty-one (2026-12-31)
 
 | Field | Value |

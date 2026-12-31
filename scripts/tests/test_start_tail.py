@@ -16,7 +16,7 @@ from s3_t28_support import APPLICATION, IDENTITY, ROOT, WorkspaceCase
 
 from eii_product.api.startup import ServingPolicy
 from operations import runtime, serve
-from operations.common import Refusal
+from operations.common import Refusal, encoded
 
 
 class DriverError(Exception):
@@ -72,10 +72,13 @@ class StartTail(WorkspaceCase):
         self.enterContext(patch("operations.deploy.request_for", return_value=request))
         self.enterContext(patch("operations.evidence.exposure"))
         self.enterContext(
-            patch("operations.runtime.installed", return_value=(ROOT, {}))
+            patch("operations.runtime.installed", return_value=(ROOT, {"features": {}}))
         )
         self.enterContext(
-            patch("operations.activation.entries", return_value=[{"request": request}])
+            patch(
+                "operations.activation.entries",
+                return_value=[{"request": request, "results": {}}],
+            )
         )
         version = ".".join(map(str, sys.version_info[:3]))
         metadata = dict(python_version=version, packages={})
@@ -85,9 +88,13 @@ class StartTail(WorkspaceCase):
         )
         self.enterContext(patch("eii_product.api.map_assets.map_asset_paths"))
         self.enterContext(patch("eii_product.api.area_context.routing_from_release"))
-        self.enterContext(patch("eii_product.store.embedded.EmbeddedStore"))
-        self.enterContext(patch("eii_product.store.postgres.PostgresStore"))
-        self.enterContext(patch("eii_product.ledger.local.LocalLedger"))
+        self.embedded = self.enterContext(
+            patch("eii_product.store.embedded.EmbeddedStore")
+        )
+        self.postgres = self.enterContext(
+            patch("eii_product.store.postgres.PostgresStore")
+        )
+        self.ledger = self.enterContext(patch("eii_product.ledger.local.LocalLedger"))
         self.build = self.enterContext(patch("eii_product.api.app.create_app"))
         self.port = self.enterContext(patch("uvicorn.run"))
         connect = Mock()
@@ -100,6 +107,7 @@ class StartTail(WorkspaceCase):
         # The start opens two: the one that serves, then the one that asks for health.
         self.connection, self.probe = Connection(options), Connection(options)
         connect.side_effect = itertools.cycle((self.connection, self.probe))
+        self.connect = connect
 
     def entry(self, status: int) -> str:
         stderr = io.StringIO()
@@ -201,3 +209,178 @@ class StartTail(WorkspaceCase):
         with runtime.building_limit(None):
             self.connection.events.append("build")
         self.assertEqual(self.connection.events, ["build"])
+
+    def watch_closes(self, **failures: BaseException) -> list[str]:
+        calls: list[str] = []
+
+        def close(name: str) -> None:
+            calls.append(name)
+            if name in failures:
+                raise failures[name]
+
+        for name, resource in (
+            ("first", self.connection),
+            ("embedded", self.embedded.return_value),
+            ("second", self.probe),
+            ("ledger", self.ledger.return_value),
+        ):
+            self.enterContext(patch.object(resource, "close", lambda n=name: close(n)))
+        return calls
+
+    def check_failure(
+        self,
+        primary: Exception,
+        word: str,
+        failures: dict[str, Exception],
+        *others: str,
+        order: tuple[str, ...] = ("ledger", "second", "embedded", "first"),
+    ) -> None:
+        calls = self.watch_closes(**failures)
+        with self.assertRaises(Exception) as caught:
+            serve.main()
+        self.assertEqual(calls, list(order))
+        with self.subTest(channel="main"):
+            self.assertIs(caught.exception, primary)
+        calls.clear()
+        expected: dict[str, object] = {"error_code": word}
+        if others:
+            expected["close_error_codes"] = list(others)
+        self.check_report(expected)
+        self.assertEqual(calls, list(order))
+
+    def check_report(self, expected: dict[str, object]) -> None:
+        line = self.entry(4)
+        with self.subTest(channel="file"):
+            self.assertEqual(self.record.read_bytes(), encoded(expected) + b"\n")
+        with self.subTest(channel="stderr"):
+            self.assertEqual(
+                line, json.dumps({"status": "startup_refused", **expected}) + "\n"
+            )
+
+    def test_start_before_each_close(self) -> None:
+        error = Refusal("release_lineage_refused")
+        self.build.side_effect = error
+        for name in ("ledger", "second", "embedded", "first"):
+            with self.subTest(close=name):
+                self.check_failure(
+                    error,
+                    error.reason,
+                    {name: OSError("INVENTED close")},
+                    "operation_os_error",
+                )
+
+    def test_start_before_two_closes(self) -> None:
+        error = Refusal("release_lineage_refused")
+        self.build.side_effect = error
+        self.check_failure(
+            error,
+            error.reason,
+            {
+                "first": OSError("INVENTED first"),
+                "ledger": TimeoutError("INVENTED ledger"),
+            },
+            "operation_timeout",
+            "operation_os_error",
+        )
+
+    def test_start_while_handling_older_error(self) -> None:
+        def build(*args: object, **kwargs: object) -> None:
+            try:
+                raise ValueError("INVENTED older")
+            except ValueError as older:
+                raise Refusal("release_lineage_refused") from older
+
+        self.build.side_effect = build
+        for failing in (False, True):
+            with self.subTest(failing_close=failing):
+                expected: dict[str, object] = {"error_code": "release_lineage_refused"}
+                if failing:
+                    self.watch_closes(first=OSError("INVENTED first"))
+                    expected["close_error_codes"] = ["operation_os_error"]
+                self.check_report(expected)
+
+    def test_end_with_one_close_failure(self) -> None:
+        error = OSError("INVENTED second")
+        self.check_failure(error, "operation_os_error", {"second": error})
+
+    def test_end_with_two_close_failures(self) -> None:
+        error = TimeoutError("INVENTED second")
+        self.check_failure(
+            error,
+            "operation_timeout",
+            {"second": error, "embedded": OSError("INVENTED embedded")},
+            "operation_os_error",
+        )
+
+    def test_second_open_before_first_close(self) -> None:
+        error = Refusal("postgres_required")
+        self.connect.side_effect = itertools.cycle((self.connection, error))
+        self.check_failure(
+            error,
+            error.reason,
+            {"first": OSError("INVENTED first")},
+            "operation_os_error",
+            order=("embedded", "first"),
+        )
+
+    def test_driver_text_of_start_and_close_is_absent(self) -> None:
+        error = DriverError("INVENTED start user")
+        self.build.side_effect = error
+        self.check_failure(
+            error,
+            "operation_failed",
+            {"ledger": DriverError("INVENTED close setting")},
+            "operation_failed",
+        )
+
+    def test_embedded_refused_before_open(self) -> None:
+        self.enterContext(patch("operations.evidence.verify_evidence", return_value={}))
+        connect = self.enterContext(patch("operations.runtime.app_connection"))
+        for name in ("live", "staging"):
+            home = self.root / name
+            with (
+                self.subTest(environment=name),
+                patch.dict(
+                    os.environ,
+                    EII_ENVIRONMENT=name,
+                    EII_STORE="embedded",
+                    EII_DATABASE_URL=os.environ["EII_DATABASE_URL"] + "_" + name,
+                    EII_STATE_DIR=str(home / "state"),
+                    EII_RELEASE_DIR=str(home / "releases" / IDENTITY),
+                ),
+                self.assertRaisesRegex(Refusal, "^embedded_environment_refused$"),
+            ):
+                serve.main()
+        self.verify.assert_not_called()
+        connect.assert_not_called()
+        self.embedded.assert_not_called()
+        self.postgres.assert_not_called()
+
+    def test_interrupt_is_not_a_refusal(self) -> None:
+        interrupt = KeyboardInterrupt()
+        for stage in ("build", "close"):
+            with self.subTest(stage=stage):
+                self.build.side_effect = interrupt if stage == "build" else None
+                calls = self.watch_closes(
+                    **({"ledger": interrupt} if stage == "close" else {})
+                )
+                with self.assertRaises(KeyboardInterrupt) as caught:
+                    self.entry(4)
+                self.assertIs(caught.exception, interrupt)
+                self.assertEqual(calls, ["ledger", "second", "embedded", "first"])
+                self.assertFalse(self.record.exists())
+
+    def test_verify_runtime_alone_leaves_record_untouched(self) -> None:
+        self.record.write_bytes(b"INVENTED")
+        with patch.object(sys, "argv", ["serve", "--verify-runtime"]):
+            self.assertEqual(self.entry(0), "")
+            with patch(
+                "operations.common.read_json",
+                side_effect=Refusal("offline_python_mismatch"),
+            ):
+                self.assertEqual(
+                    self.entry(4),
+                    '{"status": "startup_refused", "error_code": "offline_python_mismatch"}\n',
+                )
+        self.assertEqual(self.record.read_bytes(), b"INVENTED")
+        self.verify.assert_not_called()

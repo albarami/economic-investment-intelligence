@@ -1189,8 +1189,9 @@ card of a spot keeps it everywhere else. `scan_places` names no unreviewed place
 `pub_place_fsq`. The method `place-reads-v2` uses the reviewed mapping
 `fsq-map-1` (document 03, section 7.3). The edition query groups the original
 category strings by release date and refuses mixed editions. The places query
-selects the matching strings and always includes rows without categories for
-the reach check. An unproven row inside the outline or in any requested
+selects rows with matching category strings or no category for the reach
+check, in both cases only when `date_closed` is null. An unproven row
+inside the outline or in any requested
 district withholds all requested listing counts for every kind: no count, no
 Fact, no bar and no credit, never a zero. Otherwise each
 matching place shown by the map counts once. Refused published text alone

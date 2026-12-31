@@ -548,6 +548,21 @@ def _closed(ring: Sequence[Point]) -> Ring:
     return (*ring, ring[0])
 
 
+def once_in_a_row[Corner](corners: Sequence[Corner]) -> tuple[Corner, ...]:
+    """Keep one of each corner that stands twice or more in a row."""
+    kept: list[Corner] = []
+    for corner in corners:
+        if not kept or kept[-1] != corner:
+            kept.append(corner)
+    return tuple(kept)
+
+
+def different_corner_count[Corner](ring: Sequence[Corner]) -> int:
+    """How many corners the ring has, a closing repeat counted once."""
+    body = ring[:-1] if len(ring) > 1 and ring[0] == ring[-1] else ring
+    return len(set(body))
+
+
 def _parts(points: Sequence[Point]) -> Iterator[Fraction]:
     for point in points:
         yield point[_LAT]
@@ -878,7 +893,14 @@ def _parse_ring(blob: bytes, offset: int) -> tuple[Ring, int]:
         points.append(point)
     if points[0] != points[-1]:
         raise GeometryTextError(GEOMETRY_REFUSED)
-    return tuple(points), cursor
+    cleaned = once_in_a_row(points)
+    if (
+        len(cleaned) < 4
+        or cleaned[0] != cleaned[-1]
+        or different_corner_count(cleaned) < 3
+    ):
+        raise GeometryTextError(GEOMETRY_REFUSED)
+    return cleaned, cursor
 
 
 def _parse_point(blob: bytes, offset: int) -> tuple[Point, int]:

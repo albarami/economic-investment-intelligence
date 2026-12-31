@@ -540,9 +540,9 @@
     "EvidenceMark": "sha256:fba947b46f0098da3d6ef08b544403af0d0d2e5dbb38168ae859470069352bbe"
   },
   "web/src/facts/SourceChainDrawer.tsx": {
-    "preamble": "sha256:7e98c5d7e1ac82e4956824ab8bdd370f89547386ea58dd8ded86d70f3e3c1048",
+    "preamble": "sha256:446645f35c680d12f8f4f15a7ab54efe5471cd6323097153722fd1f0ba6989b7",
     "PanelDetails": "sha256:6d4d42946bc382c7f2046801020c098ee16e8a86dc765d9e37881f7bfe1eaeae",
-    "SourceChainDrawer": "sha256:5b2ee31b43f7227c2cee506480c874447a321a6735d8d49f648299dbad0baad7",
+    "SourceChainDrawer": "sha256:406cbbd943e379ba613123602e23e5d37488582e1b73fa2ddab1afd639b80275",
     "ContextFact": "sha256:0a94aa19b08dc425fcbca85fe78095ea2a716e7c647bf1faca15fc23eb4b950e",
     "ContextPeriod": "sha256:2a2f92815f580b4e7d9459bdd05851e1e491f439d58b681730c82271f0a0a1ec",
     "contextGeography": "sha256:217b360e0767ed4377332365ace7c764a5fedae3138b6ff8943bbe3ec2e1db35",

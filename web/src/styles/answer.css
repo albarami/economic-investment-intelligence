@@ -281,6 +281,46 @@ body {
   border-radius: var(--eii-radius-s);
 }
 
+/* Resident labels turn into references in place. Reserve the same target
+   while they are plain text, and room for a wrapped number and its unit. */
+.market[data-residents] th [data-kind='calendar_year'],
+.market[data-residents] th bdi > span.chip,
+.market[data-residents] th button.chip {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  vertical-align: middle;
+  min-block-size: var(--eii-target-min);
+  min-inline-size: var(--eii-target-min);
+}
+
+.market[data-residents] .market-series td > .chip[data-fact-chip='value'] {
+  min-block-size: max(var(--eii-target-min), calc(2lh + var(--eii-space-2)));
+}
+
+.market[data-residents] td .chip {
+  vertical-align: top;
+}
+
+.market[data-residents] td .chip[aria-disabled] {
+  cursor: default;
+}
+
+.market[data-residents] td .chip[data-state='loading'] {
+  flex-wrap: wrap;
+  row-gap: 0;
+}
+
+/* Source titles and the number of files arrive with the chains. Reserve
+   space before the first credit and keep longer lists readable in full. */
+@media screen {
+  .resident-credits {
+    block-size: 7lh;
+    overflow: auto;
+    scrollbar-gutter: stable;
+  }
+}
+
 .chip-input input {
   min-block-size: var(--eii-target-min);
   border: var(--eii-edge) solid var(--eii-line);

@@ -1,0 +1,4120 @@
+{
+  "plain": {
+    "body": {
+      "tool": "residents_sheet",
+      "call_id": "bbbbbbbb-bbbb-4bbb-bbbb-bbbbbbbbbbbb",
+      "release_id": "077b077b077b077b077b077b077b077b077b077b077b077b077b077b077b077b",
+      "engine": "embedded",
+      "status": "OK",
+      "blocks": [],
+      "facts": [
+        {
+          "fact_id": "f_3dedf291a7f4ade3b3145d363b637a4c",
+          "value": 800,
+          "unit": "count",
+          "period": "2021",
+          "geography": {
+            "kind": "national"
+          },
+          "provenance": "public",
+          "input_classes": [
+            "public"
+          ],
+          "evidence_status": "observed",
+          "reliability": "not_applicable",
+          "coverage_keys": [],
+          "caveat_keys": [
+            "calculated"
+          ],
+          "label_en": "Published residents",
+          "label_ar": "عدد السكان المنشور",
+          "lineage_ref": "lin_pub_population_municipality",
+          "release_id": "077b077b077b077b077b077b077b077b077b077b077b077b077b077b077b077b"
+        },
+        {
+          "fact_id": "f_baf802fae11cb250b9d5e9311c957d4a",
+          "value": 850,
+          "unit": "count",
+          "period": "2022",
+          "geography": {
+            "kind": "national"
+          },
+          "provenance": "public",
+          "input_classes": [
+            "public"
+          ],
+          "evidence_status": "observed",
+          "reliability": "not_applicable",
+          "coverage_keys": [],
+          "caveat_keys": [
+            "calculated"
+          ],
+          "label_en": "Published residents",
+          "label_ar": "عدد السكان المنشور",
+          "lineage_ref": "lin_pub_population_municipality",
+          "release_id": "077b077b077b077b077b077b077b077b077b077b077b077b077b077b077b077b"
+        },
+        {
+          "fact_id": "f_1130266e1f35286bfd6f40ec874f1d8c",
+          "value": 900,
+          "unit": "count",
+          "period": "2023",
+          "geography": {
+            "kind": "national"
+          },
+          "provenance": "public",
+          "input_classes": [
+            "public"
+          ],
+          "evidence_status": "observed",
+          "reliability": "not_applicable",
+          "coverage_keys": [],
+          "caveat_keys": [
+            "calculated"
+          ],
+          "label_en": "Published residents",
+          "label_ar": "عدد السكان المنشور",
+          "lineage_ref": "lin_pub_population_municipality",
+          "release_id": "077b077b077b077b077b077b077b077b077b077b077b077b077b077b077b077b"
+        },
+        {
+          "fact_id": "f_74a402feb909ab0f84e83318fe7c97fa",
+          "value": 1000,
+          "unit": "count",
+          "period": "2024",
+          "geography": {
+            "kind": "national"
+          },
+          "provenance": "public",
+          "input_classes": [
+            "public"
+          ],
+          "evidence_status": "observed",
+          "reliability": "not_applicable",
+          "coverage_keys": [],
+          "caveat_keys": [
+            "calculated"
+          ],
+          "label_en": "Published residents",
+          "label_ar": "عدد السكان المنشور",
+          "lineage_ref": "lin_pub_population_municipality",
+          "release_id": "077b077b077b077b077b077b077b077b077b077b077b077b077b077b077b077b"
+        },
+        {
+          "fact_id": "f_0ed29fe2e851caf5332ddafd6f98d3cf",
+          "value": 470,
+          "unit": "count",
+          "period": "2024",
+          "geography": {
+            "kind": "public",
+            "public_code": "municipality:SYN-m1"
+          },
+          "provenance": "public",
+          "input_classes": [
+            "public"
+          ],
+          "evidence_status": "observed",
+          "reliability": "not_applicable",
+          "coverage_keys": [],
+          "caveat_keys": [
+            "whole_municipality"
+          ],
+          "label_en": "Published residents",
+          "label_ar": "عدد السكان المنشور",
+          "lineage_ref": "lin_pub_population_municipality",
+          "release_id": "077b077b077b077b077b077b077b077b077b077b077b077b077b077b077b077b"
+        },
+        {
+          "fact_id": "f_6fd7720bc7401690e765d050badd064a",
+          "value": 310,
+          "unit": "count",
+          "period": "2024",
+          "geography": {
+            "kind": "public",
+            "public_code": "municipality:SYN-m2"
+          },
+          "provenance": "public",
+          "input_classes": [
+            "public"
+          ],
+          "evidence_status": "observed",
+          "reliability": "not_applicable",
+          "coverage_keys": [],
+          "caveat_keys": [
+            "whole_municipality"
+          ],
+          "label_en": "Published residents",
+          "label_ar": "عدد السكان المنشور",
+          "lineage_ref": "lin_pub_population_municipality",
+          "release_id": "077b077b077b077b077b077b077b077b077b077b077b077b077b077b077b077b"
+        },
+        {
+          "fact_id": "f_7e662f9e5a67a8ce0232b80509c8422c",
+          "value": 220,
+          "unit": "count",
+          "period": "2024",
+          "geography": {
+            "kind": "public",
+            "public_code": "municipality:SYN-m3"
+          },
+          "provenance": "public",
+          "input_classes": [
+            "public"
+          ],
+          "evidence_status": "observed",
+          "reliability": "not_applicable",
+          "coverage_keys": [],
+          "caveat_keys": [
+            "whole_municipality"
+          ],
+          "label_en": "Published residents",
+          "label_ar": "عدد السكان المنشور",
+          "lineage_ref": "lin_pub_population_municipality",
+          "release_id": "077b077b077b077b077b077b077b077b077b077b077b077b077b077b077b077b"
+        },
+        {
+          "fact_id": "f_b6e33eec54be3d31dc6218f8ed01d246",
+          "value": 180,
+          "unit": "count",
+          "period": "2023",
+          "geography": {
+            "kind": "national"
+          },
+          "provenance": "public",
+          "input_classes": [
+            "public"
+          ],
+          "evidence_status": "observed",
+          "reliability": "not_applicable",
+          "coverage_keys": [],
+          "caveat_keys": [
+            "calculated"
+          ],
+          "label_en": "Published residents",
+          "label_ar": "عدد السكان المنشور",
+          "lineage_ref": "lin_pub_population_age",
+          "release_id": "077b077b077b077b077b077b077b077b077b077b077b077b077b077b077b077b"
+        },
+        {
+          "fact_id": "f_9f27d8255d29b57f324f576c2b652491",
+          "value": 21.4,
+          "unit": "percent",
+          "period": "2023",
+          "geography": {
+            "kind": "national"
+          },
+          "provenance": "public",
+          "input_classes": [
+            "public"
+          ],
+          "evidence_status": "observed",
+          "reliability": "not_applicable",
+          "coverage_keys": [],
+          "caveat_keys": [
+            "calculated"
+          ],
+          "label_en": "Share of published residents",
+          "label_ar": "حصة السكان المنشورين",
+          "lineage_ref": "lin_pub_population_age",
+          "release_id": "077b077b077b077b077b077b077b077b077b077b077b077b077b077b077b077b"
+        },
+        {
+          "fact_id": "f_ee1c330431bb4b5715d40ef765de01ba",
+          "value": 600,
+          "unit": "count",
+          "period": "2023",
+          "geography": {
+            "kind": "national"
+          },
+          "provenance": "public",
+          "input_classes": [
+            "public"
+          ],
+          "evidence_status": "observed",
+          "reliability": "not_applicable",
+          "coverage_keys": [],
+          "caveat_keys": [
+            "calculated"
+          ],
+          "label_en": "Published residents",
+          "label_ar": "عدد السكان المنشور",
+          "lineage_ref": "lin_pub_population_age",
+          "release_id": "077b077b077b077b077b077b077b077b077b077b077b077b077b077b077b077b"
+        },
+        {
+          "fact_id": "f_2dd97daaaf6fe10c35685a050eaf1407",
+          "value": 71.4,
+          "unit": "percent",
+          "period": "2023",
+          "geography": {
+            "kind": "national"
+          },
+          "provenance": "public",
+          "input_classes": [
+            "public"
+          ],
+          "evidence_status": "observed",
+          "reliability": "not_applicable",
+          "coverage_keys": [],
+          "caveat_keys": [
+            "calculated"
+          ],
+          "label_en": "Share of published residents",
+          "label_ar": "حصة السكان المنشورين",
+          "lineage_ref": "lin_pub_population_age",
+          "release_id": "077b077b077b077b077b077b077b077b077b077b077b077b077b077b077b077b"
+        },
+        {
+          "fact_id": "f_5b68fb54baf134fb9a2456cf0a0e78ed",
+          "value": 60,
+          "unit": "count",
+          "period": "2023",
+          "geography": {
+            "kind": "national"
+          },
+          "provenance": "public",
+          "input_classes": [
+            "public"
+          ],
+          "evidence_status": "observed",
+          "reliability": "not_applicable",
+          "coverage_keys": [],
+          "caveat_keys": [
+            "calculated"
+          ],
+          "label_en": "Published residents",
+          "label_ar": "عدد السكان المنشور",
+          "lineage_ref": "lin_pub_population_age",
+          "release_id": "077b077b077b077b077b077b077b077b077b077b077b077b077b077b077b077b"
+        },
+        {
+          "fact_id": "f_ce728c53aa5f82b9f17218a6c550160a",
+          "value": 7.1,
+          "unit": "percent",
+          "period": "2023",
+          "geography": {
+            "kind": "national"
+          },
+          "provenance": "public",
+          "input_classes": [
+            "public"
+          ],
+          "evidence_status": "observed",
+          "reliability": "not_applicable",
+          "coverage_keys": [],
+          "caveat_keys": [
+            "calculated"
+          ],
+          "label_en": "Share of published residents",
+          "label_ar": "حصة السكان المنشورين",
+          "lineage_ref": "lin_pub_population_age",
+          "release_id": "077b077b077b077b077b077b077b077b077b077b077b077b077b077b077b077b"
+        },
+        {
+          "fact_id": "f_e7c75322d0fe51cf9134fad14d7d9afe",
+          "value": 89,
+          "unit": "count",
+          "period": "2022",
+          "geography": {
+            "kind": "national"
+          },
+          "provenance": "public",
+          "input_classes": [
+            "public"
+          ],
+          "evidence_status": "observed",
+          "reliability": "not_applicable",
+          "coverage_keys": [],
+          "caveat_keys": [
+            "calculated"
+          ],
+          "label_en": "Published residents",
+          "label_ar": "عدد السكان المنشور",
+          "lineage_ref": "lin_pub_population_age_sex",
+          "release_id": "077b077b077b077b077b077b077b077b077b077b077b077b077b077b077b077b"
+        },
+        {
+          "fact_id": "f_54d5187fde91d71af52241b15335ef7d",
+          "value": 91,
+          "unit": "count",
+          "period": "2022",
+          "geography": {
+            "kind": "national"
+          },
+          "provenance": "public",
+          "input_classes": [
+            "public"
+          ],
+          "evidence_status": "observed",
+          "reliability": "not_applicable",
+          "coverage_keys": [],
+          "caveat_keys": [
+            "calculated"
+          ],
+          "label_en": "Published residents",
+          "label_ar": "عدد السكان المنشور",
+          "lineage_ref": "lin_pub_population_age_sex",
+          "release_id": "077b077b077b077b077b077b077b077b077b077b077b077b077b077b077b077b"
+        },
+        {
+          "fact_id": "f_bdd0120431322e3eaa517aa3797e6243",
+          "value": 248,
+          "unit": "count",
+          "period": "2022",
+          "geography": {
+            "kind": "national"
+          },
+          "provenance": "public",
+          "input_classes": [
+            "public"
+          ],
+          "evidence_status": "observed",
+          "reliability": "not_applicable",
+          "coverage_keys": [],
+          "caveat_keys": [
+            "calculated"
+          ],
+          "label_en": "Published residents",
+          "label_ar": "عدد السكان المنشور",
+          "lineage_ref": "lin_pub_population_age_sex",
+          "release_id": "077b077b077b077b077b077b077b077b077b077b077b077b077b077b077b077b"
+        },
+        {
+          "fact_id": "f_8e72ad7e3841a3c7f356857745e3a599",
+          "value": 352,
+          "unit": "count",
+          "period": "2022",
+          "geography": {
+            "kind": "national"
+          },
+          "provenance": "public",
+          "input_classes": [
+            "public"
+          ],
+          "evidence_status": "observed",
+          "reliability": "not_applicable",
+          "coverage_keys": [],
+          "caveat_keys": [
+            "calculated"
+          ],
+          "label_en": "Published residents",
+          "label_ar": "عدد السكان المنشور",
+          "lineage_ref": "lin_pub_population_age_sex",
+          "release_id": "077b077b077b077b077b077b077b077b077b077b077b077b077b077b077b077b"
+        },
+        {
+          "fact_id": "f_028e88f5d5c55f14b361e81dcf1f95a2",
+          "value": 32,
+          "unit": "count",
+          "period": "2022",
+          "geography": {
+            "kind": "national"
+          },
+          "provenance": "public",
+          "input_classes": [
+            "public"
+          ],
+          "evidence_status": "observed",
+          "reliability": "not_applicable",
+          "coverage_keys": [],
+          "caveat_keys": [
+            "calculated"
+          ],
+          "label_en": "Published residents",
+          "label_ar": "عدد السكان المنشور",
+          "lineage_ref": "lin_pub_population_age_sex",
+          "release_id": "077b077b077b077b077b077b077b077b077b077b077b077b077b077b077b077b"
+        },
+        {
+          "fact_id": "f_9b1c751986623724c5ad9cba261c6754",
+          "value": 28,
+          "unit": "count",
+          "period": "2022",
+          "geography": {
+            "kind": "national"
+          },
+          "provenance": "public",
+          "input_classes": [
+            "public"
+          ],
+          "evidence_status": "observed",
+          "reliability": "not_applicable",
+          "coverage_keys": [],
+          "caveat_keys": [
+            "calculated"
+          ],
+          "label_en": "Published residents",
+          "label_ar": "عدد السكان المنشور",
+          "lineage_ref": "lin_pub_population_age_sex",
+          "release_id": "077b077b077b077b077b077b077b077b077b077b077b077b077b077b077b077b"
+        }
+      ],
+      "payload": {
+        "municipality_code": null,
+        "period": "2024",
+        "age_period": "2023",
+        "sex_period": "2022",
+        "entries": [
+          {
+            "kind": "country_year",
+            "period": "2021",
+            "bar": 800,
+            "status": "OK",
+            "fact_id": "f_3dedf291a7f4ade3b3145d363b637a4c"
+          },
+          {
+            "kind": "country_year",
+            "period": "2022",
+            "bar": 850,
+            "status": "OK",
+            "fact_id": "f_baf802fae11cb250b9d5e9311c957d4a"
+          },
+          {
+            "kind": "country_year",
+            "period": "2023",
+            "bar": 900,
+            "status": "OK",
+            "fact_id": "f_1130266e1f35286bfd6f40ec874f1d8c"
+          },
+          {
+            "kind": "country_year",
+            "period": "2024",
+            "bar": 1000,
+            "status": "OK",
+            "fact_id": "f_74a402feb909ab0f84e83318fe7c97fa"
+          },
+          {
+            "kind": "municipality",
+            "municipality_code": "SYN-m1",
+            "period": "2024",
+            "bar": 1000,
+            "status": "OK",
+            "fact_id": "f_0ed29fe2e851caf5332ddafd6f98d3cf"
+          },
+          {
+            "kind": "municipality",
+            "municipality_code": "SYN-m2",
+            "period": "2024",
+            "bar": 660,
+            "status": "OK",
+            "fact_id": "f_6fd7720bc7401690e765d050badd064a"
+          },
+          {
+            "kind": "municipality",
+            "municipality_code": "SYN-m3",
+            "period": "2024",
+            "bar": 468,
+            "status": "OK",
+            "fact_id": "f_7e662f9e5a67a8ce0232b80509c8422c"
+          },
+          {
+            "kind": "age",
+            "age_group": "0 - 14",
+            "from_age": 0,
+            "to_age": 14,
+            "period": "2023",
+            "bar": 300,
+            "status": "OK",
+            "fact_id": "f_b6e33eec54be3d31dc6218f8ed01d246",
+            "share_fact_id": "f_9f27d8255d29b57f324f576c2b652491"
+          },
+          {
+            "kind": "age",
+            "age_group": "15 - 64",
+            "from_age": 15,
+            "to_age": 64,
+            "period": "2023",
+            "bar": 1000,
+            "status": "OK",
+            "fact_id": "f_ee1c330431bb4b5715d40ef765de01ba",
+            "share_fact_id": "f_2dd97daaaf6fe10c35685a050eaf1407"
+          },
+          {
+            "kind": "age",
+            "age_group": "65 +",
+            "from_age": 65,
+            "to_age": null,
+            "period": "2023",
+            "bar": 100,
+            "status": "OK",
+            "fact_id": "f_5b68fb54baf134fb9a2456cf0a0e78ed",
+            "share_fact_id": "f_ce728c53aa5f82b9f17218a6c550160a"
+          },
+          {
+            "kind": "age_sex",
+            "age_group": "0 - 14",
+            "from_age": 0,
+            "to_age": 14,
+            "period": "2022",
+            "sex": "female",
+            "bar": 253,
+            "status": "OK",
+            "fact_id": "f_e7c75322d0fe51cf9134fad14d7d9afe"
+          },
+          {
+            "kind": "age_sex",
+            "age_group": "0 - 14",
+            "from_age": 0,
+            "to_age": 14,
+            "period": "2022",
+            "sex": "male",
+            "bar": 259,
+            "status": "OK",
+            "fact_id": "f_54d5187fde91d71af52241b15335ef7d"
+          },
+          {
+            "kind": "age_sex",
+            "age_group": "15 - 64",
+            "from_age": 15,
+            "to_age": 64,
+            "period": "2022",
+            "sex": "female",
+            "bar": 705,
+            "status": "OK",
+            "fact_id": "f_bdd0120431322e3eaa517aa3797e6243"
+          },
+          {
+            "kind": "age_sex",
+            "age_group": "15 - 64",
+            "from_age": 15,
+            "to_age": 64,
+            "period": "2022",
+            "sex": "male",
+            "bar": 1000,
+            "status": "OK",
+            "fact_id": "f_8e72ad7e3841a3c7f356857745e3a599"
+          },
+          {
+            "kind": "age_sex",
+            "age_group": "65 +",
+            "from_age": 65,
+            "to_age": null,
+            "period": "2022",
+            "sex": "female",
+            "bar": 91,
+            "status": "OK",
+            "fact_id": "f_028e88f5d5c55f14b361e81dcf1f95a2"
+          },
+          {
+            "kind": "age_sex",
+            "age_group": "65 +",
+            "from_age": 65,
+            "to_age": null,
+            "period": "2022",
+            "sex": "male",
+            "bar": 80,
+            "status": "OK",
+            "fact_id": "f_9b1c751986623724c5ad9cba261c6754"
+          }
+        ]
+      },
+      "caveat_keys": []
+    },
+    "chains": [
+      {
+        "fact_id": "f_3dedf291a7f4ade3b3145d363b637a4c",
+        "release_id": "077b077b077b077b077b077b077b077b077b077b077b077b077b077b077b077b",
+        "lineage": {
+          "lineageId": "lin_pub_population_municipality",
+          "releaseId": "077b077b077b077b077b077b077b077b077b077b077b077b077b077b077b077b",
+          "tableName": "pub_population_municipality",
+          "method": "invented.read",
+          "methodVersion": "v1",
+          "sourceIds": [
+            "SYN-count"
+          ],
+          "inputClasses": [
+            "public"
+          ]
+        },
+        "sources": [
+          {
+            "sourceId": "SYN-count",
+            "kind": "public_dataset",
+            "inputClass": "public",
+            "publisher": "SYN-publisher",
+            "datasetOrPage": "SYN-dataset-SYN-count",
+            "licenceOrTerms": "SYN-licence",
+            "licenceBasis": "dataset",
+            "termsWords": "SYN-terms",
+            "termsReadOn": "2026-01-02",
+            "retrievalDate": "2026-01-02",
+            "sha256": "3333333333333333333333333333333333333333333333333333333333333333"
+          }
+        ],
+        "binding": {
+          "metricKey": "residents_count",
+          "presentation": "ordinary",
+          "qualifiers": {
+            "source_table": "pub_population_municipality",
+            "period": "2021"
+          }
+        }
+      },
+      {
+        "fact_id": "f_baf802fae11cb250b9d5e9311c957d4a",
+        "release_id": "077b077b077b077b077b077b077b077b077b077b077b077b077b077b077b077b",
+        "lineage": {
+          "lineageId": "lin_pub_population_municipality",
+          "releaseId": "077b077b077b077b077b077b077b077b077b077b077b077b077b077b077b077b",
+          "tableName": "pub_population_municipality",
+          "method": "invented.read",
+          "methodVersion": "v1",
+          "sourceIds": [
+            "SYN-count"
+          ],
+          "inputClasses": [
+            "public"
+          ]
+        },
+        "sources": [
+          {
+            "sourceId": "SYN-count",
+            "kind": "public_dataset",
+            "inputClass": "public",
+            "publisher": "SYN-publisher",
+            "datasetOrPage": "SYN-dataset-SYN-count",
+            "licenceOrTerms": "SYN-licence",
+            "licenceBasis": "dataset",
+            "termsWords": "SYN-terms",
+            "termsReadOn": "2026-01-02",
+            "retrievalDate": "2026-01-02",
+            "sha256": "3333333333333333333333333333333333333333333333333333333333333333"
+          }
+        ],
+        "binding": {
+          "metricKey": "residents_count",
+          "presentation": "ordinary",
+          "qualifiers": {
+            "source_table": "pub_population_municipality",
+            "period": "2022"
+          }
+        }
+      },
+      {
+        "fact_id": "f_1130266e1f35286bfd6f40ec874f1d8c",
+        "release_id": "077b077b077b077b077b077b077b077b077b077b077b077b077b077b077b077b",
+        "lineage": {
+          "lineageId": "lin_pub_population_municipality",
+          "releaseId": "077b077b077b077b077b077b077b077b077b077b077b077b077b077b077b077b",
+          "tableName": "pub_population_municipality",
+          "method": "invented.read",
+          "methodVersion": "v1",
+          "sourceIds": [
+            "SYN-count"
+          ],
+          "inputClasses": [
+            "public"
+          ]
+        },
+        "sources": [
+          {
+            "sourceId": "SYN-count",
+            "kind": "public_dataset",
+            "inputClass": "public",
+            "publisher": "SYN-publisher",
+            "datasetOrPage": "SYN-dataset-SYN-count",
+            "licenceOrTerms": "SYN-licence",
+            "licenceBasis": "dataset",
+            "termsWords": "SYN-terms",
+            "termsReadOn": "2026-01-02",
+            "retrievalDate": "2026-01-02",
+            "sha256": "3333333333333333333333333333333333333333333333333333333333333333"
+          }
+        ],
+        "binding": {
+          "metricKey": "residents_count",
+          "presentation": "ordinary",
+          "qualifiers": {
+            "source_table": "pub_population_municipality",
+            "period": "2023"
+          }
+        }
+      },
+      {
+        "fact_id": "f_74a402feb909ab0f84e83318fe7c97fa",
+        "release_id": "077b077b077b077b077b077b077b077b077b077b077b077b077b077b077b077b",
+        "lineage": {
+          "lineageId": "lin_pub_population_municipality",
+          "releaseId": "077b077b077b077b077b077b077b077b077b077b077b077b077b077b077b077b",
+          "tableName": "pub_population_municipality",
+          "method": "invented.read",
+          "methodVersion": "v1",
+          "sourceIds": [
+            "SYN-count"
+          ],
+          "inputClasses": [
+            "public"
+          ]
+        },
+        "sources": [
+          {
+            "sourceId": "SYN-count",
+            "kind": "public_dataset",
+            "inputClass": "public",
+            "publisher": "SYN-publisher",
+            "datasetOrPage": "SYN-dataset-SYN-count",
+            "licenceOrTerms": "SYN-licence",
+            "licenceBasis": "dataset",
+            "termsWords": "SYN-terms",
+            "termsReadOn": "2026-01-02",
+            "retrievalDate": "2026-01-02",
+            "sha256": "3333333333333333333333333333333333333333333333333333333333333333"
+          }
+        ],
+        "binding": {
+          "metricKey": "residents_count",
+          "presentation": "ordinary",
+          "qualifiers": {
+            "source_table": "pub_population_municipality",
+            "period": "2024"
+          }
+        }
+      },
+      {
+        "fact_id": "f_0ed29fe2e851caf5332ddafd6f98d3cf",
+        "release_id": "077b077b077b077b077b077b077b077b077b077b077b077b077b077b077b077b",
+        "lineage": {
+          "lineageId": "lin_pub_population_municipality",
+          "releaseId": "077b077b077b077b077b077b077b077b077b077b077b077b077b077b077b077b",
+          "tableName": "pub_population_municipality",
+          "method": "invented.read",
+          "methodVersion": "v1",
+          "sourceIds": [
+            "SYN-count"
+          ],
+          "inputClasses": [
+            "public"
+          ]
+        },
+        "sources": [
+          {
+            "sourceId": "SYN-count",
+            "kind": "public_dataset",
+            "inputClass": "public",
+            "publisher": "SYN-publisher",
+            "datasetOrPage": "SYN-dataset-SYN-count",
+            "licenceOrTerms": "SYN-licence",
+            "licenceBasis": "dataset",
+            "termsWords": "SYN-terms",
+            "termsReadOn": "2026-01-02",
+            "retrievalDate": "2026-01-02",
+            "sha256": "3333333333333333333333333333333333333333333333333333333333333333"
+          }
+        ],
+        "binding": {
+          "metricKey": "residents_count",
+          "presentation": "ordinary",
+          "qualifiers": {
+            "source_table": "pub_population_municipality",
+            "period": "2024"
+          }
+        }
+      },
+      {
+        "fact_id": "f_6fd7720bc7401690e765d050badd064a",
+        "release_id": "077b077b077b077b077b077b077b077b077b077b077b077b077b077b077b077b",
+        "lineage": {
+          "lineageId": "lin_pub_population_municipality",
+          "releaseId": "077b077b077b077b077b077b077b077b077b077b077b077b077b077b077b077b",
+          "tableName": "pub_population_municipality",
+          "method": "invented.read",
+          "methodVersion": "v1",
+          "sourceIds": [
+            "SYN-count"
+          ],
+          "inputClasses": [
+            "public"
+          ]
+        },
+        "sources": [
+          {
+            "sourceId": "SYN-count",
+            "kind": "public_dataset",
+            "inputClass": "public",
+            "publisher": "SYN-publisher",
+            "datasetOrPage": "SYN-dataset-SYN-count",
+            "licenceOrTerms": "SYN-licence",
+            "licenceBasis": "dataset",
+            "termsWords": "SYN-terms",
+            "termsReadOn": "2026-01-02",
+            "retrievalDate": "2026-01-02",
+            "sha256": "3333333333333333333333333333333333333333333333333333333333333333"
+          }
+        ],
+        "binding": {
+          "metricKey": "residents_count",
+          "presentation": "ordinary",
+          "qualifiers": {
+            "source_table": "pub_population_municipality",
+            "period": "2024"
+          }
+        }
+      },
+      {
+        "fact_id": "f_7e662f9e5a67a8ce0232b80509c8422c",
+        "release_id": "077b077b077b077b077b077b077b077b077b077b077b077b077b077b077b077b",
+        "lineage": {
+          "lineageId": "lin_pub_population_municipality",
+          "releaseId": "077b077b077b077b077b077b077b077b077b077b077b077b077b077b077b077b",
+          "tableName": "pub_population_municipality",
+          "method": "invented.read",
+          "methodVersion": "v1",
+          "sourceIds": [
+            "SYN-count"
+          ],
+          "inputClasses": [
+            "public"
+          ]
+        },
+        "sources": [
+          {
+            "sourceId": "SYN-count",
+            "kind": "public_dataset",
+            "inputClass": "public",
+            "publisher": "SYN-publisher",
+            "datasetOrPage": "SYN-dataset-SYN-count",
+            "licenceOrTerms": "SYN-licence",
+            "licenceBasis": "dataset",
+            "termsWords": "SYN-terms",
+            "termsReadOn": "2026-01-02",
+            "retrievalDate": "2026-01-02",
+            "sha256": "3333333333333333333333333333333333333333333333333333333333333333"
+          }
+        ],
+        "binding": {
+          "metricKey": "residents_count",
+          "presentation": "ordinary",
+          "qualifiers": {
+            "source_table": "pub_population_municipality",
+            "period": "2024"
+          }
+        }
+      },
+      {
+        "fact_id": "f_b6e33eec54be3d31dc6218f8ed01d246",
+        "release_id": "077b077b077b077b077b077b077b077b077b077b077b077b077b077b077b077b",
+        "lineage": {
+          "lineageId": "lin_pub_population_age",
+          "releaseId": "077b077b077b077b077b077b077b077b077b077b077b077b077b077b077b077b",
+          "tableName": "pub_population_age",
+          "method": "invented.read",
+          "methodVersion": "v1",
+          "sourceIds": [
+            "SYN-age"
+          ],
+          "inputClasses": [
+            "public"
+          ]
+        },
+        "sources": [
+          {
+            "sourceId": "SYN-age",
+            "kind": "public_dataset",
+            "inputClass": "public",
+            "publisher": "SYN-publisher",
+            "datasetOrPage": "SYN-dataset-SYN-age",
+            "licenceOrTerms": "SYN-licence",
+            "licenceBasis": "dataset",
+            "termsWords": "SYN-terms",
+            "termsReadOn": "2026-01-02",
+            "retrievalDate": "2026-01-02",
+            "sha256": "2222222222222222222222222222222222222222222222222222222222222222"
+          }
+        ],
+        "binding": {
+          "metricKey": "residents_count",
+          "presentation": "ordinary",
+          "qualifiers": {
+            "source_table": "pub_population_age",
+            "period": "2023",
+            "age_group": "0 - 14"
+          }
+        }
+      },
+      {
+        "fact_id": "f_9f27d8255d29b57f324f576c2b652491",
+        "release_id": "077b077b077b077b077b077b077b077b077b077b077b077b077b077b077b077b",
+        "lineage": {
+          "lineageId": "lin_pub_population_age",
+          "releaseId": "077b077b077b077b077b077b077b077b077b077b077b077b077b077b077b077b",
+          "tableName": "pub_population_age",
+          "method": "invented.read",
+          "methodVersion": "v1",
+          "sourceIds": [
+            "SYN-age"
+          ],
+          "inputClasses": [
+            "public"
+          ]
+        },
+        "sources": [
+          {
+            "sourceId": "SYN-age",
+            "kind": "public_dataset",
+            "inputClass": "public",
+            "publisher": "SYN-publisher",
+            "datasetOrPage": "SYN-dataset-SYN-age",
+            "licenceOrTerms": "SYN-licence",
+            "licenceBasis": "dataset",
+            "termsWords": "SYN-terms",
+            "termsReadOn": "2026-01-02",
+            "retrievalDate": "2026-01-02",
+            "sha256": "2222222222222222222222222222222222222222222222222222222222222222"
+          }
+        ],
+        "binding": {
+          "metricKey": "residents_share",
+          "presentation": "ordinary",
+          "qualifiers": {
+            "source_table": "pub_population_age",
+            "period": "2023",
+            "age_group": "0 - 14"
+          }
+        }
+      },
+      {
+        "fact_id": "f_ee1c330431bb4b5715d40ef765de01ba",
+        "release_id": "077b077b077b077b077b077b077b077b077b077b077b077b077b077b077b077b",
+        "lineage": {
+          "lineageId": "lin_pub_population_age",
+          "releaseId": "077b077b077b077b077b077b077b077b077b077b077b077b077b077b077b077b",
+          "tableName": "pub_population_age",
+          "method": "invented.read",
+          "methodVersion": "v1",
+          "sourceIds": [
+            "SYN-age"
+          ],
+          "inputClasses": [
+            "public"
+          ]
+        },
+        "sources": [
+          {
+            "sourceId": "SYN-age",
+            "kind": "public_dataset",
+            "inputClass": "public",
+            "publisher": "SYN-publisher",
+            "datasetOrPage": "SYN-dataset-SYN-age",
+            "licenceOrTerms": "SYN-licence",
+            "licenceBasis": "dataset",
+            "termsWords": "SYN-terms",
+            "termsReadOn": "2026-01-02",
+            "retrievalDate": "2026-01-02",
+            "sha256": "2222222222222222222222222222222222222222222222222222222222222222"
+          }
+        ],
+        "binding": {
+          "metricKey": "residents_count",
+          "presentation": "ordinary",
+          "qualifiers": {
+            "source_table": "pub_population_age",
+            "period": "2023",
+            "age_group": "15 - 64"
+          }
+        }
+      },
+      {
+        "fact_id": "f_2dd97daaaf6fe10c35685a050eaf1407",
+        "release_id": "077b077b077b077b077b077b077b077b077b077b077b077b077b077b077b077b",
+        "lineage": {
+          "lineageId": "lin_pub_population_age",
+          "releaseId": "077b077b077b077b077b077b077b077b077b077b077b077b077b077b077b077b",
+          "tableName": "pub_population_age",
+          "method": "invented.read",
+          "methodVersion": "v1",
+          "sourceIds": [
+            "SYN-age"
+          ],
+          "inputClasses": [
+            "public"
+          ]
+        },
+        "sources": [
+          {
+            "sourceId": "SYN-age",
+            "kind": "public_dataset",
+            "inputClass": "public",
+            "publisher": "SYN-publisher",
+            "datasetOrPage": "SYN-dataset-SYN-age",
+            "licenceOrTerms": "SYN-licence",
+            "licenceBasis": "dataset",
+            "termsWords": "SYN-terms",
+            "termsReadOn": "2026-01-02",
+            "retrievalDate": "2026-01-02",
+            "sha256": "2222222222222222222222222222222222222222222222222222222222222222"
+          }
+        ],
+        "binding": {
+          "metricKey": "residents_share",
+          "presentation": "ordinary",
+          "qualifiers": {
+            "source_table": "pub_population_age",
+            "period": "2023",
+            "age_group": "15 - 64"
+          }
+        }
+      },
+      {
+        "fact_id": "f_5b68fb54baf134fb9a2456cf0a0e78ed",
+        "release_id": "077b077b077b077b077b077b077b077b077b077b077b077b077b077b077b077b",
+        "lineage": {
+          "lineageId": "lin_pub_population_age",
+          "releaseId": "077b077b077b077b077b077b077b077b077b077b077b077b077b077b077b077b",
+          "tableName": "pub_population_age",
+          "method": "invented.read",
+          "methodVersion": "v1",
+          "sourceIds": [
+            "SYN-age"
+          ],
+          "inputClasses": [
+            "public"
+          ]
+        },
+        "sources": [
+          {
+            "sourceId": "SYN-age",
+            "kind": "public_dataset",
+            "inputClass": "public",
+            "publisher": "SYN-publisher",
+            "datasetOrPage": "SYN-dataset-SYN-age",
+            "licenceOrTerms": "SYN-licence",
+            "licenceBasis": "dataset",
+            "termsWords": "SYN-terms",
+            "termsReadOn": "2026-01-02",
+            "retrievalDate": "2026-01-02",
+            "sha256": "2222222222222222222222222222222222222222222222222222222222222222"
+          }
+        ],
+        "binding": {
+          "metricKey": "residents_count",
+          "presentation": "ordinary",
+          "qualifiers": {
+            "source_table": "pub_population_age",
+            "period": "2023",
+            "age_group": "65 +"
+          }
+        }
+      },
+      {
+        "fact_id": "f_ce728c53aa5f82b9f17218a6c550160a",
+        "release_id": "077b077b077b077b077b077b077b077b077b077b077b077b077b077b077b077b",
+        "lineage": {
+          "lineageId": "lin_pub_population_age",
+          "releaseId": "077b077b077b077b077b077b077b077b077b077b077b077b077b077b077b077b",
+          "tableName": "pub_population_age",
+          "method": "invented.read",
+          "methodVersion": "v1",
+          "sourceIds": [
+            "SYN-age"
+          ],
+          "inputClasses": [
+            "public"
+          ]
+        },
+        "sources": [
+          {
+            "sourceId": "SYN-age",
+            "kind": "public_dataset",
+            "inputClass": "public",
+            "publisher": "SYN-publisher",
+            "datasetOrPage": "SYN-dataset-SYN-age",
+            "licenceOrTerms": "SYN-licence",
+            "licenceBasis": "dataset",
+            "termsWords": "SYN-terms",
+            "termsReadOn": "2026-01-02",
+            "retrievalDate": "2026-01-02",
+            "sha256": "2222222222222222222222222222222222222222222222222222222222222222"
+          }
+        ],
+        "binding": {
+          "metricKey": "residents_share",
+          "presentation": "ordinary",
+          "qualifiers": {
+            "source_table": "pub_population_age",
+            "period": "2023",
+            "age_group": "65 +"
+          }
+        }
+      },
+      {
+        "fact_id": "f_e7c75322d0fe51cf9134fad14d7d9afe",
+        "release_id": "077b077b077b077b077b077b077b077b077b077b077b077b077b077b077b077b",
+        "lineage": {
+          "lineageId": "lin_pub_population_age_sex",
+          "releaseId": "077b077b077b077b077b077b077b077b077b077b077b077b077b077b077b077b",
+          "tableName": "pub_population_age_sex",
+          "method": "invented.read",
+          "methodVersion": "v1",
+          "sourceIds": [
+            "SYN-women"
+          ],
+          "inputClasses": [
+            "public"
+          ]
+        },
+        "sources": [
+          {
+            "sourceId": "SYN-women",
+            "kind": "public_dataset",
+            "inputClass": "public",
+            "publisher": "SYN-publisher",
+            "datasetOrPage": "SYN-dataset-SYN-women",
+            "licenceOrTerms": "SYN-licence",
+            "licenceBasis": "dataset",
+            "termsWords": "SYN-terms",
+            "termsReadOn": "2026-01-02",
+            "retrievalDate": "2026-01-02",
+            "sha256": "6666666666666666666666666666666666666666666666666666666666666666"
+          }
+        ],
+        "binding": {
+          "metricKey": "residents_count",
+          "presentation": "ordinary",
+          "qualifiers": {
+            "source_table": "pub_population_age_sex",
+            "period": "2022",
+            "age_group": "0 - 14",
+            "sex": "female"
+          }
+        }
+      },
+      {
+        "fact_id": "f_54d5187fde91d71af52241b15335ef7d",
+        "release_id": "077b077b077b077b077b077b077b077b077b077b077b077b077b077b077b077b",
+        "lineage": {
+          "lineageId": "lin_pub_population_age_sex",
+          "releaseId": "077b077b077b077b077b077b077b077b077b077b077b077b077b077b077b077b",
+          "tableName": "pub_population_age_sex",
+          "method": "invented.read",
+          "methodVersion": "v1",
+          "sourceIds": [
+            "SYN-men"
+          ],
+          "inputClasses": [
+            "public"
+          ]
+        },
+        "sources": [
+          {
+            "sourceId": "SYN-men",
+            "kind": "public_dataset",
+            "inputClass": "public",
+            "publisher": "SYN-publisher",
+            "datasetOrPage": "SYN-dataset-SYN-men",
+            "licenceOrTerms": "SYN-licence",
+            "licenceBasis": "dataset",
+            "termsWords": "SYN-terms",
+            "termsReadOn": "2026-01-02",
+            "retrievalDate": "2026-01-02",
+            "sha256": "4444444444444444444444444444444444444444444444444444444444444444"
+          }
+        ],
+        "binding": {
+          "metricKey": "residents_count",
+          "presentation": "ordinary",
+          "qualifiers": {
+            "source_table": "pub_population_age_sex",
+            "period": "2022",
+            "age_group": "0 - 14",
+            "sex": "male"
+          }
+        }
+      },
+      {
+        "fact_id": "f_bdd0120431322e3eaa517aa3797e6243",
+        "release_id": "077b077b077b077b077b077b077b077b077b077b077b077b077b077b077b077b",
+        "lineage": {
+          "lineageId": "lin_pub_population_age_sex",
+          "releaseId": "077b077b077b077b077b077b077b077b077b077b077b077b077b077b077b077b",
+          "tableName": "pub_population_age_sex",
+          "method": "invented.read",
+          "methodVersion": "v1",
+          "sourceIds": [
+            "SYN-women"
+          ],
+          "inputClasses": [
+            "public"
+          ]
+        },
+        "sources": [
+          {
+            "sourceId": "SYN-women",
+            "kind": "public_dataset",
+            "inputClass": "public",
+            "publisher": "SYN-publisher",
+            "datasetOrPage": "SYN-dataset-SYN-women",
+            "licenceOrTerms": "SYN-licence",
+            "licenceBasis": "dataset",
+            "termsWords": "SYN-terms",
+            "termsReadOn": "2026-01-02",
+            "retrievalDate": "2026-01-02",
+            "sha256": "6666666666666666666666666666666666666666666666666666666666666666"
+          }
+        ],
+        "binding": {
+          "metricKey": "residents_count",
+          "presentation": "ordinary",
+          "qualifiers": {
+            "source_table": "pub_population_age_sex",
+            "period": "2022",
+            "age_group": "15 - 64",
+            "sex": "female"
+          }
+        }
+      },
+      {
+        "fact_id": "f_8e72ad7e3841a3c7f356857745e3a599",
+        "release_id": "077b077b077b077b077b077b077b077b077b077b077b077b077b077b077b077b",
+        "lineage": {
+          "lineageId": "lin_pub_population_age_sex",
+          "releaseId": "077b077b077b077b077b077b077b077b077b077b077b077b077b077b077b077b",
+          "tableName": "pub_population_age_sex",
+          "method": "invented.read",
+          "methodVersion": "v1",
+          "sourceIds": [
+            "SYN-men"
+          ],
+          "inputClasses": [
+            "public"
+          ]
+        },
+        "sources": [
+          {
+            "sourceId": "SYN-men",
+            "kind": "public_dataset",
+            "inputClass": "public",
+            "publisher": "SYN-publisher",
+            "datasetOrPage": "SYN-dataset-SYN-men",
+            "licenceOrTerms": "SYN-licence",
+            "licenceBasis": "dataset",
+            "termsWords": "SYN-terms",
+            "termsReadOn": "2026-01-02",
+            "retrievalDate": "2026-01-02",
+            "sha256": "4444444444444444444444444444444444444444444444444444444444444444"
+          }
+        ],
+        "binding": {
+          "metricKey": "residents_count",
+          "presentation": "ordinary",
+          "qualifiers": {
+            "source_table": "pub_population_age_sex",
+            "period": "2022",
+            "age_group": "15 - 64",
+            "sex": "male"
+          }
+        }
+      },
+      {
+        "fact_id": "f_028e88f5d5c55f14b361e81dcf1f95a2",
+        "release_id": "077b077b077b077b077b077b077b077b077b077b077b077b077b077b077b077b",
+        "lineage": {
+          "lineageId": "lin_pub_population_age_sex",
+          "releaseId": "077b077b077b077b077b077b077b077b077b077b077b077b077b077b077b077b",
+          "tableName": "pub_population_age_sex",
+          "method": "invented.read",
+          "methodVersion": "v1",
+          "sourceIds": [
+            "SYN-women"
+          ],
+          "inputClasses": [
+            "public"
+          ]
+        },
+        "sources": [
+          {
+            "sourceId": "SYN-women",
+            "kind": "public_dataset",
+            "inputClass": "public",
+            "publisher": "SYN-publisher",
+            "datasetOrPage": "SYN-dataset-SYN-women",
+            "licenceOrTerms": "SYN-licence",
+            "licenceBasis": "dataset",
+            "termsWords": "SYN-terms",
+            "termsReadOn": "2026-01-02",
+            "retrievalDate": "2026-01-02",
+            "sha256": "6666666666666666666666666666666666666666666666666666666666666666"
+          }
+        ],
+        "binding": {
+          "metricKey": "residents_count",
+          "presentation": "ordinary",
+          "qualifiers": {
+            "source_table": "pub_population_age_sex",
+            "period": "2022",
+            "age_group": "65 +",
+            "sex": "female"
+          }
+        }
+      },
+      {
+        "fact_id": "f_9b1c751986623724c5ad9cba261c6754",
+        "release_id": "077b077b077b077b077b077b077b077b077b077b077b077b077b077b077b077b",
+        "lineage": {
+          "lineageId": "lin_pub_population_age_sex",
+          "releaseId": "077b077b077b077b077b077b077b077b077b077b077b077b077b077b077b077b",
+          "tableName": "pub_population_age_sex",
+          "method": "invented.read",
+          "methodVersion": "v1",
+          "sourceIds": [
+            "SYN-men"
+          ],
+          "inputClasses": [
+            "public"
+          ]
+        },
+        "sources": [
+          {
+            "sourceId": "SYN-men",
+            "kind": "public_dataset",
+            "inputClass": "public",
+            "publisher": "SYN-publisher",
+            "datasetOrPage": "SYN-dataset-SYN-men",
+            "licenceOrTerms": "SYN-licence",
+            "licenceBasis": "dataset",
+            "termsWords": "SYN-terms",
+            "termsReadOn": "2026-01-02",
+            "retrievalDate": "2026-01-02",
+            "sha256": "4444444444444444444444444444444444444444444444444444444444444444"
+          }
+        ],
+        "binding": {
+          "metricKey": "residents_count",
+          "presentation": "ordinary",
+          "qualifiers": {
+            "source_table": "pub_population_age_sex",
+            "period": "2022",
+            "age_group": "65 +",
+            "sex": "male"
+          }
+        }
+      }
+    ]
+  },
+  "split": {
+    "body": {
+      "tool": "residents_sheet",
+      "call_id": "bbbbbbbb-bbbb-4bbb-bbbb-bbbbbbbbbbbb",
+      "release_id": "077b077b077b077b077b077b077b077b077b077b077b077b077b077b077b077b",
+      "engine": "embedded",
+      "status": "OK",
+      "blocks": [],
+      "facts": [
+        {
+          "fact_id": "f_3dedf291a7f4ade3b3145d363b637a4c",
+          "value": 800,
+          "unit": "count",
+          "period": "2021",
+          "geography": {
+            "kind": "national"
+          },
+          "provenance": "public",
+          "input_classes": [
+            "public"
+          ],
+          "evidence_status": "observed",
+          "reliability": "not_applicable",
+          "coverage_keys": [],
+          "caveat_keys": [
+            "calculated"
+          ],
+          "label_en": "Published residents",
+          "label_ar": "عدد السكان المنشور",
+          "lineage_ref": "lin_pub_population_municipality",
+          "release_id": "077b077b077b077b077b077b077b077b077b077b077b077b077b077b077b077b"
+        },
+        {
+          "fact_id": "f_baf802fae11cb250b9d5e9311c957d4a",
+          "value": 850,
+          "unit": "count",
+          "period": "2022",
+          "geography": {
+            "kind": "national"
+          },
+          "provenance": "public",
+          "input_classes": [
+            "public"
+          ],
+          "evidence_status": "observed",
+          "reliability": "not_applicable",
+          "coverage_keys": [],
+          "caveat_keys": [
+            "calculated"
+          ],
+          "label_en": "Published residents",
+          "label_ar": "عدد السكان المنشور",
+          "lineage_ref": "lin_pub_population_municipality",
+          "release_id": "077b077b077b077b077b077b077b077b077b077b077b077b077b077b077b077b"
+        },
+        {
+          "fact_id": "f_1130266e1f35286bfd6f40ec874f1d8c",
+          "value": 900,
+          "unit": "count",
+          "period": "2023",
+          "geography": {
+            "kind": "national"
+          },
+          "provenance": "public",
+          "input_classes": [
+            "public"
+          ],
+          "evidence_status": "observed",
+          "reliability": "not_applicable",
+          "coverage_keys": [],
+          "caveat_keys": [
+            "calculated"
+          ],
+          "label_en": "Published residents",
+          "label_ar": "عدد السكان المنشور",
+          "lineage_ref": "lin_pub_population_municipality",
+          "release_id": "077b077b077b077b077b077b077b077b077b077b077b077b077b077b077b077b"
+        },
+        {
+          "fact_id": "f_74a402feb909ab0f84e83318fe7c97fa",
+          "value": 1000,
+          "unit": "count",
+          "period": "2024",
+          "geography": {
+            "kind": "national"
+          },
+          "provenance": "public",
+          "input_classes": [
+            "public"
+          ],
+          "evidence_status": "observed",
+          "reliability": "not_applicable",
+          "coverage_keys": [],
+          "caveat_keys": [
+            "calculated"
+          ],
+          "label_en": "Published residents",
+          "label_ar": "عدد السكان المنشور",
+          "lineage_ref": "lin_pub_population_municipality",
+          "release_id": "077b077b077b077b077b077b077b077b077b077b077b077b077b077b077b077b"
+        },
+        {
+          "fact_id": "f_0ed29fe2e851caf5332ddafd6f98d3cf",
+          "value": 470,
+          "unit": "count",
+          "period": "2024",
+          "geography": {
+            "kind": "public",
+            "public_code": "municipality:SYN-m1"
+          },
+          "provenance": "public",
+          "input_classes": [
+            "public"
+          ],
+          "evidence_status": "observed",
+          "reliability": "not_applicable",
+          "coverage_keys": [],
+          "caveat_keys": [
+            "whole_municipality"
+          ],
+          "label_en": "Published residents",
+          "label_ar": "عدد السكان المنشور",
+          "lineage_ref": "lin_pub_population_municipality",
+          "release_id": "077b077b077b077b077b077b077b077b077b077b077b077b077b077b077b077b"
+        },
+        {
+          "fact_id": "f_6fd7720bc7401690e765d050badd064a",
+          "value": 310,
+          "unit": "count",
+          "period": "2024",
+          "geography": {
+            "kind": "public",
+            "public_code": "municipality:SYN-m2"
+          },
+          "provenance": "public",
+          "input_classes": [
+            "public"
+          ],
+          "evidence_status": "observed",
+          "reliability": "not_applicable",
+          "coverage_keys": [],
+          "caveat_keys": [
+            "whole_municipality"
+          ],
+          "label_en": "Published residents",
+          "label_ar": "عدد السكان المنشور",
+          "lineage_ref": "lin_pub_population_municipality",
+          "release_id": "077b077b077b077b077b077b077b077b077b077b077b077b077b077b077b077b"
+        },
+        {
+          "fact_id": "f_7e662f9e5a67a8ce0232b80509c8422c",
+          "value": 220,
+          "unit": "count",
+          "period": "2024",
+          "geography": {
+            "kind": "public",
+            "public_code": "municipality:SYN-m3"
+          },
+          "provenance": "public",
+          "input_classes": [
+            "public"
+          ],
+          "evidence_status": "observed",
+          "reliability": "not_applicable",
+          "coverage_keys": [],
+          "caveat_keys": [
+            "whole_municipality"
+          ],
+          "label_en": "Published residents",
+          "label_ar": "عدد السكان المنشور",
+          "lineage_ref": "lin_pub_population_municipality",
+          "release_id": "077b077b077b077b077b077b077b077b077b077b077b077b077b077b077b077b"
+        },
+        {
+          "fact_id": "f_b6e33eec54be3d31dc6218f8ed01d246",
+          "value": 180,
+          "unit": "count",
+          "period": "2023",
+          "geography": {
+            "kind": "national"
+          },
+          "provenance": "public",
+          "input_classes": [
+            "public"
+          ],
+          "evidence_status": "observed",
+          "reliability": "not_applicable",
+          "coverage_keys": [],
+          "caveat_keys": [
+            "calculated"
+          ],
+          "label_en": "Published residents",
+          "label_ar": "عدد السكان المنشور",
+          "lineage_ref": "lin_pub_population_age",
+          "release_id": "077b077b077b077b077b077b077b077b077b077b077b077b077b077b077b077b"
+        },
+        {
+          "fact_id": "f_9f27d8255d29b57f324f576c2b652491",
+          "value": 21.4,
+          "unit": "percent",
+          "period": "2023",
+          "geography": {
+            "kind": "national"
+          },
+          "provenance": "public",
+          "input_classes": [
+            "public"
+          ],
+          "evidence_status": "observed",
+          "reliability": "not_applicable",
+          "coverage_keys": [],
+          "caveat_keys": [
+            "calculated"
+          ],
+          "label_en": "Share of published residents",
+          "label_ar": "حصة السكان المنشورين",
+          "lineage_ref": "lin_pub_population_age",
+          "release_id": "077b077b077b077b077b077b077b077b077b077b077b077b077b077b077b077b"
+        },
+        {
+          "fact_id": "f_ee1c330431bb4b5715d40ef765de01ba",
+          "value": 600,
+          "unit": "count",
+          "period": "2023",
+          "geography": {
+            "kind": "national"
+          },
+          "provenance": "public",
+          "input_classes": [
+            "public"
+          ],
+          "evidence_status": "observed",
+          "reliability": "not_applicable",
+          "coverage_keys": [],
+          "caveat_keys": [
+            "calculated"
+          ],
+          "label_en": "Published residents",
+          "label_ar": "عدد السكان المنشور",
+          "lineage_ref": "lin_pub_population_age",
+          "release_id": "077b077b077b077b077b077b077b077b077b077b077b077b077b077b077b077b"
+        },
+        {
+          "fact_id": "f_2dd97daaaf6fe10c35685a050eaf1407",
+          "value": 71.4,
+          "unit": "percent",
+          "period": "2023",
+          "geography": {
+            "kind": "national"
+          },
+          "provenance": "public",
+          "input_classes": [
+            "public"
+          ],
+          "evidence_status": "observed",
+          "reliability": "not_applicable",
+          "coverage_keys": [],
+          "caveat_keys": [
+            "calculated"
+          ],
+          "label_en": "Share of published residents",
+          "label_ar": "حصة السكان المنشورين",
+          "lineage_ref": "lin_pub_population_age",
+          "release_id": "077b077b077b077b077b077b077b077b077b077b077b077b077b077b077b077b"
+        },
+        {
+          "fact_id": "f_5b68fb54baf134fb9a2456cf0a0e78ed",
+          "value": 60,
+          "unit": "count",
+          "period": "2023",
+          "geography": {
+            "kind": "national"
+          },
+          "provenance": "public",
+          "input_classes": [
+            "public"
+          ],
+          "evidence_status": "observed",
+          "reliability": "not_applicable",
+          "coverage_keys": [],
+          "caveat_keys": [
+            "calculated"
+          ],
+          "label_en": "Published residents",
+          "label_ar": "عدد السكان المنشور",
+          "lineage_ref": "lin_pub_population_age",
+          "release_id": "077b077b077b077b077b077b077b077b077b077b077b077b077b077b077b077b"
+        },
+        {
+          "fact_id": "f_ce728c53aa5f82b9f17218a6c550160a",
+          "value": 7.1,
+          "unit": "percent",
+          "period": "2023",
+          "geography": {
+            "kind": "national"
+          },
+          "provenance": "public",
+          "input_classes": [
+            "public"
+          ],
+          "evidence_status": "observed",
+          "reliability": "not_applicable",
+          "coverage_keys": [],
+          "caveat_keys": [
+            "calculated"
+          ],
+          "label_en": "Share of published residents",
+          "label_ar": "حصة السكان المنشورين",
+          "lineage_ref": "lin_pub_population_age",
+          "release_id": "077b077b077b077b077b077b077b077b077b077b077b077b077b077b077b077b"
+        },
+        {
+          "fact_id": "f_e7c75322d0fe51cf9134fad14d7d9afe",
+          "value": 89,
+          "unit": "count",
+          "period": "2022",
+          "geography": {
+            "kind": "national"
+          },
+          "provenance": "public",
+          "input_classes": [
+            "public"
+          ],
+          "evidence_status": "observed",
+          "reliability": "not_applicable",
+          "coverage_keys": [],
+          "caveat_keys": [
+            "calculated"
+          ],
+          "label_en": "Published residents",
+          "label_ar": "عدد السكان المنشور",
+          "lineage_ref": "lin_pub_population_age_sex",
+          "release_id": "077b077b077b077b077b077b077b077b077b077b077b077b077b077b077b077b"
+        },
+        {
+          "fact_id": "f_54d5187fde91d71af52241b15335ef7d",
+          "value": 91,
+          "unit": "count",
+          "period": "2022",
+          "geography": {
+            "kind": "national"
+          },
+          "provenance": "public",
+          "input_classes": [
+            "public"
+          ],
+          "evidence_status": "observed",
+          "reliability": "not_applicable",
+          "coverage_keys": [],
+          "caveat_keys": [
+            "calculated"
+          ],
+          "label_en": "Published residents",
+          "label_ar": "عدد السكان المنشور",
+          "lineage_ref": "lin_pub_population_age_sex",
+          "release_id": "077b077b077b077b077b077b077b077b077b077b077b077b077b077b077b077b"
+        },
+        {
+          "fact_id": "f_bdd0120431322e3eaa517aa3797e6243",
+          "value": 248,
+          "unit": "count",
+          "period": "2022",
+          "geography": {
+            "kind": "national"
+          },
+          "provenance": "public",
+          "input_classes": [
+            "public"
+          ],
+          "evidence_status": "observed",
+          "reliability": "not_applicable",
+          "coverage_keys": [],
+          "caveat_keys": [
+            "calculated"
+          ],
+          "label_en": "Published residents",
+          "label_ar": "عدد السكان المنشور",
+          "lineage_ref": "lin_pub_population_age_sex",
+          "release_id": "077b077b077b077b077b077b077b077b077b077b077b077b077b077b077b077b"
+        },
+        {
+          "fact_id": "f_8e72ad7e3841a3c7f356857745e3a599",
+          "value": 352,
+          "unit": "count",
+          "period": "2022",
+          "geography": {
+            "kind": "national"
+          },
+          "provenance": "public",
+          "input_classes": [
+            "public"
+          ],
+          "evidence_status": "observed",
+          "reliability": "not_applicable",
+          "coverage_keys": [],
+          "caveat_keys": [
+            "calculated"
+          ],
+          "label_en": "Published residents",
+          "label_ar": "عدد السكان المنشور",
+          "lineage_ref": "lin_pub_population_age_sex",
+          "release_id": "077b077b077b077b077b077b077b077b077b077b077b077b077b077b077b077b"
+        },
+        {
+          "fact_id": "f_028e88f5d5c55f14b361e81dcf1f95a2",
+          "value": 32,
+          "unit": "count",
+          "period": "2022",
+          "geography": {
+            "kind": "national"
+          },
+          "provenance": "public",
+          "input_classes": [
+            "public"
+          ],
+          "evidence_status": "observed",
+          "reliability": "not_applicable",
+          "coverage_keys": [],
+          "caveat_keys": [
+            "calculated"
+          ],
+          "label_en": "Published residents",
+          "label_ar": "عدد السكان المنشور",
+          "lineage_ref": "lin_pub_population_age_sex",
+          "release_id": "077b077b077b077b077b077b077b077b077b077b077b077b077b077b077b077b"
+        },
+        {
+          "fact_id": "f_9b1c751986623724c5ad9cba261c6754",
+          "value": 28,
+          "unit": "count",
+          "period": "2022",
+          "geography": {
+            "kind": "national"
+          },
+          "provenance": "public",
+          "input_classes": [
+            "public"
+          ],
+          "evidence_status": "observed",
+          "reliability": "not_applicable",
+          "coverage_keys": [],
+          "caveat_keys": [
+            "calculated"
+          ],
+          "label_en": "Published residents",
+          "label_ar": "عدد السكان المنشور",
+          "lineage_ref": "lin_pub_population_age_sex",
+          "release_id": "077b077b077b077b077b077b077b077b077b077b077b077b077b077b077b077b"
+        }
+      ],
+      "payload": {
+        "municipality_code": null,
+        "period": "2024",
+        "age_period": "2023",
+        "sex_period": "2022",
+        "entries": [
+          {
+            "kind": "country_year",
+            "period": "2021",
+            "bar": 800,
+            "status": "OK",
+            "fact_id": "f_3dedf291a7f4ade3b3145d363b637a4c"
+          },
+          {
+            "kind": "country_year",
+            "period": "2022",
+            "bar": 850,
+            "status": "OK",
+            "fact_id": "f_baf802fae11cb250b9d5e9311c957d4a"
+          },
+          {
+            "kind": "country_year",
+            "period": "2023",
+            "bar": 900,
+            "status": "OK",
+            "fact_id": "f_1130266e1f35286bfd6f40ec874f1d8c"
+          },
+          {
+            "kind": "country_year",
+            "period": "2024",
+            "bar": 1000,
+            "status": "OK",
+            "fact_id": "f_74a402feb909ab0f84e83318fe7c97fa"
+          },
+          {
+            "kind": "municipality",
+            "municipality_code": "SYN-m1",
+            "period": "2024",
+            "bar": 1000,
+            "status": "OK",
+            "fact_id": "f_0ed29fe2e851caf5332ddafd6f98d3cf"
+          },
+          {
+            "kind": "municipality",
+            "municipality_code": "SYN-m2",
+            "period": "2024",
+            "bar": 660,
+            "status": "OK",
+            "fact_id": "f_6fd7720bc7401690e765d050badd064a"
+          },
+          {
+            "kind": "municipality",
+            "municipality_code": "SYN-m3",
+            "period": "2024",
+            "bar": 468,
+            "status": "OK",
+            "fact_id": "f_7e662f9e5a67a8ce0232b80509c8422c"
+          },
+          {
+            "kind": "age",
+            "age_group": "0 - 14",
+            "from_age": 0,
+            "to_age": 14,
+            "period": "2023",
+            "bar": 300,
+            "status": "OK",
+            "fact_id": "f_b6e33eec54be3d31dc6218f8ed01d246",
+            "share_fact_id": "f_9f27d8255d29b57f324f576c2b652491"
+          },
+          {
+            "kind": "age",
+            "age_group": "15 - 64",
+            "from_age": 15,
+            "to_age": 64,
+            "period": "2023",
+            "bar": 1000,
+            "status": "OK",
+            "fact_id": "f_ee1c330431bb4b5715d40ef765de01ba",
+            "share_fact_id": "f_2dd97daaaf6fe10c35685a050eaf1407"
+          },
+          {
+            "kind": "age",
+            "age_group": "65 +",
+            "from_age": 65,
+            "to_age": null,
+            "period": "2023",
+            "bar": 100,
+            "status": "OK",
+            "fact_id": "f_5b68fb54baf134fb9a2456cf0a0e78ed",
+            "share_fact_id": "f_ce728c53aa5f82b9f17218a6c550160a"
+          },
+          {
+            "kind": "age_sex",
+            "age_group": "0 - 14",
+            "from_age": 0,
+            "to_age": 14,
+            "period": "2022",
+            "sex": "female",
+            "bar": 253,
+            "status": "OK",
+            "fact_id": "f_e7c75322d0fe51cf9134fad14d7d9afe"
+          },
+          {
+            "kind": "age_sex",
+            "age_group": "0 - 14",
+            "from_age": 0,
+            "to_age": 14,
+            "period": "2022",
+            "sex": "male",
+            "bar": 259,
+            "status": "OK",
+            "fact_id": "f_54d5187fde91d71af52241b15335ef7d"
+          },
+          {
+            "kind": "age_sex",
+            "age_group": "15 - 64",
+            "from_age": 15,
+            "to_age": 64,
+            "period": "2022",
+            "sex": "female",
+            "bar": 705,
+            "status": "OK",
+            "fact_id": "f_bdd0120431322e3eaa517aa3797e6243"
+          },
+          {
+            "kind": "age_sex",
+            "age_group": "15 - 64",
+            "from_age": 15,
+            "to_age": 64,
+            "period": "2022",
+            "sex": "male",
+            "bar": 1000,
+            "status": "OK",
+            "fact_id": "f_8e72ad7e3841a3c7f356857745e3a599"
+          },
+          {
+            "kind": "age_sex",
+            "age_group": "65 +",
+            "from_age": 65,
+            "to_age": null,
+            "period": "2022",
+            "sex": "female",
+            "bar": 91,
+            "status": "OK",
+            "fact_id": "f_028e88f5d5c55f14b361e81dcf1f95a2"
+          },
+          {
+            "kind": "age_sex",
+            "age_group": "65 +",
+            "from_age": 65,
+            "to_age": null,
+            "period": "2022",
+            "sex": "male",
+            "bar": 80,
+            "status": "OK",
+            "fact_id": "f_9b1c751986623724c5ad9cba261c6754"
+          }
+        ]
+      },
+      "caveat_keys": []
+    },
+    "chains": [
+      {
+        "fact_id": "f_3dedf291a7f4ade3b3145d363b637a4c",
+        "release_id": "077b077b077b077b077b077b077b077b077b077b077b077b077b077b077b077b",
+        "lineage": {
+          "lineageId": "lin_pub_population_municipality",
+          "releaseId": "077b077b077b077b077b077b077b077b077b077b077b077b077b077b077b077b",
+          "tableName": "pub_population_municipality",
+          "method": "invented.read",
+          "methodVersion": "v1",
+          "sourceIds": [
+            "SYN-count"
+          ],
+          "inputClasses": [
+            "public"
+          ]
+        },
+        "sources": [
+          {
+            "sourceId": "SYN-count",
+            "kind": "public_dataset",
+            "inputClass": "public",
+            "publisher": "SYN-publisher",
+            "datasetOrPage": "SYN-dataset-SYN-count",
+            "licenceOrTerms": "SYN-licence",
+            "licenceBasis": "dataset",
+            "termsWords": "SYN-terms",
+            "termsReadOn": "2026-01-02",
+            "retrievalDate": "2026-01-02",
+            "sha256": "3333333333333333333333333333333333333333333333333333333333333333"
+          }
+        ],
+        "binding": {
+          "metricKey": "residents_count",
+          "presentation": "ordinary",
+          "qualifiers": {
+            "source_table": "pub_population_municipality",
+            "period": "2021"
+          }
+        }
+      },
+      {
+        "fact_id": "f_baf802fae11cb250b9d5e9311c957d4a",
+        "release_id": "077b077b077b077b077b077b077b077b077b077b077b077b077b077b077b077b",
+        "lineage": {
+          "lineageId": "lin_pub_population_municipality",
+          "releaseId": "077b077b077b077b077b077b077b077b077b077b077b077b077b077b077b077b",
+          "tableName": "pub_population_municipality",
+          "method": "invented.read",
+          "methodVersion": "v1",
+          "sourceIds": [
+            "SYN-count"
+          ],
+          "inputClasses": [
+            "public"
+          ]
+        },
+        "sources": [
+          {
+            "sourceId": "SYN-count",
+            "kind": "public_dataset",
+            "inputClass": "public",
+            "publisher": "SYN-publisher",
+            "datasetOrPage": "SYN-dataset-SYN-count",
+            "licenceOrTerms": "SYN-licence",
+            "licenceBasis": "dataset",
+            "termsWords": "SYN-terms",
+            "termsReadOn": "2026-01-02",
+            "retrievalDate": "2026-01-02",
+            "sha256": "3333333333333333333333333333333333333333333333333333333333333333"
+          }
+        ],
+        "binding": {
+          "metricKey": "residents_count",
+          "presentation": "ordinary",
+          "qualifiers": {
+            "source_table": "pub_population_municipality",
+            "period": "2022"
+          }
+        }
+      },
+      {
+        "fact_id": "f_1130266e1f35286bfd6f40ec874f1d8c",
+        "release_id": "077b077b077b077b077b077b077b077b077b077b077b077b077b077b077b077b",
+        "lineage": {
+          "lineageId": "lin_pub_population_municipality",
+          "releaseId": "077b077b077b077b077b077b077b077b077b077b077b077b077b077b077b077b",
+          "tableName": "pub_population_municipality",
+          "method": "invented.read",
+          "methodVersion": "v1",
+          "sourceIds": [
+            "SYN-count"
+          ],
+          "inputClasses": [
+            "public"
+          ]
+        },
+        "sources": [
+          {
+            "sourceId": "SYN-count",
+            "kind": "public_dataset",
+            "inputClass": "public",
+            "publisher": "SYN-publisher",
+            "datasetOrPage": "SYN-dataset-SYN-count",
+            "licenceOrTerms": "SYN-licence",
+            "licenceBasis": "dataset",
+            "termsWords": "SYN-terms",
+            "termsReadOn": "2026-01-02",
+            "retrievalDate": "2026-01-02",
+            "sha256": "3333333333333333333333333333333333333333333333333333333333333333"
+          }
+        ],
+        "binding": {
+          "metricKey": "residents_count",
+          "presentation": "ordinary",
+          "qualifiers": {
+            "source_table": "pub_population_municipality",
+            "period": "2023"
+          }
+        }
+      },
+      {
+        "fact_id": "f_74a402feb909ab0f84e83318fe7c97fa",
+        "release_id": "077b077b077b077b077b077b077b077b077b077b077b077b077b077b077b077b",
+        "lineage": {
+          "lineageId": "lin_pub_population_municipality",
+          "releaseId": "077b077b077b077b077b077b077b077b077b077b077b077b077b077b077b077b",
+          "tableName": "pub_population_municipality",
+          "method": "invented.read",
+          "methodVersion": "v1",
+          "sourceIds": [
+            "SYN-count-late"
+          ],
+          "inputClasses": [
+            "public"
+          ]
+        },
+        "sources": [
+          {
+            "sourceId": "SYN-count-late",
+            "kind": "public_dataset",
+            "inputClass": "public",
+            "publisher": "SYN-publisher",
+            "datasetOrPage": "SYN-dataset-SYN-count-late",
+            "licenceOrTerms": "SYN-licence",
+            "licenceBasis": "dataset",
+            "termsWords": "SYN-terms",
+            "termsReadOn": "2026-01-02",
+            "retrievalDate": "2026-01-02",
+            "sha256": "8888888888888888888888888888888888888888888888888888888888888888"
+          }
+        ],
+        "binding": {
+          "metricKey": "residents_count",
+          "presentation": "ordinary",
+          "qualifiers": {
+            "source_table": "pub_population_municipality",
+            "period": "2024"
+          }
+        }
+      },
+      {
+        "fact_id": "f_0ed29fe2e851caf5332ddafd6f98d3cf",
+        "release_id": "077b077b077b077b077b077b077b077b077b077b077b077b077b077b077b077b",
+        "lineage": {
+          "lineageId": "lin_pub_population_municipality",
+          "releaseId": "077b077b077b077b077b077b077b077b077b077b077b077b077b077b077b077b",
+          "tableName": "pub_population_municipality",
+          "method": "invented.read",
+          "methodVersion": "v1",
+          "sourceIds": [
+            "SYN-count-late"
+          ],
+          "inputClasses": [
+            "public"
+          ]
+        },
+        "sources": [
+          {
+            "sourceId": "SYN-count-late",
+            "kind": "public_dataset",
+            "inputClass": "public",
+            "publisher": "SYN-publisher",
+            "datasetOrPage": "SYN-dataset-SYN-count-late",
+            "licenceOrTerms": "SYN-licence",
+            "licenceBasis": "dataset",
+            "termsWords": "SYN-terms",
+            "termsReadOn": "2026-01-02",
+            "retrievalDate": "2026-01-02",
+            "sha256": "8888888888888888888888888888888888888888888888888888888888888888"
+          }
+        ],
+        "binding": {
+          "metricKey": "residents_count",
+          "presentation": "ordinary",
+          "qualifiers": {
+            "source_table": "pub_population_municipality",
+            "period": "2024"
+          }
+        }
+      },
+      {
+        "fact_id": "f_6fd7720bc7401690e765d050badd064a",
+        "release_id": "077b077b077b077b077b077b077b077b077b077b077b077b077b077b077b077b",
+        "lineage": {
+          "lineageId": "lin_pub_population_municipality",
+          "releaseId": "077b077b077b077b077b077b077b077b077b077b077b077b077b077b077b077b",
+          "tableName": "pub_population_municipality",
+          "method": "invented.read",
+          "methodVersion": "v1",
+          "sourceIds": [
+            "SYN-count-late"
+          ],
+          "inputClasses": [
+            "public"
+          ]
+        },
+        "sources": [
+          {
+            "sourceId": "SYN-count-late",
+            "kind": "public_dataset",
+            "inputClass": "public",
+            "publisher": "SYN-publisher",
+            "datasetOrPage": "SYN-dataset-SYN-count-late",
+            "licenceOrTerms": "SYN-licence",
+            "licenceBasis": "dataset",
+            "termsWords": "SYN-terms",
+            "termsReadOn": "2026-01-02",
+            "retrievalDate": "2026-01-02",
+            "sha256": "8888888888888888888888888888888888888888888888888888888888888888"
+          }
+        ],
+        "binding": {
+          "metricKey": "residents_count",
+          "presentation": "ordinary",
+          "qualifiers": {
+            "source_table": "pub_population_municipality",
+            "period": "2024"
+          }
+        }
+      },
+      {
+        "fact_id": "f_7e662f9e5a67a8ce0232b80509c8422c",
+        "release_id": "077b077b077b077b077b077b077b077b077b077b077b077b077b077b077b077b",
+        "lineage": {
+          "lineageId": "lin_pub_population_municipality",
+          "releaseId": "077b077b077b077b077b077b077b077b077b077b077b077b077b077b077b077b",
+          "tableName": "pub_population_municipality",
+          "method": "invented.read",
+          "methodVersion": "v1",
+          "sourceIds": [
+            "SYN-count-late"
+          ],
+          "inputClasses": [
+            "public"
+          ]
+        },
+        "sources": [
+          {
+            "sourceId": "SYN-count-late",
+            "kind": "public_dataset",
+            "inputClass": "public",
+            "publisher": "SYN-publisher",
+            "datasetOrPage": "SYN-dataset-SYN-count-late",
+            "licenceOrTerms": "SYN-licence",
+            "licenceBasis": "dataset",
+            "termsWords": "SYN-terms",
+            "termsReadOn": "2026-01-02",
+            "retrievalDate": "2026-01-02",
+            "sha256": "8888888888888888888888888888888888888888888888888888888888888888"
+          }
+        ],
+        "binding": {
+          "metricKey": "residents_count",
+          "presentation": "ordinary",
+          "qualifiers": {
+            "source_table": "pub_population_municipality",
+            "period": "2024"
+          }
+        }
+      },
+      {
+        "fact_id": "f_b6e33eec54be3d31dc6218f8ed01d246",
+        "release_id": "077b077b077b077b077b077b077b077b077b077b077b077b077b077b077b077b",
+        "lineage": {
+          "lineageId": "lin_pub_population_age",
+          "releaseId": "077b077b077b077b077b077b077b077b077b077b077b077b077b077b077b077b",
+          "tableName": "pub_population_age",
+          "method": "invented.read",
+          "methodVersion": "v1",
+          "sourceIds": [
+            "SYN-age"
+          ],
+          "inputClasses": [
+            "public"
+          ]
+        },
+        "sources": [
+          {
+            "sourceId": "SYN-age",
+            "kind": "public_dataset",
+            "inputClass": "public",
+            "publisher": "SYN-publisher",
+            "datasetOrPage": "SYN-dataset-SYN-age",
+            "licenceOrTerms": "SYN-licence",
+            "licenceBasis": "dataset",
+            "termsWords": "SYN-terms",
+            "termsReadOn": "2026-01-02",
+            "retrievalDate": "2026-01-02",
+            "sha256": "2222222222222222222222222222222222222222222222222222222222222222"
+          }
+        ],
+        "binding": {
+          "metricKey": "residents_count",
+          "presentation": "ordinary",
+          "qualifiers": {
+            "source_table": "pub_population_age",
+            "period": "2023",
+            "age_group": "0 - 14"
+          }
+        }
+      },
+      {
+        "fact_id": "f_9f27d8255d29b57f324f576c2b652491",
+        "release_id": "077b077b077b077b077b077b077b077b077b077b077b077b077b077b077b077b",
+        "lineage": {
+          "lineageId": "lin_pub_population_age",
+          "releaseId": "077b077b077b077b077b077b077b077b077b077b077b077b077b077b077b077b",
+          "tableName": "pub_population_age",
+          "method": "invented.read",
+          "methodVersion": "v1",
+          "sourceIds": [
+            "SYN-age",
+            "SYN-age-old"
+          ],
+          "inputClasses": [
+            "public"
+          ]
+        },
+        "sources": [
+          {
+            "sourceId": "SYN-age",
+            "kind": "public_dataset",
+            "inputClass": "public",
+            "publisher": "SYN-publisher",
+            "datasetOrPage": "SYN-dataset-SYN-age",
+            "licenceOrTerms": "SYN-licence",
+            "licenceBasis": "dataset",
+            "termsWords": "SYN-terms",
+            "termsReadOn": "2026-01-02",
+            "retrievalDate": "2026-01-02",
+            "sha256": "2222222222222222222222222222222222222222222222222222222222222222"
+          },
+          {
+            "sourceId": "SYN-age-old",
+            "kind": "public_dataset",
+            "inputClass": "public",
+            "publisher": "SYN-publisher",
+            "datasetOrPage": "SYN-dataset-SYN-age-old",
+            "licenceOrTerms": "SYN-licence",
+            "licenceBasis": "dataset",
+            "termsWords": "SYN-terms",
+            "termsReadOn": "2026-01-02",
+            "retrievalDate": "2026-01-02",
+            "sha256": "9999999999999999999999999999999999999999999999999999999999999999"
+          }
+        ],
+        "binding": {
+          "metricKey": "residents_share",
+          "presentation": "ordinary",
+          "qualifiers": {
+            "source_table": "pub_population_age",
+            "period": "2023",
+            "age_group": "0 - 14"
+          }
+        }
+      },
+      {
+        "fact_id": "f_ee1c330431bb4b5715d40ef765de01ba",
+        "release_id": "077b077b077b077b077b077b077b077b077b077b077b077b077b077b077b077b",
+        "lineage": {
+          "lineageId": "lin_pub_population_age",
+          "releaseId": "077b077b077b077b077b077b077b077b077b077b077b077b077b077b077b077b",
+          "tableName": "pub_population_age",
+          "method": "invented.read",
+          "methodVersion": "v1",
+          "sourceIds": [
+            "SYN-age"
+          ],
+          "inputClasses": [
+            "public"
+          ]
+        },
+        "sources": [
+          {
+            "sourceId": "SYN-age",
+            "kind": "public_dataset",
+            "inputClass": "public",
+            "publisher": "SYN-publisher",
+            "datasetOrPage": "SYN-dataset-SYN-age",
+            "licenceOrTerms": "SYN-licence",
+            "licenceBasis": "dataset",
+            "termsWords": "SYN-terms",
+            "termsReadOn": "2026-01-02",
+            "retrievalDate": "2026-01-02",
+            "sha256": "2222222222222222222222222222222222222222222222222222222222222222"
+          }
+        ],
+        "binding": {
+          "metricKey": "residents_count",
+          "presentation": "ordinary",
+          "qualifiers": {
+            "source_table": "pub_population_age",
+            "period": "2023",
+            "age_group": "15 - 64"
+          }
+        }
+      },
+      {
+        "fact_id": "f_2dd97daaaf6fe10c35685a050eaf1407",
+        "release_id": "077b077b077b077b077b077b077b077b077b077b077b077b077b077b077b077b",
+        "lineage": {
+          "lineageId": "lin_pub_population_age",
+          "releaseId": "077b077b077b077b077b077b077b077b077b077b077b077b077b077b077b077b",
+          "tableName": "pub_population_age",
+          "method": "invented.read",
+          "methodVersion": "v1",
+          "sourceIds": [
+            "SYN-age",
+            "SYN-age-old"
+          ],
+          "inputClasses": [
+            "public"
+          ]
+        },
+        "sources": [
+          {
+            "sourceId": "SYN-age",
+            "kind": "public_dataset",
+            "inputClass": "public",
+            "publisher": "SYN-publisher",
+            "datasetOrPage": "SYN-dataset-SYN-age",
+            "licenceOrTerms": "SYN-licence",
+            "licenceBasis": "dataset",
+            "termsWords": "SYN-terms",
+            "termsReadOn": "2026-01-02",
+            "retrievalDate": "2026-01-02",
+            "sha256": "2222222222222222222222222222222222222222222222222222222222222222"
+          },
+          {
+            "sourceId": "SYN-age-old",
+            "kind": "public_dataset",
+            "inputClass": "public",
+            "publisher": "SYN-publisher",
+            "datasetOrPage": "SYN-dataset-SYN-age-old",
+            "licenceOrTerms": "SYN-licence",
+            "licenceBasis": "dataset",
+            "termsWords": "SYN-terms",
+            "termsReadOn": "2026-01-02",
+            "retrievalDate": "2026-01-02",
+            "sha256": "9999999999999999999999999999999999999999999999999999999999999999"
+          }
+        ],
+        "binding": {
+          "metricKey": "residents_share",
+          "presentation": "ordinary",
+          "qualifiers": {
+            "source_table": "pub_population_age",
+            "period": "2023",
+            "age_group": "15 - 64"
+          }
+        }
+      },
+      {
+        "fact_id": "f_5b68fb54baf134fb9a2456cf0a0e78ed",
+        "release_id": "077b077b077b077b077b077b077b077b077b077b077b077b077b077b077b077b",
+        "lineage": {
+          "lineageId": "lin_pub_population_age",
+          "releaseId": "077b077b077b077b077b077b077b077b077b077b077b077b077b077b077b077b",
+          "tableName": "pub_population_age",
+          "method": "invented.read",
+          "methodVersion": "v1",
+          "sourceIds": [
+            "SYN-age-old"
+          ],
+          "inputClasses": [
+            "public"
+          ]
+        },
+        "sources": [
+          {
+            "sourceId": "SYN-age-old",
+            "kind": "public_dataset",
+            "inputClass": "public",
+            "publisher": "SYN-publisher",
+            "datasetOrPage": "SYN-dataset-SYN-age-old",
+            "licenceOrTerms": "SYN-licence",
+            "licenceBasis": "dataset",
+            "termsWords": "SYN-terms",
+            "termsReadOn": "2026-01-02",
+            "retrievalDate": "2026-01-02",
+            "sha256": "9999999999999999999999999999999999999999999999999999999999999999"
+          }
+        ],
+        "binding": {
+          "metricKey": "residents_count",
+          "presentation": "ordinary",
+          "qualifiers": {
+            "source_table": "pub_population_age",
+            "period": "2023",
+            "age_group": "65 +"
+          }
+        }
+      },
+      {
+        "fact_id": "f_ce728c53aa5f82b9f17218a6c550160a",
+        "release_id": "077b077b077b077b077b077b077b077b077b077b077b077b077b077b077b077b",
+        "lineage": {
+          "lineageId": "lin_pub_population_age",
+          "releaseId": "077b077b077b077b077b077b077b077b077b077b077b077b077b077b077b077b",
+          "tableName": "pub_population_age",
+          "method": "invented.read",
+          "methodVersion": "v1",
+          "sourceIds": [
+            "SYN-age",
+            "SYN-age-old"
+          ],
+          "inputClasses": [
+            "public"
+          ]
+        },
+        "sources": [
+          {
+            "sourceId": "SYN-age",
+            "kind": "public_dataset",
+            "inputClass": "public",
+            "publisher": "SYN-publisher",
+            "datasetOrPage": "SYN-dataset-SYN-age",
+            "licenceOrTerms": "SYN-licence",
+            "licenceBasis": "dataset",
+            "termsWords": "SYN-terms",
+            "termsReadOn": "2026-01-02",
+            "retrievalDate": "2026-01-02",
+            "sha256": "2222222222222222222222222222222222222222222222222222222222222222"
+          },
+          {
+            "sourceId": "SYN-age-old",
+            "kind": "public_dataset",
+            "inputClass": "public",
+            "publisher": "SYN-publisher",
+            "datasetOrPage": "SYN-dataset-SYN-age-old",
+            "licenceOrTerms": "SYN-licence",
+            "licenceBasis": "dataset",
+            "termsWords": "SYN-terms",
+            "termsReadOn": "2026-01-02",
+            "retrievalDate": "2026-01-02",
+            "sha256": "9999999999999999999999999999999999999999999999999999999999999999"
+          }
+        ],
+        "binding": {
+          "metricKey": "residents_share",
+          "presentation": "ordinary",
+          "qualifiers": {
+            "source_table": "pub_population_age",
+            "period": "2023",
+            "age_group": "65 +"
+          }
+        }
+      },
+      {
+        "fact_id": "f_e7c75322d0fe51cf9134fad14d7d9afe",
+        "release_id": "077b077b077b077b077b077b077b077b077b077b077b077b077b077b077b077b",
+        "lineage": {
+          "lineageId": "lin_pub_population_age_sex",
+          "releaseId": "077b077b077b077b077b077b077b077b077b077b077b077b077b077b077b077b",
+          "tableName": "pub_population_age_sex",
+          "method": "invented.read",
+          "methodVersion": "v1",
+          "sourceIds": [
+            "SYN-women",
+            "SYN-women-m2"
+          ],
+          "inputClasses": [
+            "public"
+          ]
+        },
+        "sources": [
+          {
+            "sourceId": "SYN-women",
+            "kind": "public_dataset",
+            "inputClass": "public",
+            "publisher": "SYN-publisher",
+            "datasetOrPage": "SYN-dataset-SYN-women",
+            "licenceOrTerms": "SYN-licence",
+            "licenceBasis": "dataset",
+            "termsWords": "SYN-terms",
+            "termsReadOn": "2026-01-02",
+            "retrievalDate": "2026-01-02",
+            "sha256": "6666666666666666666666666666666666666666666666666666666666666666"
+          },
+          {
+            "sourceId": "SYN-women-m2",
+            "kind": "public_dataset",
+            "inputClass": "public",
+            "publisher": "SYN-publisher",
+            "datasetOrPage": "SYN-dataset-SYN-women-m2",
+            "licenceOrTerms": "SYN-licence",
+            "licenceBasis": "dataset",
+            "termsWords": "SYN-terms",
+            "termsReadOn": "2026-01-02",
+            "retrievalDate": "2026-01-02",
+            "sha256": "7777777777777777777777777777777777777777777777777777777777777777"
+          }
+        ],
+        "binding": {
+          "metricKey": "residents_count",
+          "presentation": "ordinary",
+          "qualifiers": {
+            "source_table": "pub_population_age_sex",
+            "period": "2022",
+            "age_group": "0 - 14",
+            "sex": "female"
+          }
+        }
+      },
+      {
+        "fact_id": "f_54d5187fde91d71af52241b15335ef7d",
+        "release_id": "077b077b077b077b077b077b077b077b077b077b077b077b077b077b077b077b",
+        "lineage": {
+          "lineageId": "lin_pub_population_age_sex",
+          "releaseId": "077b077b077b077b077b077b077b077b077b077b077b077b077b077b077b077b",
+          "tableName": "pub_population_age_sex",
+          "method": "invented.read",
+          "methodVersion": "v1",
+          "sourceIds": [
+            "SYN-men"
+          ],
+          "inputClasses": [
+            "public"
+          ]
+        },
+        "sources": [
+          {
+            "sourceId": "SYN-men",
+            "kind": "public_dataset",
+            "inputClass": "public",
+            "publisher": "SYN-publisher",
+            "datasetOrPage": "SYN-dataset-SYN-men",
+            "licenceOrTerms": "SYN-licence",
+            "licenceBasis": "dataset",
+            "termsWords": "SYN-terms",
+            "termsReadOn": "2026-01-02",
+            "retrievalDate": "2026-01-02",
+            "sha256": "4444444444444444444444444444444444444444444444444444444444444444"
+          }
+        ],
+        "binding": {
+          "metricKey": "residents_count",
+          "presentation": "ordinary",
+          "qualifiers": {
+            "source_table": "pub_population_age_sex",
+            "period": "2022",
+            "age_group": "0 - 14",
+            "sex": "male"
+          }
+        }
+      },
+      {
+        "fact_id": "f_bdd0120431322e3eaa517aa3797e6243",
+        "release_id": "077b077b077b077b077b077b077b077b077b077b077b077b077b077b077b077b",
+        "lineage": {
+          "lineageId": "lin_pub_population_age_sex",
+          "releaseId": "077b077b077b077b077b077b077b077b077b077b077b077b077b077b077b077b",
+          "tableName": "pub_population_age_sex",
+          "method": "invented.read",
+          "methodVersion": "v1",
+          "sourceIds": [
+            "SYN-women",
+            "SYN-women-m2"
+          ],
+          "inputClasses": [
+            "public"
+          ]
+        },
+        "sources": [
+          {
+            "sourceId": "SYN-women",
+            "kind": "public_dataset",
+            "inputClass": "public",
+            "publisher": "SYN-publisher",
+            "datasetOrPage": "SYN-dataset-SYN-women",
+            "licenceOrTerms": "SYN-licence",
+            "licenceBasis": "dataset",
+            "termsWords": "SYN-terms",
+            "termsReadOn": "2026-01-02",
+            "retrievalDate": "2026-01-02",
+            "sha256": "6666666666666666666666666666666666666666666666666666666666666666"
+          },
+          {
+            "sourceId": "SYN-women-m2",
+            "kind": "public_dataset",
+            "inputClass": "public",
+            "publisher": "SYN-publisher",
+            "datasetOrPage": "SYN-dataset-SYN-women-m2",
+            "licenceOrTerms": "SYN-licence",
+            "licenceBasis": "dataset",
+            "termsWords": "SYN-terms",
+            "termsReadOn": "2026-01-02",
+            "retrievalDate": "2026-01-02",
+            "sha256": "7777777777777777777777777777777777777777777777777777777777777777"
+          }
+        ],
+        "binding": {
+          "metricKey": "residents_count",
+          "presentation": "ordinary",
+          "qualifiers": {
+            "source_table": "pub_population_age_sex",
+            "period": "2022",
+            "age_group": "15 - 64",
+            "sex": "female"
+          }
+        }
+      },
+      {
+        "fact_id": "f_8e72ad7e3841a3c7f356857745e3a599",
+        "release_id": "077b077b077b077b077b077b077b077b077b077b077b077b077b077b077b077b",
+        "lineage": {
+          "lineageId": "lin_pub_population_age_sex",
+          "releaseId": "077b077b077b077b077b077b077b077b077b077b077b077b077b077b077b077b",
+          "tableName": "pub_population_age_sex",
+          "method": "invented.read",
+          "methodVersion": "v1",
+          "sourceIds": [
+            "SYN-men"
+          ],
+          "inputClasses": [
+            "public"
+          ]
+        },
+        "sources": [
+          {
+            "sourceId": "SYN-men",
+            "kind": "public_dataset",
+            "inputClass": "public",
+            "publisher": "SYN-publisher",
+            "datasetOrPage": "SYN-dataset-SYN-men",
+            "licenceOrTerms": "SYN-licence",
+            "licenceBasis": "dataset",
+            "termsWords": "SYN-terms",
+            "termsReadOn": "2026-01-02",
+            "retrievalDate": "2026-01-02",
+            "sha256": "4444444444444444444444444444444444444444444444444444444444444444"
+          }
+        ],
+        "binding": {
+          "metricKey": "residents_count",
+          "presentation": "ordinary",
+          "qualifiers": {
+            "source_table": "pub_population_age_sex",
+            "period": "2022",
+            "age_group": "15 - 64",
+            "sex": "male"
+          }
+        }
+      },
+      {
+        "fact_id": "f_028e88f5d5c55f14b361e81dcf1f95a2",
+        "release_id": "077b077b077b077b077b077b077b077b077b077b077b077b077b077b077b077b",
+        "lineage": {
+          "lineageId": "lin_pub_population_age_sex",
+          "releaseId": "077b077b077b077b077b077b077b077b077b077b077b077b077b077b077b077b",
+          "tableName": "pub_population_age_sex",
+          "method": "invented.read",
+          "methodVersion": "v1",
+          "sourceIds": [
+            "SYN-women",
+            "SYN-women-m2"
+          ],
+          "inputClasses": [
+            "public"
+          ]
+        },
+        "sources": [
+          {
+            "sourceId": "SYN-women",
+            "kind": "public_dataset",
+            "inputClass": "public",
+            "publisher": "SYN-publisher",
+            "datasetOrPage": "SYN-dataset-SYN-women",
+            "licenceOrTerms": "SYN-licence",
+            "licenceBasis": "dataset",
+            "termsWords": "SYN-terms",
+            "termsReadOn": "2026-01-02",
+            "retrievalDate": "2026-01-02",
+            "sha256": "6666666666666666666666666666666666666666666666666666666666666666"
+          },
+          {
+            "sourceId": "SYN-women-m2",
+            "kind": "public_dataset",
+            "inputClass": "public",
+            "publisher": "SYN-publisher",
+            "datasetOrPage": "SYN-dataset-SYN-women-m2",
+            "licenceOrTerms": "SYN-licence",
+            "licenceBasis": "dataset",
+            "termsWords": "SYN-terms",
+            "termsReadOn": "2026-01-02",
+            "retrievalDate": "2026-01-02",
+            "sha256": "7777777777777777777777777777777777777777777777777777777777777777"
+          }
+        ],
+        "binding": {
+          "metricKey": "residents_count",
+          "presentation": "ordinary",
+          "qualifiers": {
+            "source_table": "pub_population_age_sex",
+            "period": "2022",
+            "age_group": "65 +",
+            "sex": "female"
+          }
+        }
+      },
+      {
+        "fact_id": "f_9b1c751986623724c5ad9cba261c6754",
+        "release_id": "077b077b077b077b077b077b077b077b077b077b077b077b077b077b077b077b",
+        "lineage": {
+          "lineageId": "lin_pub_population_age_sex",
+          "releaseId": "077b077b077b077b077b077b077b077b077b077b077b077b077b077b077b077b",
+          "tableName": "pub_population_age_sex",
+          "method": "invented.read",
+          "methodVersion": "v1",
+          "sourceIds": [
+            "SYN-men"
+          ],
+          "inputClasses": [
+            "public"
+          ]
+        },
+        "sources": [
+          {
+            "sourceId": "SYN-men",
+            "kind": "public_dataset",
+            "inputClass": "public",
+            "publisher": "SYN-publisher",
+            "datasetOrPage": "SYN-dataset-SYN-men",
+            "licenceOrTerms": "SYN-licence",
+            "licenceBasis": "dataset",
+            "termsWords": "SYN-terms",
+            "termsReadOn": "2026-01-02",
+            "retrievalDate": "2026-01-02",
+            "sha256": "4444444444444444444444444444444444444444444444444444444444444444"
+          }
+        ],
+        "binding": {
+          "metricKey": "residents_count",
+          "presentation": "ordinary",
+          "qualifiers": {
+            "source_table": "pub_population_age_sex",
+            "period": "2022",
+            "age_group": "65 +",
+            "sex": "male"
+          }
+        }
+      }
+    ]
+  },
+  "split, one place": {
+    "body": {
+      "tool": "residents_sheet",
+      "call_id": "bbbbbbbb-bbbb-4bbb-bbbb-bbbbbbbbbbbb",
+      "release_id": "077b077b077b077b077b077b077b077b077b077b077b077b077b077b077b077b",
+      "engine": "embedded",
+      "status": "OK",
+      "blocks": [],
+      "facts": [
+        {
+          "fact_id": "f_1dfd18db6009bd9e1e8f0b30b7312f5e",
+          "value": 260,
+          "unit": "count",
+          "period": "2021",
+          "geography": {
+            "kind": "public",
+            "public_code": "municipality:SYN-m2"
+          },
+          "provenance": "public",
+          "input_classes": [
+            "public"
+          ],
+          "evidence_status": "observed",
+          "reliability": "not_applicable",
+          "coverage_keys": [],
+          "caveat_keys": [
+            "whole_municipality"
+          ],
+          "label_en": "Published residents",
+          "label_ar": "عدد السكان المنشور",
+          "lineage_ref": "lin_pub_population_municipality",
+          "release_id": "077b077b077b077b077b077b077b077b077b077b077b077b077b077b077b077b"
+        },
+        {
+          "fact_id": "f_5f22bde97389a449ba3bc50bb042884f",
+          "value": 270,
+          "unit": "count",
+          "period": "2022",
+          "geography": {
+            "kind": "public",
+            "public_code": "municipality:SYN-m2"
+          },
+          "provenance": "public",
+          "input_classes": [
+            "public"
+          ],
+          "evidence_status": "observed",
+          "reliability": "not_applicable",
+          "coverage_keys": [],
+          "caveat_keys": [
+            "whole_municipality"
+          ],
+          "label_en": "Published residents",
+          "label_ar": "عدد السكان المنشور",
+          "lineage_ref": "lin_pub_population_municipality",
+          "release_id": "077b077b077b077b077b077b077b077b077b077b077b077b077b077b077b077b"
+        },
+        {
+          "fact_id": "f_4aa091c51f9b711fe3421cf7a50342d0",
+          "value": 300,
+          "unit": "count",
+          "period": "2023",
+          "geography": {
+            "kind": "public",
+            "public_code": "municipality:SYN-m2"
+          },
+          "provenance": "public",
+          "input_classes": [
+            "public"
+          ],
+          "evidence_status": "observed",
+          "reliability": "not_applicable",
+          "coverage_keys": [],
+          "caveat_keys": [
+            "whole_municipality"
+          ],
+          "label_en": "Published residents",
+          "label_ar": "عدد السكان المنشور",
+          "lineage_ref": "lin_pub_population_municipality",
+          "release_id": "077b077b077b077b077b077b077b077b077b077b077b077b077b077b077b077b"
+        },
+        {
+          "fact_id": "f_6fd7720bc7401690e765d050badd064a",
+          "value": 310,
+          "unit": "count",
+          "period": "2024",
+          "geography": {
+            "kind": "public",
+            "public_code": "municipality:SYN-m2"
+          },
+          "provenance": "public",
+          "input_classes": [
+            "public"
+          ],
+          "evidence_status": "observed",
+          "reliability": "not_applicable",
+          "coverage_keys": [],
+          "caveat_keys": [
+            "whole_municipality"
+          ],
+          "label_en": "Published residents",
+          "label_ar": "عدد السكان المنشور",
+          "lineage_ref": "lin_pub_population_municipality",
+          "release_id": "077b077b077b077b077b077b077b077b077b077b077b077b077b077b077b077b"
+        },
+        {
+          "fact_id": "f_d841030607674a075aae7eb2e9c2d4d9",
+          "value": 50,
+          "unit": "count",
+          "period": "2023",
+          "geography": {
+            "kind": "public",
+            "public_code": "municipality:SYN-m2"
+          },
+          "provenance": "public",
+          "input_classes": [
+            "public"
+          ],
+          "evidence_status": "observed",
+          "reliability": "not_applicable",
+          "coverage_keys": [],
+          "caveat_keys": [
+            "calculated",
+            "whole_municipality"
+          ],
+          "label_en": "Published residents",
+          "label_ar": "عدد السكان المنشور",
+          "lineage_ref": "lin_pub_population_age",
+          "release_id": "077b077b077b077b077b077b077b077b077b077b077b077b077b077b077b077b"
+        },
+        {
+          "fact_id": "f_ea06f976dc0e503b0b4b7d7cc3f29eec",
+          "value": 18.5,
+          "unit": "percent",
+          "period": "2023",
+          "geography": {
+            "kind": "public",
+            "public_code": "municipality:SYN-m2"
+          },
+          "provenance": "public",
+          "input_classes": [
+            "public"
+          ],
+          "evidence_status": "observed",
+          "reliability": "not_applicable",
+          "coverage_keys": [],
+          "caveat_keys": [
+            "calculated",
+            "whole_municipality"
+          ],
+          "label_en": "Share of published residents",
+          "label_ar": "حصة السكان المنشورين",
+          "lineage_ref": "lin_pub_population_age",
+          "release_id": "077b077b077b077b077b077b077b077b077b077b077b077b077b077b077b077b"
+        },
+        {
+          "fact_id": "f_557f99447ec3ea819cd603b52fbe78de",
+          "value": 190,
+          "unit": "count",
+          "period": "2023",
+          "geography": {
+            "kind": "public",
+            "public_code": "municipality:SYN-m2"
+          },
+          "provenance": "public",
+          "input_classes": [
+            "public"
+          ],
+          "evidence_status": "observed",
+          "reliability": "not_applicable",
+          "coverage_keys": [],
+          "caveat_keys": [
+            "calculated",
+            "whole_municipality"
+          ],
+          "label_en": "Published residents",
+          "label_ar": "عدد السكان المنشور",
+          "lineage_ref": "lin_pub_population_age",
+          "release_id": "077b077b077b077b077b077b077b077b077b077b077b077b077b077b077b077b"
+        },
+        {
+          "fact_id": "f_904725dc763b45b7e303796e5d3fa2e7",
+          "value": 70.4,
+          "unit": "percent",
+          "period": "2023",
+          "geography": {
+            "kind": "public",
+            "public_code": "municipality:SYN-m2"
+          },
+          "provenance": "public",
+          "input_classes": [
+            "public"
+          ],
+          "evidence_status": "observed",
+          "reliability": "not_applicable",
+          "coverage_keys": [],
+          "caveat_keys": [
+            "calculated",
+            "whole_municipality"
+          ],
+          "label_en": "Share of published residents",
+          "label_ar": "حصة السكان المنشورين",
+          "lineage_ref": "lin_pub_population_age",
+          "release_id": "077b077b077b077b077b077b077b077b077b077b077b077b077b077b077b077b"
+        },
+        {
+          "fact_id": "f_65094e695af66452e3c011e6d23f1f13",
+          "value": 30,
+          "unit": "count",
+          "period": "2023",
+          "geography": {
+            "kind": "public",
+            "public_code": "municipality:SYN-m2"
+          },
+          "provenance": "public",
+          "input_classes": [
+            "public"
+          ],
+          "evidence_status": "observed",
+          "reliability": "not_applicable",
+          "coverage_keys": [],
+          "caveat_keys": [
+            "calculated",
+            "whole_municipality"
+          ],
+          "label_en": "Published residents",
+          "label_ar": "عدد السكان المنشور",
+          "lineage_ref": "lin_pub_population_age",
+          "release_id": "077b077b077b077b077b077b077b077b077b077b077b077b077b077b077b077b"
+        },
+        {
+          "fact_id": "f_88d40a6bb6526f1910d7bfc41bd648bb",
+          "value": 11.1,
+          "unit": "percent",
+          "period": "2023",
+          "geography": {
+            "kind": "public",
+            "public_code": "municipality:SYN-m2"
+          },
+          "provenance": "public",
+          "input_classes": [
+            "public"
+          ],
+          "evidence_status": "observed",
+          "reliability": "not_applicable",
+          "coverage_keys": [],
+          "caveat_keys": [
+            "calculated",
+            "whole_municipality"
+          ],
+          "label_en": "Share of published residents",
+          "label_ar": "حصة السكان المنشورين",
+          "lineage_ref": "lin_pub_population_age",
+          "release_id": "077b077b077b077b077b077b077b077b077b077b077b077b077b077b077b077b"
+        },
+        {
+          "fact_id": "f_a1f2ae51d7b76e367723f6b8608c37f1",
+          "value": 26,
+          "unit": "count",
+          "period": "2022",
+          "geography": {
+            "kind": "public",
+            "public_code": "municipality:SYN-m2"
+          },
+          "provenance": "public",
+          "input_classes": [
+            "public"
+          ],
+          "evidence_status": "observed",
+          "reliability": "not_applicable",
+          "coverage_keys": [],
+          "caveat_keys": [
+            "calculated",
+            "whole_municipality"
+          ],
+          "label_en": "Published residents",
+          "label_ar": "عدد السكان المنشور",
+          "lineage_ref": "lin_pub_population_age_sex",
+          "release_id": "077b077b077b077b077b077b077b077b077b077b077b077b077b077b077b077b"
+        },
+        {
+          "fact_id": "f_f388da1749da1951b5462f83f3de1e4b",
+          "value": 24,
+          "unit": "count",
+          "period": "2022",
+          "geography": {
+            "kind": "public",
+            "public_code": "municipality:SYN-m2"
+          },
+          "provenance": "public",
+          "input_classes": [
+            "public"
+          ],
+          "evidence_status": "observed",
+          "reliability": "not_applicable",
+          "coverage_keys": [],
+          "caveat_keys": [
+            "calculated",
+            "whole_municipality"
+          ],
+          "label_en": "Published residents",
+          "label_ar": "عدد السكان المنشور",
+          "lineage_ref": "lin_pub_population_age_sex",
+          "release_id": "077b077b077b077b077b077b077b077b077b077b077b077b077b077b077b077b"
+        },
+        {
+          "fact_id": "f_972d6ce26158bfa8e23756d0d747e73c",
+          "value": 81,
+          "unit": "count",
+          "period": "2022",
+          "geography": {
+            "kind": "public",
+            "public_code": "municipality:SYN-m2"
+          },
+          "provenance": "public",
+          "input_classes": [
+            "public"
+          ],
+          "evidence_status": "observed",
+          "reliability": "not_applicable",
+          "coverage_keys": [],
+          "caveat_keys": [
+            "calculated",
+            "whole_municipality"
+          ],
+          "label_en": "Published residents",
+          "label_ar": "عدد السكان المنشور",
+          "lineage_ref": "lin_pub_population_age_sex",
+          "release_id": "077b077b077b077b077b077b077b077b077b077b077b077b077b077b077b077b"
+        },
+        {
+          "fact_id": "f_8bd1a67e162113ad93fef894cb689748",
+          "value": 109,
+          "unit": "count",
+          "period": "2022",
+          "geography": {
+            "kind": "public",
+            "public_code": "municipality:SYN-m2"
+          },
+          "provenance": "public",
+          "input_classes": [
+            "public"
+          ],
+          "evidence_status": "observed",
+          "reliability": "not_applicable",
+          "coverage_keys": [],
+          "caveat_keys": [
+            "calculated",
+            "whole_municipality"
+          ],
+          "label_en": "Published residents",
+          "label_ar": "عدد السكان المنشور",
+          "lineage_ref": "lin_pub_population_age_sex",
+          "release_id": "077b077b077b077b077b077b077b077b077b077b077b077b077b077b077b077b"
+        },
+        {
+          "fact_id": "f_ffd62c42cc434cdc06e9770df2c1cc25",
+          "value": 17,
+          "unit": "count",
+          "period": "2022",
+          "geography": {
+            "kind": "public",
+            "public_code": "municipality:SYN-m2"
+          },
+          "provenance": "public",
+          "input_classes": [
+            "public"
+          ],
+          "evidence_status": "observed",
+          "reliability": "not_applicable",
+          "coverage_keys": [],
+          "caveat_keys": [
+            "calculated",
+            "whole_municipality"
+          ],
+          "label_en": "Published residents",
+          "label_ar": "عدد السكان المنشور",
+          "lineage_ref": "lin_pub_population_age_sex",
+          "release_id": "077b077b077b077b077b077b077b077b077b077b077b077b077b077b077b077b"
+        },
+        {
+          "fact_id": "f_1ed766c13628e47ec54daad94d448218",
+          "value": 13,
+          "unit": "count",
+          "period": "2022",
+          "geography": {
+            "kind": "public",
+            "public_code": "municipality:SYN-m2"
+          },
+          "provenance": "public",
+          "input_classes": [
+            "public"
+          ],
+          "evidence_status": "observed",
+          "reliability": "not_applicable",
+          "coverage_keys": [],
+          "caveat_keys": [
+            "calculated",
+            "whole_municipality"
+          ],
+          "label_en": "Published residents",
+          "label_ar": "عدد السكان المنشور",
+          "lineage_ref": "lin_pub_population_age_sex",
+          "release_id": "077b077b077b077b077b077b077b077b077b077b077b077b077b077b077b077b"
+        }
+      ],
+      "payload": {
+        "municipality_code": "SYN-m2",
+        "period": "2024",
+        "age_period": "2023",
+        "sex_period": "2022",
+        "entries": [
+          {
+            "kind": "year",
+            "period": "2021",
+            "municipality_code": "SYN-m2",
+            "bar": 839,
+            "status": "OK",
+            "fact_id": "f_1dfd18db6009bd9e1e8f0b30b7312f5e"
+          },
+          {
+            "kind": "year",
+            "period": "2022",
+            "municipality_code": "SYN-m2",
+            "bar": 871,
+            "status": "OK",
+            "fact_id": "f_5f22bde97389a449ba3bc50bb042884f"
+          },
+          {
+            "kind": "year",
+            "period": "2023",
+            "municipality_code": "SYN-m2",
+            "bar": 968,
+            "status": "OK",
+            "fact_id": "f_4aa091c51f9b711fe3421cf7a50342d0"
+          },
+          {
+            "kind": "year",
+            "period": "2024",
+            "municipality_code": "SYN-m2",
+            "bar": 1000,
+            "status": "OK",
+            "fact_id": "f_6fd7720bc7401690e765d050badd064a"
+          },
+          {
+            "kind": "age",
+            "age_group": "0 - 14",
+            "from_age": 0,
+            "to_age": 14,
+            "period": "2023",
+            "bar": 263,
+            "status": "OK",
+            "fact_id": "f_d841030607674a075aae7eb2e9c2d4d9",
+            "share_fact_id": "f_ea06f976dc0e503b0b4b7d7cc3f29eec"
+          },
+          {
+            "kind": "age",
+            "age_group": "15 - 64",
+            "from_age": 15,
+            "to_age": 64,
+            "period": "2023",
+            "bar": 1000,
+            "status": "OK",
+            "fact_id": "f_557f99447ec3ea819cd603b52fbe78de",
+            "share_fact_id": "f_904725dc763b45b7e303796e5d3fa2e7"
+          },
+          {
+            "kind": "age",
+            "age_group": "65 +",
+            "from_age": 65,
+            "to_age": null,
+            "period": "2023",
+            "bar": 158,
+            "status": "OK",
+            "fact_id": "f_65094e695af66452e3c011e6d23f1f13",
+            "share_fact_id": "f_88d40a6bb6526f1910d7bfc41bd648bb"
+          },
+          {
+            "kind": "age_sex",
+            "age_group": "0 - 14",
+            "from_age": 0,
+            "to_age": 14,
+            "period": "2022",
+            "sex": "female",
+            "bar": 239,
+            "status": "OK",
+            "fact_id": "f_a1f2ae51d7b76e367723f6b8608c37f1"
+          },
+          {
+            "kind": "age_sex",
+            "age_group": "0 - 14",
+            "from_age": 0,
+            "to_age": 14,
+            "period": "2022",
+            "sex": "male",
+            "bar": 220,
+            "status": "OK",
+            "fact_id": "f_f388da1749da1951b5462f83f3de1e4b"
+          },
+          {
+            "kind": "age_sex",
+            "age_group": "15 - 64",
+            "from_age": 15,
+            "to_age": 64,
+            "period": "2022",
+            "sex": "female",
+            "bar": 743,
+            "status": "OK",
+            "fact_id": "f_972d6ce26158bfa8e23756d0d747e73c"
+          },
+          {
+            "kind": "age_sex",
+            "age_group": "15 - 64",
+            "from_age": 15,
+            "to_age": 64,
+            "period": "2022",
+            "sex": "male",
+            "bar": 1000,
+            "status": "OK",
+            "fact_id": "f_8bd1a67e162113ad93fef894cb689748"
+          },
+          {
+            "kind": "age_sex",
+            "age_group": "65 +",
+            "from_age": 65,
+            "to_age": null,
+            "period": "2022",
+            "sex": "female",
+            "bar": 156,
+            "status": "OK",
+            "fact_id": "f_ffd62c42cc434cdc06e9770df2c1cc25"
+          },
+          {
+            "kind": "age_sex",
+            "age_group": "65 +",
+            "from_age": 65,
+            "to_age": null,
+            "period": "2022",
+            "sex": "male",
+            "bar": 119,
+            "status": "OK",
+            "fact_id": "f_1ed766c13628e47ec54daad94d448218"
+          }
+        ]
+      },
+      "caveat_keys": []
+    },
+    "chains": [
+      {
+        "fact_id": "f_1dfd18db6009bd9e1e8f0b30b7312f5e",
+        "release_id": "077b077b077b077b077b077b077b077b077b077b077b077b077b077b077b077b",
+        "lineage": {
+          "lineageId": "lin_pub_population_municipality",
+          "releaseId": "077b077b077b077b077b077b077b077b077b077b077b077b077b077b077b077b",
+          "tableName": "pub_population_municipality",
+          "method": "invented.read",
+          "methodVersion": "v1",
+          "sourceIds": [
+            "SYN-count"
+          ],
+          "inputClasses": [
+            "public"
+          ]
+        },
+        "sources": [
+          {
+            "sourceId": "SYN-count",
+            "kind": "public_dataset",
+            "inputClass": "public",
+            "publisher": "SYN-publisher",
+            "datasetOrPage": "SYN-dataset-SYN-count",
+            "licenceOrTerms": "SYN-licence",
+            "licenceBasis": "dataset",
+            "termsWords": "SYN-terms",
+            "termsReadOn": "2026-01-02",
+            "retrievalDate": "2026-01-02",
+            "sha256": "3333333333333333333333333333333333333333333333333333333333333333"
+          }
+        ],
+        "binding": {
+          "metricKey": "residents_count",
+          "presentation": "ordinary",
+          "qualifiers": {
+            "source_table": "pub_population_municipality",
+            "period": "2021"
+          }
+        }
+      },
+      {
+        "fact_id": "f_5f22bde97389a449ba3bc50bb042884f",
+        "release_id": "077b077b077b077b077b077b077b077b077b077b077b077b077b077b077b077b",
+        "lineage": {
+          "lineageId": "lin_pub_population_municipality",
+          "releaseId": "077b077b077b077b077b077b077b077b077b077b077b077b077b077b077b077b",
+          "tableName": "pub_population_municipality",
+          "method": "invented.read",
+          "methodVersion": "v1",
+          "sourceIds": [
+            "SYN-count"
+          ],
+          "inputClasses": [
+            "public"
+          ]
+        },
+        "sources": [
+          {
+            "sourceId": "SYN-count",
+            "kind": "public_dataset",
+            "inputClass": "public",
+            "publisher": "SYN-publisher",
+            "datasetOrPage": "SYN-dataset-SYN-count",
+            "licenceOrTerms": "SYN-licence",
+            "licenceBasis": "dataset",
+            "termsWords": "SYN-terms",
+            "termsReadOn": "2026-01-02",
+            "retrievalDate": "2026-01-02",
+            "sha256": "3333333333333333333333333333333333333333333333333333333333333333"
+          }
+        ],
+        "binding": {
+          "metricKey": "residents_count",
+          "presentation": "ordinary",
+          "qualifiers": {
+            "source_table": "pub_population_municipality",
+            "period": "2022"
+          }
+        }
+      },
+      {
+        "fact_id": "f_4aa091c51f9b711fe3421cf7a50342d0",
+        "release_id": "077b077b077b077b077b077b077b077b077b077b077b077b077b077b077b077b",
+        "lineage": {
+          "lineageId": "lin_pub_population_municipality",
+          "releaseId": "077b077b077b077b077b077b077b077b077b077b077b077b077b077b077b077b",
+          "tableName": "pub_population_municipality",
+          "method": "invented.read",
+          "methodVersion": "v1",
+          "sourceIds": [
+            "SYN-count"
+          ],
+          "inputClasses": [
+            "public"
+          ]
+        },
+        "sources": [
+          {
+            "sourceId": "SYN-count",
+            "kind": "public_dataset",
+            "inputClass": "public",
+            "publisher": "SYN-publisher",
+            "datasetOrPage": "SYN-dataset-SYN-count",
+            "licenceOrTerms": "SYN-licence",
+            "licenceBasis": "dataset",
+            "termsWords": "SYN-terms",
+            "termsReadOn": "2026-01-02",
+            "retrievalDate": "2026-01-02",
+            "sha256": "3333333333333333333333333333333333333333333333333333333333333333"
+          }
+        ],
+        "binding": {
+          "metricKey": "residents_count",
+          "presentation": "ordinary",
+          "qualifiers": {
+            "source_table": "pub_population_municipality",
+            "period": "2023"
+          }
+        }
+      },
+      {
+        "fact_id": "f_6fd7720bc7401690e765d050badd064a",
+        "release_id": "077b077b077b077b077b077b077b077b077b077b077b077b077b077b077b077b",
+        "lineage": {
+          "lineageId": "lin_pub_population_municipality",
+          "releaseId": "077b077b077b077b077b077b077b077b077b077b077b077b077b077b077b077b",
+          "tableName": "pub_population_municipality",
+          "method": "invented.read",
+          "methodVersion": "v1",
+          "sourceIds": [
+            "SYN-count-late"
+          ],
+          "inputClasses": [
+            "public"
+          ]
+        },
+        "sources": [
+          {
+            "sourceId": "SYN-count-late",
+            "kind": "public_dataset",
+            "inputClass": "public",
+            "publisher": "SYN-publisher",
+            "datasetOrPage": "SYN-dataset-SYN-count-late",
+            "licenceOrTerms": "SYN-licence",
+            "licenceBasis": "dataset",
+            "termsWords": "SYN-terms",
+            "termsReadOn": "2026-01-02",
+            "retrievalDate": "2026-01-02",
+            "sha256": "8888888888888888888888888888888888888888888888888888888888888888"
+          }
+        ],
+        "binding": {
+          "metricKey": "residents_count",
+          "presentation": "ordinary",
+          "qualifiers": {
+            "source_table": "pub_population_municipality",
+            "period": "2024"
+          }
+        }
+      },
+      {
+        "fact_id": "f_d841030607674a075aae7eb2e9c2d4d9",
+        "release_id": "077b077b077b077b077b077b077b077b077b077b077b077b077b077b077b077b",
+        "lineage": {
+          "lineageId": "lin_pub_population_age",
+          "releaseId": "077b077b077b077b077b077b077b077b077b077b077b077b077b077b077b077b",
+          "tableName": "pub_population_age",
+          "method": "invented.read",
+          "methodVersion": "v1",
+          "sourceIds": [
+            "SYN-age"
+          ],
+          "inputClasses": [
+            "public"
+          ]
+        },
+        "sources": [
+          {
+            "sourceId": "SYN-age",
+            "kind": "public_dataset",
+            "inputClass": "public",
+            "publisher": "SYN-publisher",
+            "datasetOrPage": "SYN-dataset-SYN-age",
+            "licenceOrTerms": "SYN-licence",
+            "licenceBasis": "dataset",
+            "termsWords": "SYN-terms",
+            "termsReadOn": "2026-01-02",
+            "retrievalDate": "2026-01-02",
+            "sha256": "2222222222222222222222222222222222222222222222222222222222222222"
+          }
+        ],
+        "binding": {
+          "metricKey": "residents_count",
+          "presentation": "ordinary",
+          "qualifiers": {
+            "source_table": "pub_population_age",
+            "period": "2023",
+            "age_group": "0 - 14"
+          }
+        }
+      },
+      {
+        "fact_id": "f_ea06f976dc0e503b0b4b7d7cc3f29eec",
+        "release_id": "077b077b077b077b077b077b077b077b077b077b077b077b077b077b077b077b",
+        "lineage": {
+          "lineageId": "lin_pub_population_age",
+          "releaseId": "077b077b077b077b077b077b077b077b077b077b077b077b077b077b077b077b",
+          "tableName": "pub_population_age",
+          "method": "invented.read",
+          "methodVersion": "v1",
+          "sourceIds": [
+            "SYN-age",
+            "SYN-age-old"
+          ],
+          "inputClasses": [
+            "public"
+          ]
+        },
+        "sources": [
+          {
+            "sourceId": "SYN-age",
+            "kind": "public_dataset",
+            "inputClass": "public",
+            "publisher": "SYN-publisher",
+            "datasetOrPage": "SYN-dataset-SYN-age",
+            "licenceOrTerms": "SYN-licence",
+            "licenceBasis": "dataset",
+            "termsWords": "SYN-terms",
+            "termsReadOn": "2026-01-02",
+            "retrievalDate": "2026-01-02",
+            "sha256": "2222222222222222222222222222222222222222222222222222222222222222"
+          },
+          {
+            "sourceId": "SYN-age-old",
+            "kind": "public_dataset",
+            "inputClass": "public",
+            "publisher": "SYN-publisher",
+            "datasetOrPage": "SYN-dataset-SYN-age-old",
+            "licenceOrTerms": "SYN-licence",
+            "licenceBasis": "dataset",
+            "termsWords": "SYN-terms",
+            "termsReadOn": "2026-01-02",
+            "retrievalDate": "2026-01-02",
+            "sha256": "9999999999999999999999999999999999999999999999999999999999999999"
+          }
+        ],
+        "binding": {
+          "metricKey": "residents_share",
+          "presentation": "ordinary",
+          "qualifiers": {
+            "source_table": "pub_population_age",
+            "period": "2023",
+            "age_group": "0 - 14"
+          }
+        }
+      },
+      {
+        "fact_id": "f_557f99447ec3ea819cd603b52fbe78de",
+        "release_id": "077b077b077b077b077b077b077b077b077b077b077b077b077b077b077b077b",
+        "lineage": {
+          "lineageId": "lin_pub_population_age",
+          "releaseId": "077b077b077b077b077b077b077b077b077b077b077b077b077b077b077b077b",
+          "tableName": "pub_population_age",
+          "method": "invented.read",
+          "methodVersion": "v1",
+          "sourceIds": [
+            "SYN-age"
+          ],
+          "inputClasses": [
+            "public"
+          ]
+        },
+        "sources": [
+          {
+            "sourceId": "SYN-age",
+            "kind": "public_dataset",
+            "inputClass": "public",
+            "publisher": "SYN-publisher",
+            "datasetOrPage": "SYN-dataset-SYN-age",
+            "licenceOrTerms": "SYN-licence",
+            "licenceBasis": "dataset",
+            "termsWords": "SYN-terms",
+            "termsReadOn": "2026-01-02",
+            "retrievalDate": "2026-01-02",
+            "sha256": "2222222222222222222222222222222222222222222222222222222222222222"
+          }
+        ],
+        "binding": {
+          "metricKey": "residents_count",
+          "presentation": "ordinary",
+          "qualifiers": {
+            "source_table": "pub_population_age",
+            "period": "2023",
+            "age_group": "15 - 64"
+          }
+        }
+      },
+      {
+        "fact_id": "f_904725dc763b45b7e303796e5d3fa2e7",
+        "release_id": "077b077b077b077b077b077b077b077b077b077b077b077b077b077b077b077b",
+        "lineage": {
+          "lineageId": "lin_pub_population_age",
+          "releaseId": "077b077b077b077b077b077b077b077b077b077b077b077b077b077b077b077b",
+          "tableName": "pub_population_age",
+          "method": "invented.read",
+          "methodVersion": "v1",
+          "sourceIds": [
+            "SYN-age",
+            "SYN-age-old"
+          ],
+          "inputClasses": [
+            "public"
+          ]
+        },
+        "sources": [
+          {
+            "sourceId": "SYN-age",
+            "kind": "public_dataset",
+            "inputClass": "public",
+            "publisher": "SYN-publisher",
+            "datasetOrPage": "SYN-dataset-SYN-age",
+            "licenceOrTerms": "SYN-licence",
+            "licenceBasis": "dataset",
+            "termsWords": "SYN-terms",
+            "termsReadOn": "2026-01-02",
+            "retrievalDate": "2026-01-02",
+            "sha256": "2222222222222222222222222222222222222222222222222222222222222222"
+          },
+          {
+            "sourceId": "SYN-age-old",
+            "kind": "public_dataset",
+            "inputClass": "public",
+            "publisher": "SYN-publisher",
+            "datasetOrPage": "SYN-dataset-SYN-age-old",
+            "licenceOrTerms": "SYN-licence",
+            "licenceBasis": "dataset",
+            "termsWords": "SYN-terms",
+            "termsReadOn": "2026-01-02",
+            "retrievalDate": "2026-01-02",
+            "sha256": "9999999999999999999999999999999999999999999999999999999999999999"
+          }
+        ],
+        "binding": {
+          "metricKey": "residents_share",
+          "presentation": "ordinary",
+          "qualifiers": {
+            "source_table": "pub_population_age",
+            "period": "2023",
+            "age_group": "15 - 64"
+          }
+        }
+      },
+      {
+        "fact_id": "f_65094e695af66452e3c011e6d23f1f13",
+        "release_id": "077b077b077b077b077b077b077b077b077b077b077b077b077b077b077b077b",
+        "lineage": {
+          "lineageId": "lin_pub_population_age",
+          "releaseId": "077b077b077b077b077b077b077b077b077b077b077b077b077b077b077b077b",
+          "tableName": "pub_population_age",
+          "method": "invented.read",
+          "methodVersion": "v1",
+          "sourceIds": [
+            "SYN-age-old"
+          ],
+          "inputClasses": [
+            "public"
+          ]
+        },
+        "sources": [
+          {
+            "sourceId": "SYN-age-old",
+            "kind": "public_dataset",
+            "inputClass": "public",
+            "publisher": "SYN-publisher",
+            "datasetOrPage": "SYN-dataset-SYN-age-old",
+            "licenceOrTerms": "SYN-licence",
+            "licenceBasis": "dataset",
+            "termsWords": "SYN-terms",
+            "termsReadOn": "2026-01-02",
+            "retrievalDate": "2026-01-02",
+            "sha256": "9999999999999999999999999999999999999999999999999999999999999999"
+          }
+        ],
+        "binding": {
+          "metricKey": "residents_count",
+          "presentation": "ordinary",
+          "qualifiers": {
+            "source_table": "pub_population_age",
+            "period": "2023",
+            "age_group": "65 +"
+          }
+        }
+      },
+      {
+        "fact_id": "f_88d40a6bb6526f1910d7bfc41bd648bb",
+        "release_id": "077b077b077b077b077b077b077b077b077b077b077b077b077b077b077b077b",
+        "lineage": {
+          "lineageId": "lin_pub_population_age",
+          "releaseId": "077b077b077b077b077b077b077b077b077b077b077b077b077b077b077b077b",
+          "tableName": "pub_population_age",
+          "method": "invented.read",
+          "methodVersion": "v1",
+          "sourceIds": [
+            "SYN-age",
+            "SYN-age-old"
+          ],
+          "inputClasses": [
+            "public"
+          ]
+        },
+        "sources": [
+          {
+            "sourceId": "SYN-age",
+            "kind": "public_dataset",
+            "inputClass": "public",
+            "publisher": "SYN-publisher",
+            "datasetOrPage": "SYN-dataset-SYN-age",
+            "licenceOrTerms": "SYN-licence",
+            "licenceBasis": "dataset",
+            "termsWords": "SYN-terms",
+            "termsReadOn": "2026-01-02",
+            "retrievalDate": "2026-01-02",
+            "sha256": "2222222222222222222222222222222222222222222222222222222222222222"
+          },
+          {
+            "sourceId": "SYN-age-old",
+            "kind": "public_dataset",
+            "inputClass": "public",
+            "publisher": "SYN-publisher",
+            "datasetOrPage": "SYN-dataset-SYN-age-old",
+            "licenceOrTerms": "SYN-licence",
+            "licenceBasis": "dataset",
+            "termsWords": "SYN-terms",
+            "termsReadOn": "2026-01-02",
+            "retrievalDate": "2026-01-02",
+            "sha256": "9999999999999999999999999999999999999999999999999999999999999999"
+          }
+        ],
+        "binding": {
+          "metricKey": "residents_share",
+          "presentation": "ordinary",
+          "qualifiers": {
+            "source_table": "pub_population_age",
+            "period": "2023",
+            "age_group": "65 +"
+          }
+        }
+      },
+      {
+        "fact_id": "f_a1f2ae51d7b76e367723f6b8608c37f1",
+        "release_id": "077b077b077b077b077b077b077b077b077b077b077b077b077b077b077b077b",
+        "lineage": {
+          "lineageId": "lin_pub_population_age_sex",
+          "releaseId": "077b077b077b077b077b077b077b077b077b077b077b077b077b077b077b077b",
+          "tableName": "pub_population_age_sex",
+          "method": "invented.read",
+          "methodVersion": "v1",
+          "sourceIds": [
+            "SYN-women-m2"
+          ],
+          "inputClasses": [
+            "public"
+          ]
+        },
+        "sources": [
+          {
+            "sourceId": "SYN-women-m2",
+            "kind": "public_dataset",
+            "inputClass": "public",
+            "publisher": "SYN-publisher",
+            "datasetOrPage": "SYN-dataset-SYN-women-m2",
+            "licenceOrTerms": "SYN-licence",
+            "licenceBasis": "dataset",
+            "termsWords": "SYN-terms",
+            "termsReadOn": "2026-01-02",
+            "retrievalDate": "2026-01-02",
+            "sha256": "7777777777777777777777777777777777777777777777777777777777777777"
+          }
+        ],
+        "binding": {
+          "metricKey": "residents_count",
+          "presentation": "ordinary",
+          "qualifiers": {
+            "source_table": "pub_population_age_sex",
+            "period": "2022",
+            "age_group": "0 - 14",
+            "sex": "female"
+          }
+        }
+      },
+      {
+        "fact_id": "f_f388da1749da1951b5462f83f3de1e4b",
+        "release_id": "077b077b077b077b077b077b077b077b077b077b077b077b077b077b077b077b",
+        "lineage": {
+          "lineageId": "lin_pub_population_age_sex",
+          "releaseId": "077b077b077b077b077b077b077b077b077b077b077b077b077b077b077b077b",
+          "tableName": "pub_population_age_sex",
+          "method": "invented.read",
+          "methodVersion": "v1",
+          "sourceIds": [
+            "SYN-men"
+          ],
+          "inputClasses": [
+            "public"
+          ]
+        },
+        "sources": [
+          {
+            "sourceId": "SYN-men",
+            "kind": "public_dataset",
+            "inputClass": "public",
+            "publisher": "SYN-publisher",
+            "datasetOrPage": "SYN-dataset-SYN-men",
+            "licenceOrTerms": "SYN-licence",
+            "licenceBasis": "dataset",
+            "termsWords": "SYN-terms",
+            "termsReadOn": "2026-01-02",
+            "retrievalDate": "2026-01-02",
+            "sha256": "4444444444444444444444444444444444444444444444444444444444444444"
+          }
+        ],
+        "binding": {
+          "metricKey": "residents_count",
+          "presentation": "ordinary",
+          "qualifiers": {
+            "source_table": "pub_population_age_sex",
+            "period": "2022",
+            "age_group": "0 - 14",
+            "sex": "male"
+          }
+        }
+      },
+      {
+        "fact_id": "f_972d6ce26158bfa8e23756d0d747e73c",
+        "release_id": "077b077b077b077b077b077b077b077b077b077b077b077b077b077b077b077b",
+        "lineage": {
+          "lineageId": "lin_pub_population_age_sex",
+          "releaseId": "077b077b077b077b077b077b077b077b077b077b077b077b077b077b077b077b",
+          "tableName": "pub_population_age_sex",
+          "method": "invented.read",
+          "methodVersion": "v1",
+          "sourceIds": [
+            "SYN-women-m2"
+          ],
+          "inputClasses": [
+            "public"
+          ]
+        },
+        "sources": [
+          {
+            "sourceId": "SYN-women-m2",
+            "kind": "public_dataset",
+            "inputClass": "public",
+            "publisher": "SYN-publisher",
+            "datasetOrPage": "SYN-dataset-SYN-women-m2",
+            "licenceOrTerms": "SYN-licence",
+            "licenceBasis": "dataset",
+            "termsWords": "SYN-terms",
+            "termsReadOn": "2026-01-02",
+            "retrievalDate": "2026-01-02",
+            "sha256": "7777777777777777777777777777777777777777777777777777777777777777"
+          }
+        ],
+        "binding": {
+          "metricKey": "residents_count",
+          "presentation": "ordinary",
+          "qualifiers": {
+            "source_table": "pub_population_age_sex",
+            "period": "2022",
+            "age_group": "15 - 64",
+            "sex": "female"
+          }
+        }
+      },
+      {
+        "fact_id": "f_8bd1a67e162113ad93fef894cb689748",
+        "release_id": "077b077b077b077b077b077b077b077b077b077b077b077b077b077b077b077b",
+        "lineage": {
+          "lineageId": "lin_pub_population_age_sex",
+          "releaseId": "077b077b077b077b077b077b077b077b077b077b077b077b077b077b077b077b",
+          "tableName": "pub_population_age_sex",
+          "method": "invented.read",
+          "methodVersion": "v1",
+          "sourceIds": [
+            "SYN-men"
+          ],
+          "inputClasses": [
+            "public"
+          ]
+        },
+        "sources": [
+          {
+            "sourceId": "SYN-men",
+            "kind": "public_dataset",
+            "inputClass": "public",
+            "publisher": "SYN-publisher",
+            "datasetOrPage": "SYN-dataset-SYN-men",
+            "licenceOrTerms": "SYN-licence",
+            "licenceBasis": "dataset",
+            "termsWords": "SYN-terms",
+            "termsReadOn": "2026-01-02",
+            "retrievalDate": "2026-01-02",
+            "sha256": "4444444444444444444444444444444444444444444444444444444444444444"
+          }
+        ],
+        "binding": {
+          "metricKey": "residents_count",
+          "presentation": "ordinary",
+          "qualifiers": {
+            "source_table": "pub_population_age_sex",
+            "period": "2022",
+            "age_group": "15 - 64",
+            "sex": "male"
+          }
+        }
+      },
+      {
+        "fact_id": "f_ffd62c42cc434cdc06e9770df2c1cc25",
+        "release_id": "077b077b077b077b077b077b077b077b077b077b077b077b077b077b077b077b",
+        "lineage": {
+          "lineageId": "lin_pub_population_age_sex",
+          "releaseId": "077b077b077b077b077b077b077b077b077b077b077b077b077b077b077b077b",
+          "tableName": "pub_population_age_sex",
+          "method": "invented.read",
+          "methodVersion": "v1",
+          "sourceIds": [
+            "SYN-women-m2"
+          ],
+          "inputClasses": [
+            "public"
+          ]
+        },
+        "sources": [
+          {
+            "sourceId": "SYN-women-m2",
+            "kind": "public_dataset",
+            "inputClass": "public",
+            "publisher": "SYN-publisher",
+            "datasetOrPage": "SYN-dataset-SYN-women-m2",
+            "licenceOrTerms": "SYN-licence",
+            "licenceBasis": "dataset",
+            "termsWords": "SYN-terms",
+            "termsReadOn": "2026-01-02",
+            "retrievalDate": "2026-01-02",
+            "sha256": "7777777777777777777777777777777777777777777777777777777777777777"
+          }
+        ],
+        "binding": {
+          "metricKey": "residents_count",
+          "presentation": "ordinary",
+          "qualifiers": {
+            "source_table": "pub_population_age_sex",
+            "period": "2022",
+            "age_group": "65 +",
+            "sex": "female"
+          }
+        }
+      },
+      {
+        "fact_id": "f_1ed766c13628e47ec54daad94d448218",
+        "release_id": "077b077b077b077b077b077b077b077b077b077b077b077b077b077b077b077b",
+        "lineage": {
+          "lineageId": "lin_pub_population_age_sex",
+          "releaseId": "077b077b077b077b077b077b077b077b077b077b077b077b077b077b077b077b",
+          "tableName": "pub_population_age_sex",
+          "method": "invented.read",
+          "methodVersion": "v1",
+          "sourceIds": [
+            "SYN-men"
+          ],
+          "inputClasses": [
+            "public"
+          ]
+        },
+        "sources": [
+          {
+            "sourceId": "SYN-men",
+            "kind": "public_dataset",
+            "inputClass": "public",
+            "publisher": "SYN-publisher",
+            "datasetOrPage": "SYN-dataset-SYN-men",
+            "licenceOrTerms": "SYN-licence",
+            "licenceBasis": "dataset",
+            "termsWords": "SYN-terms",
+            "termsReadOn": "2026-01-02",
+            "retrievalDate": "2026-01-02",
+            "sha256": "4444444444444444444444444444444444444444444444444444444444444444"
+          }
+        ],
+        "binding": {
+          "metricKey": "residents_count",
+          "presentation": "ordinary",
+          "qualifiers": {
+            "source_table": "pub_population_age_sex",
+            "period": "2022",
+            "age_group": "65 +",
+            "sex": "male"
+          }
+        }
+      }
+    ]
+  }
+}

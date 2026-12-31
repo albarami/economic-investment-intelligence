@@ -84,6 +84,24 @@ def _scale(entries: list[dict[str, Any]]) -> list[dict[str, Any]]:
     ]
 
 
+def shown_bars(
+    raw: Sequence[Mapping[str, Any]], entries: list[dict[str, Any]]
+) -> list[dict[str, Any]]:
+    """Scale persons to thousandths within each kind, using admitted amounts only."""
+    paired = tuple(zip(raw, entries, strict=True))
+    ends: dict[str, Decimal] = {}
+    for row, entry in paired:
+        if entry.get("status") == "OK":
+            kind = entry["kind"]
+            ends[kind] = max(ends.get(kind, Decimal(0)), row["value"])
+    return [
+        {**entry, "bar": bar_length(row["value"], ends[entry["kind"]])}
+        if entry.get("status") == "OK"
+        else entry
+        for row, entry in paired
+    ]
+
+
 def survey_entries(
     rows: Sequence[Mapping[str, Any]], municipalities: Sequence[str], chosen: str | None
 ) -> tuple[str, list[dict[str, Any]]]:

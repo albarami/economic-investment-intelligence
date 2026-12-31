@@ -7,6 +7,7 @@ here is two-store evidence.
 
 import importlib
 import json
+import struct
 import threading
 from contextlib import contextmanager
 from dataclasses import replace
@@ -28,6 +29,7 @@ from product.tests.test_point_context_http import (
     point_parity,
     positions,
     released,
+    tables_with,
     unmounted,
 )
 from product.tests.test_tools_http import CardStore
@@ -38,6 +40,8 @@ from eii_core.calc.point_reads import SourceRef, ZoneFeature, multipart_zone_of_
 from eii_core.facts import fact_id
 from eii_core.shapes import great_circle_m
 from eii_product.api.building_heights import ReleasedBuildingHeights
+from eii_product.api.point_bind import StoreRead, refuse_other_rows
+from eii_product.store.registry import PACKAGED
 from eii_product.tools.point_context import QUERY_NAMES, point_context
 
 ORDER = (
@@ -296,7 +300,8 @@ def widen(tables, leave_out=()):
             twin = {**rows[0], "fsq_place_id": "INVENTED-fsq-twin"}
             twin |= {"name": "INVENTED-shop-twin", "lat": Decimal("0.5170")}
             twin |= {"lon": Decimal("0.1402")}
-            rows = [{**row, "source_id": ZONE_SOURCE} for row in (*rows, twin)]
+            own = {"source_id": ZONE_SOURCE, "date_closed": None}
+            rows = [{**row, **own} for row in (*rows, twin)]
         changed.append(_rows(table, rows))
     return tuple(changed)
 
@@ -331,6 +336,46 @@ def made(app):
 @pytest.fixture(scope="module")
 def wide(tmp_path_factory):
     with world(tmp_path_factory.mktemp("point-here")) as held:
+        yield held
+
+
+@pytest.fixture(scope="module")
+def fsq_building(tmp_path_factory):
+    """Two cafes at the same spot, and a closed one alone in the next district."""
+    from product.tests.test_place_reads import CAFE, EDITION
+
+    def cafes(rows):
+        opened = dict(
+            rows[0],
+            fsq_place_id="INVENTED-open",
+            name="INVENTED Open",
+            name_ar=None,
+            date_closed=None,
+            category_ids=CAFE,
+            category_labels="INVENTED Cafe",
+            source_release=EDITION,
+            lat=Decimal(str(SPOT[0])),
+            lon=Decimal(str(SPOT[1])),
+        )
+        closed = dict(
+            opened,
+            fsq_place_id="INVENTED-closed",
+            name="INVENTED Closed",
+            date_closed=date(2099, 1, 1),
+        )
+        former = dict(
+            closed,
+            fsq_place_id="INVENTED-former",
+            name="INVENTED Former",
+            date_closed=date(2026, 2, 1),
+            lat=Decimal(str(NEIGHBOUR[0])),
+            lon=Decimal(str(NEIGHBOUR[1])),
+        )
+        return [opened, closed, former]
+
+    change = tables_with({"pub_place": lambda rows: [], "pub_place_fsq": cafes})
+    folder = tmp_path_factory.mktemp("fsq-building")
+    with world(folder, lambda tables: change(widen(tables))) as held:
         yield held
 
 
@@ -767,6 +812,84 @@ def test_h4_the_same_shop_in_both_tables_has_two_sources_and_two_counts(client):
     for count in slot["counts"]:
         assert facts[count["fact_id"]]["unit"] == "count"
         assert facts[count["fact_id"]]["geography"]["kind"] == "area_shape"
+
+
+@pytest.mark.parametrize(
+    "point, expected", [(SPOT, ["public_places:INVENTED-open"]), (NEIGHBOUR, [])]
+)
+def test_fsq_card_counts_and_lists_only_open_places(fsq_building, point, expected):
+    here, facts = here_of(Client(fsq_building[0]), point)
+    places = here["places"]
+    assert {
+        count["table"]: facts[count["fact_id"]]["value"] for count in places["counts"]
+    } == {"pub_place": 0, "pub_place_fsq": len(expected)}
+    assert [item["key"] for item in places["items"]] == expected
+    distances = [facts[item["distance_fact_id"]] for item in places["items"]]
+    assert [fact["unit"] for fact in distances] == ["metres"] * len(expected)
+    assert [item["key"] for item in here["building"]["places"]] == expected
+
+
+def test_fsq_card_count_is_of_the_listed_rows_not_of_the_snapshot(
+    fsq_building, monkeypatch
+):
+    """An invented snapshot still names a closed place; the count does not."""
+    from eii_product.tools import point_here
+
+    real = point_here._point_feature_ids
+    seen = []
+
+    def stale(layers, outline):
+        inside = real(layers, outline)
+        if "public_places" not in layers:  # the unreviewed rows, not the map
+            return inside
+        held = (*inside["public_places"], "public_places:INVENTED-closed")
+        seen.append(sorted(held))
+        return {**inside, "public_places": held}
+
+    monkeypatch.setattr(point_here, "_point_feature_ids", stale)
+    here, facts = here_of(Client(fsq_building[0]), SPOT)
+    assert seen == [["public_places:INVENTED-closed", "public_places:INVENTED-open"]]
+    places = here["places"]
+    assert {
+        count["table"]: facts[count["fact_id"]]["value"] for count in places["counts"]
+    } == {"pub_place": 0, "pub_place_fsq": 1}
+    assert [item["key"] for item in places["items"]] == ["public_places:INVENTED-open"]
+
+
+@pytest.fixture
+def fsq_read(fsq_building):
+    app, store, _, _ = fsq_building
+    name = "point_here_places_fsq"
+    params = {"fsq_place_id": ["INVENTED-open", "INVENTED-closed"]}
+    result = store.fetch(PACKAGED.lookup(name), params)
+    return app.state.release_mount, StoreRead(name, params, result)
+
+
+def test_fsq_keyed_read_agrees_with_the_mounted_rows(fsq_read):
+    mount, read = fsq_read
+    assert [row[0] for row in read.result.rows] == ["INVENTED-open"]
+    refuse_other_rows([read], mount.rows, mount.point_columns)
+
+
+@pytest.mark.parametrize("fault", ["missing", "changed", "extra", "closed"])
+def test_fsq_comparison_refuses_wrong_rows(fsq_read, fault):
+    mount, read = fsq_read
+    held = {r["fsq_place_id"]: r for r in mount.rows["pub_place_fsq"]}
+    opened = held["INVENTED-open"]
+    rows = {
+        "missing": [],
+        "changed": [dict(opened, name="INVENTED Changed")],
+        "extra": [opened, dict(opened, fsq_place_id="INVENTED-extra")],
+        "closed": [opened, held["INVENTED-closed"]],
+    }[fault]
+    result = read.result
+    wrong = replace(
+        result, rows=tuple(tuple(r[c] for c in result.columns) for r in rows)
+    )
+    with pytest.raises(ValueError, match=r"^chain_refused$"):
+        refuse_other_rows(
+            [replace(read, result=wrong)], mount.rows, mount.point_columns
+        )
 
 
 def _metres(point, row):
@@ -2005,3 +2128,121 @@ def test_a_changed_price_is_refused_in_every_order(homes, monkeypatch, order, fa
     response = ask(visitor, pin)
     assert response.status_code == 500
     assert response.json()["error"]["message_key"] == "chain_refused"
+
+
+def _wkb_ring(ring):
+    chunks = [
+        struct.pack("<BI", 1, 3),
+        struct.pack("<I", 1),
+        struct.pack("<I", len(ring)),
+    ]
+    for longitude, latitude in ring:
+        chunks.append(struct.pack("<dd", longitude, latitude))
+    return b"".join(chunks)
+
+
+# Invented neighbouring municipalities. Longitude, latitude.
+_MUNI_A_CLEAN = (
+    (0.0, 0.0),
+    (2.0, 0.0),
+    (2.0, 0.8),
+    (1.5, 0.8),
+    (1.5, 1.2),
+    (2.0, 1.2),
+    (2.0, 2.0),
+    (0.0, 2.0),
+    (0.0, 0.0),
+)
+_MUNI_A_DOUBLED = (
+    (0.0, 0.0),
+    (2.0, 0.0),
+    (2.0, 0.0),
+    (2.0, 0.8),
+    (1.5, 0.8),
+    (1.5, 1.2),
+    (2.0, 1.2),
+    (2.0, 2.0),
+    (0.0, 2.0),
+    (0.0, 0.0),
+)
+_MUNI_B = ((1.5, 0.8), (2.0, 0.8), (2.0, 1.2), (1.5, 1.2), (1.5, 0.8))
+_IN_B = (1.0, 1.75)
+_IN_A = (1.0, 0.5)
+_OTHER = "2"
+_LICENCE_B = 7
+
+
+def _two_municipalities(first):
+    def change(tables):
+        widened = widen(tables)
+        changed = []
+        for table in widened:
+            rows = list(table.rows)
+            if table.name == "municipality":
+                first_row = {**rows[0], "geometry": _wkb_ring(first)}
+                second = {
+                    **rows[0],
+                    "municipality_code": _OTHER,
+                    "geometry": _wkb_ring(_MUNI_B),
+                }
+                rows = [first_row, second]
+            elif table.name == "pub_licence_active":
+                rows = [
+                    *rows,
+                    {
+                        **rows[0],
+                        "municipality_code": _OTHER,
+                        "activity_code": "invented-act-a",
+                        "period": "2025-05",
+                        "active_count": _LICENCE_B,
+                    },
+                ]
+            elif table.name == "pub_population_municipality":
+                rows = [
+                    *rows,
+                    {**rows[0], "municipality_code": _OTHER},
+                ]
+            elif table.name == "pub_building_permits":
+                rows = [
+                    *rows,
+                    {**rows[0], "municipality_code": _OTHER},
+                ]
+            changed.append(_rows(table, rows))
+        return tuple(changed)
+
+    return change
+
+
+def _municipality_licences(here, facts, code):
+    slot = here["municipality"]
+    held = [area for area in slot["areas"] if area["key"] == "municipality:" + code]
+    assert len(held) == 1
+    return value_of(facts, held[0]["licences"]["fact_id"])[0]
+
+
+def test_t8_a_doubled_corner_does_not_name_the_neighbour(tmp_path):
+    """T8: the notch point names only the second municipality."""
+    with world(tmp_path, change=_two_municipalities(_MUNI_A_DOUBLED)) as held:
+        client = Client(held[0])
+        here, facts = here_of(client, _IN_B)
+        slot = here["municipality"]
+        assert slot["keys"] == ["municipality:" + _OTHER]
+        assert "municipality:" + MUNI not in slot["keys"]
+        assert _municipality_licences(here, facts, _OTHER) == _LICENCE_B
+        here_a, facts_a = here_of(client, _IN_A)
+        assert here_a["municipality"]["keys"] == ["municipality:" + MUNI]
+        assert _municipality_licences(here_a, facts_a, MUNI) == 42
+
+
+def test_t8_clean_neighbouring_municipalities(tmp_path):
+    """T8 clean outlines: green on the base."""
+    with world(tmp_path, change=_two_municipalities(_MUNI_A_CLEAN)) as held:
+        client = Client(held[0])
+        here, facts = here_of(client, _IN_B)
+        slot = here["municipality"]
+        assert slot["keys"] == ["municipality:" + _OTHER]
+        assert "municipality:" + MUNI not in slot["keys"]
+        assert _municipality_licences(here, facts, _OTHER) == _LICENCE_B
+        here_a, facts_a = here_of(client, _IN_A)
+        assert here_a["municipality"]["keys"] == ["municipality:" + MUNI]
+        assert _municipality_licences(here_a, facts_a, MUNI) == 42

@@ -2,12 +2,19 @@
 
 from __future__ import annotations
 
+from collections.abc import Mapping
 from datetime import date
 from decimal import Decimal
 from pathlib import Path
 from typing import Any
 
-from eii_product.store.protocol import QueryResult, StoreRefusal
+from eii_product.assistant.playbooks.engine import UnregisteredShapes
+from eii_product.store.protocol import (
+    EngineName,
+    QueryResult,
+    StoreHealth,
+    StoreRefusal,
+)
 from eii_product.store.registry import PACKAGED, require_query
 from eii_product.tools.make_area import MakeAreaContext
 
@@ -40,17 +47,12 @@ ORIGINS_2025 = (
 
 
 def context() -> MakeAreaContext:
-    class NoShapes:
-        def find(self, shape_id: str) -> None:
-            del shape_id
-            return None
-
     return MakeAreaContext(
         RELEASE,
         "public_only",
         None,
         PACKAGED,
-        NoShapes(),
+        UnregisteredShapes(),
         Path("."),
         hosting_off=frozenset(),
     )
@@ -265,13 +267,19 @@ class InventedStore:
     def __init__(
         self,
         tables: dict[str, list[dict[str, Any]]] | None = None,
-        engine: str = "embedded",
+        engine: EngineName = "embedded",
     ) -> None:
         self.tables = base_tables() if tables is None else tables
         self.engine = engine
         self.release_id = RELEASE
 
-    def fetch(self, query: object, params: dict[str, Any]) -> QueryResult:
+    def ping(self, timeout_s: float) -> StoreHealth:
+        raise AssertionError("unexpected store probe")
+
+    def close(self) -> None:
+        raise AssertionError("unexpected store close")
+
+    def fetch(self, query: object, params: Mapping[str, Any]) -> QueryResult:
         spec = require_query(PACKAGED, query)
         name = spec.name
         if name == "public_release_manifest":

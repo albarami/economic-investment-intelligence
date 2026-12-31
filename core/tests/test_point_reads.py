@@ -1143,6 +1143,145 @@ def test_a_kept_outline_answers_as_the_plain_test_with_its_hole() -> None:
     assert True in answers and False in answers
 
 
+# Invented outlines: equal corners in a row. Rings are (latitude, longitude).
+_DOUBLED_TRIANGLE = (((0.0, 0.0), (2.0, 0.0), (2.0, 0.0), (0.0, 2.0), (0.0, 0.0)),)
+_CLEAN_TRIANGLE = (((0.0, 0.0), (2.0, 0.0), (0.0, 2.0), (0.0, 0.0)),)
+_SQUARE = ((0.0, 0.0), (4.0, 0.0), (4.0, 4.0), (0.0, 4.0), (0.0, 0.0))
+_HOLE = ((1.0, 1.0), (1.0, 3.0), (3.0, 3.0), (3.0, 1.0), (1.0, 1.0))
+_HOLE_DOUBLED = ((1.0, 1.0), (1.0, 3.0), (1.0, 3.0), (3.0, 3.0), (3.0, 1.0), (1.0, 1.0))
+_TWO_CORNERS = (((0.0, 0.0), (0.0, 0.0), (2.0, 2.0), (0.0, 0.0)),)
+_HOLE_TWO_CORNERS = ((1.0, 1.0), (1.0, 1.0), (3.0, 3.0), (1.0, 1.0))
+
+
+def _held(point: tuple[float, float], rings: object) -> tuple[str, ...]:
+    return zone_of_point(point, [_zone("inv-zone-a", rings)]).keys
+
+
+def test_a_doubled_corner_keeps_the_triangle_answers() -> None:
+    """T1: a corner twice in a row gives the answers of the clean triangle."""
+    assert _held((1.5, 1.5), _DOUBLED_TRIANGLE) == ()
+    assert _held((0.5, 0.5), _DOUBLED_TRIANGLE) == ("inv-zone-a",)
+    on_edge = zone_of_point((1.0, 1.0), [_zone("inv-zone-a", _DOUBLED_TRIANGLE)])
+    assert on_edge.keys == ("inv-zone-a",)
+    assert _held((1.5, 1.5), _CLEAN_TRIANGLE) == ()
+    assert _held((0.5, 0.5), _CLEAN_TRIANGLE) == ("inv-zone-a",)
+    assert _held((1.0, 1.0), _CLEAN_TRIANGLE) == ("inv-zone-a",)
+
+
+def test_a_hole_with_a_doubled_corner_stays_a_hole() -> None:
+    """T2: the hole is out, its edge is in, the ground around it is in."""
+    rings = (_SQUARE, _HOLE_DOUBLED)
+    clean = (_SQUARE, _HOLE)
+    for outline in (rings, clean):
+        assert _held((2.0, 2.0), outline) == ()
+        assert _held((1.0, 2.0), outline) == ("inv-zone-a",)
+        assert _held((0.5, 0.5), outline) == ("inv-zone-a",)
+    parts = (
+        (_box(10.0, 10.0, 11.0, 11.0),),
+        rings,
+    )
+    row = [_zone("inv-zone-a", parts)]
+    assert _multipart((2.0, 2.0), row).keys == ()
+    assert _multipart((1.0, 2.0), row).keys == ("inv-zone-a",)
+    assert _multipart((0.5, 0.5), row).keys == ("inv-zone-a",)
+
+
+def test_a_corner_three_times_and_doubled_at_the_close() -> None:
+    """T3: three equal corners, and a doubled close, match the clean outline."""
+    thrice = (((0.0, 0.0), (2.0, 0.0), (2.0, 0.0), (2.0, 0.0), (0.0, 2.0), (0.0, 0.0)),)
+    closed_twice = ((*_SQUARE, (0.0, 0.0)),)
+    assert _held((1.5, 1.5), thrice) == _held((1.5, 1.5), _CLEAN_TRIANGLE) == ()
+    assert _held((0.5, 0.5), thrice) == _held((0.5, 0.5), _CLEAN_TRIANGLE)
+    assert _held((5.0, 5.0), closed_twice) == _held((5.0, 5.0), (_SQUARE,)) == ()
+    assert _held((2.0, 2.0), closed_twice) == _held((2.0, 2.0), (_SQUARE,))
+
+
+def test_an_outline_closed_twice_is_the_clean_outline() -> None:
+    """The close stands twice in a row: in a triangle, whose box is wider, and a hole."""
+    triangle = ((*_CLEAN_TRIANGLE[0], _CLEAN_TRIANGLE[0][-1]),)
+    assert _held((1.5, 1.5), triangle) == _held((1.5, 1.5), _CLEAN_TRIANGLE) == ()
+    assert _held((0.5, 0.5), triangle) == ("inv-zone-a",)
+    hole = (_SQUARE, (*_HOLE, _HOLE[-1]))
+    assert _held((2.0, 2.0), hole) == _held((2.0, 2.0), (_SQUARE, _HOLE)) == ()
+    assert _held((0.5, 0.5), hole) == ("inv-zone-a",)
+
+
+def test_a_doubled_corner_keeps_overlap_and_a_shared_edge() -> None:
+    """T4: overlap keeps both keys; a genuine shared edge stays shared."""
+    left = (((0.0, 0.0), (0.0, 2.0), (2.0, 2.0), (2.0, 2.0), (2.0, 0.0), (0.0, 0.0)),)
+    right = (((0.0, 1.0), (0.0, 3.0), (2.0, 3.0), (2.0, 1.0), (0.0, 1.0)),)
+    overlap = zone_of_point(
+        (1.0, 1.5),
+        [_zone("inv-zone-a", left), _zone("inv-zone-b", right)],
+    )
+    assert overlap.keys == ("inv-zone-a", "inv-zone-b")
+    assert overlap.shared_edge is False
+    triangle = _DOUBLED_TRIANGLE
+    neighbour = (((1.2, 1.2), (1.2, 1.8), (1.8, 1.8), (1.8, 1.2), (1.2, 1.2)),)
+    boxed = zone_of_point(
+        (1.5, 1.5),
+        [_zone("inv-zone-a", triangle), _zone("inv-zone-b", neighbour)],
+    )
+    assert boxed.keys == ("inv-zone-b",)
+    assert boxed.shared_edge is False
+    east = (((0.0, 2.0), (0.0, 4.0), (2.0, 4.0), (2.0, 2.0), (0.0, 2.0)),)
+    shared = zone_of_point(
+        (1.0, 2.0),
+        [_zone("inv-zone-a", left), _zone("inv-zone-c", east)],
+    )
+    assert shared.keys == ("inv-zone-a", "inv-zone-c")
+    assert shared.shared_edge is True
+
+
+def test_fewer_than_three_different_corners_refuse() -> None:
+    """T5: two different corners, outer or hole, refuse position_invalid."""
+    with pytest.raises(ValueError, match="position_invalid") as outer:
+        zone_of_point((1.0, 1.0), [_zone("inv-zone-a", _TWO_CORNERS)])
+    assert str(outer.value) == "position_invalid"
+    with pytest.raises(ValueError, match="position_invalid") as hole:
+        zone_of_point(
+            (0.5, 0.5),
+            [_zone("inv-zone-a", (_SQUARE, _HOLE_TWO_CORNERS))],
+        )
+    assert str(hole.value) == "position_invalid"
+    with pytest.raises(ValueError, match="position_invalid") as checked:
+        point_reads.check_outline(_TWO_CORNERS)
+    assert str(checked.value) == "position_invalid"
+    with pytest.raises(ValueError, match="position_invalid") as checked_hole:
+        point_reads.check_outline((_SQUARE, _HOLE_TWO_CORNERS))
+    assert str(checked_hole.value) == "position_invalid"
+
+
+def _long_triangle(corners: int) -> tuple[tuple[float, float], ...]:
+    """A triangle whose box holds (1.5, 1.5) and whose inside does not."""
+    steps = corners - 3
+    base = tuple((0.0, 2.0 * step / steps) for step in range(steps))
+    return (*base, (0.0, 2.0), (2.0, 0.0), (0.0, 0.0))
+
+
+def test_a_long_outline_with_a_doubled_corner_keeps_the_answer() -> None:
+    """T6: the kept form of a long outline with a doubled corner."""
+    long = _long_triangle(256)
+    doubled = (long[0], long[0], *long[1:])
+    assert len(doubled) >= 256
+    rings = (doubled,)
+    point_reads.check_outline(rings)
+    assert _held((1.5, 1.5), rings) == ()
+    assert _held((0.25, 0.25), rings) == ("inv-zone-a",)
+    assert _held((1.5, 1.5), (long,)) == ()
+    assert _held((3.0, 3.0), rings) == ()
+
+
+def test_two_corners_taken_in_turn_are_no_outline() -> None:
+    """Two corners in turn, none twice in a row: refused, outer and hole."""
+    in_turn = ((1.0, 1.0), (3.0, 3.0), (1.0, 1.0), (3.0, 3.0), (1.0, 1.0))
+    for rings in ((in_turn,), (in_turn[:-1],), (_SQUARE, in_turn)):
+        with pytest.raises(ValueError, match="position_invalid"):
+            point_reads.check_outline(rings)
+        with pytest.raises(ValueError, match="position_invalid"):
+            zone_of_point((0.5, 0.5), [_zone("inv-zone-a", rings)])
+
+
 def _outline_corner(value: object, ring_index: int, vertex_index: int, axis: int):
     rings = [list(_box(-3.0, -3.0, 3.0, 3.0)), list(_box(-2.0, -2.0, 2.0, 2.0))]
     vertex = list(rings[ring_index][vertex_index])

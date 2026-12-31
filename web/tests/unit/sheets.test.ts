@@ -460,6 +460,52 @@ for (const key of Object.keys(read) as Key[]) {
   });
 }
 
+it.each(['country_year', 'year', 'municipality', 'age', 'age_sex'])(
+  'admits only the two source refusals for a dated residents %s figure',
+  async (kind) => {
+    const p = refused(ages);
+    const period = '2025';
+    const code = kind === 'year' ? '1' : undefined;
+    const local = kind === 'year' || kind === 'municipality';
+    const byAge = kind === 'age' || kind === 'age_sex';
+    Object.assign(p.payload, {
+      municipality_code: code ?? null,
+      period,
+      age_period: period,
+      sex_period: period,
+    });
+    p.entries.splice(0, p.entries.length, {
+      kind,
+      period,
+      status: 'NO_DATA',
+      ...(local ? { municipality_code: '1' } : {}),
+      ...(byAge ? { age_group: '0 +' } : {}),
+      ...(kind === 'age_sex' ? { sex: 'female' } : {}),
+    });
+    p.mount();
+    for (const reason of ['chain_refused', 'source_missing']) {
+      p.entries[0]!.reason_key = reason;
+      expect((await api!.loadResidents(code)).payload).toEqual(p.payload);
+      for (const bad of ['unknown', reason + '_extra', '', null, [reason]]) {
+        p.entries[0]!.reason_key = bad;
+        await expect(api!.loadResidents(code)).rejects.toThrow(/^reason$/);
+      }
+    }
+  },
+);
+
+it('refuses source_missing on a whole publication and on a pay figure', async () => {
+  const p = refused(ages);
+  p.entries[0]!.reason_key = 'source_missing';
+  p.mount();
+  await expect(api!.loadResidents()).rejects.toThrow(/^reason$/);
+  const s = salaries(null, 'chain_refused');
+  s.mount();
+  expect((await api!.loadPay()).payload).toEqual(s.payload);
+  s.entries.at(-1)!.reason_key = 'source_missing';
+  await expect(api!.loadPay()).rejects.toThrow(/^reason$/);
+});
+
 it('T2 binds the chosen municipality and occupation and permits only exact repeats', async () => {
   const town = residents('SYN-m1');
   town.mount();

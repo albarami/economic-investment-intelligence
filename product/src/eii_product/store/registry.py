@@ -437,6 +437,7 @@ def _contract_table(table: dict[str, object]) -> ContractTable:
     if not isinstance(columns, list) or not columns:
         raise StoreRefusal("query header invalid")
     parsed_columns: list[ContractColumn] = []
+    known: set[str] = set()
     for column in columns:
         if not isinstance(column, dict):
             raise StoreRefusal("query header invalid")
@@ -451,8 +452,10 @@ def _contract_table(table: dict[str, object]) -> ContractTable:
             or type(nullable) is not bool
         ):
             raise StoreRefusal("query header invalid")
+        if column_name in known:
+            raise StoreRefusal("query header invalid")
+        known.add(column_name)
         parsed_columns.append(ContractColumn(column_name, type_name, nullable))
-    known = {column.name for column in parsed_columns}
     if any(item not in known for item in key):
         raise StoreRefusal("query header invalid")
     return ContractTable(name, anchor, tuple(key), tuple(parsed_columns))

@@ -4,5 +4,5 @@
 -- order: fsq_place_id
 SELECT p.fsq_place_id, p.name, p.name_ar, p.category_ids, p.lon, p.lat, p.source_id
 FROM pub_place_fsq AS p
-WHERE p.category_ids = ANY(:category_ids)
+WHERE p.category_ids = ANY(:category_ids) AND p.date_closed IS NULL
 ORDER BY p.fsq_place_id ASC NULLS LAST

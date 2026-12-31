@@ -1,4 +1,8 @@
-import { loadResidents, type Resident } from '../../../api/sheets';
+import {
+  loadResidents,
+  type Resident,
+  type Residents,
+} from '../../../api/sheets';
 import { text } from '../../../i18n';
 import type { AnswerPartProps } from '../contract';
 import { municipalityOf } from './choices';
@@ -32,9 +36,10 @@ export function ResidentsPart(props: AnswerPartProps) {
       <div className="sheet-filters">
         <TownPicker props={props} all={false} />
       </div>
-      <Read
+      <Read<Residents>
         key={town ?? 'country'}
-        load={() => loadResidents(town)}
+        residents
+        load={loadResidents.bind(null, town)}
         language={language}
         onOpen={onOpen}
       >

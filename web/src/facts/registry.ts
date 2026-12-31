@@ -48,6 +48,8 @@ export type ComparisonGap =
   | 'chain_refused';
 
 export interface FactRegistry {
+  /** A still-loading card can withdraw every chain, including an open one. */
+  withdrawn?: AbortSignal;
   /** Only the drawer of a national mean may show the other publication. */
   payComparison?: { nationalId: string; period: string } & (
     { factId: string } | { reason: ComparisonGap }

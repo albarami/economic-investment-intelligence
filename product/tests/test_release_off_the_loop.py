@@ -5,10 +5,14 @@ from __future__ import annotations
 import asyncio
 import gc
 import hashlib
+import json
 import threading
+from dataclasses import replace
 from types import SimpleNamespace
 from unittest.mock import patch
+from uuid import UUID
 
+import public_release_fixture as fixture
 import pytest
 from product.tests.public_http_support import Client
 from product.tests.public_opening_server import build_fixture_app
@@ -41,10 +45,33 @@ from eii_product.ledger.local import LocalLedger
 RELEASE_PLACES = 4
 
 
+def with_the_closed_place(tables):
+    """The stored bytes name the release whose one shared place has closed."""
+    return tuple(
+        replace(
+            table,
+            rows=tuple(
+                {
+                    **row,
+                    **{
+                        column.name: fixture._value(table.name, column)
+                        for column in table.columns
+                        if column.name in {"name_ar", "date_closed"}
+                    },
+                }
+                for row in table.rows
+            ),
+        )
+        if table.name == "pub_place_fsq"
+        else table
+        for table in tables
+    )
+
+
 @pytest.fixture(scope="module")
 def served(tmp_path_factory):
     work = tmp_path_factory.mktemp("release-off-loop")
-    app, store, ledger = build_fixture_app(work, work / "web")
+    app, store, ledger = build_fixture_app(work, work / "web", with_the_closed_place)
     yield SimpleNamespace(
         app=app, store=store, ledger=ledger, mount=app.state.release_mount
     )
@@ -54,7 +81,9 @@ def served(tmp_path_factory):
 
 @pytest.fixture
 def fresh(tmp_path):
-    app, store, ledger = build_fixture_app(tmp_path, tmp_path / "web")
+    app, store, ledger = build_fixture_app(
+        tmp_path, tmp_path / "web", with_the_closed_place
+    )
     yield SimpleNamespace(
         app=app, store=store, ledger=ledger, mount=app.state.release_mount
     )
@@ -63,12 +92,25 @@ def fresh(tmp_path):
 
 
 def refusal_of(response):
+    """The refusal without its own id; its bytes, id and length are proved here."""
     error = dict(response.json()["error"])
-    error.pop("error_id")
+    error_id = error.pop("error_id")
+    assert str(UUID(error_id)) == error_id
+    assert UUID(error_id).version == 4
+    # Only the id differs between two answers: every other byte is written out.
+    body = {"code": error["code"], "message_key": error["message_key"]}
+    whole = {"error": {**body, "error_id": error_id}}
+    assert response.content == json.dumps(whole, separators=(",", ":")).encode()
+    assert response.headers["content-length"] == str(len(response.content))
     headers = {
         key: value for key, value in response.headers.items() if key != "content-length"
     }
     return response.status_code, headers, error
+
+
+def not_there(key="not_found"):
+    """The one right refusal of what is not there: status, headers and words."""
+    return 404, REFUSAL_HEADERS, {"code": "NOT_FOUND", "message_key": key}
 
 
 class HeldFetch:
@@ -106,6 +148,7 @@ def test_plain_page_answers_while_store_is_held(served):
     """T1: GET / answers while a worker holds the store; release and lineage wait."""
     client = Client(served.app)
     assert client.get("/api/layers/parcels").status_code == 200
+    plain = client.get("/")
     held = HeldFetch(served.store.fetch)
 
     async def scene():
@@ -138,7 +181,13 @@ def test_plain_page_answers_while_store_is_held(served):
 
     with patch.object(served.store, "fetch", held):
         page, release, lineage, worker = on_one_loop(scene)
-    assert page.status_code in {200, 404}
+    if plain.status_code == 200:
+        assert plain.content
+        assert (page.status_code, page.content) == (200, plain.content)
+        assert page.headers == plain.headers
+    else:
+        assert refusal_of(plain) == not_there("asset_missing")
+        assert refusal_of(page) == not_there("asset_missing")
     assert (release.status_code, release.content) == (200, GOOD_RELEASE_BODY)
     assert (lineage.status_code, lineage.content) == (200, GOOD_LINEAGE_BODY)
     assert worker.status_code == 200
@@ -260,7 +309,11 @@ def test_a_wrong_request_is_refused_without_the_mount(served, monkeypatch):
     called = []
     monkeypatch.setattr(served.mount, "summary", lambda: called.append("summary") or {})
     refused = Client(served.app).get("/api/release?extra=INVENTED")
-    assert refused.status_code == 422
+    assert refusal_of(refused) == (
+        422,
+        REFUSAL_HEADERS,
+        {"code": "INVALID_ARGUMENT", "message_key": "invalid_argument"},
+    )
     assert called == []
 
 
@@ -309,7 +362,7 @@ def test_a_cancelled_request_is_observed(fresh, monkeypatch, route, fails):
     nxt = Client(fresh.app).get("/api/release")
     assert type(ended) is asyncio.CancelledError
     assert errors == [], "a cancelled worker's error was not retrieved"
-    assert nxt.status_code == 200
+    assert (nxt.status_code, nxt.content) == (200, GOOD_RELEASE_BODY)
 
 
 @pytest.mark.parametrize("route", ["release", "lineage"])
@@ -453,12 +506,11 @@ def test_a_chain_opened_beside_a_register_is_one_right_answer(served):
         registered, opened = on_one_loop(scene)
     assert held.threads and held.loop not in held.threads, "chain opened on the loop"
     assert registered.status_code == 200
-    assert opened.status_code in {200, 404}
     if opened.status_code == 200:
+        assert opened.headers == GOOD_LINEAGE_HEADERS
         assert opened.content == GOOD_LINEAGE_BODY
-        assert opened.json()["fact_id"] == FACT_ID
     else:
-        assert opened.json()["error"]["code"] == "NOT_FOUND"
+        assert refusal_of(opened) == not_there()
     later = client.get("/api/facts/" + FACT_ID + "/lineage")
     assert later.status_code == 200
     assert later.content == GOOD_LINEAGE_BODY
@@ -472,6 +524,10 @@ def test_a_chain_opened_beside_a_dropped_session_is_one_right_answer(served):
     events = owner.get(started.json()["events_url"]).text
     fact_id = events.split('"fact_id":"', 1)[1].split('"', 1)[0]
     seat = owner.cookies["eii_session"]
+    # The same question before the seat is dropped gives the old answer, whole.
+    right = on_one_loop(lambda: _lineage_with_cookie(served.app, fact_id, seat))
+    assert right.status_code == 200
+    assert right.json()["fact_id"] == fact_id
     held = Held(served.mount.opened)
 
     async def scene():
@@ -484,12 +540,11 @@ def test_a_chain_opened_beside_a_dropped_session_is_one_right_answer(served):
     with patch.object(served.mount, "opened", held):
         opened = on_one_loop(scene)
     assert held.threads and held.loop not in held.threads, "chain opened on the loop"
-    assert opened.status_code in {200, 404}
     if opened.status_code == 200:
-        assert opened.json()["fact_id"] == fact_id
-        assert "lineage" in opened.json()
+        assert opened.headers == right.headers
+        assert opened.content == right.content
     else:
-        assert opened.json()["error"]["code"] == "NOT_FOUND"
+        assert refusal_of(opened) == not_there()
 
 
 async def _lineage_with_cookie(app, fact_id, seat):

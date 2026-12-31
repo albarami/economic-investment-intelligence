@@ -2,20 +2,34 @@
 
 import asyncio
 import json
+from collections.abc import Mapping, Sequence
 from http.cookies import SimpleCookie
 from types import SimpleNamespace
+from typing import Any, Self
 from urllib.parse import unquote, urlsplit
+
+from starlette.types import ASGIApp, Message, Scope
+
+from eii_product.store.protocol import QueryResult
+from eii_product.store.registry import QueryName
 
 
 class Client:
-    def __init__(self, app):
+    def __init__(self, app: ASGIApp) -> None:
         self.app = app
-        self.cookies = {}
+        self.cookies: dict[str, str] = {}
 
-    def get(self, path, headers=None):
+    def get(self, path: str, headers: dict[str, str] | None = None) -> SimpleNamespace:
         return self.request("GET", path, headers=headers)
 
-    def post(self, path, *, json=None, content=None, headers=None):
+    def post(
+        self,
+        path: str,
+        *,
+        json: object = None,
+        content: bytes | None = None,
+        headers: dict[str, str] | None = None,
+    ) -> SimpleNamespace:
         encoded = (
             __import__("json").dumps(json).encode() if content is None else content
         )
@@ -26,19 +40,25 @@ class Client:
             {"Content-Type": "application/json", **(headers or {})},
         )
 
-    def request(self, method, path, body=b"", headers=None):
-        async def run():
-            sent = []
+    def request(
+        self,
+        method: str,
+        path: str,
+        body: bytes = b"",
+        headers: dict[str, str] | None = None,
+    ) -> SimpleNamespace:
+        async def run() -> SimpleNamespace:
+            sent: list[Message] = []
             received = False
 
-            async def receive():
+            async def receive() -> Message:
                 nonlocal received
                 if not received:
                     received = True
                     return {"type": "http.request", "body": body, "more_body": False}
-                await asyncio.Event().wait()
+                return await asyncio.Future[Message]()
 
-            async def send(message):
+            async def send(message: Message) -> None:
                 sent.append(message)
 
             split = urlsplit(path)
@@ -47,7 +67,7 @@ class Client:
                 fields["cookie"] = "; ".join(
                     f"{k}={v}" for k, v in self.cookies.items()
                 )
-            scope = dict(
+            scope: Scope = dict(
                 type="http",
                 asgi={"version": "3.0", "spec_version": "2.3"},
                 http_version="1.1",
@@ -81,10 +101,10 @@ class Client:
 
         return asyncio.run(run())
 
-    def __enter__(self):
+    def __enter__(self) -> Self:
         return self
 
-    def __exit__(self, *args):
+    def __exit__(self, *args: object) -> None:
         pass
 
 
@@ -113,10 +133,12 @@ class AreaStore:
     engine = "embedded"
     release_id = "ab" * 32
 
-    def __init__(self):
+    def __init__(self) -> None:
         from public_release_fixture import _cards_tables
 
-        self.tables = {table.name: table.rows for table in _cards_tables()}
+        self.tables: dict[str, Sequence[Mapping[str, Any]]] = {
+            table.name: table.rows for table in _cards_tables()
+        }
         # The sealed table list a mounted release reads (public_release_manifest).
         self.tables["release_manifest"] = [
             {
@@ -128,9 +150,8 @@ class AreaStore:
             for name, rows in sorted(self.tables.items())
         ]
 
-    def fetch(self, query, params):
+    def fetch(self, query: QueryName, params: Mapping[str, object]) -> QueryResult:
         from eii_product.store.normalise import hold_geometry
-        from eii_product.store.protocol import QueryResult
 
         if query.name == "make_area_municipalities":
             return QueryResult(

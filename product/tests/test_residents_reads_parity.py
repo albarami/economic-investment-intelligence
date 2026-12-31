@@ -50,6 +50,7 @@ def test_t6_t9_packaged_age_queries_keep_residents_only(tmp_path):
                 + table
                 + " (municipality_code VARCHAR, period VARCHAR, age_group VARCHAR, indicator VARCHAR, value DECIMAL(18,4), unit VARCHAR"
                 + sex
+                + ", source_id VARCHAR"
                 + ")"
             )
             for indicator in ("residents", "employed"):
@@ -58,6 +59,7 @@ def test_t6_t9_packaged_age_queries_keep_residents_only(tmp_path):
                     + table
                     + " VALUES ('SYN-m1', '2024', '0', ?, 7, 'persons'"
                     + (", 'female'" if sex else "")
+                    + ", 'SYN-age-file'"
                     + ")",
                     [indicator],
                 )
@@ -68,5 +70,7 @@ def test_t6_t9_packaged_age_queries_keep_residents_only(tmp_path):
             result = store.fetch(spec, {})
             assert len(result.rows) == 1
             assert result.rows[0][result.columns.index("indicator")] == "residents"
+            assert "source_id" in result.columns
+            assert result.rows[0][result.columns.index("source_id")] == "SYN-age-file"
     finally:
         store.close()

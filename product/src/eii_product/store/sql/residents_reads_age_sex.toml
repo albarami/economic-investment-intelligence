@@ -37,3 +37,8 @@ nullable = false
 name = "unit"
 type = "string"
 nullable = false
+
+[[tables.columns]]
+name = "source_id"
+type = "string"
+nullable = false

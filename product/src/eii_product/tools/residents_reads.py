@@ -1,11 +1,17 @@
 """One closed card of the three published municipality resident tables."""
 
 from collections.abc import Mapping
+from dataclasses import dataclass, field
 from typing import Any, cast
 
 from pydantic import Field, ValidationError, field_validator
 
-from eii_core.calc.residents_reads import age_entries, no_data, survey_entries
+from eii_core.calc.residents_reads import (
+    age_entries,
+    no_data,
+    shown_bars,
+    survey_entries,
+)
 from eii_core.facts import Fact
 from eii_product.api.results import PublicResult
 from eii_product.store.parity import ParityCase
@@ -27,6 +33,13 @@ TABLE_OF_KIND = {
     "age": "pub_population_age",
     "age_sex": "pub_population_age_sex",
 }
+
+
+@dataclass(frozen=True)
+class ResidentsResult(PublicResult):
+    """Private contribution sources, keyed by figure rather than lineage."""
+
+    sources: Mapping[str, tuple[str, ...]] = field(default_factory=dict)
 
 
 class ResidentsInput(ClosedInput):
@@ -58,7 +71,9 @@ def _qualifiers(entry: Mapping[str, Any]) -> dict[str, str]:
     }
 
 
-def card_bindings(result: PublicResult) -> list[tuple[Fact, str, dict[str, str]]]:
+def card_bindings(
+    result: PublicResult,
+) -> list[tuple[Fact, str, dict[str, str], tuple[str, ...]]]:
     """Bind the third reference, the share, as strictly as the count reference."""
     entries = cast(list[dict[str, Any]], (result.payload or {}).get("entries", []))
     bound = []
@@ -71,11 +86,58 @@ def card_bindings(result: PublicResult) -> list[tuple[Fact, str, dict[str, str]]
             ),
             None,
         )
-        if entry is None:
+        sources = (
+            result.sources.get(fact.fact_id, ())
+            if isinstance(result, ResidentsResult)
+            else ()
+        )
+        if entry is None or not sources:
             raise ValueError("chain_refused")
         metric = "residents_share" if fact.unit == "percent" else "residents_count"
-        bound.append((fact, metric, _qualifiers(entry)))
+        bound.append((fact, metric, _qualifiers(entry), sources))
     return bound
+
+
+def _contributions(
+    entry: Mapping[str, Any],
+    rows: list[dict[str, Any]],
+    chosen: str | None,
+    municipalities: list[str],
+    *,
+    share: bool,
+) -> tuple[str, ...]:
+    """Only amounts in this sum, or the table-local total of its share.
+
+    A zero is still an operand. Year selection, ranking and bar scale supply
+    no amounts to this figure and therefore no sources here.
+    """
+    municipality = entry.get("municipality_code") or chosen
+    places = [municipality] if municipality else municipalities
+    return tuple(
+        sorted(
+            {
+                row["source_id"]
+                for row in rows
+                if row["municipality_code"] in places
+                and row["period"] == entry["period"]
+                and (
+                    share
+                    or all(
+                        row[key] == entry[key]
+                        for key in ("age_group", "sex")
+                        if key in entry
+                    )
+                )
+            }
+        )
+    )
+
+
+def figure_source_reason(own: tuple[str, ...], declared: list[str]) -> str | None:
+    """A figure needs its own files, all declared for its table."""
+    if not own or not set(own) <= set(declared):
+        return "source_missing"
+    return None
 
 
 def _emit(
@@ -83,17 +145,13 @@ def _emit(
     table: str,
     raw: list[dict[str, Any]],
     chosen: str | None,
-    row_sources: frozenset[str],
+    rows: list[dict[str, Any]],
+    municipalities: list[str],
+    bindings: dict[str, tuple[str, ...]],
 ) -> tuple[list[dict[str, Any]], list[Fact]]:
     try:
         evidence = _chain_or_withhold(store, table)
     except ValueError:
-        evidence = None
-    if evidence is not None and not row_sources <= {
-        line["source_id"] for line in evidence[1] if line["table_name"] == table
-    }:
-        # A row of another source: its value also stands in the sums, the order
-        # and the scale of this part, so the whole part is withheld.
         evidence = None
     entries: list[dict[str, Any]] = []
     facts: list[Fact] = []
@@ -118,14 +176,28 @@ def _emit(
         if municipality is not None:
             caveats.append("whole_municipality")
         emitted: list[Fact] = []
+        contributions: dict[str, tuple[str, ...]] = {
+            slot: _contributions(
+                row, rows, chosen, municipalities, share=slot == "share"
+            )
+            for slot in ("value", "share")
+            if slot in row
+        }
+        source_reason = None
         if evidence is not None:
             ref, lines, sources = evidence
+            declared = [
+                line["source_id"] for line in lines if line["table_name"] == table
+            ]
             for slot, metric, unit in (
                 ("value", "residents_count", "count"),
                 ("share", "residents_share", "percent"),
             ):
                 if slot not in row:
                     continue
+                source_reason = figure_source_reason(contributions[slot], declared)
+                if source_reason is not None:
+                    break
                 fact = build_published(
                     value=row[slot],
                     unit=unit,
@@ -154,7 +226,7 @@ def _emit(
                         if k not in ("bar", "from_age", "to_age")
                     },
                     "status": "NO_DATA",
-                    "reason_key": "chain_refused",
+                    "reason_key": source_reason or "chain_refused",
                 }
             )
             continue
@@ -167,7 +239,9 @@ def _emit(
             }
         )
         facts.extend(emitted)
-    return entries, facts
+        for fact, slot in zip(emitted, contributions, strict=True):
+            bindings[fact.fact_id] = contributions[slot]
+    return shown_bars(raw, entries), facts
 
 
 def run_residents(store: ReleaseStore, args: Mapping[str, Any]) -> PublicResult:
@@ -186,6 +260,7 @@ def run_residents(store: ReleaseStore, args: Mapping[str, Any]) -> PublicResult:
     periods = []
     entries = []
     facts = []
+    bindings: dict[str, tuple[str, ...]] = {}
     for table, query, kind in PUBLICATIONS:
         if table not in held:
             periods.append("")
@@ -197,13 +272,6 @@ def run_residents(store: ReleaseStore, args: Mapping[str, Any]) -> PublicResult:
             )
             continue
         rows = _read(store, query)
-        # The two age tables have no column for a source; the survey names one a row.
-        row_sources = frozenset(
-            row["source_id"]
-            for row in rows
-            if "source_id" in row
-            and row["municipality_code"] in ([chosen] if chosen else municipalities)
-        )
         if kind == "country_year":
             try:
                 period, raw = survey_entries(rows, municipalities, chosen)
@@ -216,11 +284,11 @@ def run_residents(store: ReleaseStore, args: Mapping[str, Any]) -> PublicResult:
             period, raw = age_entries(
                 rows, [chosen] if chosen else municipalities, sex=kind == "age_sex"
             )
-        part, emitted = _emit(store, table, raw, chosen, row_sources)
+        part, emitted = _emit(store, table, raw, chosen, rows, municipalities, bindings)
         periods.append(period)
         entries.extend(part)
         facts.extend(emitted)
-    return PublicResult(
+    return ResidentsResult(
         "residents_sheet",
         "OK" if facts else "NO_DATA",
         store.release_id,
@@ -233,4 +301,5 @@ def run_residents(store: ReleaseStore, args: Mapping[str, Any]) -> PublicResult:
         ),
         facts=tuple(facts),
         reason=None if facts else "missing_input",
+        sources=bindings,
     )

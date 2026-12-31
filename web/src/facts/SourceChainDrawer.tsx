@@ -1,5 +1,5 @@
 /** The registry verifies the entire chain before any citation or figure is drawn. */
-import { useEffect, useRef, type RefObject } from 'react';
+import { useEffect, useLayoutEffect, useRef, type RefObject } from 'react';
 
 import { fragmentField } from '../brief/catalogue';
 import { contextFamilies } from '../cards/public-context-contract';
@@ -61,6 +61,16 @@ export function SourceChainDrawer({
   const dialogRef = useRef<HTMLElement>(null);
   const opened = useRef(false);
   const resolution = registry.resolve(factId);
+  useLayoutEffect(() => {
+    const signal = registry.withdrawn;
+    if (!signal) return;
+    if (signal.aborted) {
+      onClose();
+      return;
+    }
+    signal.addEventListener('abort', onClose);
+    return () => signal.removeEventListener('abort', onClose);
+  }, [registry, onClose]);
   useEffect(() => {
     // Opening takes the focus; a later pass leaves it on the control beside.
     if (!opened.current || document.activeElement !== outside?.current)

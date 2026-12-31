@@ -1,4 +1,6 @@
 import { afterEach, expect, it, vi } from 'vitest';
+import { loadChanges, loadPay } from '../../src/api/sheets';
+import { changes, salaries } from '../support/sheets';
 import { formatFactValue } from '../../src/facts/formatters';
 import {
   hotelsPacket,
@@ -29,6 +31,84 @@ const invent = {
   licence_table: () => licencesPacket(),
   hotel_sheet: () => hotelsPacket(),
 };
+// The other cards still read one chain for each measure and publication.
+const requests = [
+  {
+    name: 'pay_sheet',
+    make: () => salaries(null, 'OK'),
+    read: () => loadPay(),
+    args: {},
+    ids: [
+      'f_8d2315a5e39dc3f78b6d61a3a3a2ae86',
+      'f_c5e2e5452f4bdfb17a63fbba211f8c34',
+      'f_99cb771e3686fc289d6b7bdc68929236',
+    ],
+  },
+  {
+    name: 'licence_changes',
+    make: () => changes(),
+    read: () => loadChanges('restaurants', '1'),
+    args: { trade: 'restaurants', municipality_code: '1' },
+    ids: [
+      'f_7cafb588cc759f1d87159b2f4b15de05',
+      'f_0ddf961d63c06326aee6ccc83e102c1f',
+      'f_16b2c551172334fc11d493520b23dd9b',
+      'f_c60840cf6e9fe8686ebd3520f1a0c652',
+      'f_f5114ac7a8199ccebccbe90c1eb34220',
+    ],
+  },
+  {
+    name: 'imports_sheet',
+    make: invent.imports_sheet,
+    read: loads.imports_sheet,
+    args: { goods: medicine },
+    ids: [
+      'f_6388f1d4270f823e1de7e8e3e8230720',
+      'f_40dc2fd6a7e43a0dd202912f46946b3b',
+    ],
+  },
+  {
+    name: 'licence_table',
+    make: invent.licence_table,
+    read: loads.licence_table,
+    args: { trade: medicine },
+    ids: ['f_6954f8bcc088b98ea32f84ecbcde4b1d'],
+  },
+  {
+    name: 'hotel_sheet',
+    make: invent.hotel_sheet,
+    read: loads.hotel_sheet,
+    args: { indicator: 'occupancy' },
+    ids: [
+      'f_eb8ae0a2b45b526d290eb17d9bb03f61',
+      'f_885c9fdb5f762fc9327859e43dc208f0',
+    ],
+  },
+];
+
+it.each(requests)(
+  'G4 keeps the ordered requests of $name',
+  async ({ name, make, read, args, ids }) => {
+    const fetch = make().mount();
+    await read();
+    const options = { credentials: 'same-origin', redirect: 'error' };
+    const get = { method: 'GET', ...options };
+    expect(fetch.mock.calls).toEqual([
+      [
+        '/api/tools/' + name,
+        {
+          ...options,
+          method: 'POST',
+          headers: { 'content-type': 'application/json' },
+          body: JSON.stringify(args),
+        },
+      ],
+      ['/api/release', get],
+      ...ids.map((id) => ['/api/facts/' + id + '/lineage', get]),
+    ]);
+  },
+);
+
 for (const tool of Object.keys(loads) as (keyof typeof loads)[]) {
   for (const language of ['ar', 'en'] as const)
     it(`T1 ${tool} has exactly the offered rows and ready facts in ${language}`, async () => {
