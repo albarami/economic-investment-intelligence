@@ -6,8 +6,10 @@ the registry may be read.
 
 from __future__ import annotations
 
+import hashlib
 import json
 import os
+import shutil
 import stat
 import traceback
 from dataclasses import MISSING, FrozenInstanceError, fields, replace
@@ -32,7 +34,7 @@ from eii_custodian.worldgen import build, handed_copy
 from eii_custodian.worldgen import start_conditions as start
 from eii_custodian.worldgen.employment.inputs import WorldRefusal
 from eii_custodian.worldgen.handed_sources import read_handed_sources
-from eii_custodian.worldgen.sealed import sha256
+from eii_custodian.worldgen.sealed import SealedWorldError, sha256
 
 ROOT = repository_root(Path(__file__))
 COMMITTED = ROOT / "custodian/worldgen/handed_sources.yaml"
@@ -830,6 +832,107 @@ def test_two_bounds_change_the_identity_of_the_start_files(tmp_path: Path) -> No
     assert "start/handed_sources" in names
     assert names["start/handed_sources"] != other["start/handed_sources"]
     assert build.prepare_world(first).identity != build.prepare_world(second).identity
+
+
+@pytest.mark.parametrize("exchanged", ["body", "folder", "copy", "bytes"])
+def test_a_copy_exchanged_after_the_start_check_is_checked_again(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, exchanged: str
+) -> None:
+    """The start check closes the copy; the record of the files opens it anew."""
+    inputs = request(tmp_path / "kept")
+    copy = inputs.start.sources[0]
+    _index, receipt, body = inputs.source_files[0]
+    whole = build.prepare_world(inputs).identity
+    checked = build.require_start
+
+    def exchange(handed: start.StartInputs) -> None:
+        checked(handed)
+        if exchanged == "bytes":
+            body.write_bytes(bytes(reversed(body.read_bytes())))
+        elif exchanged == "body":
+            body.unlink()
+            body.write_bytes(b"x" * (BOUND + 1))
+        else:
+            moved = copy.folder if exchanged == "copy" else body.parent
+            other = tmp_path / "other"
+            shutil.copytree(moved, other)
+            (other / body.relative_to(moved)).write_bytes(b"x" * (BOUND + 1))
+            moved.rename(tmp_path / "away")
+            moved.symlink_to(other)
+            assert receipt.is_file()
+
+    monkeypatch.setattr(build, "require_start", exchange)
+    with pytest.raises(SealedWorldError, match=r"^RECORD_BINDING$"):
+        build.prepare_world(inputs)
+    assert whole
+
+
+def test_the_record_of_a_copy_opens_none_of_its_names_a_second_time(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """A body exchanged behind the open file leaves the hash of the open file."""
+    inputs = request(tmp_path / "kept")
+    body = inputs.source_files[0][2]
+    before = dict(build._start_files(inputs))
+    hashed: list[Path] = []
+    by_name = build.file_hash
+
+    def watched(path: Path) -> str:
+        hashed.append(path)
+        return by_name(path)
+
+    monkeypatch.setattr(build, "file_hash", watched)
+    real_read = os.read
+    done: list[Path] = []
+
+    def exchange(handle: int, count: int) -> bytes:
+        if not done and Path(os.readlink(f"/proc/self/fd/{handle}")) == body.resolve():
+            done.append(body)
+            body.unlink()
+            body.write_bytes(b"x" * (BOUND + 1))
+        return real_read(handle, count)
+
+    monkeypatch.setattr(handed_copy.os, "read", exchange)
+    after = dict(build._start_files(inputs))
+    assert done == [body]
+    assert after == before
+    folders = [copy.folder for copy in inputs.start.sources]
+    assert hashed
+    assert not any(path.is_relative_to(f) for path in hashed for f in folders)
+
+
+def test_the_confirmed_sizes_and_their_hash_come_from_one_reading(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """A file of sizes that changes behind the reading leaves the hash of the read."""
+    inputs = request(tmp_path)
+    confirmed = inputs.start.handed_sources
+    real = Path.read_bytes
+    first = real(confirmed)
+
+    def exchange(path: Path) -> bytes:
+        body = real(path)
+        if path == confirmed:
+            confirmed.write_bytes(first.replace(b"4096", b"4097"))
+        return body
+
+    monkeypatch.setattr(Path, "read_bytes", exchange)
+    files = dict(build._start_files(inputs))
+    assert real(confirmed) != first
+    assert files["start/handed_sources"] == hashlib.sha256(first).hexdigest()
+
+
+def test_a_body_of_the_same_size_with_other_bytes_is_no_whole_copy(
+    tmp_path: Path,
+) -> None:
+    copy = starts._copy(tmp_path, HANDED[0])
+    body = starts._body(copy)
+    held = handed_copy.held_copy(copy.folder, copy.identity, copy.key, BOUND)
+    assert held is not None
+    assert held.body_sha256 == hashlib.sha256(body.read_bytes()).hexdigest()
+    assert copy.folder / held.body == body
+    body.write_bytes(b"x" * body.stat().st_size)
+    assert not _held(copy)
 
 
 def test_handed_sources_is_a_required_field_without_a_default(tmp_path: Path) -> None:

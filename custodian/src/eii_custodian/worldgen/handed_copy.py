@@ -18,6 +18,7 @@ import re
 import stat
 from collections.abc import Iterator
 from contextlib import contextmanager
+from dataclasses import dataclass
 from pathlib import Path
 
 from eii_custodian.publicdata.fetch.bounded import CHUNK_BYTES
@@ -28,6 +29,17 @@ _EXTENSION = re.compile(r"[a-z][a-z0-9.]*")
 _SHARED = ("source_id", "key", "retrieved_utc", "source_modified", "sha256", "bytes")
 _FOLDER = os.O_RDONLY | os.O_DIRECTORY | os.O_CLOEXEC
 _FLAGS = os.O_RDONLY | os.O_NOFOLLOW | os.O_NONBLOCK | os.O_CLOEXEC
+
+
+@dataclass(frozen=True, repr=False)
+class HeldCopy:
+    """The names and the hashes of one whole copy, taken from its open files."""
+
+    receipt: str
+    body: str
+    index_sha256: str
+    receipt_sha256: str
+    body_sha256: str
 
 
 @contextmanager
@@ -100,29 +112,40 @@ def _names(row: dict[str, object], identity: str) -> tuple[str, str]:
     return body, receipt
 
 
-def _whole(root: int, identity: str, key: str, bound: int) -> bool:
+def _whole(root: int, identity: str, key: str, bound: int) -> HeldCopy | None:
     if not valid_hash(identity):
-        return False
-    row, _hash = _paper(root, f"index/{identity}.json")
+        return None
+    row, index_hash = _paper(root, f"index/{identity}.json")
     if row["key"] != key:
-        return False
+        return None
     body, receipt = _names(row, identity)
     side, receipt_hash = _paper(root, receipt)
     if receipt_hash != row["receipt_sha256"] or type(row["bytes"]) is not int:
-        return False
+        return None
     if any(side.get(name) != row.get(name) for name in _SHARED):
-        return False
+        return None
     with _regular(root, body) as (handle, info):
         size = info.st_size
         if size > bound or size != row["bytes"]:
-            return False
-        return _digest(handle, size) == row["sha256"]
+            return None
+        body_hash = _digest(handle, size)
+    if body_hash != row["sha256"]:
+        return None
+    return HeldCopy(receipt, body, index_hash, receipt_hash, body_hash)
 
 
-def held_within(folder: Path, identity: str, key: str, bound: int) -> bool:
-    """The copy is whole, carries this key, and its body is within the bound."""
+def held_copy(folder: Path, identity: str, key: str, bound: int) -> HeldCopy | None:
+    """The copy when it is whole, carries this key and keeps within the bound.
+
+    Whoever records the copy takes the hashes from here and opens no name again.
+    """
     try:
         with _opened(folder, _FOLDER) as (root, _state):
             return _whole(root, identity, key, bound)
     except Exception:  # missing, unreadable, shapeless or changed while read
-        return False
+        return None
+
+
+def held_within(folder: Path, identity: str, key: str, bound: int) -> bool:
+    """The copy is whole, carries this key, and its body is within the bound."""
+    return held_copy(folder, identity, key, bound) is not None

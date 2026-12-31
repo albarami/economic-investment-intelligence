@@ -15,7 +15,7 @@ from datetime import date
 from pathlib import Path
 
 from eii_custodian.worldgen.employment.inputs import WorldRefusal
-from eii_custodian.worldgen.handed_copy import held_within
+from eii_custodian.worldgen.handed_copy import HeldCopy, held_copy
 from eii_custodian.worldgen.handed_sources import HandedSources, read_handed_sources
 from eii_custodian.worldgen.isic import IsicReference
 from eii_custodian.worldgen.register import activity_sections
@@ -155,14 +155,14 @@ def _bounds(inputs: StartInputs) -> HandedSources | None:
         return None
 
 
-def _held(copy: SourceCopy, bounds: HandedSources | None) -> bool:
+def held_source(copy: SourceCopy, bounds: HandedSources | None) -> HeldCopy | None:
     """A source stands only with a confirmed bound that its body does not exceed."""
     if bounds is None:
-        return False
+        return None
     row = bounds.rows.get(copy.key)
     if row is None or row.byte_bound is None:
-        return False
-    return held_within(copy.folder, copy.identity, copy.key, row.byte_bound)
+        return None
+    return held_copy(copy.folder, copy.identity, copy.key, row.byte_bound)
 
 
 def _missing_sources(inputs: StartInputs) -> Iterator[str]:
@@ -175,7 +175,7 @@ def _missing_sources(inputs: StartInputs) -> Iterator[str]:
         if (
             keys.count(copy.key) != 1
             or copy.key not in inputs.required_sources
-            or not _held(copy, bounds)
+            or held_source(copy, bounds) is None
         ):
             yield copy.key
     yield from sorted(inputs.required_sources.difference(keys))
