@@ -504,3 +504,10 @@ def test_size_evidence_without_its_declaration_never_reaches_the_size_check(
     summary = _summary(_plan(), public_size=object())
     assert asked == []
     assert fit.FitGapRow("SIZE", "MISSING_DECLARATIONS") in summary.gaps
+
+
+def test_a_foreign_declaration_does_not_hide_behind_a_mean_admitted_twice():
+    other = replace(INVENTED_MEAN, source_id="another_source")
+    declared = tuple(map(families.declare_public_mean, (INVENTED_MEAN, other)))
+    twice = (INVENTED_MEAN, INVENTED_MEAN)
+    assert families.public_means_gap(declared, twice) == "MISSING_DECLARATIONS"

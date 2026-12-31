@@ -243,8 +243,11 @@ def public_means_gap(
     admitted: tuple[MeanAdmission, ...],
 ) -> str | None:
     """None when each mean of the run is declared once, for its own admission."""
-    if len(declared) != len(admitted) or any(
-        admission not in [item.admission for item in declared] for admission in admitted
+    held = [item.admission for item in declared]
+    if (
+        len(held) != len(admitted)
+        or any(admission not in held for admission in admitted)
+        or any(admission not in admitted for admission in held)
     ):
         return "MISSING_DECLARATIONS"
     for item in declared:
