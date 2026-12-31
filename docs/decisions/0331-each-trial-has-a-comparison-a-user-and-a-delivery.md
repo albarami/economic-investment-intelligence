@@ -35,29 +35,29 @@ Decision 0291 gives 23 methods and sources one home each. A comparison with the 
 
 | Key | Method or source | Home | Compared with | What decides | Used by | Delivery |
 |---|---|---|---|---|---|---|
-| METHOD-01 | Search by meaning: BGE-M3, mE5 and others, alone and joined with word search | S6-T30 | The word search, exact names first | Evidence found at a fixed depth on unseen families, wrong places, wrong intents, time, memory, by language | S8-T01 | 33 |
-| METHOD-02 | A second ordering with a cross-encoder such as bge-reranker-v2-m3 | S6-T30, by decision 0329 item 5 | The same list without it | More right plans that can be run, at a delay that is accepted | S8-T01 | 33 |
-| METHOD-03 | Search along the graph (GraphRAG) | S7-T19 | The same inputs and the same planner without the graph | Each link has its evidence; no circle counts as a second proof; no figure counts twice; no firm, owner or person is a node | S7-T19 | 28 |
-| METHOD-04 | A graph database, Neo4j | S7-T22 | The fixed queries of today, on the same cases | Same answers, start time, delay and total cost; only under decision 0005, and a cloud service only with a permission of its own and invented cases | S7-T19 | 28 |
-| METHOD-05 | A vector extension of the database (pgvector) | S6-T30 | The exact index in the process | Only after a measured miss of size: same answers, rebuild, load, memory, work without a network | S8-T01 | 33 |
-| METHOD-06 | A record of experiments (MLflow) | S6-T27 | The evidence ledger of today | One forecast is made again from its record alone; nothing is uploaded; one record is kept | S6-T27 | 23 |
-| METHOD-07 | Timing of each step of an answer (Langfuse, run by ourselves) | S8-T05 | The replay of today | Time and failure of each step on invented examples; a planted forbidden field is refused before it is stored | S8-T06 | 33 |
+| METHOD-01 | Search by meaning: BGE-M3, mE5 and others, alone and joined with word search | S6-T30 | The word search, exact names first | Evidence found at a fixed depth on unseen families, wrong places, wrong intents, time, memory, by language; a question without a supported answer is logged | S8-T01 | 33 |
+| METHOD-02 | A second ordering with a cross-encoder such as bge-reranker-v2-m3 | S6-T30, by decision 0329 item 5 | The same list without it | More right plans that can be run, at a delay that is accepted; gain and delay are measured apart from the search | S8-T01 | 33 |
+| METHOD-03 | Search along the graph (GraphRAG) | S7-T19 | The same inputs and the same planner without the graph, by a direct look-up | Each link has its evidence and its right of use, and each step is checked on the map; no circle counts as a second proof; no figure counts twice; no firm, owner or person is a node | S7-T19 | 28 |
+| METHOD-04 | A graph database, Neo4j | S7-T22 | The fixed queries of today, on the same cases and the same bounded paths | Same answers, start time, delay and total cost; only under decision 0005, and a cloud service only with a permission of its own and invented cases | S7-T19 | 28 |
+| METHOD-05 | A vector extension of the database (pgvector) | S6-T30 | The exact index in the process | Only after a measured miss of size, with the same vectors and questions: same answers, rebuild, load, memory, work without a network; no credit for a gain of the search | S8-T01 | 33 |
+| METHOD-06 | A record of experiments (MLflow) | S6-T27 | The evidence ledger of today | One forecast is made again from its record alone: inputs, code, settings and seed; nothing is uploaded; one record is kept | S6-T27 | 23 |
+| METHOD-07 | Timing of each step of an answer (Langfuse, run by ourselves) | S8-T05 | The replay of today | Time and failure of each step on invented examples; a planted forbidden field is refused before it is stored, and so is a private question or a credential | S8-T06 | 33 |
 | METHOD-08 | The release grid (H3) | S5-T02 | Nothing: it is in use | A whole released area gives the same cells and the same treatment again, checked in delivery 20 and repeated for delivery 21; no second grid | S6-T02#10, the first pay view | 20 |
 | METHOD-09 | A model of the road network (PyTorch Geometric) | S6-T29 | The historical mean and a simple network | Error on unseen roads and hours; a good demand figure does not prove a route | S6-T17 | 24 |
 | METHOD-10 | Regression with place | S6-T32 | The present model without place | Error on areas that lie apart, and what pattern the errors still show on the map; repeated with the demand model of S6-T17 | S6-T11 | 24 |
 | METHOD-11 | Concentrations on the map | S7-T23 | The present map without them | Stable over borders and periods, against a stated pattern of chance | S7-T23 | 31 |
 | METHOD-12 | Boosted trees: XGBoost and CatBoost | S6-T17, and S6-T27 for series | The simple baselines of decision 0329 item 6 | Error in later periods and in unseen areas; a gain only in places already seen is a rejection | S6-T17 | 24 |
 | METHOD-13 | Forecasts over time, with pretrained models | S6-T27 | The seasonal baseline and the statistical ensemble | Error by horizon and the share that the interval covers, on unseen periods | S6-T27 | 23 |
-| METHOD-14 | The choice among several places (gravity models) | S7-T14 | Travel alone | Fall with distance, competing places and totals; visible weights give the same order again | S7-T14 | 30 |
+| METHOD-14 | The choice among several places (gravity models) | S7-T14 | Travel alone | Fall with distance, competing places and totals; visible criteria are changed, and the ranks and their stability come out the same again; no place is recommended | S7-T14 | 30 |
 | METHOD-15 | An order learned from examples | S8-T13 | The fixed order | The right tool for unseen questions, measured apart from METHOD-02 | S8-T01 | 33 |
-| METHOD-16 | Adapting a model: LoRA, distillation, contrastive learning, supervised training | S8-T05 | The strongest model without it | Whole unseen conversations. Only after a measured gap, and with a permission of its own | S8-T06 | 33 |
-| METHOD-17 | Effects of a measure | S7-T16 | The scenario of today | Whether date, comparison group and course before the measure allow any statement at all; causal claims stay refused | S7-T16 | 30 |
-| METHOD-18 | Offers of premises | S6-T40 | The asking rents by area of today | Rights, age, the exact unit, doubled and withdrawn offers; an asking rent is not a signed rent | S6-T40 | 25 |
-| METHOD-19 | Road traffic of the past | S6-T19 | The simulated flows of S4-T08 | Whether a right to past figures exists, checked for delivery 25 and again by delivery 26; a live reply is never stored | S6-T19 | 25 |
-| METHOD-20 | The hotel market | S4-T07, shown in S7-T12 | The published tables as they are | One class, unit and period; no national figure on one site | S7-T12 | 30 |
-| METHOD-21 | Change between dated pictures | S7-T31 | "No change", and the plain difference | Decision 0329 item 7 | S7-T31 | 32 |
-| METHOD-22 | Openings and closures | S6-T15, shown in S7-T10 | The licence counts as published | Licence events, stock and businesses at work stay three things | S7-T10 | 30 |
-| METHOD-23 | What households spend | S7-T04, shown in S7-T12 | The published national table | National, by group of goods; wages and spending stay apart | S7-T12 | 30 |
+| METHOD-16 | Adapting a model: LoRA, distillation, contrastive learning, supervised training | S8-T05 | The strongest model without it | Whole unseen conversations, the same for the adapted and the unchanged model. Only after a measured gap, and with a permission of its own | S8-T06 | 33 |
+| METHOD-17 | Effects of a measure | S7-T16 | The scenario of today | Whether date, comparison group and course before the measure allow any statement at all, and how far a result depends on these choices; causal claims stay refused | S7-T16 | 30 |
+| METHOD-18 | Offers of premises | S6-T40 | The asking rents by area of today | Rights, coverage, age, the exact unit, doubled and withdrawn offers; an asking rent is not a signed rent | S6-T40 | 25 |
+| METHOD-19 | Road traffic of the past | S6-T19 | The simulated flows of S4-T08 | Whether a right to past figures exists, checked for delivery 25 and again by delivery 26; neither live traffic nor simulated flows prove that the past is covered; a live reply is never stored | S6-T19 | 25 |
+| METHOD-20 | The hotel market | S4-T07, shown in S7-T12 | The published tables as they are | One class, unit, period and season; no national figure on one site; figures of visitors alone prove neither the occupancy nor the room rates | S7-T12 | 30 |
+| METHOD-21 | Change between dated pictures | S7-T31 | "No change", and the plain difference | Two dates with the right of use and the same footprint, under decision 0329 item 7; the base map stays apart from the stored analysis | S7-T31 | 32 |
+| METHOD-22 | Openings and closures | S6-T15, shown in S7-T10 | The licence counts as published | Licence events, stock and businesses at work stay three things; changes of identity are reconciled, so that a new name or number is neither an opening nor a closure | S7-T10 | 30 |
+| METHOD-23 | What households spend | S7-T04, shown in S7-T12 | The published national table | National, by group of goods; wages and spending stay apart; spending by area only with a licence and on the geography that it supports | S7-T12 | 30 |
 
 ## Five checks that lacked a piece of proof
 
@@ -73,7 +73,7 @@ Decision 0291 gives 23 methods and sources one home each. A comparison with the 
 
 - No task is added, no box is ticked and no gate waits for a trial.
 - Each of the 38 amended tasks gets one line in TASKS.md that names this record. S4-T07, S6-T11, S6-T15 and S7-T04 stand in the tables and change nothing.
-- The two lines for S5-T02 and S7-T10, and seven more, carry no box; they only say where the box stands.
+- The line for S5-T02, and seven more, carry no box; they only say where the box stands.
 - Undo: revert the one change. No data and no code depend on it.
 
 ## Alternatives
@@ -87,6 +87,8 @@ Decision 0291 gives 23 methods and sources one home each. A comparison with the 
 2. The aims of item 6 are proposals. No source shows that they can be reached.
 3. The wording "360 turns" and the order "finding, planning, both" in item 5 are new. All else about that comparison stands in decision 0280, and where the two differ decision 0280 holds.
 4. The names of libraries and models are candidates. None was read up, fetched or tried for this record.
+
+5. METHOD-20, METHOD-22 and METHOD-23 name the task of decision 0291 that owns the method first, and then the task that shows it, which is the one the list asked for.
 
 ## Not checked
 
