@@ -453,6 +453,7 @@ def test_a_run_without_the_register_keeps_its_old_answer(
     with pytest.raises(launch.SandboxError) as caught:
         world._run_world_step(layout, ["invented"], 30, {}, {})
     assert str(caught.value) == world.STEP_SANDBOX_FAILED
+    assert caught.value.cause == launch.SandboxError.cause
     with bundle(inputs) as held:
         refused(
             "WORLD_INPUT_OPERATION",

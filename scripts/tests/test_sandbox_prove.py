@@ -546,10 +546,9 @@ class ProveRules(unittest.TestCase):
                 )
             for module, given in ci_junit.REQUIRED_FUNCTIONS.items():
                 bodies[module] = "".join(
-                    f"\ndef {name}():\n    pass\n"
-                    if not cases
-                    else f"\n@pytest.mark.parametrize('one', {cases!r}, ids={cases!r})\n"
-                    f"def {name}(one):\n    pass\n"
+                    _STUB_CASES.format(name=name, cases=cases)
+                    if cases
+                    else f"\ndef {name}():\n    pass\n"
                     for name, cases in given.items()
                 )
             for module, body in bodies.items():
@@ -650,6 +649,11 @@ class null:
         return None
 
 
+_STUB_CASES = """
+@pytest.mark.parametrize("one", {cases!r}, ids={cases!r})
+def {name}(one):
+    pass
+"""
 _STUB_PROJECT = textwrap.dedent(
     """\
     [tool.pytest]
