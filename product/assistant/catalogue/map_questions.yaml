@@ -903,6 +903,7 @@ questions:
   needs: []
   next_keys:
   - health_centres
+  - transit_users
   - land_prices
   text_en: Which areas are on the planned rail route?
   text_ar: بأي مناطق يمرّ مسار السكك الحديدية المخطط له؟
@@ -913,6 +914,35 @@ questions:
   - مسار السكك الحديدية
   - السكك المخطط
   - محطة القطار
+- question_key: transit_users
+  state: served
+  read: tool:transit_sheet
+  view: calm
+  part: months
+  needs: []
+  next_keys:
+  - planned_rail
+  - people_by_hour
+  text_en: How many users do Qatar’s buses, metro and tram record each month?
+  text_ar: كم يبلغ عدد مستخدمي الحافلات والمترو والترام في قطر كل شهر؟  # pending-native-review
+  wordings_en:
+  - public transport users
+  - users of public transport
+  - bus users
+  - metro users
+  - tram users
+  - metro ridership
+  - public transport ridership
+  - bus passengers
+  - metro passengers
+  wordings_ar:  # pending-native-review
+  - مستخدمي النقل العام
+  - مستخدمي الحافلات
+  - مستخدمي المترو
+  - مستخدمي الترام
+  - ركاب الحافلات
+  - ركاب المترو
+  - ركاب الترام
 - question_key: land_prices
   state: served
   read: layer:land_prices
@@ -1198,8 +1228,8 @@ questions:
   - تتركز رخص
   - أكثر مقارنة بالسكان
 - question_key: activity_profile
-  state: not_yet
-  read: not_connected
+  state: served
+  read: tool:business_size_sheet
   view: country
   part: profile
   needs:
@@ -1208,9 +1238,10 @@ questions:
   - licences
   - setup_steps
   - building_permits
-  text_en: How large is the market in Qatar for my line of business?
-  text_ar: ما حجم سوق نشاطي في قطر؟
+  text_en: How many establishments and employees are there in my line of business in Qatar?
+  text_ar: كم عدد المنشآت والموظفين في مجال عملي في قطر؟  # pending-native-review
   wordings_en:
+  - large is the market
   - market look
   - market profile
   - workforce size
@@ -1220,6 +1251,7 @@ questions:
   - spread by size
   - that market
   wordings_ar:
+  - حجم سوق  # pending-native-review
   - تبدو السوق
   - ملف سوق
   - القوى العاملة

@@ -247,3 +247,68 @@ def test_shown_bars_require_matching_internal_rows(raw, entries):
 
     with pytest.raises(ValueError, match=r"^zip\(\) argument 2 is (longer|shorter)"):
         shown_bars(raw, entries)
+
+
+def _years(changes=None, *, sex=False):
+    """Two places, two age groups; the same count in 2020 to 2023, another in 2019."""
+    cells = {}
+    for year in range(2018, 2024):
+        for place in ("one", "two"):
+            for age in ("0", "1 +"):
+                for each in ("female", "male") if sex else (None,):
+                    cells[str(year), place, age, each] = 5 if year == 2019 else 7
+    for key, value in (changes or {}).items():
+        if value is None:
+            del cells[key]
+        else:
+            cells[key] = value
+    return [
+        dict(
+            period=period,
+            municipality_code=place,
+            age_group=age,
+            value=Decimal(value),
+            unit="persons",
+            indicator="residents",
+            **({"sex": each} if sex else {}),
+        )
+        for (period, place, age, each), value in cells.items()
+    ]
+
+
+def _since(rows, period="2023", places=("one", "two"), *, sex=False):
+    from eii_core.calc.residents_reads import repeated_since
+
+    return repeated_since(rows, places, period, sex=sex)
+
+
+@pytest.mark.parametrize("sex", [False, True])
+def test_t11_first_year_of_the_same_count(sex):
+    # 2018 holds the count of 2020 too, but 2019 stands between them.
+    assert _since(_years(sex=sex), sex=sex) == "2020"
+    assert _since(_years(sex=sex)[::-1], sex=sex) == "2020"
+    assert _since(_years(sex=sex), "2021", sex=sex) == "2020"
+    for alone in ("2020", "2019", "2018"):
+        assert _since(_years(sex=sex), alone, sex=sex) == ""
+
+
+@pytest.mark.parametrize("sex", [False, True])
+@pytest.mark.parametrize(
+    "year,expected", [("2023", ""), ("2022", ""), ("2021", "2022"), ("2020", "2021")]
+)
+@pytest.mark.parametrize("value", [8, None], ids=["one cell differs", "one is missing"])
+def test_t11_one_cell_ends_the_run(sex, year, expected, value):
+    cell = (year, "two", "1 +", "male" if sex else None)
+    assert _since(_years({cell: value}, sex=sex), sex=sex) == expected
+
+
+def test_t11_the_sexes_exchanged_are_another_count():
+    change = {("2022", "one", "0", "female"): 6, ("2022", "one", "0", "male"): 8}
+    same = {("2023", "one", "0", "female"): 8, ("2023", "one", "0", "male"): 6}
+    assert _since(_years({**change, **same}, sex=True), sex=True) == ""
+
+
+def test_t11_another_place_does_not_count():
+    rows = _years({("2022", "two", "0", None): 9})
+    assert _since(rows, places=("one",)) == "2020"
+    assert _since(rows, places=("two",)) == ""

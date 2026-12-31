@@ -1150,6 +1150,47 @@ describe.each(['en', 'ar'] as const)('source language %s', (language) => {
       ['add the published counts', 'paid workers included'],
       ['نجمع الأعداد المنشورة', 'للعاملين بأجر'],
     ],
+    [
+      'transit_users',
+      ['monthly count', 'across Qatar', 'add'],
+      ['العدد الشهري', 'قطر', 'نجمع'],
+    ],
+    [
+      'transit_users_year',
+      ['monthly counts', 'calendar year'],
+      ['الأعداد الشهرية', 'السنة الميلادية'],
+    ],
+    [
+      'transit_users_change',
+      [
+        'relative change',
+        'same month',
+        'previous year',
+        'earlier count as the base',
+      ],
+      ['التغير المئوي', 'الشهر نفسه', 'السنة السابقة'],
+    ],
+    [
+      'size_establishments',
+      ['sites', 'size group'],
+      ['مواقع العمل', 'فئة حجم'],
+    ],
+    ['size_employees', ['employees', 'size group'], ['الموظفين', 'فئة حجم']],
+    [
+      'size_establishments_share',
+      ['divide', 'all establishments', 'same activity'],
+      ['نقسم', 'المنشآت', 'النشاط نفسه'],
+    ],
+    [
+      'size_employees_share',
+      ['divide', 'all employees', 'same activity'],
+      ['نقسم', 'الموظفين', 'النشاط نفسه'],
+    ],
+    [
+      'size_employees_per_establishment',
+      ['divide', 'employees', 'establishments'],
+      ['نقسم', 'الموظفين', 'المنشآت'],
+    ],
   ] as const)('explains %s in its source panel', (metric, enWords, arWords) => {
     const method = drawer(language, figure(metric)).querySelector(
       '[data-part="method-words"]',

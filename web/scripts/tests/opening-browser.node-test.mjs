@@ -41,3 +41,8 @@ browserSuite(
   [config, 'e2e/press.spec.ts'],
   'opening_press_proof_timeout',
 );
+browserSuite(
+  'National transport and business size answers',
+  [config, 'audit/riders-sizes.spec.ts'],
+  'opening_national_proof_timeout',
+);

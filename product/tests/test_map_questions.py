@@ -169,7 +169,16 @@ KEYS = (
         "places",
         "list",
         (),
-        ("health_centres", "land_prices"),
+        ("health_centres", "transit_users", "land_prices"),
+    ),
+    (
+        "transit_users",
+        "served",
+        "tool:transit_sheet",
+        "calm",
+        "months",
+        (),
+        ("planned_rail", "people_by_hour"),
     ),
     (
         "land_prices",
@@ -277,8 +286,8 @@ KEYS = (
     ),
     (
         "activity_profile",
-        "not_yet",
-        "not_connected",
+        "served",
+        "tool:business_size_sheet",
         "country",
         "profile",
         ("activity",),
@@ -782,6 +791,12 @@ def _refuse(folder: Path, code: str) -> Refusal:
     assert isinstance(loaded, Refusal), loaded
     assert loaded.rule_code == code
     return loaded
+
+
+def test_both_national_reads_are_admitted() -> None:
+    from eii_product.assistant.catalogue.map_questions import TOOL_READS
+
+    assert {"tool:transit_sheet", "tool:business_size_sheet"} <= TOOL_READS
 
 
 def test_shipped_list_matches_the_decided_table() -> None:

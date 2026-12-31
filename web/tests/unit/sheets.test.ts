@@ -138,6 +138,18 @@ const faults: Record<Key, Fault[]> = {
       },
     ],
     [
+      'since',
+      (p) => {
+        p.payload.age_since = 2020;
+      },
+    ],
+    [
+      'since',
+      (p) => {
+        p.payload.sex_since = 'SYN-year';
+      },
+    ],
+    [
       'chain_refused',
       (p) => {
         p.entries[2]!.share_fact_id = '';
@@ -423,6 +435,9 @@ for (const key of Object.keys(read) as Key[]) {
       r.payload.age_period = '2024';
       await expect(read[key]()).rejects.toThrow(/^survey$/);
       r.payload.age_period = '';
+      r.payload.age_since = '2020';
+      await expect(read[key]()).rejects.toThrow(/^since$/);
+      r.payload.age_since = '';
     }
     if (key === pay) {
       r.payload.period = '2025';
@@ -473,6 +488,8 @@ it.each(['country_year', 'year', 'municipality', 'age', 'age_sex'])(
       period,
       age_period: period,
       sex_period: period,
+      age_since: '',
+      sex_since: '',
     });
     p.entries.splice(0, p.entries.length, {
       kind,

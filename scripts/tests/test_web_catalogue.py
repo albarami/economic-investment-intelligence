@@ -22,6 +22,8 @@ ROOT = Path(__file__).resolve().parents[2]
 class ExportWebCatalogue(unittest.TestCase):
     def test_check_matches_the_committed_file(self) -> None:
         """The documented --check command writes nothing and exits 0."""
+        questions = ROOT / "web/src/journeys/map-questions.generated.json"
+        original = questions.read_bytes()
         before = (
             ROOT / "web" / "src" / "brief" / "catalogue.generated.json"
         ).read_bytes()
@@ -41,6 +43,14 @@ class ExportWebCatalogue(unittest.TestCase):
         ).read_bytes()
         self.assertEqual(result.returncode, 0, result.stderr)
         self.assertEqual(before, after)
+        self.assertEqual(original, questions.read_bytes())
+        reads = {
+            row["question_key"]: row["read"]
+            for row in json.loads(original)["questions"]
+            if row["state"] == "served"
+        }
+        self.assertEqual(reads.get("transit_users"), "tool:transit_sheet")
+        self.assertEqual(reads.get("activity_profile"), "tool:business_size_sheet")
 
     def test_refusal_writes_nothing(self) -> None:
         """An unknown catalogue key exits non-zero and leaves no file."""

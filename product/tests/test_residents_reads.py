@@ -632,3 +632,42 @@ def test_t7_the_admission_refuses_the_lineage_of_another_publication(
     assert mount.emitted == {}
     mount.prepare_card(result)()
     assert chosen in mount.emitted
+
+
+def _since(store: ResidentsStore, **args: object) -> tuple[object, object]:
+    payload = answer(store, **args).payload
+    assert payload is not None
+    return payload["age_since"], payload["sex_since"]
+
+
+def test_t11_a_repeated_count_names_its_first_year_until_one_cell_changes() -> None:
+    # The invented tables repeat 2023 as 2024 by age, and 2022 as 2023 by sex.
+    store = ResidentsStore()
+    assert _since(store) == ("2023", "2022")
+    assert _since(store, municipality_code=M1) == ("2023", "2022")
+    for table, period in ((TABLES[1], "2024"), (TABLES[2], "2023")):
+        cell = next(
+            row
+            for row in store.tables[table]
+            if row["period"] == period and row["municipality_code"] == M2
+        )
+        cell["value"] += 1
+    assert _since(store) == ("", "")
+    assert _since(store, municipality_code=M2) == ("", "")
+    assert _since(store, municipality_code=M1) == ("2023", "2022")
+
+
+def test_t11_no_shown_year_has_no_first_year() -> None:
+    store = ResidentsStore()
+    for row in store.tables[TABLES[1]]:
+        row["unit"] = "SYN-other"
+    del store.tables[TABLES[2]]
+    store.tables["release_manifest"] = [
+        row
+        for row in store.tables["release_manifest"]
+        if row["table_name"] != TABLES[2]
+    ]
+    result = answer(store)
+    assert result.payload is not None
+    assert result.payload["age_period"] == result.payload["sex_period"] == ""
+    assert _since(store) == ("", "")

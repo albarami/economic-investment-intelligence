@@ -134,6 +134,15 @@ test('opening proofs launch separately in order with their own 600 s limits', ()
         'test',
         '--config',
         'playwright.opening.config.ts',
+        'audit/riders-sizes.spec.ts',
+      ],
+      600_000,
+    ],
+    [
+      [
+        'test',
+        '--config',
+        'playwright.opening.config.ts',
         'audit/sideways.spec.ts',
         // Playwright empties its output folder at each start. This run can
         // stand beside an opening run, so it never shares that folder.
@@ -157,6 +166,7 @@ test('opening proofs report a distinct exact timeout reason for each spec', () =
     'opening_audit_rest_others_proof_timeout: no result within 600000 ms',
     'opening_e2e_proof_timeout: no result within 600000 ms',
     'opening_press_proof_timeout: no result within 600000 ms',
+    'opening_national_proof_timeout: no result within 600000 ms',
     'opening_sideways_proof_timeout: no result within 600000 ms',
   ]);
 });

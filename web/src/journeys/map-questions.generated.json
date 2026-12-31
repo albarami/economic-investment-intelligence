@@ -437,7 +437,7 @@
     },
     {
       "needs": [],
-      "next_keys": ["health_centres", "land_prices"],
+      "next_keys": ["health_centres", "transit_users", "land_prices"],
       "part": "list",
       "question_key": "planned_rail",
       "read": "layer:rail_plan",
@@ -447,6 +447,37 @@
       "view": "places",
       "wordings_ar": ["مسار السكك الحديدية", "السكك المخطط", "محطة القطار"],
       "wordings_en": ["planned rail", "rail plan"]
+    },
+    {
+      "needs": [],
+      "next_keys": ["planned_rail", "people_by_hour"],
+      "part": "months",
+      "question_key": "transit_users",
+      "read": "tool:transit_sheet",
+      "state": "served",
+      "text_ar": "كم يبلغ عدد مستخدمي الحافلات والمترو والترام في قطر كل شهر؟",
+      "text_en": "How many users do Qatar’s buses, metro and tram record each month?",
+      "view": "calm",
+      "wordings_ar": [
+        "مستخدمي النقل العام",
+        "مستخدمي الحافلات",
+        "مستخدمي المترو",
+        "مستخدمي الترام",
+        "ركاب الحافلات",
+        "ركاب المترو",
+        "ركاب الترام"
+      ],
+      "wordings_en": [
+        "public transport users",
+        "users of public transport",
+        "bus users",
+        "metro users",
+        "tram users",
+        "metro ridership",
+        "public transport ridership",
+        "bus passengers",
+        "metro passengers"
+      ]
     },
     {
       "needs": [],
@@ -730,12 +761,13 @@
       "next_keys": ["licences", "setup_steps", "building_permits"],
       "part": "profile",
       "question_key": "activity_profile",
-      "read": "not_connected",
-      "state": "not_yet",
-      "text_ar": "ما حجم سوق نشاطي في قطر؟",
-      "text_en": "How large is the market in Qatar for my line of business?",
+      "read": "tool:business_size_sheet",
+      "state": "served",
+      "text_ar": "كم عدد المنشآت والموظفين في مجال عملي في قطر؟",
+      "text_en": "How many establishments and employees are there in my line of business in Qatar?",
       "view": "country",
       "wordings_ar": [
+        "حجم سوق",
         "تبدو السوق",
         "ملف سوق",
         "القوى العاملة",
@@ -745,6 +777,7 @@
         "أصحاب العمل"
       ],
       "wordings_en": [
+        "large is the market",
         "market look",
         "market profile",
         "workforce size",
@@ -1731,5 +1764,5 @@
       }
     ]
   },
-  "version": "75ed8ad458d9c8ba7351752345322f369b2d74786e493b9aa54eca812c190ed7"
+  "version": "5850530ea4ccd8f9d1f7eed6678ae803b4bf589aba2eb1426413ea8c07e3ba37"
 }

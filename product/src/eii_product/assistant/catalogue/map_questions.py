@@ -98,6 +98,7 @@ READS = frozenset(
 # The closed tools whose card has its own answer on the page.
 TOOL_READS = frozenset(
     {
+        "tool:business_size_sheet",
         "tool:hotel_sheet",
         "tool:imports_sheet",
         "tool:licence_changes",
@@ -105,6 +106,7 @@ TOOL_READS = frozenset(
         "tool:listed_near",
         "tool:pay_sheet",
         "tool:residents_sheet",
+        "tool:transit_sheet",
     }
 )
 LAYER_READS = frozenset(f"layer:{key}" for key in PUBLIC_LAYER_KEYS)

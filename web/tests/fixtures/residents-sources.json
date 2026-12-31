@@ -454,6 +454,8 @@
         "period": "2024",
         "age_period": "2023",
         "sex_period": "2022",
+        "age_since": "",
+        "sex_since": "",
         "entries": [
           {
             "kind": "country_year",
@@ -1846,6 +1848,8 @@
         "period": "2024",
         "age_period": "2023",
         "sex_period": "2022",
+        "age_since": "",
+        "sex_since": "",
         "entries": [
           {
             "kind": "country_year",
@@ -3278,6 +3282,8 @@
         "period": "2024",
         "age_period": "2023",
         "sex_period": "2022",
+        "age_since": "",
+        "sex_since": "",
         "entries": [
           {
             "kind": "year",
