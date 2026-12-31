@@ -31,6 +31,11 @@ from eii_custodian.worldgen.calibration.selection import (
 )
 from eii_custodian.worldgen.calibration.values import DeclaredFormat
 from eii_custodian.worldgen.employment.stock import StockResult
+from eii_custodian.worldgen.family_declarations import (
+    NationalityDrawDeclaration,
+    PublicMeanDeclaration,
+    PublicSizeDeclaration,
+)
 from eii_custodian.worldgen.register.reader import RegisterInputs
 from eii_custodian.worldgen.residence.people import PeopleTable
 from eii_custodian.worldgen.sealed import valid_hash
@@ -72,6 +77,9 @@ def fit_inputs(
     spec: FitSpec | None = None,
     admissions: tuple[MeanAdmission, ...] | None = None,
     declared: DeclaredFormat | None = None,
+    nationality_draw: NationalityDrawDeclaration | None = None,
+    public_size_declaration: PublicSizeDeclaration | None = None,
+    public_means: tuple[PublicMeanDeclaration, ...] = (),
 ) -> FitInputs:
     """Return FitInputs for one finished run. Missing parts stay missing."""
     _require_types(selection, further, stock, register, pay, people, public_rows)
@@ -102,6 +110,9 @@ def fit_inputs(
             people, public_rows, zone_rows, people_source, declarations
         ),
         attached=None,
+        nationality_draw=nationality_draw,
+        public_size_declaration=public_size_declaration,
+        public_means=public_means,
     )
 
 

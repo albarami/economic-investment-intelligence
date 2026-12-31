@@ -27,6 +27,11 @@ from eii_custodian.worldgen.calibration.fit_report import (
 from eii_custodian.worldgen.calibration.manifest import ManifestError, PublicAnchor
 from eii_custodian.worldgen.calibration.sandbox import SandboxGrant, require_grant
 from eii_custodian.worldgen.employment.inputs import WorldRefusal
+from eii_custodian.worldgen.family_declarations import (
+    NationalityDrawDeclaration,
+    PublicMeanDeclaration,
+    PublicSizeDeclaration,
+)
 from eii_custodian.worldgen.history import FrozenSpecs, freeze_specs, verify_specs
 from eii_custodian.worldgen.sealed import (
     SealedWorldError,
@@ -132,6 +137,9 @@ def prepare_fidelity(
     visitor_months: VisitorMonthDeclaration | None = None,
     health_presence: HealthPresenceDeclaration | None = None,
     visitor_municipal_shares: MunicipalShareDeclaration | None = None,
+    nationality_draw: NationalityDrawDeclaration | None = None,
+    public_size_declaration: PublicSizeDeclaration | None = None,
+    public_means: tuple[PublicMeanDeclaration, ...] = (),
 ) -> FrozenFidelity:
     specifications = freeze_specs(
         root, run_commit, tuple(sorted(set(names) | set(SPEC_PATHS)))
@@ -146,6 +154,9 @@ def prepare_fidelity(
         visitor_months=visitor_months,
         health_presence=health_presence,
         visitor_municipal_shares=visitor_municipal_shares,
+        nationality_draw=nationality_draw,
+        public_size_declaration=public_size_declaration,
+        public_means=public_means,
     )
     return FrozenFidelity(specifications, plan, _declaration_hash(plan))
 
