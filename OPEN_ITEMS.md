@@ -11521,6 +11521,7 @@ FAILED product/tests/test_release_off_the_loop.py::test_a_chain_opened_beside_a_
 - NEEDED: one place that hands out cores. A start of tests asks it for cores and gets a set that nobody else has, or waits; the set comes back when the run ends, also after a crash; a start without a set is refused. No limit is raised and no test is left out.
 - PROOF WANTED: two starts at the same time never get the same core; a run that crashes gives its cores back; a start without a set is refused. Each with a planted fault.
 - CLOSES: when that place is in use for every start of tests, and two whole tests in a row end without a cut while other work runs.
+- ADDED 2026-12-31 (S4-T07): the first case of `test_presence_matches_threshold_property` in `custodian/tests/worldgen/test_counted_shapes.py` took 378 ms on the loaded machine and passed the 200 ms limit of the shared profile; alone it takes 1.6 ms, and its result was right each time. That one test has no time limit for one case any more; its cases and what they assert are unchanged. This closes nothing here: the load is the cause.
 - OWNER: lead 1.
 
 ## OI-611 — A marker on a public feed file is not seen when its value is no text
