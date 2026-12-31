@@ -1155,6 +1155,9 @@ def share_outcome(
         _cell_outcome(family.declaration, spec, values, plan.family_size)
         for spec, values in zip(family.cells, observed, strict=True)
     )
+    if check_id == "NATIONALITY":
+        # An out-of-limits count becomes a gap later: it may hide no refusal.
+        outcomes = tuple(sorted(outcomes, key=lambda code: code == OUT))
     return aggregate_outcomes(outcomes)
 
 

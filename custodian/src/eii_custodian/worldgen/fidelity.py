@@ -26,13 +26,16 @@ from eii_custodian.worldgen.calibration.fit_report import (
 )
 from eii_custodian.worldgen.calibration.manifest import ManifestError, PublicAnchor
 from eii_custodian.worldgen.calibration.sandbox import SandboxGrant, require_grant
+from eii_custodian.worldgen.calibration.selection import Selection
 from eii_custodian.worldgen.employment.inputs import WorldRefusal
 from eii_custodian.worldgen.family_declarations import (
     NationalityDrawDeclaration,
     PublicMeanDeclaration,
     PublicSizeDeclaration,
+    consumer_families,
     undeclared_families,
 )
+from eii_custodian.worldgen.fit_inputs import CHECK_MAP
 from eii_custodian.worldgen.history import FrozenSpecs, freeze_specs, verify_specs
 from eii_custodian.worldgen.sealed import (
     SealedWorldError,
@@ -170,16 +173,47 @@ def _verify_fidelity(root: Path, frozen: FrozenFidelity) -> None:
         raise SealedWorldError("SPEC_CHANGED")
 
 
+def _tuples(*collections: object) -> None:
+    """Read twice, a one-use collection would be empty the second time."""
+    if any(type(item) is not tuple for item in collections):
+        raise fit.CalibrationFitError("FIT_INPUT")
+
+
+def _selected_families(selection: Selection) -> frozenset[str]:
+    _tuples(selection.anchors, selection.checks)
+    anchors = [*selection.anchors]
+    for check in selection.checks:
+        anchors += [check.public, check.private]
+    return frozenset().union(*(consumer_families(a.consumer) for a in anchors))
+
+
 def _handed_families(inputs: fit.FitInputs) -> frozenset[str]:
-    """The three declared checks that the handed values speak of."""
+    """The checks that the handed values speak of, whatever field holds them."""
+    _tuples(inputs.fixed, inputs.shares, inputs.movement, inputs.matches)
     handed = {check_id for check_id, _values in inputs.shares}
     handed |= {evidence.check_id for evidence in inputs.fixed}
-    handed |= {check_id for _public, _private, check_id, _policy in inputs.matches}
+    for public, private, check_id, _policy in inputs.matches:
+        handed |= {check_id} | consumer_families(public.consumer)
+        handed |= consumer_families(private.consumer)
+    further = [inputs.further]
     if inputs.public_size is not None:
-        handed.add("SIZE")
-    if inputs.pay is not None and inputs.pay.admissions:
-        handed.add("MEANS")
+        handed |= {"SIZE"} | _selected_families(inputs.public_size.selection)
+    if inputs.pay is not None:
+        further.append(inputs.pay.further)
+        handed |= _selected_families(inputs.pay.selection)
+        if inputs.pay.admissions:
+            handed.add("MEANS")
+    if any(item is not None and item.nationality.rows for item in further):
+        handed.add("NATIONALITY")
     return frozenset(handed)
+
+
+def _true_matches(inputs: fit.FitInputs) -> bool:
+    """Each pair stands under the check that its own figure belongs to."""
+    return all(
+        CHECK_MAP.get((public.consumer, public.measure)) == check_id
+        for public, _private, check_id, _policy in inputs.matches
+    )
 
 
 def _read_candidates(
@@ -193,7 +227,7 @@ def _read_candidates(
     code = "FIT_INPUT"
     try:
         inputs = candidates(undeclared)
-        if not undeclared & _handed_families(inputs):
+        if not undeclared & _handed_families(inputs) and _true_matches(inputs):
             return inputs
         code = "FIT_SPEC_MISSING"
     except Exception:

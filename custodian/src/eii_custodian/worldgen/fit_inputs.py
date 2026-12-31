@@ -11,6 +11,7 @@ Indistinguishable whole-group exchanges: people with rows.
 from __future__ import annotations
 
 from collections.abc import Mapping, Sequence
+from dataclasses import replace
 from types import MappingProxyType
 from typing import cast
 
@@ -35,6 +36,7 @@ from eii_custodian.worldgen.family_declarations import (
     NationalityDrawDeclaration,
     PublicMeanDeclaration,
     PublicSizeDeclaration,
+    consumer_families,
 )
 from eii_custodian.worldgen.register.reader import RegisterInputs
 from eii_custodian.worldgen.residence.people import PeopleTable
@@ -80,8 +82,13 @@ def fit_inputs(
     nationality_draw: NationalityDrawDeclaration | None = None,
     public_size_declaration: PublicSizeDeclaration | None = None,
     public_means: tuple[PublicMeanDeclaration, ...] = (),
+    undeclared: frozenset[str] = frozenset(),
 ) -> FitInputs:
-    """Return FitInputs for one finished run. Missing parts stay missing."""
+    """Return FitInputs for one finished run. Missing parts stay missing.
+
+    Values of a family named in `undeclared` are checked with the run and then
+    left out: they never reach the fit.
+    """
     _require_types(selection, further, stock, register, pay, people, public_rows)
     _refuse_record_join(public_rows)
     _refuse_public_sex(public_rows)
@@ -90,6 +97,13 @@ def fit_inputs(
     _require_one_run(selection, further, stock, register, pay)
     if public_rows is not None and people_source is not None:
         _require_people_source(public_rows, people_source)
+    if selection is not None:
+        selection = _declared_selection(selection, undeclared)
+    if further is not None and "NATIONALITY" in undeclared:
+        empty = replace(further.nationality, rows=())
+        further = replace(further, nationality=empty)
+    if admissions is not None and "MEANS" in undeclared:
+        admissions = ()
     return FitInputs(
         further=further if type(further) is FurtherInputs else None,
         pay=_pay_evidence(
@@ -104,7 +118,7 @@ def fit_inputs(
             admissions,
             declared,
         ),
-        matches=matches,
+        matches=tuple(match for match in matches if match[2] not in undeclared),
         public_size=None,
         people=_people_evidence(
             people, public_rows, zone_rows, people_source, declarations
@@ -310,6 +324,22 @@ def _matches(
             continue
         matches.append((public, private, check_id, SourcePolicy()))
     return tuple(matches)
+
+
+def _declared_selection(selection: Selection, undeclared: frozenset[str]) -> Selection:
+    return replace(
+        selection,
+        anchors=tuple(
+            anchor
+            for anchor in selection.anchors
+            if not consumer_families(anchor.consumer) & undeclared
+        ),
+        checks=tuple(
+            check
+            for check in selection.checks
+            if not consumer_families(check.public.consumer) & undeclared
+        ),
+    )
 
 
 def unmatched_checks(selection: Selection | None) -> tuple[tuple[str, str], ...]:

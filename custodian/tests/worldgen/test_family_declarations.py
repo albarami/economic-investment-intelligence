@@ -18,7 +18,12 @@ from custodian.tests.worldgen.test_sealed_world_fidelity import history
 from eii_custodian.worldgen import family_declarations as families
 from eii_custodian.worldgen import fidelity
 from eii_custodian.worldgen.calibration import fit
-from eii_custodian.worldgen.calibration.selection import Anchor, SourceChain
+from eii_custodian.worldgen.calibration.selection import (
+    Anchor,
+    PrivateCheck,
+    Selection,
+    SourceChain,
+)
 from eii_custodian.worldgen.fit_inputs import fit_inputs
 from eii_custodian.worldgen.wages.levels import MeanAdmission
 
@@ -428,6 +433,17 @@ def test_a_refusal_of_the_nationality_family_stands_before_the_gap():
         _summary(plan, shares=(("NATIONALITY", ()),), **draw)
 
 
+@pytest.mark.parametrize("order", [1, -1])
+def test_an_out_of_limits_nationality_count_hides_no_refusal(order):
+    draw = dict(nationality_draw=families.declare_nationality_draw())
+    family = fit.ShareFamily("NATIONALITY", declaration(), (cell(), cell()))
+    plan = fit.prepare_fit(fit.load_roster(), (family,), **draw)
+    # The first is far outside its limits; the second does not sum to 400.
+    counts = ((400, 0), (5, 5))[::order]
+    with pytest.raises(fit.CalibrationFitError, match=r"^FIT_UNDEFINED$"):
+        _summary(plan, shares=(("NATIONALITY", counts),), **draw)
+
+
 @pytest.mark.parametrize("other", [families.SIZE_NUMERATOR, "invented other"])
 def test_a_mean_with_the_numerator_of_another_family_is_a_named_gap(other):
     def wrong(admissions):
@@ -473,7 +489,7 @@ def _match(value="1000"):
         method_version="v1",
     )
     public = Anchor(
-        consumer="means",
+        consumer="pay",
         source_id="invented_mean",
         origin="public",
         population="invented_population",
@@ -549,7 +565,7 @@ def test_the_reader_knows_what_is_not_declared_before_it_reads(tmp_path):
     "values",
     [
         dict(shares=(("NATIONALITY", ((120, 280),)),)),
-        dict(public_size=object()),
+        dict(public_size="without anchors"),
         dict(matches=((*_match(), "MEANS", fit.SourcePolicy()),)),
         dict(pay="with admissions"),
         dict(fixed=(fit.FixedEvidence("SIZE", (Fraction(1),), (Fraction(1),)),)),
@@ -559,21 +575,145 @@ def test_the_reader_knows_what_is_not_declared_before_it_reads(tmp_path):
 def test_values_of_a_family_without_declaration_stop_the_run(tmp_path, values):
     if "pay" in values:
         values = dict(pay=fit_inputs(**_complete_run()).pay)
+    if "public_size" in values:
+        values = dict(public_size=_size_evidence())
     with pytest.raises(fit.CalibrationFitError, match=r"^FIT_SPEC_MISSING$"):
         _fidelity(tmp_path, lambda _undeclared: fit.FitInputs(**values))
     assert not (tmp_path / "fit.json").exists()
 
 
+def _pay_run(*undeclared):
+    """The complete invented run without the values of the named families."""
+    return fit_inputs(**_complete_run(), undeclared=frozenset(undeclared))
+
+
+def _only(**changes):
+    """Pay evidence of the spread alone, with one thing put back."""
+    bare = _pay_run("NATIONALITY", "SIZE", "MEANS").pay
+    return fit.FitInputs(pay=replace(bare, **changes))
+
+
+def _size_evidence(*anchors):
+    entry = next(row for row in fit.load_roster() if row.check_id == "SIZE")
+    selection = Selection(anchors, (), "not_drawn")
+    return fit.SizeEvidence(selection, (), INVENTED_CLASSES, "establishments", entry)
+
+
+def _all_of_the_run():
+    return fit_inputs(**_complete_run())
+
+
+# What the reader hands in, and the declarations that the plan holds.
+WAYS_ROUND = {
+    "a wage pair under another name": (
+        lambda: fit.FitInputs(matches=((*_match(), "F15", fit.SourcePolicy()),)),
+        ("public_means",),
+    ),
+    "a wage anchor in the size evidence": (
+        lambda: fit.FitInputs(public_size=_size_evidence(_match()[0])),
+        ("public_size_declaration",),
+    ),
+    "a size anchor in the pay evidence": (
+        lambda: _only(
+            selection=Selection(
+                (replace(_match()[0], consumer="size"),), (), "not_drawn"
+            )
+        ),
+        (),
+    ),
+    "a wage check in the pay evidence": (
+        lambda: _only(
+            selection=Selection((), (), "not_drawn", (PrivateCheck(*_match()),))
+        ),
+        (),
+    ),
+    "an anchor of an unlisted consumer": (
+        lambda: _only(
+            selection=Selection(
+                (replace(_match()[0], consumer="unlisted"),), (), "not_drawn"
+            )
+        ),
+        (),
+    ),
+    "the nationality table": (
+        lambda: fit.FitInputs(further=_all_of_the_run().further),
+        (),
+    ),
+    "the nationality table beside the pay": (
+        lambda: _only(further=_all_of_the_run().further),
+        (),
+    ),
+}
+
+
+@pytest.mark.parametrize("way", WAYS_ROUND)
+def test_no_other_field_carries_values_of_an_undeclared_family(tmp_path, way):
+    values, held = WAYS_ROUND[way]
+    declared = {name: _complete()[name] for name in held}
+    handed = replace(values(), **declared)
+    with pytest.raises(fit.CalibrationFitError, match=r"^FIT_SPEC_MISSING$"):
+        _fidelity(tmp_path, lambda _undeclared: handed, **declared)
+    assert sorted(path.name for path in tmp_path.iterdir()) == ["repo"]
+
+
+def test_the_spread_and_the_gender_state_pass_without_the_three_families(tmp_path):
+    summary = _fidelity(tmp_path, lambda undeclared: _pay_run(*undeclared))
+    assert "SPREAD" in {row.check_id for row in summary.checks}
+    assert fit.FitGapRow("MEANS", "MISSING_DECLARATIONS") in summary.gaps
+    assert _pay_run("NATIONALITY").further.gender == _all_of_the_run().further.gender
+
+
+@pytest.mark.parametrize("field", ["fixed", "shares", "movement", "matches"])
+def test_a_collection_that_can_be_read_only_once_is_refused(tmp_path, field):
+    with pytest.raises(fit.CalibrationFitError, match=r"^FIT_INPUT$"):
+        _fidelity(tmp_path, lambda _undeclared: fit.FitInputs(**{field: iter(())}))
+
+
+def test_a_failing_match_in_a_one_use_collection_never_leaves_a_pass(tmp_path):
+    evidence = _all_of_the_run().pay
+    handed = {**_complete(), "public_means": _written(evidence.admissions)}
+    public, private = _match()
+    private = replace(private, value=Decimal(5000))
+    policy = fit.SourcePolicy()
+    assert fit.matched_outcome(public, private, "MEANS", policy=policy) == fit.OUT
+    match = (public, private, "MEANS", policy)
+
+    def outcome(name, matches):
+        (tmp_path / name).mkdir()
+        inputs = fit.FitInputs(pay=evidence, matches=matches, **handed)
+        return _fidelity(tmp_path / name, lambda _undeclared: inputs, **handed)
+
+    assert fit.FitCheckRow("MEANS", "fit.public_mean.tolerance", True) in (
+        outcome("without", ()).checks
+    )
+    failed = {row.check_id: row.passed for row in outcome("with", (match,)).checks}
+    assert failed["MEANS"] is False
+    with pytest.raises(fit.CalibrationFitError, match=r"^FIT_INPUT$"):
+        outcome("once", iter((match,)))
+
+
+def test_a_complete_plan_asks_the_reader_once_and_for_everything(tmp_path):
+    handed = _complete()
+    asked = []
+    _fidelity(
+        tmp_path, lambda names: asked.append(names) or fit.FitInputs(**handed), **handed
+    )
+    assert asked == [frozenset()]
+
+
 def test_an_error_of_the_reader_never_shows_a_pay(tmp_path):
     handed = _complete()
+    asked = []
 
-    def reader(_undeclared):
+    def reader(undeclared):
+        asked.append(undeclared)
         raise ValueError("invented pay 7350")
 
     with pytest.raises(fit.CalibrationFitError, match=r"^FIT_INPUT$") as caught:
         _fidelity(tmp_path, reader, **handed)
     assert caught.value.__context__ is None
     assert caught.value.__cause__ is None
+    assert asked == [frozenset()]
 
 
 def test_gender_declaration_is_not_reused_for_these_families():

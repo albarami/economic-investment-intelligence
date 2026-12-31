@@ -653,7 +653,9 @@ def test_r7_fidelity_report_from_four_companies_holds_no_private_value(
 
     def callback(undeclared: frozenset[str]) -> fit.FitInputs:
         assert "MEANS" not in undeclared
-        result = assembling.fit_inputs(**held, public_means=means)
+        result = assembling.fit_inputs(
+            **held, public_means=means, undeclared=undeclared
+        )
         received.append(result)
         return result
 

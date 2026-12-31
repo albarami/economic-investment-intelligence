@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 from dataclasses import dataclass, fields
+from types import MappingProxyType
 from typing import TYPE_CHECKING
 
 from eii_custodian.worldgen.employment.constants import STOCK_PERIOD
@@ -34,6 +35,17 @@ MEAN_NUMERATOR = "sum of final covered pay on the admitted basis in the category
 MEAN_DENOMINATOR = "covered workers of the admitted category"
 MEAN_METHOD = "remeasured_final_mean"
 SIZE_MEASURES = frozenset({"employees", "establishments"})
+FAMILIES = frozenset({"NATIONALITY", "SIZE", "MEANS"})
+# The consumer that a selected figure names, and the families it speaks of.
+CONSUMER_FAMILIES = MappingProxyType(
+    {
+        "pay": frozenset({"MEANS"}),
+        "size": frozenset({"SIZE"}),
+        "nationality_share": frozenset({"NATIONALITY"}),
+        "employment.stock._groups": frozenset({"NATIONALITY"}),
+        "census": frozenset(),
+    }
+)
 
 
 @dataclass(frozen=True, repr=False)
@@ -272,3 +284,8 @@ def undeclared_families(plan: FitPlan) -> frozenset[str]:
         "MEANS": bool(plan.public_means),
     }
     return frozenset(name for name, declared in held.items() if not declared)
+
+
+def consumer_families(consumer: str) -> frozenset[str]:
+    """A consumer that nobody listed may speak of any of the three families."""
+    return CONSUMER_FAMILIES.get(consumer, FAMILIES)

@@ -300,11 +300,13 @@ def test_seal_before_and_after_candidate(tmp_path, when, change):
         if when == "during":
             alter()
         movement = plan.movement[0]
+        # The plan declares no nationality draw: its table stays behind.
+        nationality = replace(further.nationality, rows=())
         return fit.FitInputs(
             movement=((movement, movement.expected()),),
             hourly_shape_weather=plan.hourly_shape_weather,
             public_cache_identity=plan.hourly_shape_weather.public_cache_identity,
-            further=further,
+            further=replace(further, nationality=nationality),
             visitor_months=plan.visitor_months,
             health_presence=plan.health_presence,
             visitor_municipal_shares=plan.visitor_municipal_shares,
