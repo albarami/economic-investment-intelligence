@@ -73,9 +73,19 @@ def read_declaration(data: bytes) -> DeclaredFormat:
         unit,
         hashlib.sha256(data).hexdigest(),
         further,
-        parsed.get("pay_declaration"),
-        "pay_declaration" in parsed,
+        _block_text(parsed),
     )
+
+
+def _block_text(parsed: dict[str, object]) -> str | None:
+    """Hand the pay block on as text, unjudged; absent and null stay apart."""
+    if "pay_declaration" not in parsed:
+        return None
+    try:
+        return json.dumps(parsed["pay_declaration"])
+    except RecursionError:
+        pass
+    raise CalibrationError("declared_format_shape")
 
 
 def _parse_object(data: bytes) -> tuple[dict[str, object] | None, str | None]:

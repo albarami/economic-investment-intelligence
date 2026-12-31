@@ -1,5 +1,6 @@
 """Pure validation of the handed pay declaration and confirmation records."""
 
+import json
 import re
 from collections.abc import Mapping, Sequence
 from dataclasses import dataclass
@@ -46,9 +47,9 @@ def check_pay_declaration(
     build_date: date,
 ) -> PayDeclaration:
     """Check absence first, then exact form and per-field confirmation matches."""
-    block = declared.pay_declaration
-    if not declared.pay_declaration_present:
+    if declared.pay_declaration is None:
         raise WorldRefusal("PAY_DECLARATION_REQUIRED")
+    block = json.loads(declared.pay_declaration)
     if isinstance(block, Mapping) and not _WORDS.keys() <= block.keys():
         raise WorldRefusal("PAY_DECLARATION_REQUIRED")
     if not isinstance(block, Mapping) or set(block) != set(_WORDS):

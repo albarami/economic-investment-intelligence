@@ -5,12 +5,13 @@ from __future__ import annotations
 import hashlib
 import json
 from copy import deepcopy
-from dataclasses import FrozenInstanceError, replace
+from dataclasses import FrozenInstanceError, asdict, replace
 from datetime import date
 from decimal import Decimal
 from types import SimpleNamespace
 
 import pytest
+from custodian.tests.test_worldgen_wages_guards import fixture
 from hypothesis import example, given
 from hypothesis import strategies as st
 
@@ -194,7 +195,7 @@ def test_absence_before_wrong_present_field():
 )
 def test_reader_carries_wrong_block_without_judging(block):
     declared = read_declaration(encoded(block))
-    assert declared.pay_declaration_present
+    assert json.loads(declared.pay_declaration) == block
     assert_refusal(
         lambda: check_pay_declaration(declared, records(), BUILD_DATE), INVALID
     )
@@ -203,23 +204,37 @@ def test_reader_carries_wrong_block_without_judging(block):
 def test_reader_carries_hidden_immutable_block():
     block = whole()
     declared = read_declaration(encoded(block))
-    assert declared.pay_declaration == block
+    assert json.loads(declared.pay_declaration) == block
     assert str(declared) == repr(declared) == "DeclaredFormat()"
-    with pytest.raises(TypeError):
-        declared.pay_declaration["net_meaning"]["value"] = "invented"
-    with pytest.raises(TypeError):
-        declared.pay_declaration["net_meaning"]["confirmed_by"]["role"] = "invented"
     with pytest.raises(FrozenInstanceError):
         declared.pay_declaration = None
-    array = read_declaration(encoded([{"invented": [None]}]))
-    assert array.pay_declaration == ({"invented": (None,)},)
-    with pytest.raises(TypeError):
-        array.pay_declaration[0]["invented"] = ()
     absent = read_declaration(json.dumps(BASE).encode())
     null = read_declaration(encoded(None))
-    assert not absent.pay_declaration_present
-    assert null.pay_declaration_present
+    assert absent.pay_declaration is None
+    assert null.pay_declaration == "null"
     assert absent != null
+
+
+def test_a_declaration_with_the_block_is_copied_hashed_and_digested():
+    declared = read_declaration(encoded(whole()))
+    assert deepcopy(declared) == declared
+    assert hash(declared) == hash(read_declaration(encoded(whole())))
+    assert asdict(declared)["pay_declaration"] == declared.pay_declaration
+    assert reference._digest(declared) != reference._digest(
+        replace(declared, pay_declaration=None)
+    )
+
+
+def test_a_whole_pay_reference_is_built_and_read_with_the_block(tmp_path):
+    inputs = fixture(tmp_path)
+    inputs["declared"] = replace(
+        inputs["declared"],
+        pay_declaration=read_declaration(encoded(whole())).pay_declaration,
+    )
+    built = reference.build_reference(**inputs)
+    folder = inputs.pop("destination")
+    inputs.pop("seed")
+    assert reference.read_reference(folder, **inputs) == built
 
 
 @pytest.mark.parametrize(
@@ -252,9 +267,9 @@ def test_reader_carries_deep_json_without_judging():
     prefix = json.dumps(BASE).encode()[:-1] + b', "pay_declaration": '
     data = prefix + b"[" * 600 + b"null" + b"]" * 600 + b"}"
     declared = read_declaration(data)
-    value = declared.pay_declaration
+    value = json.loads(declared.pay_declaration)
     for _ in range(600):
-        assert isinstance(value, tuple)
+        assert isinstance(value, list)
         (value,) = value
     assert value is None
     assert_refusal(
