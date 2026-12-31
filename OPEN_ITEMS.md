@@ -1786,6 +1786,7 @@
 - DONE SO FAR: Part A proves the existing proofs unchanged, explicit input arguments or settings, and snapshot staging in an explicitly supplied scratch folder. [decision 0241](docs/decisions/0241-what-the-world-build-may-read-of-the-owners-calibration-set.md) item 7 (2026-12-25) decides the roles for the calibration set. This item closes only with their build and the sandbox proof. Proposed [decision 0323](docs/decisions/0323-how-the-register-bundle-enters-the-world-build.md) (2026-12-31) names the places for the register bundle, its pin and the sealed snapshot; no real file is bound before it is accepted, its security review is approved and the sandbox proof passes.
 - OPTIONS: **Default until decided:** S4-T02's “sandbox proof passes” criterion is NOT PROVED for the new inputs. The later record and security review must rule the roles before that criterion can be claimed.
 - NEEDED BY: before task S4-T02's pull request claims that criterion.
+- UPDATE 2026-12-31: decision 0323, proposed, names the read-only places of the register bundle; its text is accepted by both advisors, for the text alone. The door, its two programs and the places are built on invented stand-ins. STILL OPEN: the reads of the last commits, the independent security approval, the merge of the base and item 11 of that record. No real register file is opened before.
 
 ## OI-186 — Register rows without a registration number
 
@@ -11040,6 +11041,10 @@ Disagreement D2 of the same December set, the digits of the Atlas finished measu
 - CONCERNS AND NEEDED: (1) S4L3-HOLDOUTNAMEDRD.rv1: `test_holdouts_named.py` sets up the same four places as `test_holdout_districts.py` and `test_holdouts.py`; one shared helper would do. (2) `test_t32_a_destination_that_cannot_be_looked_at_counts_as_present` of `custodian/tests/conformance/test_set_aside.py` denies a look at every name `out` and is red when a run keeps its files below a folder of that name; it should name the one path that it means. (3) The linter at the later Python target is run by one guard test only, so a line that it refuses can pass a read and the custodian run; a lead runs `ruff check --target-version py314 .` before a read is packed. (4) S4L3-SWEEPLISTRD.rv2: the planted fault N8a of the sweep list ends in a `ValueError` of the program; the test should catch it and assert the closed reason. The check of the parent run in `custodian/src/eii_custodian/worldgen/calibration/sweep.py` lost its look at the type of the hash and should have it back, with a case. The length of the list that test T9 expects should come from the settings file itself. The names of the anchors stand in two test files and belong in one. (5) `custodian/tests/conformance/test_set_aside.py` depends on the umask of its caller: below a folder that the group may write to, 215 of its 235 cases fail, because the step rightly refuses such a place with `PLACE_OPEN_TO_OTHERS`. The tests should make a closed folder of their own or say in one plain refusal what they need.
 - CLOSES: when each is mended the next time its file is touched.
 - OWNER: lead 3.
+- UPDATE 2026-12-31: point 1 is mended by `2d8f9ecfb98e`, one shared helper builds the four places; read by S4L1-HOLDPLACESRD.rv3 (Google, APPROVED). The other points stay open.
+- MEASURED 2026-12-31 on 0ecd49b7b43a, `custodian/tests/conformance/test_set_aside.py`, 235 cases, outside any workspace of a worker: below a closed folder 235 pass with umask 022 and with 077; with umask 002 two fail (`test_t16_changed_report_digest_refuses`, `test_t16_extra_file_at_each_place_refuses`), because they make folders of their own with the caller's mask; below a folder of mode 0775, 215 fail, the count named here; below a folder named `out`, one fails (point 2).
+- WHY A WORKER CANNOT SHOW IT GREEN: the rule `_only_this_user` of `custodian/src/eii_custodian/conformance/set_aside.py` takes a place only when every folder above it belongs to this account or to root. A worker's workspace is a user namespace in which root's folders carry the number of a stranger, so the rule refuses every place there, also a closed one. Its docstring says so. Seen in S4L1-SETASIDE.b2: 215 of 235 red there in each of four forms, also below a closed folder. This is the rule at work and no fault of the program. The rule and the workspace stay as they are.
+- WHAT FOLLOWS: a test that goes through this rule is proved by a run outside the workspace; the worker writes the change and marks these runs NOT RUN, and the packet of the reader says who ran them.
 
 ## OI-599 — The release writer's one form of the geometry footer waits behind release fifteen
 
@@ -11271,7 +11276,7 @@ FAILED product/tests/test_release_off_the_loop.py::test_a_chain_opened_beside_a_
 ## OI-608 — The turn from WorldRefusal to SwapRefusal, taken out, is noticed by crashes alone
 
 - ID: OI-608
-- TYPE: OPEN (test only)
+- TYPE: CLOSED (was OPEN)
 - RAISED BY: S4L1-ADDRAGAINRD.rv1 (Moonshot AI), 2026-12-31
 - CONCERNS: `custodian/src/eii_custodian/worldgen/adapters/residence_swap.py`, line 345, `raise SwapRefusal(str(refusal)) from refusal`
 - EVIDENCE: the line taken out whole on `623dcdb55d62`: 12 tests red, each by a TypeError, none at an assertion. With a wrong reason in place of the right one: 12 tests red at the assertion of the reason.
@@ -11279,6 +11284,7 @@ FAILED product/tests/test_release_off_the_loop.py::test_a_chain_opened_beside_a_
 - NEEDED: one test of the turn from WorldRefusal to SwapRefusal by itself, red at an assertion when the line is taken out.
 - CLOSES: when that test is on main with its planted fault.
 - OWNER: lead 3.
+- CLOSED: 2026-12-31, by S4L1-TWOGAPS. `test_address_step_preserves_world_refusal` in `custodian/tests/worldgen/test_residence_swap_address.py` holds the type, the reason and the first cause of the turned refusal, once with an input that the address step refuses by itself and once with a stand-in. Planted: the turn taken out, the refusal passed on unturned, another reason, no cause: each red at an assertion of that test, two of two cases. Read by S4L1-TWOGAPSRD.rv1 (Google, APPROVED, no finding). The closing holds when the train after twenty is on main.
 
 ## OI-416 — Licence basis of `gis_address` is not confirmed
 
@@ -11443,3 +11449,15 @@ FAILED product/tests/test_release_off_the_loop.py::test_a_chain_opened_beside_a_
 - PROOF WANTED: two starts at the same time never get the same core; a run that crashes gives its cores back; a start without a set is refused. Each with a planted fault.
 - CLOSES: when that place is in use for every start of tests, and two whole tests in a row end without a cut while other work runs.
 - OWNER: lead 1.
+
+## OI-611 — A marker on a public feed file is not seen when its value is no text
+
+- ID: OI-611
+- TYPE: OPEN (a feed check that lets one form pass)
+- RAISED BY: S4L3-MARKLEVELRD.rv1 (OpenAI), 2026-12-31
+- CONCERNS: `custodian/src/eii_custodian/conformance/marker.py`, `_footer`
+- EVIDENCE: a register feed file in Parquet form whose footer holds one of the three marker keys with a value that is not UTF-8 gives no finding. The three cases, one for each key, were run by lead 3 before the repair: each ended with an empty list of refusals where `MARKER_ON_PUBLIC` is due. The release check asks for the keys alone in that case and refuses.
+- WHAT IT MEANS: no feed of this project has such a file; every producer writes text. A feed handed in from outside could carry the marker unseen.
+- NEEDED: the feed check keeps the names of the keys when a value cannot be read, as the release check does.
+- CLOSES: when that change is on main with the three cases, read by another maker.
+- OWNER: lead 3.
