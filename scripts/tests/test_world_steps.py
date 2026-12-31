@@ -81,7 +81,10 @@ class Case:
         )
         return launch.python_command("-c", program)
 
-    def run(self, *, one: str = "", two: str = "") -> door.WorldStepsResult:
+    def run(
+        self, *, one: str = "", two: str = "", after: str = ""
+    ) -> door.WorldStepsResult:
+        """Run both steps; `one` and `two` go before a step, `after` behind each."""
         real = launch.run_in_sandbox
         self.seen.clear()
 
@@ -114,8 +117,8 @@ class Case:
                     "build-world",
                     {door.SETTING: str(self.private)},
                     self.fx.layout("build-world"),
-                    self.command("world_declare", one),
-                    self.command("world_confirm", two),
+                    self.command("world_declare", one, after),
+                    self.command("world_confirm", two, after),
                     30,
                 )
         finally:
@@ -516,17 +519,19 @@ def test_grid_is_read_from_the_cache_and_no_other_place_opens() -> None:
 def test_scratch_stays_empty() -> None:
     with invented_case() as case:
         after = 'assert os.listdir("/tmp") == [], "the step wrote a scratch file"\n'
-        assert case.run(one=after, two=after).code == "passed"
+        assert case.run(after=after).code == "passed"
+        assert len(case.seen) == 2
 
 
-@pytest.mark.parametrize("fault", ("missing", "extra"))
+@pytest.mark.parametrize("fault", ("missing", "extra", "extra_real_file"))
 def test_observed_public_places(fault: str) -> None:
     with invented_case() as case:
-        change = (
-            "[item for item in values if item.name != 'worker_groups.csv']"
-            if fault == "missing"
-            else "[*values, path / 'third.csv']"
-        )
+        # The third fault names a file that exists: only the closed list refuses it.
+        change = {
+            "missing": "[item for item in values if item.name != 'worker_groups.csv']",
+            "extra": "[*values, path / 'third.csv']",
+            "extra_real_file": "[*values, Path('/calibration/companies.csv')]",
+        }[fault]
         before = f"""
 real_list = Path.iterdir
 def listing(path):
