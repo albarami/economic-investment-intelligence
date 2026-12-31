@@ -78459,3 +78459,10 @@ The changed lines of every commit are equal to those that were read, compared by
 **Left out.** The run of the invented world and its commits, on which the hourly declaration was first written; the run of the finished producers (S4L3-WORLDRUNRD.rv4, REJECTED); the declarations of the visitor months, the patient visits and the shares of the municipalities (S4L3-DECLTHREERD.rv3, REJECTED); the companies without a published activity, not read yet.
 
 No task is finished by this, and no gate and no release is claimed. No real record was read, no world was built.
+
+**One red on the way, and one line mended.** The whole-tree list on `b12c961d5536` was red at 03:20 on 31 December: `scripts/tests/test_test_bootstrap.py`, `test_file_backed_properties_carry_no_deadline`, 1 of its 14 tests. Its two pytest parts (1,679 and 1,767 passed), the node files (425) and the other two shares of the script files were green.
+
+- Cause: the piece `3a63a0da` (read as `06f369ef4835`) brings the drawn test `test_generated_unknown_causes_never_leave_the_build` in `scripts/tests/test_sandbox_causes.py`. It builds in a folder for every drawn text and had no `@settings(deadline=None)`, which the project's guard asks for.
+- The mend: `2e2d70cd`, one decorator and one import in that test file alone. The guard is not touched. No assertion and no number of drawn cases changes. The guard file is red before the mend and green after it, 14 tests.
+- Said openly: joining made this change necessary for the train, but the join did not cause the fault. The same guard names the same line on the piece at its own base too. Neither the piece's read (S3L3-REFCAUSERD.rv1) nor the light checks of this train on `c234c2b294bd` had run that guard file. It now belongs to the light checks of every joined head, with `test_pychecks_ruff.py`.
+- The mended line is in no read of the piece. The confirmation of this train asks for it in a box of its own.
