@@ -1783,7 +1783,7 @@
 - TYPE: OPEN
 - NEEDED: A later decision record on the new read-only mount roles of the `build-world` profile, with a security review.
 - WHY: [decision 0033](docs/decisions/0033-the-part-a-defaults-of-the-register-and-employment-world.md) item 9 leaves this part of document 05 Q11 to its own pass; it does not decide those roles.
-- DONE SO FAR: Part A proves the existing proofs unchanged, explicit input arguments or settings, and snapshot staging in an explicitly supplied scratch folder. [decision 0241](docs/decisions/0241-what-the-world-build-may-read-of-the-owners-calibration-set.md) item 7 (2026-12-25) decides the roles for the calibration set. This item closes only with their build and the sandbox proof.
+- DONE SO FAR: Part A proves the existing proofs unchanged, explicit input arguments or settings, and snapshot staging in an explicitly supplied scratch folder. [decision 0241](docs/decisions/0241-what-the-world-build-may-read-of-the-owners-calibration-set.md) item 7 (2026-12-25) decides the roles for the calibration set. This item closes only with their build and the sandbox proof. Proposed [decision 0323](docs/decisions/0323-how-the-register-bundle-enters-the-world-build.md) (2026-12-31) names the places for the register bundle, its pin and the sealed snapshot; no real file is bound before it is accepted, its security review is approved and the sandbox proof passes.
 - OPTIONS: **Default until decided:** S4-T02's “sandbox proof passes” criterion is NOT PROVED for the new inputs. The later record and security review must rule the roles before that criterion can be claimed.
 - NEEDED BY: before task S4-T02's pull request claims that criterion.
 
