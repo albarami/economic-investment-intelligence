@@ -14,8 +14,8 @@ from eii_product.assistant.catalogue.schema import FILE_NAMES, Refusal
 SHIPPED = Path(__file__).resolve().parents[1] / "assistant" / "catalogue"
 ROOT = Path(__file__).resolve().parents[2]
 GENERATED = ROOT / "web" / "src" / "brief" / "catalogue.generated.json"
-BASE_VERSION = "9e296257f54e2ac8776961a1878cf0e44ca33f5f6ce6a3b8a251f69b87bc76aa"
-BASE_GENERATED = "fea451ce6bc8f02238b139eeb34a326a0be2892fcf96a89070775c12df009ab4"
+BASE_VERSION = "57a9e42d8748a9ea93b4837d40b66fdb81eb50109e29993820ca151f2e948368"
+BASE_GENERATED = "1d1e58b55c47ecc8038810154009d8f1bbf5948ef18fc1b5c2f7778aad0196a2"
 
 KEYS = (
     (
