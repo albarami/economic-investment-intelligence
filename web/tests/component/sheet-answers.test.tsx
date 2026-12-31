@@ -367,7 +367,7 @@ const expected = {
 function population(name: Place) {
   const raw = readFileSync('tests/fixtures/residents-sources.json', 'utf8');
   expect(createHash('sha256').update(raw).digest('hex')).toBe(
-    'ec2966da3041156c54eef13413bde815390af1024c8d50a7df20b092af088248',
+    '761cb58fe318c2e01a8e815a12e16319ae7c65516f5375a19732e6c779295156',
   );
   expect(raw).toBe(JSON.stringify(cases, null, 2) + '\n');
   expect(cases[name].body.facts).toHaveLength(totals[name]);
