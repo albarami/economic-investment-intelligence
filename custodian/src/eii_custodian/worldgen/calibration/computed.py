@@ -28,6 +28,12 @@ class ComputedRow:
     unit: str
     result: Literal["number"] | tuple[str, tuple[str, ...]] | CountedShapes
     needs_complete_years: bool
+    # The registry keys of the files the function reads, in its order. Left empty
+    # where each source is one file whose key is its source_id (decision 0313).
+    file_keys: tuple[str, ...] = ()
+
+    def files(self) -> tuple[str, ...]:
+        return self.file_keys or self.source_keys
 
 
 COMPUTED: tuple[ComputedRow, ...] = ()

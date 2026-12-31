@@ -267,9 +267,10 @@ VISITOR_STAY = ComputedRow(
     computed_by="visitor_stay",
     version="v2",
     function=visitor_stay,
-    source_keys=("hotel_ext/number-of-hotel-guests-and-nights-of-stay-by-month",),
+    source_keys=("hotel_ext",),
     source_ids=("hotel_ext",),
     unit="nights per guest",
     result="number",
     needs_complete_years=False,
+    file_keys=("hotel_ext/number-of-hotel-guests-and-nights-of-stay-by-month",),
 )

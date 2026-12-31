@@ -87,7 +87,7 @@ def stay_files(months=MONTHS, *, guests=2, nights=5, rows=None):
     if rows is not None:
         body_rows = rows
     entry, public = pair(
-        VISITOR_STAY.source_keys[0],
+        VISITOR_STAY.file_keys[0],
         source="hotel_ext",
         body=json.dumps(body_rows).encode(),
     )
@@ -125,7 +125,8 @@ def closed(caught):
 def test_row_ready_but_off():
     assert computed.COMPUTED == ()
     assert VISITOR_STAY.key == "mob.visitor_stay_nights"
-    assert VISITOR_STAY.source_keys == (
+    assert VISITOR_STAY.source_keys == ("hotel_ext",)
+    assert VISITOR_STAY.file_keys == (
         "hotel_ext/number-of-hotel-guests-and-nights-of-stay-by-month",
     )
     assert VISITOR_STAY.source_ids == ("hotel_ext",)

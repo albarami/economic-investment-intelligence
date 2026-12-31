@@ -1,0 +1,177 @@
+"""Each computed row names files that the registry holds (S4-T07, decision 0313)."""
+
+from __future__ import annotations
+
+import json
+from dataclasses import replace
+
+import pytest
+import yaml
+from custodian.tests.worldgen import test_input_record as invented
+from custodian.tests.worldgen.test_computed_entries import ENTRY, row
+from custodian.tests.worldgen.test_computed_run import pair
+from custodian.tests.worldgen.test_sealed_world_manifest import anchor
+
+from eii_custodian.publicdata.fetch.registry import load_registry
+from eii_custodian.worldgen import input_record as records
+from eii_custodian.worldgen.calibration.manifest import ManifestError, validate_manifest
+from eii_custodian.worldgen.calibration.public_entries import PUBLIC_ENTRIES
+from eii_custodian.worldgen.calibration.visitor_stay import VISITOR_STAY
+from eii_custodian.worldgen.computed_part import ComputedEntryRecord
+from eii_custodian.worldgen.computed_run import ComputedRunError, run_computed
+from eii_custodian.worldgen.sealed import SealedWorldError, canonical, sha256
+
+ROWS = (*PUBLIC_ENTRIES, VISITOR_STAY)
+REGISTRY = {entry.key: entry for entry in load_registry()}
+TWO = ("invented_split/first", "invented_split/second")
+
+
+def public_file(key, *, body=b"7", url=None):
+    """An invented file of one key, with an address of its own as a real one has."""
+    entry, public = pair(key, source=key.split("/")[0], body=body)
+    return entry, sealed(public, url=url or f"https://example.invalid/{key}")
+
+
+def sealed(public, **changes):
+    public = replace(public, **changes)
+    names = ("source_id", "publisher", "dataset", "url", "licence", "retrieved_on")
+    fields = {name: getattr(public, name) for name in (*names, "sha256")}
+    return replace(public, receipt=canonical(fields))
+
+
+def two_files():
+    return public_file(TWO[0], body=b"3"), public_file(TWO[1], body=b"4")
+
+
+def split_row(**changes):
+    def add(files, _years, _reviewed):
+        assert tuple(entry.key for entry, _public in files) == TWO
+        return sum(json.loads(public.payload) for _entry, public in files)
+
+    base = replace(row(), function=add, source_keys=("invented_split",))
+    return replace(base, file_keys=TWO, **changes)
+
+
+def declare(declared, anchors):
+    entry = {
+        **ENTRY,
+        "computed_by": declared.computed_by,
+        "computed_version": declared.version,
+        "source_keys": list(declared.source_keys),
+        "source_ids": list(declared.source_ids),
+        "unit": declared.unit,
+    }
+    if declared.needs_complete_years:
+        entry["complete_years"] = [2031]
+    return validate_manifest(
+        yaml.safe_dump({declared.key: entry}).encode(), anchors, (declared,)
+    )
+
+
+def run(declared, files):
+    manifest = declare(declared, tuple(public for _entry, public in files))
+    return run_computed(manifest, files, {}, (declared,))[0]
+
+
+@pytest.mark.parametrize("declared", ROWS, ids=lambda item: item.key)
+def test_f1_each_row_passes_check_and_run_with_its_registry_files(declared):
+    files = []
+    for key in declared.files():
+        entry = REGISTRY[key]
+        public = sealed(
+            anchor(entry.source_id),
+            publisher=entry.publisher,
+            dataset=entry.title_en,
+            url=entry.url,
+        )
+        files.append((entry, public))
+    handed = replace(declared, function=lambda *_args: 1, result="number")
+    result = run(handed, tuple(files))
+    assert result.value == 1
+    assert {entry.source_id for entry, _public in files} == set(declared.source_keys)
+
+
+def test_f2_two_files_of_one_source_reach_the_function_in_the_order_of_the_row():
+    files = two_files()
+    assert run(split_row(), files[::-1]).value == 7
+    assert tuple(
+        source.sha256 for source in run(split_row(), files[::-1]).record.sources
+    ) == (sha256(b"3"), sha256(b"4"))
+
+
+def test_f3_a_file_missing_foreign_or_twice_refuses():
+    files = two_files()
+    foreign = public_file("invented_split/third")
+    manifest = declare(split_row(), tuple(public for _entry, public in files))
+    for handed, word in (
+        (files[:1], "COMPUTED_MISSING_FILE"),
+        ((*files, foreign), "COMPUTED_FOREIGN_FILE"),
+        ((*files, files[0]), "COMPUTED_DUPLICATE_FILE"),
+    ):
+        with pytest.raises(ComputedRunError, match=rf"^{word}$"):
+            run_computed(manifest, handed, {}, (split_row(),))
+
+
+def test_f4_the_same_file_twice_refuses_in_the_manifest_check():
+    (_entry, first), _second = two_files()
+    changed = sealed(first, payload=b"5", sha256=sha256(b"5"))
+    for twice in (first, changed):
+        with pytest.raises(ManifestError, match=r"^MANIFEST_SOURCE_CHAIN$"):
+            declare(split_row(), (first, twice))
+
+
+@pytest.mark.parametrize(
+    "keys",
+    [
+        list(TWO),
+        (TWO[0], TWO[0]),
+        ("invented_other/first",),
+        (*TWO, "invented_other/first"),
+        ("invented_split_more/first",),
+    ],
+)
+def test_f5_files_that_do_not_belong_to_the_sources_refuse(keys):
+    files = two_files()
+    manifest = declare(split_row(), tuple(public for _entry, public in files))
+    wrong = replace(split_row(), file_keys=keys)
+    with pytest.raises(ComputedRunError, match=r"^COMPUTED_DECLARATION$"):
+        run_computed(manifest, files, {}, (wrong,))
+
+
+def test_f6_a_source_without_a_file_refuses():
+    two_sources = split_row(source_keys=("invented_split", "invented_other"))
+    files = (*two_files(), public_file("invented_other"))
+    with pytest.raises(ComputedRunError, match=r"^COMPUTED_DECLARATION$"):
+        run(two_sources, files)
+
+
+def record_of(sources):
+    entry = ComputedEntryRecord(
+        "test.computed",
+        "invented_method",
+        "v1",
+        "people",
+        sources,
+        "absent",
+        sha256(b"7"),
+    )
+    # Each file once, whatever the entry names, so that the entry alone can refuse.
+    hashes = tuple(
+        (f"/public/{digest}.json", digest)
+        for digest in dict.fromkeys(source.sha256 for source in sources)
+    )
+    body = records.to_bytes(
+        invented.build(public_files=hashes, computed_entries=(entry,))
+    )
+    return json.loads(body)["computed_entries"][0]["sources"]
+
+
+def test_f7_the_record_holds_both_files_in_one_order_and_none_twice():
+    first, second = (public for _entry, public in two_files())
+    held = record_of((first, second))
+    assert held == record_of((second, first))
+    assert [source["sha256"] for source in held] == sorted(
+        [first.sha256, second.sha256]
+    )
+    with pytest.raises(SealedWorldError, match=r"^RECORD_SHAPE$"):
+        record_of((first, first))

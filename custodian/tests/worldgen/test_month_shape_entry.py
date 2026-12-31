@@ -312,8 +312,8 @@ def test_t17_the_row_runs_the_whole_way_and_stays_off():
     assert row.result == ("month", MONTHS)
     assert row.needs_complete_years is True
     assert computed.COMPUTED == ()
-    ((entry, source),) = files_for()
-    files = ((replace(entry, key=entry.source_id), source),)
+    files = files_for()  # with the entry of the registry, unchanged
+    ((_entry, source),) = files
     reviewed = {"museum_month_shape": reviewed_bytes()}
     table_of = public_entries.PUBLIC_ENTRIES
     (result,) = run_computed(declared(YEARS), files, reviewed, table_of)

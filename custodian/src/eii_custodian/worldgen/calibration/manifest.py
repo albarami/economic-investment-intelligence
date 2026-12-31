@@ -404,10 +404,15 @@ def validate_manifest(
         if type(document) is not dict or not document or type(sources) is not tuple:
             raise ManifestError("MANIFEST_SHAPE")
         anchors: dict[str, PublicAnchor] = {}
+        # One source may have several files; the same file twice refuses.
+        read: set[tuple[str, str]] = set()
         for source in sources:
-            if type(source) is not PublicAnchor or source.source_id in anchors:
+            if type(source) is not PublicAnchor or (
+                (source.source_id, source.url) in read
+            ):
                 raise ManifestError("MANIFEST_SOURCE_CHAIN")
             source.verify()
+            read.add((source.source_id, source.url))
             anchors[source.source_id] = source
         assumed = {
             key

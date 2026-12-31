@@ -220,10 +220,7 @@ def test_same_shares_as_the_release_build():
 
 
 def test_run_computed_whole_way():
-    ((entry, source),) = files_for()
-    # The runner admits a file by Entry.key; this registry key differs from
-    # source_id, so the invented run hands the source_id as the key.
-    files = ((replace(entry, key=entry.source_id), source),)
+    files = files_for()  # with the entry of the registry, unchanged
     reviewed = reviewed_bytes()
     manifest = validate_manifest(
         yaml.safe_dump(

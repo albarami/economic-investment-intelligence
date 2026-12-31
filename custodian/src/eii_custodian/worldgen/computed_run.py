@@ -3,7 +3,7 @@
 The one call form, with all three arguments positional, is::
 
     function(files, complete_years, reviewed) -> object
-    files: tuple[tuple[Entry, PublicAnchor], ...]   in the order of source_keys
+    files: tuple[tuple[Entry, PublicAnchor], ...]   in the order of the row
     complete_years: tuple[int, ...]                 empty when the row needs none
     reviewed: bytes | None                          the one reviewed list, or None
 
@@ -98,6 +98,12 @@ def _declarations(
             or row.source_ids != entry.source_ids
             or row.unit != entry.unit
             or bool(entry.complete_years) != row.needs_complete_years
+        ):
+            raise ComputedRunError("COMPUTED_DECLARATION")
+        # A registry key is its source_id, or begins with it and a slash.
+        if type(row.file_keys) is not tuple or (
+            len(set(row.files())) != len(row.files())
+            or {key.split("/")[0] for key in row.files()} != set(row.source_keys)
         ):
             raise ComputedRunError("COMPUTED_DECLARATION")
         if isinstance(row.result, CountedShapes):
@@ -255,7 +261,7 @@ def run_computed(
 ) -> tuple[ComputedResult, ...]:
     """Return immutable results in key order, with verified source records."""
     rows = _declarations(manifest, computed_table)
-    admitted = _files(files, {key for row in rows for key in row.source_keys})
+    admitted = _files(files, {key for row in rows for key in row.files()})
     if type(reviewed_lists) is not dict or any(
         type(name) is not str
         or name not in {row.computed_by for row in rows}
@@ -266,7 +272,7 @@ def run_computed(
     entries = {entry.key: entry for entry in manifest.computed_entries}
     results = []
     for row in rows:
-        selected = tuple(admitted[key] for key in row.source_keys)
+        selected = tuple(admitted[key] for key in row.files())
         reviewed = reviewed_lists.get(row.computed_by)
         failed = False
         output: object = None

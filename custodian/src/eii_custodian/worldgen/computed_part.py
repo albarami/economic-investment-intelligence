@@ -82,8 +82,8 @@ def _texts(row: dict[str, Any], fields: frozenset[str]) -> None:
         refuse("RECORD_SHAPE")
 
 
-def _unique(rows: list[dict[str, Any]], key: str) -> None:
-    if len({row[key] for row in rows}) != len(rows):
+def _unique(rows: list[dict[str, Any]], *keys: str) -> None:
+    if len({tuple(row[key] for key in keys) for row in rows}) != len(rows):
         refuse("RECORD_SHAPE")
 
 
@@ -126,7 +126,10 @@ def validate_computed_entries(document: dict[str, Any]) -> None:
         sources = _rows(row["sources"], _SOURCE_FIELDS)
         for source in sources:
             _source(source, public_hashes)
-        _unique(sources, "source_id")
-        row["sources"] = sorted(sources, key=lambda source: source["source_id"])
+        # One source may have several files; their bytes tell them apart.
+        _unique(sources, "source_id", "sha256")
+        row["sources"] = sorted(
+            sources, key=lambda source: (source["source_id"], source["sha256"])
+        )
     _unique(entries, "key")
     document["computed_entries"] = sorted(entries, key=lambda row: row["key"])

@@ -6,6 +6,7 @@ from eii_custodian.publicdata.series.year_figures import summer_rider_ratio
 from eii_custodian.worldgen.calibration.computed import ComputedRow
 from eii_custodian.worldgen.calibration.hotel_figures import mean_hotel_occupancy
 from eii_custodian.worldgen.calibration.hotel_shares import (
+    HOTEL_KEY,
     MUNICIPALITY_CODES,
     UNIT,
     hotel_share_by_municipality,
@@ -13,6 +14,7 @@ from eii_custodian.worldgen.calibration.hotel_shares import (
 from eii_custodian.worldgen.calibration.manifest import PublicAnchor
 from eii_custodian.worldgen.calibration.month_shape import (
     MONTH_INDEX,
+    MUSEUM_KEY,
     visitor_month_shape,
 )
 from eii_custodian.worldgen.calibration.month_shape import UNIT as MONTH_UNIT
@@ -137,6 +139,7 @@ PUBLIC_ENTRIES: tuple[ComputedRow, ...] = (
         UNIT,
         ("municipality_code", MUNICIPALITY_CODES),
         False,
+        (HOTEL_KEY,),
     ),
     # Decision 0314 gives the years; the manifest names them and code compares.
     ComputedRow(
@@ -149,6 +152,7 @@ PUBLIC_ENTRIES: tuple[ComputedRow, ...] = (
         MONTH_UNIT,
         ("month", MONTH_INDEX),
         True,
+        (MUSEUM_KEY,),
     ),
     # The list of names and sections is proposed; another maker reads it before use.
     ComputedRow(
