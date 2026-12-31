@@ -1,5 +1,6 @@
 """A Public mean moves its own group and no other; every amount is worked by hand."""
 
+import json
 from dataclasses import replace
 from decimal import Decimal
 from pathlib import Path
@@ -100,6 +101,7 @@ def _two_groups(tmp_path: Path) -> dict[str, Any]:
                 "min_employees": 1,
                 "salary_rounding_unit": "100",
                 "further_tables": entries,
+                "pay_declaration": json.loads(kwargs["declared"].pay_declaration),
             },
             tables,
             period="2025-12",

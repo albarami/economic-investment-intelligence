@@ -518,6 +518,8 @@ def test_exact_byte_digest_and_old_stock_refusal(monkeypatch, tmp_path):
             policy=None,
             further=None,
             declared=new,
+            confirmation_records=records(),
+            build_date=BUILD_DATE,
             pay_format=None,
             fit=None,
             offers=(),

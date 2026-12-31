@@ -11,6 +11,7 @@ import tempfile
 from collections import defaultdict
 from collections.abc import Mapping, Sequence
 from dataclasses import asdict, dataclass, is_dataclass
+from datetime import date
 from decimal import Decimal
 from fractions import Fraction
 from pathlib import Path
@@ -57,6 +58,10 @@ from eii_custodian.worldgen.wages.levels import (
     repair_median,
     require_fit,
     spread_series,
+)
+from eii_custodian.worldgen.wages.pay_declaration import (
+    ConfirmationRecord,
+    check_pay_declaration,
 )
 
 COVERAGE = ("person_id", "establishment_id", "coverage_class", *MARKERS)
@@ -178,6 +183,8 @@ def _prepare(
     policy: CoveragePolicy | None,
     further: FurtherInputs,
     declared: DeclaredFormat,
+    confirmation_records: Sequence[ConfirmationRecord],
+    build_date: date,
     pay_format: PayFormat,
     fit: FitSpec | None,
     offers: Sequence[PublicOffer],
@@ -195,6 +202,7 @@ def _prepare(
     stock = read_december_stock(stock_folder, register_keys)
     if declared.sha256 != stock.sidecar["input_hashes"]["declared_format"]:
         raise WorldRefusal("PAY_DECLARED_FORMAT")
+    check_pay_declaration(declared, confirmation_records, build_date)
     require_fit(fit)
     coverage = classify_coverage(stock.stock, employers, policy)
     target_people = [r["person_id"] for r in stock.targets]
