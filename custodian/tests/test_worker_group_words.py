@@ -28,6 +28,7 @@ PAGE = FOLDER / "WORKER_GROUPS.md"
 SOURCE_SHA256 = "356bdb8a2d981341cec4624bed58c4c7d63a58be8642a83c6fc627e365fa62a6"
 SOURCE_COLUMNS = ("m49", "item", "labelEn", "labelAr", "peopleEn")
 DATE = "2018-06-01"  # Invented test review, never a committed review.
+REVIEWED = "2026-12-29"  # The committed review; WORKER_GROUPS.md names it.
 LONG_WORD = "A word for people that is much too long for the category code"
 
 
@@ -58,7 +59,7 @@ def invented_rows() -> list[tuple[str, ...]]:
 
 
 def test_T1_exact_bytes_and_source_chain() -> None:
-    made = make_group_words(SOURCE.read_bytes())
+    made = make_group_words(SOURCE.read_bytes(), REVIEWED)
     assert WORDS.read_bytes() == made
     digest = hashlib.sha256(SOURCE.read_bytes()).hexdigest()
     assert digest == SOURCE_SHA256
@@ -105,7 +106,15 @@ def test_T3_review_is_explicit() -> None:
     assert all(word.reviewed_on == DATE for word in read_group_words(reviewed).entries)
     with pytest.raises(CalibrationError, match=r"^unmapped_category$"):
         read_group_words(make_group_words(source))
-    assert all(row["reviewed_on"] == "" for row in csv_rows(WORDS.read_bytes()))
+
+
+def test_T3_the_committed_list_carries_its_review_and_is_read() -> None:
+    """The date belongs to the bytes that were read: another source needs another."""
+    words = read_group_words(WORDS.read_bytes())
+    assert {word.reviewed_on for word in words.entries} == {REVIEWED}
+    page = " ".join(PAGE.read_text(encoding="utf-8").split())
+    assert f"signed on {REVIEWED}" in page
+    assert hashlib.sha256(SOURCE.read_bytes()).hexdigest() == SOURCE_SHA256
 
 
 def test_T4_invented_source_edges() -> None:
