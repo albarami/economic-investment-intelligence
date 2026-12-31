@@ -47,7 +47,13 @@ from eii_custodian.conformance.identifiers import (
 )
 from eii_custodian.conformance.key_log import KeyLog, repeated
 from eii_custodian.conformance.locate import PathRefusal, resolve_inside, under_vault
-from eii_custodian.conformance.marker import check_file, check_level, check_rows
+from eii_custodian.conformance.marker import (
+    MARKER_KEYS,
+    MISSING_AT,
+    check_file,
+    check_level,
+    check_rows,
+)
 from eii_custodian.conformance.models import FeedDependencies, NationalityList
 from eii_custodian.conformance.nationality import resolve_nationality_groups
 from eii_custodian.conformance.quality import share_exceeds
@@ -211,7 +217,15 @@ def _manifest(bundle: Path, contract: str, tally: Tally) -> Json | None:
         tally.once("DAT-09", "MANIFEST_INVALID")
     elif adapter == SYNTHETIC_ADAPTER and "seed" not in manifest:
         tally.once("DAT-09", "SEED_MISSING")
-    check_level(tally, contract, manifest, None, "DAT-09", "MANIFEST_INVALID")
+    check_level(
+        tally,
+        contract,
+        manifest,
+        None,
+        "DAT-09",
+        "MANIFEST_INVALID",
+        level="bundle",
+    )
     return manifest
 
 
@@ -252,7 +266,13 @@ def _tables(
         path, located = _locate(bundle, name, listed, tally)
         if located is not None:
             check_level(
-                tally, contract, located, manifest, "DAT-09", "MANIFEST_INVALID"
+                tally,
+                contract,
+                located,
+                manifest,
+                "DAT-09",
+                "MANIFEST_INVALID",
+                level="table",
             )
         if path is not None:
             allowed.add(path.name)
@@ -335,6 +355,9 @@ def _header_ok(
         "HEADER_MISMATCH" if same_names or suffix == ".parquet" else "HEADER_MISSING"
     )
     tally.once("DAT-08", reason)
+    # Every other column stands: what is missing here is a marker of the records.
+    if set(header) < set(expected) <= set(header) | set(MARKER_KEYS):
+        tally.once("DAT-173", MISSING_AT["record"])
     return False
 
 

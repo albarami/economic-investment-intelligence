@@ -154,6 +154,11 @@ def refused(rule, reason, count=1):
     return [(rule, reason, count)]
 
 
+def missing_at(level, *other):
+    """The refusal of before and the one that names the level, and nothing more."""
+    return sorted(refused(*other) + refused("DAT-173", "MARKER_MISSING_" + level))
+
+
 @pytest.mark.parametrize(
     "contract,csv_file", [(c, False) for c in CONTRACTS] + [("wages.v1", True)]
 )
@@ -188,8 +193,8 @@ def test_feed_column_missing_control(tmp_path, key):
 def test_feed_column_missing_refused(tmp_path, key):
     bundle = specimen(tmp_path)
     change_marker(bundle, "record", key, None, table="residence")
-    assert reasons(bundle, "residence.v1", tmp_path) == refused(
-        "DAT-08", "HEADER_MISMATCH"
+    assert reasons(bundle, "residence.v1", tmp_path) == missing_at(
+        "RECORD", "DAT-08", "HEADER_MISMATCH"
     )
 
 
@@ -271,8 +276,8 @@ def test_feed_entry_key_missing_control(tmp_path, key, value):
 def test_feed_entry_key_missing_refused(tmp_path, key, value):
     bundle = specimen(tmp_path)
     change_marker(bundle, "table", key, value, table="residence")
-    assert reasons(bundle, "residence.v1", tmp_path) == refused(
-        "DAT-09", "MANIFEST_INVALID"
+    assert reasons(bundle, "residence.v1", tmp_path) == missing_at(
+        "TABLE", "DAT-09", "MANIFEST_INVALID"
     )
 
 
@@ -290,7 +295,7 @@ def test_feed_file_key_missing_refused(tmp_path, key, value):
     if key != "csv":
         change_marker(bundle, "file", key, value, table="residence")
     # An empty generated CSV also lacks the period month required by DAT-05.
-    expected = refused("DAT-173", "MARKER_MISSING")
+    expected = missing_at("FILE", "DAT-173", "MARKER_MISSING")
     if key == "csv":
         expected += refused("DAT-05", "PERIOD_MONTH_MISSING")
     assert reasons(bundle, "residence.v1", tmp_path) == sorted(expected)
@@ -312,7 +317,9 @@ def test_feed_root_key_missing_refused(tmp_path, level, key, value):
         if level == "bundle"
         else ("DAT-06", "COVERAGE_INVALID")
     )
-    assert reasons(bundle, "residence.v1", tmp_path) == refused(*expected)
+    assert reasons(bundle, "residence.v1", tmp_path) == missing_at(
+        level.upper(), *expected
+    )
 
 
 @pytest.mark.parametrize("level", ["table", "file", "record"])
@@ -330,7 +337,9 @@ def test_feed_marker_only_on_parent_refused(tmp_path, level):
         "file": ("DAT-173", "MARKER_MISSING"),
         "record": ("DAT-08", "HEADER_MISMATCH"),
     }[level]
-    assert reasons(bundle, "residence.v1", tmp_path) == refused(*expected)
+    assert reasons(bundle, "residence.v1", tmp_path) == missing_at(
+        level.upper(), *expected
+    )
 
 
 @pytest.mark.parametrize("level", ["table", "file", "record"])
@@ -490,7 +499,7 @@ def test_feed_footer_not_text_refused(tmp_path):
         raise AssertionError(
             "footer decoder must report DAT-173 MARKER_MISSING"
         ) from exc
-    assert actual == refused("DAT-173", "MARKER_MISSING")
+    assert actual == missing_at("FILE", "DAT-173", "MARKER_MISSING")
 
 
 def test_feed_three_blank_in_one_row_control(tmp_path):
@@ -555,7 +564,9 @@ def test_feed_version_form_refused(tmp_path, level, value):
         "coverage": ("DAT-06", "COVERAGE_INVALID"),
         "file": ("DAT-173", "MARKER_MISSING"),
     }[level]
-    assert reasons(bundle, "residence.v1", tmp_path) == refused(*expected)
+    assert reasons(bundle, "residence.v1", tmp_path) == missing_at(
+        level.upper(), *expected
+    )
 
 
 @pytest.mark.parametrize("key", KEYS)
@@ -770,6 +781,7 @@ def test_feed_unknown_word_property_refused():
             expected,
             "DAT-09",
             "MANIFEST_INVALID",
+            level="table",
         )
         assert [(e.rule_id, e.reason, e.count) for e in tally.entries()] == refused(
             "DAT-173", "MARKER_DIFFERS"

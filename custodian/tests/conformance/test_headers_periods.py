@@ -82,8 +82,8 @@ def test_two_adapter_values_share_the_headerless_reason(tmp_path: Path) -> None:
         )
         reasons.append({entry.reason for entry in report.entries})
     assert reasons == [
-        {"HEADER_MISSING", "MARKER_MISSING"},
-        {"HEADER_MISSING", "MARKER_MISSING"},
+        {"HEADER_MISSING", "MARKER_MISSING", "MARKER_MISSING_FILE"},
+        {"HEADER_MISSING", "MARKER_MISSING", "MARKER_MISSING_FILE"},
     ]
 
 

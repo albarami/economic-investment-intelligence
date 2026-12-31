@@ -308,7 +308,9 @@ def test_t2_row_version_pattern(specimen, name, value):
 @pytest.mark.parametrize("key", MARKER_KEYS)
 def test_t3_each_level_is_independent(specimen, level, key):
     _change(specimen, "worker_pay", level, key, ABSENT)
-    assert (RULE, "MARKER_MISSING") in _pairs(specimen)
+    named = {"row": "RECORD", "entry": "TABLE", "file": "FILE", "root": "RELEASE"}
+    found = {reason for _rule, reason in _marker_pairs(specimen) if "MISSING" in reason}
+    assert found == {"MARKER_MISSING", "MARKER_MISSING_" + named[level]}
 
 
 @pytest.mark.parametrize("level", ["entry", "root"])
@@ -575,7 +577,9 @@ def test_t8_versions_are_labels_not_numeric_dimensions(letters):
 
     tally = Tally()
     marks = {**WORLD, "generator_version": "v" + letters}
-    check_level(tally, "employment.v1", marks, None, RULE, "MARKER_MISSING")
+    check_level(
+        tally, "employment.v1", marks, None, RULE, "MARKER_MISSING", level="record"
+    )
     assert not tally.entries()
 
 
