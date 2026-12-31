@@ -45,6 +45,32 @@ TRACKED_IDS = (
     "worldpop_qat_agesex",
 )
 
+TRACKED_MARKS = (
+    "S1",
+    "S5",
+    "S6",
+    "S8",
+    "S10",
+    "S14",
+    "S15",
+    "S17",
+    "S22",
+    "S23",
+    "S24",
+    "S25",
+    "S26",
+    "S27",
+    "S28",
+    "S29",
+    "S36",
+    "S37",
+    "S39",
+    "S41",
+    "S43",
+    "lic_active",
+    "worldpop_qat_agesex",
+)
+
 
 @given(POINT, POINT, POINT, st.lists(POINT, max_size=9))
 @example(0, 2, 1, [2, 1, 0])

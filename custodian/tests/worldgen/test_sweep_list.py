@@ -13,6 +13,7 @@ from custodian.tests.worldgen.test_calibration_manifest_gate import (
     EXPECTED,
     METADATA,
     TRACKED_IDS,
+    TRACKED_MARKS,
 )
 from custodian.tests.worldgen.test_sealed_world_manifest import anchor
 from hypothesis import given
@@ -388,12 +389,13 @@ def test_t9_tracked_parts_run_count_and_each_run_file():
         part = text[key.start_mark.index : row.end_mark.index].encode()
         loaded = yaml.safe_load(part)
         entry = loaded[key.value]
+        assert set(entry.get("source_keys", [])) <= set(TRACKED_IDS)
+        assert set(entry.get("source_ids", [])) <= set(TRACKED_MARKS)
         expected = EXPECTED[key.value]
         if expected in {METADATA, DERIVED}:
             with pytest.raises(ManifestError, match=f"^{expected}$"):
                 validate_manifest(part, sources)
             continue
-        assert set(entry.get("source_keys", [])) <= set(TRACKED_IDS)
         manifest = validate_manifest(part, sources)
         assert [(item.key, item.status) for item in manifest.parameters] == [
             (key.value, expected)
