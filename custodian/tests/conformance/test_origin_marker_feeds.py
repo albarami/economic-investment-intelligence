@@ -27,11 +27,12 @@ from feed_builders import (
 )
 from test_contract_plants import _wage_file, _wage_rows
 
-from eii_custodian.conformance import check_feed, marker
+from eii_custodian.conformance import check_feed, feed, marker
 from eii_custodian.conformance.constants import CONTRACT_TABLES
 from eii_custodian.conformance.models import FeedDependencies, RegisterMonth
 from eii_custodian.conformance.readers import read_table
 from eii_custodian.conformance.schema_check import load_schema, parquet_type
+from eii_custodian.conformance.tally import Tally
 from eii_product.backend_origin import (
     BackendOriginRefusal,
     require_generated_output,
@@ -196,6 +197,28 @@ def test_feed_column_missing_refused(tmp_path, key):
     assert reasons(bundle, "residence.v1", tmp_path) == missing_at(
         "RECORD", "DAT-08", "HEADER_MISMATCH"
     )
+
+
+@pytest.mark.parametrize("suffix", [".csv", ".parquet"])
+def test_feed_header_names_the_records_for_markers_alone(suffix):
+    """Another column missing, a wrong order or a strange column names no level."""
+    schema = load_schema("residence.v1", "residence")
+    whole = tuple(schema["properties"])
+    unmarked = tuple(name for name in whole if name not in KEYS)
+    named = ("DAT-173", "MARKER_MISSING_RECORD", 1)
+    for header, expected in (
+        (unmarked, True),
+        (tuple(name for name in whole if name != KEYS[0]), True),
+        (unmarked[1:], False),
+        (tuple(name for name in whole if name != unmarked[0]), False),
+        (tuple(reversed(whole)), False),
+        ((*unmarked, "invented_column"), False),
+    ):
+        tally = Tally()
+        assert not feed._header_ok(tally, header, schema, suffix)
+        found = [(e.rule_id, e.reason, e.count) for e in tally.entries()]
+        assert (named in found) is expected, header
+        assert len(found) == 1 + expected
 
 
 @pytest.mark.parametrize("key", KEYS)
