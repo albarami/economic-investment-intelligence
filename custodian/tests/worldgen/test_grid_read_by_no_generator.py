@@ -3,17 +3,21 @@
 The guard beside the weight reader looks at one file. Here every module of the two
 folders that hold generators is read: which public modules it may load, and where
 it may name the grid. Both lists are closed, so a new use turns a case red and is
-looked at by a person. Not seen: a name that is put together at run time, a file
-that is run by its path, and what another module loads or holds for its own ends.
+looked at by a person. This reads code and runs none, so it cannot close every way.
+Not seen: a name or a loader that is put together or handed on at run time, a file
+that is run by its path, what another module loads or holds for its own ends, and
+which entry a permitted call asks for: only the number of such calls is held.
 """
 
 from __future__ import annotations
 
 import ast
 import re
+from collections import Counter
 from decimal import Decimal
 from pathlib import Path
 
+import duckdb
 import pytest
 import yaml
 from custodian.tests.repository_root import repository_root
@@ -21,6 +25,7 @@ from custodian.tests.test_dat141_schema_scan import _denied_category
 from custodian.tests.test_population_collapse import specimen
 from custodian.tests.worldgen.test_window_linkage import generate, invented_walk
 
+from eii_custodian.linkage.bundles import _header
 from eii_custodian.mobility.inputs import ANCHOR_ROLE, ANCHOR_SOURCE_IDS
 from eii_custodian.publicdata.grids.collapse import write_collapsed
 
@@ -43,7 +48,11 @@ NAMED = {
     "worldgen/population_weights.py": {WEIGHT, "worldpop_qat_agesex", "grids"},
     "worldgen/residence/parameters.py": {WEIGHT, "agesex_collapsed"},
 }
-USED = {f"{GRIDS}.build": {"cached_bytes"}, f"{GRIDS}.weather": {"validate_weather"}}
+# Each part is used at one place. A second use, for another entry, is looked at.
+USED = {
+    f"{GRIDS}.build": {"cached_bytes": 1},
+    f"{GRIDS}.weather": {"validate_weather": 1},
+}
 UNKNOWN = f"{GRIDS}.unknown"
 ABOVE = {"eii_custodian", PUBLIC}
 OTHER_LOADERS = {
@@ -53,8 +62,11 @@ OTHER_LOADERS = {
     "spec_from_file_location",
     "SourceFileLoader",
 }
-# Decision 0037 gives the employment records this one field, in these two files.
+RENAMED = OTHER_LOADERS | {"import_module", "exec", "eval"}
+# Decision 0037 gives the employment records this one field, in these three files.
+EMPTY_TABLE = "register/employment/employment_spell.parquet"
 ADMITTED = {
+    (EMPTY_TABLE, "gender"),
     ("feed/employment_spell.csv", "gender"),
     ("scratch/employment_spell.csv", "gender"),
 }
@@ -90,7 +102,10 @@ def loaded(name: str, tree: ast.Module) -> set[str]:
             taken = {f"{base}.{alias.name}" for alias in node.names}
             found |= {base, *taken}
             held |= {base} if f"{base}.*" in taken else taken
-            if base == "importlib" and any(alias.asname for alias in node.names):
+            if any(
+                alias.asname and (base == "importlib" or alias.name in RENAMED)
+                for alias in node.names
+            ):
                 found.add(UNKNOWN)
         elif isinstance(node, ast.Call):
             called = node.func
@@ -128,37 +143,70 @@ def grid_names(root: Path) -> dict[str, set[str]]:
             for node in ast.walk(tree)
             if isinstance(node, ast.Constant)
             and isinstance(node.value, str)
-            and GRID.search(node.value)
+            and (GRID.search(node.value) or node.value in GRID_SOURCES)
         }
         for name, tree in modules(root).items()
     }
     return {name: words for name, words in found.items() if words}
 
 
-def grid_use(tree: ast.Module) -> dict[str, set[str]]:
-    """What a file takes from each module of the grid package that it asks for.
+def grid_use(tree: ast.Module) -> dict[str, Counter[str]]:
+    """How often a file takes each part of a module of the grid package.
 
-    A module may be bound to one name and only its parts may be read. Any other
-    use of the module or of the name counts as the word `whole`.
+    The path of such a module may stand in two places: in the loader, and as the one
+    argument of a call of that loader, whose answer is read at once or bound to one
+    name of its own. Any other use of the path, of the answer or of the name counts
+    as the word `whole`.
     """
     parents = {
         child: node for node in ast.walk(tree) for child in ast.iter_child_nodes(node)
     }
-    used: dict[str, set[str]] = {}
+    loader = {
+        inner
+        for node in ast.walk(tree)
+        if isinstance(node, ast.FunctionDef) and node.name == "_dependency"
+        for inner in ast.walk(node)
+    }
+    used: dict[str, Counter[str]] = {}
     bound: dict[str, str] = {}
     for node in ast.walk(tree):
-        if not (isinstance(node, ast.Call) and isinstance(node.func, ast.Name)):
+        if isinstance(node, (ast.Import, ast.ImportFrom)):
+            names = [getattr(node, "module", None) or "", *(a.name for a in node.names)]
+            for name in names:
+                if name.startswith(GRIDS):
+                    used.setdefault(name, Counter())["whole"] += 1
+        if not (
+            isinstance(node, ast.Constant)
+            and isinstance(node.value, str)
+            and node.value.startswith(GRIDS)
+        ):
             continue
-        target = node.args[0] if node.args else None
-        asked = target.value if isinstance(target, ast.Constant) else ""
-        if node.func.id != "_dependency" or not str(asked).startswith(GRIDS):
+        call = parents[node]
+        if node in loader and (
+            isinstance(call, ast.Compare) or isinstance(parents[call], ast.Return)
+        ):
             continue
-        use = used.setdefault(str(asked), set())
-        above = parents[node]
-        if isinstance(above, ast.Assign) and isinstance(above.targets[0], ast.Name):
-            bound[above.targets[0].id] = str(asked)
+        use = used.setdefault(node.value, Counter())
+        asked = (
+            isinstance(call, ast.Call)
+            and isinstance(call.func, ast.Name)
+            and call.func.id == "_dependency"
+            and call.args == [node]
+            and not call.keywords
+        )
+        above = parents[call] if asked else None
+        name = above.targets[0] if isinstance(above, ast.Assign) else None
+        if isinstance(above, ast.Attribute):
+            use[above.attr] += 1
+        elif (
+            isinstance(above, ast.Assign)
+            and len(above.targets) == 1
+            and isinstance(name, ast.Name)
+            and name.id not in bound
+        ):
+            bound[name.id] = node.value
         else:
-            use.add(above.attr if isinstance(above, ast.Attribute) else "whole")
+            use["whole"] += 1
     for node in ast.walk(tree):
         if (
             isinstance(node, ast.Name)
@@ -167,7 +215,7 @@ def grid_use(tree: ast.Module) -> dict[str, set[str]]:
         ):
             above = parents[node]
             part = above.attr if isinstance(above, ast.Attribute) else "whole"
-            used[bound[node.id]].add(part)
+            used[bound[node.id]][part] += 1
     return used
 
 
@@ -193,11 +241,35 @@ def test_of_the_grid_package_only_the_weather_check_is_used() -> None:
         ("grids = _dependency({0!r})\nother = grids\nother.build_grids(1)", "whole"),
         ("grids = _dependency({0!r})\ngetattr(grids, NAME)(1)", "whole"),
         ("take(_dependency({0!r}))", "whole"),
+        ("_dependency(module={0!r}).build_grids(1)", "whole"),
+        ("import_module({0!r}).build_grids(1)", "whole"),
+        ("PLACE = {0!r}\n_dependency(PLACE).build_grids(1)", "whole"),
+        ("grids = other = _dependency({0!r})\nother.build_grids(1)", "whole"),
+        ("import {0} as other\nother.build_grids(1)", "whole"),
+        ("from {0} import build_grids\nbuild_grids(1)", "whole"),
     ],
 )
 def test_each_other_use_of_the_package_is_seen(text: str, part: str) -> None:
     build = f"{GRIDS}.build"
-    assert grid_use(ast.parse(text.format(build))) == {build: {part}}
+    assert grid_use(ast.parse(text.format(build))) == {build: {part: 1}}
+
+
+def test_each_further_use_in_the_weather_check_is_seen() -> None:
+    """The planted line stands in the real file, beside the uses that are allowed."""
+    text = (SOURCE / "mobility/cache_admission.py").read_text("utf-8")
+    build = f"{GRIDS}.build"
+    line = "        checked_body, checked_side = grids.cached_bytes(\n"
+    assert text.count(line) == 1
+    again = text.replace(line, f"        grids.cached_bytes(ROOT, OTHER)\n{line}")
+    assert grid_use(ast.parse(again))[build] == {"cached_bytes": 2}
+    for plant in (
+        f"_dependency(module={build!r}).build_grids(1)",
+        f"import_module({build!r}).build_grids(1)",
+    ):
+        found = grid_use(ast.parse(f"{text}\n\n{plant}\n"))
+        assert found[build] == {"cached_bytes": 1, "whole": 1}
+    found = grid_use(ast.parse(f"{text}\n\n_dependency({build!r}).build_grids(1)\n"))
+    assert found[build] == {"cached_bytes": 1, "build_grids": 1}
 
 
 @pytest.mark.parametrize(
@@ -213,6 +285,9 @@ def test_each_other_use_of_the_package_is_seen(text: str, part: str) -> None:
         "from importlib import import_module as load\nload('any')",
         "import importlib as i\ni.import_module('.grids', 'eii_custodian.publicdata')",
         "__import__('eii_custodian.publicdata', fromlist=['grids'])",
+        "from builtins import __import__ as load\nload('eii_custodian.mobility')",
+        "from builtins import exec as run\nrun(TEXT)",
+        "from runpy import run_path as run\nrun(PLACE)",
         "import runpy\nrunpy.run_path(PLACE)",
         "exec(TEXT)",
         "import eii_custodian.publicdata",
@@ -236,9 +311,16 @@ def test_each_form_of_loading_the_grid_is_seen(tmp_path: Path, text: str) -> Non
 
 def test_the_table_of_ages_is_seen_by_its_name(tmp_path: Path) -> None:
     (tmp_path / "worldgen").mkdir()
-    text = 'TABLE = "pub_pop_agesex_grid"\nKEY = "worldpop_qat_agesex/2025/m/25"\n'
+    text = (
+        'TABLE = "pub_pop_agesex_grid"\nKEY = "worldpop_qat_agesex/2025/m/25"\n'
+        'SOURCE = "S42"\nOTHER = "S421"\n'
+    )
     (tmp_path / "worldgen/syn_new.py").write_text(text, encoding="utf-8")
-    assert len(grid_names(tmp_path)["worldgen/syn_new.py"]) == 2
+    assert grid_names(tmp_path)["worldgen/syn_new.py"] == {
+        "pub_pop_agesex_grid",
+        "worldpop_qat_agesex/2025/m/25",
+        "S42",
+    }
 
 
 def test_the_grid_feeds_one_entry_and_the_movement_split_another_source() -> None:
@@ -276,24 +358,36 @@ def test_the_collapsed_file_does_not_follow_age_or_sex(tmp_path: Path) -> None:
     assert written[0] == written[1] == written[2]
 
 
-def test_no_generated_table_has_a_column_of_age_or_sex(tmp_path: Path) -> None:
-    window = generate(tmp_path / "window", *invented_walk())
-    headers = {
-        str(path.relative_to(window.root)): path.read_text("utf-8")
-        .splitlines()[0]
-        .split(",")
-        for path in window.root.rglob("*.csv")
-    }
-    assert {name.split("/")[0] for name in headers} >= {
-        "register",
-        "feed",
-        "homes",
-        "pay",
-    }
-    denied = {
-        (name, column)
-        for name, header in headers.items()
-        for column in header
+def denied_columns(root: Path) -> set[tuple[str, str]]:
+    """The columns of age or sex in each table below a folder, in both formats."""
+    return {
+        (str(path.relative_to(root)), column)
+        for path in root.rglob("*")
+        if path.suffix in {".csv", ".parquet"}
+        for column in _header(path)
         if _denied_category(column) in {"age", "sex"}
     }
-    assert denied == ADMITTED
+
+
+def test_no_generated_table_has_a_column_of_age_or_sex(tmp_path: Path) -> None:
+    root = generate(tmp_path / "window", *invented_walk()).root
+    folders = {path.relative_to(root).parts[0] for path in root.rglob("*.csv")}
+    assert folders >= {"register", "feed", "homes", "pay"}
+    assert denied_columns(root) == ADMITTED
+    # The register step writes this table for its schema only: it holds no person.
+    count = "SELECT count(*) FROM read_parquet(?)"
+    with duckdb.connect() as store:
+        assert store.execute(count, [str(root / EMPTY_TABLE)]).fetchone() == (0,)
+
+
+@pytest.mark.parametrize("form", ["csv", "parquet"])
+def test_a_table_with_a_column_of_age_is_seen(tmp_path: Path, form: str) -> None:
+    (tmp_path / "homes").mkdir()
+    path = tmp_path / "homes" / f"syn_new.{form}"
+    if form == "csv":
+        path.write_text("person_id,age_band\n", encoding="utf-8")
+    else:
+        rows = "SELECT 'SYN-1' AS person_id, 'SYN' AS age_band"
+        with duckdb.connect() as store:
+            store.execute(f"COPY ({rows}) TO '{path}' (FORMAT parquet)")
+    assert denied_columns(tmp_path) == {(f"homes/syn_new.{form}", "age_band")}
