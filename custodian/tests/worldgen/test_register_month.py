@@ -232,7 +232,10 @@ def test_month_plants(
     args = list(month_args(tmp_path))
     if plant == "unresolved":
         args[0] = replace(
-            args[0], rows=tuple(replace(row, cell=None) for row in args[0].rows)
+            args[0],
+            rows=tuple(
+                replace(row, cell=None, cell_gap="no_point") for row in args[0].rows
+            ),
         )
         args[1] = identifier_mapping(args[0], SEED)
         result = snapshot.write_december_month(*args, seed=SEED, interim=True)

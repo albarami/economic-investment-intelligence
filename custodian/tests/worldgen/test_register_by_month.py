@@ -45,6 +45,8 @@ FIRST = {3: 0, 4: 0, 5: 1, 6: 18, 7: 23}
 
 
 def companies(folder: Path, **changes: object):
+    if "cell" in changes:
+        changes["cell_gap"] = "no_point" if changes["cell"] is None else None
     return tuple(
         replace(row, registration_issue_date=ISSUED.get(int(row.key[-2:])), **changes)
         if row.source == "biz_register" and row.eligible

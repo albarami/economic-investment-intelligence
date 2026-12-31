@@ -139,9 +139,28 @@ def _month_rows(
         mapped = _mapped_fields(row, words, allowed, counts)
         month.append((row, eid, lid, mapped))
         counts["in_month"] += 1
-        if row.cell is None:
-            counts["no_cell"] += 1
+        _count_cell(row, mapped["licence_status"], counts)
     return month, counts
+
+
+def _count_cell(
+    row: RegisterCompany, licence_status: str, counts: dict[str, int]
+) -> None:
+    """Count companies of the month, with the same active base as DAT-24."""
+    gap = row.cell_gap
+    if (row.cell is None and gap not in ("no_point", "outside_frame")) or (
+        row.cell is not None and gap is not None
+    ):
+        raise WorldRefusal("register_cell_unexplained")
+    active = licence_status in {"", "active"}
+    if active:
+        counts["active"] += 1
+    if row.cell is None:
+        counts["no_cell"] += 1
+    if gap is not None:
+        counts[gap] += 1
+        if active:
+            counts[gap + "_active"] += 1
 
 
 def _empty_counts() -> dict[str, int]:
@@ -151,6 +170,11 @@ def _empty_counts() -> dict[str, int]:
         "left_out_biz_register": 0,
         "left_out_fc_register": 0,
         "no_cell": 0,
+        "no_point": 0,
+        "outside_frame": 0,
+        "active": 0,
+        "no_point_active": 0,
+        "outside_frame_active": 0,
         "no_date": 0,
         "no_value_registration_status_biz_register": 0,
         "no_value_registration_status_fc_register": 0,
@@ -373,7 +397,19 @@ def _gaps(counts: dict[str, int]) -> list[str]:
         counts["left_out_fc_register"],
         "fc_register companies left out for want of an activity",
     )
-    _gap(sentences, counts["no_cell"], "addresses without a cell")
+    if counts["no_cell"]:
+        for reason, meaning in (
+            ("no_point", "no registered point"),
+            ("outside_frame", "a registered point outside every base cell"),
+        ):
+            sentences.append(
+                f"{counts[reason]} of {counts['in_month']} companies in {STOCK_PERIOD}"
+                f" have {meaning}."
+            )
+            sentences.append(
+                f"{counts[reason + '_active']} of {counts['active']} active companies"
+                f" in {STOCK_PERIOD} have {meaning}."
+            )
     _gap(sentences, counts["no_date"], "companies without a registration date")
     for source in SOURCES:
         _gap(

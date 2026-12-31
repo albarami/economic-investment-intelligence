@@ -4,7 +4,12 @@ Decision 0244 holds the rules of this folder.
 
 The month holds the December-eligible companies of both registers that
 publish an activity text. Each company keeps its own key as the legal
-entity. An empty cell stays empty and the address is unresolved.
+entity. An empty cell stays empty and the address is unresolved. Its reason,
+`no_point` or `outside_frame`, travels with the company. If either occurs,
+coverage states both counts, including zero, for all companies of the stock
+month and for its DAT-24 active base, each with its denominator and month
+(decision 0240 item 4). The single-month and window writers share these counts
+and sentences; an inconsistent cell and reason refuses without input values.
 
 The month does not invent an activity, a status, a licence date or a
 nationality. A published status or nationality becomes a contract value

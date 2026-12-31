@@ -13,6 +13,9 @@ def test_no_point_and_outside_frame_leave_the_cell_empty(tmp_path: Path) -> None
     outside = next(row for row in result.rows if row.key == "701003")
     bare = next(row for row in result.rows if row.key == "70101")
     inside = next(row for row in result.rows if row.key == "701001")
+    assert getattr(outside, "cell_gap", None) == "outside_frame"
+    assert getattr(bare, "cell_gap", None) == "no_point"
+    assert getattr(inside, "cell_gap", None) is None
     assert outside.cell is None
     assert bare.cell is None
     assert inside.cell is not None
