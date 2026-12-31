@@ -1,0 +1,113 @@
+"""Closed public computation candidates; COMPUTED deliberately remains empty."""
+
+from eii_custodian.publicdata.fetch.page_schema import json_body
+from eii_custodian.publicdata.fetch.registry import Entry
+from eii_custodian.publicdata.series.year_figures import summer_rider_ratio
+from eii_custodian.worldgen.calibration.computed import ComputedRow
+from eii_custodian.worldgen.calibration.hotel_figures import mean_hotel_occupancy
+from eii_custodian.worldgen.calibration.manifest import PublicAnchor
+
+
+def _file(
+    files: tuple[tuple[Entry, PublicAnchor], ...], complete_years: tuple[int, ...]
+) -> tuple[Entry, PublicAnchor]:
+    if type(files) is not tuple or len(files) != 1:
+        raise ValueError("public_files")
+    if type(complete_years) is not tuple or complete_years:
+        raise ValueError("public_years")
+    pair = files[0]
+    try:
+        entry, anchor = pair
+    except (TypeError, ValueError):
+        pass
+    else:
+        if (
+            type(pair) is tuple
+            and type(entry) is Entry
+            and type(anchor) is PublicAnchor
+        ):
+            return entry, anchor
+    raise ValueError("public_files")
+
+
+def _star_classes(reviewed: bytes | None) -> frozenset[str]:
+    """JSON-encoded array of unique, nonblank strings; no wrapper or other values.
+
+    Matching is exact: labels are neither stripped nor normalised. The array
+    must be nonempty; there is no default or inference from source rows.
+    """
+    if type(reviewed) is not bytes:
+        raise ValueError("public_reviewed")
+    try:
+        labels = json_body(reviewed)
+        if (
+            type(labels) is list
+            and labels
+            and all(type(label) is str and label.strip() for label in labels)
+            and len(set(labels)) == len(labels)
+        ):
+            return frozenset(labels)
+    except (ValueError, RecursionError):
+        pass
+    raise ValueError("public_reviewed")
+
+
+def hotel_occupancy(
+    files: tuple[tuple[Entry, PublicAnchor], ...],
+    complete_years: tuple[int, ...],
+    reviewed: bytes | None,
+) -> object:
+    """Return occupied room-nights per available room-night, without rounding."""
+    entry, anchor = _file(files, complete_years)
+    classes = _star_classes(reviewed)
+    try:
+        return mean_hotel_occupancy(entry, anchor.payload, anchor.sha256, classes).value
+    except ValueError:
+        pass
+    # Raise outside the handler so source text is absent even from the context.
+    raise ValueError("public_computation")
+
+
+def summer_discretionary_proxy(
+    files: tuple[tuple[Entry, PublicAnchor], ...],
+    complete_years: tuple[int, ...],
+    reviewed: bytes | None,
+) -> object:
+    """Return the exact summer/year monthly-mean metro-rider ratio."""
+    entry, anchor = _file(files, complete_years)
+    if reviewed is not None:
+        raise ValueError("public_reviewed")
+    try:
+        return summer_rider_ratio(entry, anchor.payload, anchor.sha256).ratio
+    except ValueError:
+        pass
+    raise ValueError("public_computation")
+
+
+PUBLIC_ENTRIES: tuple[ComputedRow, ...] = (
+    # The lead has not read/reviewed the file's classes; no list is supplied here.
+    ComputedRow(
+        "mob.hotel_occupancy",
+        "mean_hotel_occupancy",
+        "v1",
+        hotel_occupancy,
+        ("hotel_segment",),
+        ("S36",),
+        "occupied room-nights per available room-night",
+        "number",
+        False,
+    ),
+    # Document 05 section 3.1: a proxy for discretionary-trip seasonality,
+    # not a visitor count or visitor-share estimate; it scales trips per person.
+    ComputedRow(
+        "mob.summer_discretionary_proxy",
+        "summer_rider_ratio",
+        "v1",
+        summer_discretionary_proxy,
+        ("transit_monthly",),
+        ("S15",),
+        "July and August monthly mean per annual monthly mean",
+        "number",
+        False,
+    ),
+)

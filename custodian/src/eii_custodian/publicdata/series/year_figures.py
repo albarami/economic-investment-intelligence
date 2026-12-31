@@ -67,7 +67,11 @@ def _rows(
         rows = json_body(body)
     except (ValueError, RecursionError):
         raise ValueError("source_json") from None
-    if not isinstance(rows, list) or any(not isinstance(row, dict) for row in rows):
+    if (
+        not isinstance(rows, list)
+        or not rows
+        or any(not isinstance(row, dict) for row in rows)
+    ):
         raise ValueError("source_rows")
     try:
         if source == "work_hours_act":

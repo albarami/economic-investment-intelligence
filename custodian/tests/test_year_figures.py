@@ -406,15 +406,9 @@ def test_every_required_month_is_unique(entries, index):
     no_split(error.value)
 
 
-@pytest.mark.parametrize(
-    "key,word",
-    [
-        ("work_hours_act", "hours_year_missing"),
-        ("transit_monthly", "riders_incomplete"),
-    ],
-)
-def test_empty_exports_refused(entries, key, word):
-    with pytest.raises(Exception, match=f"^{word}$") as error:
+@pytest.mark.parametrize("key", ["work_hours_act", "transit_monthly"])
+def test_empty_exports_refused_at_source_rows(entries, key):
+    with pytest.raises(Exception, match=r"^source_rows$") as error:
         if key == "work_hours_act":
             hours(entries[key], [])
         else:

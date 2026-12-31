@@ -319,6 +319,15 @@ def test_demand_above_supply(entry):
         occupancy(entry, rows)
 
 
+def test_demand_above_supply_outside_window_neither_counts_nor_refuses(entry):
+    rows = export_rows()
+    rows[0]["demand"] = rows[0]["supply"] + 1
+    result = occupancy(entry, rows)
+    assert result.value == Fraction(98, 331)
+    assert result.period_first == "2031-04"
+    assert result.period_last == "2032-03"
+
+
 def test_zero_supply(entry):
     rows = export_rows()
     for row in rows[6:]:
