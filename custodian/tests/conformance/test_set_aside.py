@@ -56,6 +56,79 @@ from eii_custodian.conformance.set_aside import (
 from eii_custodian.release import pinned
 
 PASSING = Report(verdict="pass", entries=(), evidence_class="feed")
+PRIVATE_PLACE_REQUIRED = "These tests need a place that only this account may write in."
+
+
+def _require_private_place(folder: Path) -> None:
+    with pinned.root(folder, "SET_ASIDE_REFUSED") as held:
+        try:
+            step._only_this_user(held)
+        except SetAsideRefusal as error:
+            if error.reason != "PLACE_OPEN_TO_OTHERS":
+                raise
+        else:
+            return
+        pytest.fail(PRIVATE_PLACE_REQUIRED, pytrace=False)
+
+
+@pytest.fixture(autouse=True)
+def _case_environment(tmp_path: Path) -> Iterator[None]:
+    caller = os.umask(0o022)
+    try:
+        _require_private_place(tmp_path)
+        yield
+    finally:
+        os.umask(caller)
+
+
+def test_case_place_refuses_an_open_folder(tmp_path: Path) -> None:
+    folder = tmp_path / "open"
+    folder.mkdir()
+    folder.chmod(0o775)
+    error = _caught(lambda: _require_private_place(folder))
+    assert isinstance(error, pytest.fail.Exception)
+    assert str(error) == PRIVATE_PLACE_REQUIRED
+
+
+def test_case_place_accepts_a_closed_folder(tmp_path: Path) -> None:
+    folder = tmp_path / "closed"
+    folder.mkdir()
+    folder.chmod(0o700)
+    assert _require_private_place(folder) is None
+
+
+@pytest.mark.parametrize(
+    "failure", (SetAsideRefusal("SET_ASIDE_REFUSED"), OSError(5, "invented failure"))
+)
+def test_case_place_preserves_other_errors(tmp_path: Path, failure: Exception) -> None:
+    with patch.object(step, "_only_this_user", side_effect=failure):
+        error = _caught(lambda: _require_private_place(tmp_path))
+    assert error is failure
+
+
+def test_case_mask_is_022() -> None:
+    current = os.umask(0o022)
+    try:
+        assert current == 0o022
+    finally:
+        os.umask(current)
+
+
+def test_case_mask_is_restored_after_failure(tmp_path: Path) -> None:
+    caller = os.umask(0o077)
+    try:
+
+        def failed_case() -> None:
+            with contextmanager(_case_environment.__wrapped__)(tmp_path):
+                raise AssertionError("invented case failure")
+
+        error = _caught(failed_case)
+        assert isinstance(error, AssertionError)
+        assert str(error) == "invented case failure"
+        restored = os.umask(0o077)
+        assert restored == 0o077
+    finally:
+        os.umask(caller)
 
 
 def _folder_digest(folder: Path) -> str:
@@ -2961,10 +3034,17 @@ def test_t32_a_destination_that_cannot_be_looked_at_counts_as_present(
     tmp_path: Path,
 ) -> None:
     real = os.stat
+    intended = _identity_of(tmp_path)
+    denied_at: list[tuple[int, int]] = []
 
     def denied(path: Any, *args: Any, **kwargs: Any) -> os.stat_result:
-        if path == "out" and kwargs.get("dir_fd") is not None:
-            raise PermissionError(13, "denied", str(path))
+        descriptor = kwargs.get("dir_fd")
+        if path == "out" and descriptor is not None:
+            info = os.fstat(descriptor)
+            identity = info.st_dev, info.st_ino
+            if identity == intended:
+                denied_at.append(identity)
+                raise PermissionError(13, "denied", str(path))
         return real(path, *args, **kwargs)
 
     bundle, cat, _unused = _ready_residence(tmp_path)
@@ -2977,6 +3057,7 @@ def test_t32_a_destination_that_cannot_be_looked_at_counts_as_present(
             "DESTINATION_PRESENT",
         )
     _closed_traceback(error, (str(tmp_path),))
+    assert denied_at == [intended]
     assert not os.path.lexists(destination)
     _files_gone(tmp_path, error)
 
