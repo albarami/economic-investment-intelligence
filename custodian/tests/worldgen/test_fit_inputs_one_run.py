@@ -138,9 +138,15 @@ def test_public_pair_of_a_group_that_no_anchor_holds(anchored):
 def test_public_pair_of_a_fine_group_that_its_source_holds():
     selection = _nationality("syn_group")
     (pair,) = selection.checks
-    fine = replace(pair.public, group="syn_group")
+    mixed = replace(pair.public, group="syn_group")
+    fine = replace(mixed, consumer="nationality_share")
     kept = replace(selection, anchors=(fine,), checks=(replace(pair, public=fine),))
     assert _assembled(selection=kept).matches == ()
+    # The consumer of the private table beside a public source: nobody writes that.
+    _refused(
+        "FIT_UNSUPPORTED_NATIONALITY_SUBDIVISION",
+        selection=replace(kept, anchors=(mixed,)),
+    )
 
 
 def test_finer_private_detail_does_not_split_the_public_pair():
