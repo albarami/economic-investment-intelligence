@@ -1,0 +1,9 @@
+# Publisher: Ministry of Commerce and Industry
+# Dataset: Active certificates by municipality and business activity
+# Source: lic_active
+# Dataset page: https://www.data.gov.qa/explore/dataset/moci-active-certificates-by-municipality-and-business-activity/
+# Licence: CC-BY-4.0 https://www.data.gov.qa/pages/license/annexes
+# Retrieval date: not recorded in the source registry; no vocabulary rows acquired here.
+# Changes: a section was added to each name; doubtful names remain unmapped.
+# Independently sourced public vocabulary only; each row needs another maker's review.
+activity_text,section,decision,basis,source_id,written_by_maker,read_by_maker,read_on
