@@ -1797,7 +1797,7 @@ These coarse tasks are refined at the slice S3 gate without weakening their crit
 - Goal: Give each activity of the spine a reviewed English name, so that a visitor finds it in either language (placement of the open rows, 2026-12-25).
 - Acceptance criteria: [ ] each signed batch of the activity spine also gives a reviewed English name for each code, with its source and its reader; the codes of food service and of the playbooks come first.
 - Scope: the reviewed activity files of the spine, their reader and tests.
-- Depends: S2-T04 (its boxes 1 and 2).
+- Depends: S2-T04 (its boxes 1 and 2; under proposed [decision 0294](docs/decisions/0294-activity-codes-are-signed-class-by-class.md) item 1, box 1 counts for this task as soon as every queued class is judged to its end, and the names are then given for the admitted codes).
 - Requirements: DAT-22, DAT-24.
 - Delivery: routine; personas Data; status queued. S6-T38 reads the names.
 

@@ -25,6 +25,7 @@ Two tasks of slice S4 read the class of a company, the workforce and its later f
 1. **The place.** A class is judged to its end when it is admitted, or when it is refused twice under item 5.
    - The first full build of the world on the real register (S4-T05) may start with the classes that are admitted at that hour. A company whose class is not admitted, whether it is not judged yet, refused once or refused twice, is treated in one way, that of item 6.
    - No box that rests on a figure by activity is ticked on such a build while a queued class is not judged to its end.
+   - No figure by activity from such a build is published or shown to a visitor while a queued class is not judged to its end or the final rows of the category list have not passed. The page names the figure as not available; it shows no part of it.
    - Slice S4 does not close before every queued class is judged to its end and the final rows of the category list have passed. Boxes 1 and 2 of S2-T04, OI-203 and PO-S2-52 are decided there, and no longer only before S6-T38. What rests on a class refused twice stays open and does not hold the slice: box 1, OI-203 for that class, and PO-S2-52 if the class is 5610.
    - Building S4-T02 and S4-T11 on invented stand-ins does not wait. S6-T38 keeps its condition.
 2. **One batch is one class.** A batch holds every queued code of one four-digit class, and no code of another. The codes that carry a derived status form batches of their own, by status. Who prepares the queue forms the batches by this rule from the codes alone, before any code is signed.
@@ -46,6 +47,8 @@ Two tasks of slice S4 read the class of a company, the workforce and its later f
 | 5 | the common rules of judgement | one tracked file that the packets of signer and auditor both carry; the answer to a refusal is a change of it by the scope of the class |
 | 5 | `scripts/spine_triage.py` | a refused batch is prepared once more, and only with its named differences and the changed rules; after a second refusal it is not prepared again |
 | 1, 6 | the report of the world build (S4-T05); document 05, SYN-16 | the companies whose code is not admitted, as without a class, with their number and the number of all |
+| 1 | the release step and the answers that show a figure by activity | they refuse such a figure while a queued class is not judged to its end or the final rows of the category list have not passed |
+| 1 | TASKS.md S4-T20 and document 14 | what S4-T20 waits for when box 1 of S2-T04 stays unticked after two refusals |
 | 2 to 5 | `scripts/spine_triage.md`; document 04, PUB-33 and PUB-35 | the words on a batch, its audit and its return |
 
 Each guard keeps a planted case:
@@ -54,7 +57,7 @@ Each guard keeps a planted case:
 - item 3: a class of thirty codes with a draw only; a batch of derived status with a draw only; the maker of the signer as auditor;
 - item 4: one difference; a refused batch beside an agreed one, which stays admitted; a batch divided, joined or made smaller after its first signature;
 - item 5: a return without a named difference or a reason; a return under unchanged rules; a return that keeps an earlier judgement; the signer's answers or the file of reasons in the auditor's packet; a third attempt;
-- items 1 and 6: a company of a class that is not admitted, one case each for not judged, refused once and refused twice, that gets a class, enters a figure by activity, or is missing from the number; an `unreviewed` code counted as reviewed; a box on a figure by activity ticked, or slice S4 closed, while a queued class is not judged to its end or the final rows of the category list are open; a report without its first lines when more than half of the companies have no class.
+- items 1 and 6: a company of a class that is not admitted, one case each for not judged, refused once and refused twice, that gets a class, enters a figure by activity, or is missing from the number; an `unreviewed` code counted as reviewed; a box on a figure by activity ticked while a queued class is not judged to its end; slice S4 closed while a queued class is not judged to its end, and the same while the final rows of the category list are open; a figure by activity from such a build in an answer to a visitor, once for each of these two states; a report without its first lines when more than half of the companies have no class.
 
 The first draft let the build wait for every class. The change of 2027-01-01 moves that wait from the start of the build to the boxes on figures by activity and to the end of the slice. The audit, its zero differences and the three makers are as before.
 
