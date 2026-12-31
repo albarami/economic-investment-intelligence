@@ -12,9 +12,11 @@ import fcntl
 import json
 import os
 import re
+import secrets
 import stat
 import tempfile
 from collections.abc import Mapping, Sequence
+from contextlib import suppress
 from dataclasses import dataclass, replace
 from pathlib import Path
 from typing import NoReturn
@@ -154,14 +156,6 @@ def _close_quietly(descriptor: int) -> None:
             os.close(descriptor)
         except OSError:
             return
-
-
-def _raise_closed(error: BaseException) -> NoReturn:
-    """Raise a closed error with no cause, context or child output."""
-    error.__cause__ = None
-    error.__context__ = None
-    error.__suppress_context__ = True
-    raise error
 
 
 def _hold_apart(descriptor: int) -> int:
@@ -425,39 +419,53 @@ def _folder_empty(scratch_fd: int) -> bool:
         return False
 
 
-def _wipe_opened(folder_fd: int) -> None:
-    """Empty one opened folder by names below it. A link is never followed."""
-    os.fchmod(folder_fd, OWNER_RIGHTS)
-    for name in os.listdir(folder_fd):
-        status = os.stat(name, dir_fd=folder_fd, follow_symlinks=False)
-        if stat.S_ISLNK(status.st_mode) or not stat.S_ISDIR(status.st_mode):
-            os.unlink(name, dir_fd=folder_fd)
-            continue
-        held = -1
-        child = -1
-        try:
-            held = os.open(name, SCRATCH_PATH, dir_fd=folder_fd)
-            opened = os.fstat(held)
-            if not stat.S_ISDIR(opened.st_mode):
-                raise OSError(errno.ENOTDIR, "not a folder")
-            os.chmod(DESCRIPTOR_LINK.format(held), OWNER_RIGHTS)
-            child = os.open(name, SCRATCH_OPEN, dir_fd=folder_fd)
+def _is_folder(parent: int, name: str) -> bool:
+    """Say whether a name is a real folder, and give its owner the rights back."""
+    try:
+        held = os.open(name, SCRATCH_PATH, dir_fd=parent)
+    except NotADirectoryError:
+        return False
+    try:
+        # The link of the descriptor names the opened folder and nothing else.
+        os.chmod(DESCRIPTOR_LINK.format(held), OWNER_RIGHTS)
+    finally:
+        _close_quietly(held)
+    return True
+
+
+def _wipe_opened(top: int) -> None:
+    """Empty one opened folder by names below it. A link is never followed.
+
+    A folder inside a folder is lifted to the top before it is opened, so a
+    deep nest costs neither a call nor a descriptor for each of its levels.
+    """
+    os.fchmod(top, OWNER_RIGHTS)
+    while names := os.listdir(top):
+        for name in names:
+            if not _is_folder(top, name):
+                os.unlink(name, dir_fd=top)
+                continue
             try:
-                _wipe_opened(child)
+                child = os.open(name, SCRATCH_OPEN, dir_fd=top)
+            except NotADirectoryError:
+                continue
+            try:
+                _lift_folders(child, top)
             finally:
                 _close_quietly(child)
-                child = -1
-            os.rmdir(name, dir_fd=folder_fd)
-        except OSError:
-            try:
-                again = os.stat(name, dir_fd=folder_fd, follow_symlinks=False)
-            except OSError:
-                continue
-            if stat.S_ISLNK(again.st_mode) or not stat.S_ISDIR(again.st_mode):
-                os.unlink(name, dir_fd=folder_fd)
-        finally:
-            _close_quietly(held)
-            held = -1
+            with suppress(NotADirectoryError):
+                os.rmdir(name, dir_fd=top)
+
+
+def _lift_folders(folder: int, top: int) -> None:
+    """Move the folders of a folder to the top and take everything else away."""
+    for name in os.listdir(folder):
+        if _is_folder(folder, name):
+            # No name that a step could have chosen before.
+            lifted = secrets.token_hex(16)
+            os.rename(name, lifted, src_dir_fd=folder, dst_dir_fd=top)
+        else:
+            os.unlink(name, dir_fd=folder)
 
 
 def _remove_scratch(scratch: Path, scratch_fd: int) -> None:
@@ -474,7 +482,7 @@ def _remove_scratch(scratch: Path, scratch_fd: int) -> None:
     except OSError:
         failed = True
     if failed or os.path.lexists(scratch):
-        _raise_closed(launch.SandboxError(SCRATCH_LEFT))
+        raise launch.SandboxError(SCRATCH_LEFT)
 
 
 def _open_scratch(scratch: Path) -> int:
@@ -504,8 +512,13 @@ def _run_world_step(
     world_members: Mapping[str, int],
     world_channels: Mapping[str, int],
 ) -> launch.SandboxResult:
-    """Run one private step and keep no output of it on a failure."""
-    kind = ""
+    """Run one private step and keep no output of it on a failure.
+
+    A failure keeps its class and its closed cause. Everything else of it is
+    left behind, so the new error is raised outside the handler.
+    """
+    failed = (launch.SandboxError, STEP_SANDBOX_FAILED)
+    cause = launch.SandboxError.cause
     try:
         return launch.run_in_sandbox(
             "build-world",
@@ -515,17 +528,16 @@ def _run_world_step(
             world_members=world_members,
             world_channels=world_channels,
         )
-    except launch.SandboxSetupError:
-        kind = "setup"
-    except launch.SandboxTimeout:
-        kind = "timeout"
+    except launch.SandboxSetupError as error:
+        failed, cause = (launch.SandboxSetupError, STEP_SETUP_FAILED), error.cause
+    except launch.SandboxTimeout as error:
+        failed, cause = (launch.SandboxTimeout, STEP_TIMED_OUT), error.cause
+    except launch.SandboxError as error:
+        cause = error.cause
     except Exception:
-        kind = "other"
-    if kind == "setup":
-        _raise_closed(launch.SandboxSetupError(STEP_SETUP_FAILED))
-    if kind == "timeout":
-        _raise_closed(launch.SandboxTimeout(STEP_TIMED_OUT))
-    _raise_closed(launch.SandboxError(STEP_SANDBOX_FAILED))
+        pass
+    kind, sentence = failed
+    raise kind(sentence, cause=cause)
 
 
 def run_world_steps(

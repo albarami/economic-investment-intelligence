@@ -1353,6 +1353,7 @@ class WorldDoorRemovalAndNegatives(unittest.TestCase):
             finally:
                 for item in reversed(patches):
                     item.stop()
+            self.assertEqual(swapped["done"], swap_during_removal)
             leftover = self._scratch_names(base / "temporary")
             self.assertEqual(leftover, [])
             self.assertTrue(kept.is_file())
@@ -1398,6 +1399,58 @@ class WorldDoorRemovalAndNegatives(unittest.TestCase):
         self.assertIsInstance(error, world_inputs.WorldInputError)
         assert isinstance(error, world_inputs.WorldInputError)
         self.assertEqual(error.code, world_inputs.STEP_ONE_WROTE)
+
+    def test_f2_a_deep_nest_leaves_nothing(self) -> None:
+        def leave(scratch: Path) -> None:
+            here = os.open(scratch, os.O_RDONLY | os.O_DIRECTORY)
+            try:
+                # More levels than the interpreter lets a function call itself.
+                for _level in range(sys.getrecursionlimit() + 100):
+                    os.mkdir("invented", dir_fd=here)
+                    below = os.open("invented", os.O_RDONLY, dir_fd=here)
+                    os.close(here)
+                    here = below
+                left = os.open(
+                    "invented-left", os.O_WRONLY | os.O_CREAT, 0o600, dir_fd=here
+                )
+                os.close(left)
+            finally:
+                os.close(here)
+
+        error, _kept, _base = self._run_leave(leave)
+        self.assertIsInstance(error, world_inputs.WorldInputError)
+        assert isinstance(error, world_inputs.WorldInputError)
+        self.assertEqual(error.code, world_inputs.STEP_ONE_WROTE)
+
+    def test_a_failed_step_keeps_its_class_and_its_closed_cause(self) -> None:
+        word = "INVENTED-PRIVATE-WORD"
+        cases: tuple[tuple[Exception, type[Exception], str], ...] = (
+            (
+                launch.SandboxError(word, cause="sandbox_request_refused"),
+                launch.SandboxError,
+                "sandbox_request_refused",
+            ),
+            (
+                launch.SandboxSetupError(word, cause="sandbox_prerequisite_missing"),
+                launch.SandboxSetupError,
+                "sandbox_prerequisite_missing",
+            ),
+            (launch.SandboxTimeout(word), launch.SandboxTimeout, "sandbox_timeout"),
+            (OSError(word), launch.SandboxError, "sandbox_enforcement_failed"),
+        )
+        layout = golden_layout("build-world")[1]
+        for raised, kind, cause in cases:
+            with self.subTest(kind=type(raised).__name__, cause=cause):
+                with (
+                    patch.object(launch, "run_in_sandbox", side_effect=raised),
+                    self.assertRaises(launch.SandboxError) as caught,
+                ):
+                    world_inputs._run_world_step(layout, [], 1.0, {}, {})
+                self.assertIs(type(caught.exception), kind)
+                self.assertEqual(caught.exception.cause, cause)
+                self.assertNotIn(word, repr(caught.exception))
+                self.assertIsNone(caught.exception.__cause__)
+                self.assertIsNone(caught.exception.__context__)
 
     def test_f2_a_link_out_keeps_the_target(self) -> None:
         def leave(scratch: Path) -> None:
