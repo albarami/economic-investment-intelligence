@@ -15,6 +15,7 @@ from custodian.tests.test_worldgen_wages_guards import fixture
 from hypothesis import example, given
 from hypothesis import strategies as st
 
+from eii_custodian.worldgen.calibration import declared as declared_reader
 from eii_custodian.worldgen.calibration.declared import read_declaration
 from eii_custodian.worldgen.calibration.further import FurtherTable
 from eii_custodian.worldgen.calibration.values import CalibrationError, ColumnDecl
@@ -274,6 +275,18 @@ def test_reader_carries_deep_json_without_judging():
     assert value is None
     assert_refusal(
         lambda: check_pay_declaration(declared, records(), BUILD_DATE), INVALID
+    )
+
+
+def test_a_block_too_deep_to_write_back_refuses_by_its_code(monkeypatch):
+    data = encoded(whole())
+
+    def too_deep(*_args, **_kwargs):
+        raise RecursionError("invented detail of a word")
+
+    monkeypatch.setattr(declared_reader.json, "dumps", too_deep)
+    assert_refusal(
+        lambda: read_declaration(data), "declared_format_shape", CalibrationError
     )
 
 
