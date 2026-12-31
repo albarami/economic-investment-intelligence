@@ -77,10 +77,12 @@ def read_english_names(
     except OSError as error:
         raise NamesError("names_file_missing") from error
     with handle:
-        reader = csv.DictReader(handle)
-        header = tuple(reader.fieldnames or ())
-        _require_header(header)
-        rows = tuple(_name_row(item, spine_codes, class_titles) for item in reader)
+        reader = csv.DictReader(handle, strict=True)
+        try:
+            _require_header(tuple(reader.fieldnames or ()))
+            rows = tuple(_name_row(item, spine_codes, class_titles) for item in reader)
+        except (UnicodeError, csv.Error):
+            raise NamesError("names_file_broken") from None
     codes = [row.code for row in rows]
     if len(codes) != len(set(codes)):
         raise NamesError("names_code_duplicate")
@@ -106,36 +108,20 @@ def codes_lacking_english_names(
     return ordered, len(ordered)
 
 
-def require_batch_english_names(
-    batch_codes: Sequence[str],
-    names: Sequence[EnglishName],
-    *,
-    signer_maker: str,
-) -> None:
-    """Refuse a batch whose codes lack a name or whose reader is the signer."""
-    by_code = {row.code: row for row in names}
-    signer = signer_maker.casefold()
-    for code in batch_codes:
-        held = by_code.get(code)
-        if held is None:
-            raise NamesError("names_batch_code_missing")
-        if held.read_by_maker.casefold() == signer:
-            raise NamesError("names_batch_reader")
-
-
 def admit_batch_english_names(
     names_file: Path,
     spine_codes: Collection[str],
     class_titles: Sequence[str],
     batch_codes: Sequence[str],
-    signer_maker: str,
 ) -> tuple[EnglishName, ...]:
-    """Read names beside a review and refuse a batch they do not cover."""
-    if not names_file.is_file():
-        names: tuple[EnglishName, ...] = ()
-    else:
-        names = read_english_names(names_file, spine_codes, class_titles)
-    require_batch_english_names(batch_codes, names, signer_maker=signer_maker)
+    """Read the names beside a review and refuse a batch that they do not cover.
+
+    Each row read here has a reader of another maker than its writer. Who signed
+    the class of a code is a question of the batch and not of its name.
+    """
+    names = read_english_names(names_file, spine_codes, class_titles)
+    if not set(batch_codes) <= {row.code for row in names}:
+        raise NamesError("names_batch_code_missing")
     return names
 
 
@@ -149,10 +135,12 @@ def _require_header(header: tuple[str, ...]) -> None:
 
 
 def _name_row(
-    item: dict[str, str | None],
+    item: dict[str | None, str | None],
     spine_codes: Collection[str],
     class_titles: Sequence[str] | None,
 ) -> EnglishName:
+    if set(item) != set(NAMES_COLUMNS) or None in item.values():
+        raise NamesError("names_row_cells")
     values = {name: _cell(item.get(name)) for name in NAMES_COLUMNS}
     code = _code(values["code"])
     if code not in spine_codes:
@@ -162,16 +150,14 @@ def _name_row(
         raise NamesError("names_name_empty")
     if _has_arabic_letter(name_en):
         raise NamesError("names_name_arabic")
-    if class_titles is not None and name_en in class_titles:
+    if _plain(name_en) in {_plain(title) for title in class_titles or ()}:
         raise NamesError("names_class_title")
     if values["source"].strip() == "":
         raise NamesError("names_source_missing")
     if values["source_place"].strip() == "":
         raise NamesError("names_source_place_missing")
-    if values["read_by_role"].strip() == "" or values["read_by_maker"].strip() == "":
-        raise NamesError("names_reader_missing")
-    writer = _maker(values["written_by_maker"])
-    reader = _maker(values["read_by_maker"])
+    writer = _maker(values, "written_by", "names_writer_missing")
+    reader = _maker(values, "read_by", "names_reader_missing")
     if writer == reader:
         raise NamesError("names_reader_same_maker")
     _require_date(values["read_on"])
@@ -201,10 +187,15 @@ def _code(token: str) -> str:
         raise NamesError("names_code_not_in_spine") from error
 
 
-def _maker(value: str) -> str:
-    if _MAKER.fullmatch(value) is None:
-        raise NamesError("names_reader_missing")
-    return value.casefold()
+def _plain(text: str) -> str:
+    return " ".join(text.casefold().split())
+
+
+def _maker(values: dict[str, str], who: str, reason: str) -> str:
+    maker = values[who + "_maker"]
+    if values[who + "_role"].strip() == "" or _MAKER.fullmatch(maker) is None:
+        raise NamesError(reason)
+    return maker.casefold()
 
 
 def _require_date(value: str) -> None:

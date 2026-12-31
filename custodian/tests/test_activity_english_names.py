@@ -14,10 +14,10 @@ from eii_custodian.publicdata.review.activity import FOOD_PREFIX, PLAYBOOK_CLASS
 from eii_custodian.publicdata.review.activity_names import (
     NAMES_COLUMNS,
     NamesError,
+    admit_batch_english_names,
     codes_lacking_english_names,
     names_path,
     read_english_names,
-    require_batch_english_names,
 )
 
 COMMITTED = (
@@ -98,6 +98,9 @@ def test_valid_invented_row_is_read(tmp_path: Path) -> None:
         ({"code": "9999999"}, "names_code_not_in_spine"),
         ({"name_en": "Invented dining class"}, "names_class_title"),
         ({"name_en": "Invented lodging class"}, "names_class_title"),
+        ({"name_en": " invented  Lodging class "}, "names_class_title"),
+        ({"written_by_role": ""}, "names_writer_missing"),
+        ({"written_by_maker": ""}, "names_writer_missing"),
     ],
 )
 def test_reader_refuses_one_changed_field(
@@ -209,17 +212,36 @@ def test_code_without_a_row_stays_countable() -> None:
     assert count == 1
 
 
-def test_batch_requires_a_row_and_a_reader_of_another_maker(tmp_path: Path) -> None:
+def test_batch_requires_a_row_for_each_code(tmp_path: Path) -> None:
     path = tmp_path / "activity_names_en.csv"
     _write(path, [_row()])
-    names = _read(path)
-    require_batch_english_names(("5610101",), names, signer_maker="invented_signer")
+    held = admit_batch_english_names(path, SPINE, TITLES, ("5610101",))
+    assert [row.code for row in held] == ["5610101"]
     with pytest.raises(NamesError, match=r"^names_batch_code_missing$"):
-        require_batch_english_names(
-            ("5610101", "5510101"), names, signer_maker="invented_signer"
-        )
-    with pytest.raises(NamesError, match=r"^names_batch_reader$"):
-        require_batch_english_names(("5610101",), names, signer_maker="invented_reader")
+        admit_batch_english_names(path, SPINE, TITLES, ("5610101", "5510101"))
+
+
+@pytest.mark.parametrize("tail", [",more", None])
+def test_a_row_with_a_cell_too_many_or_too_few_is_refused(
+    tmp_path: Path, tail: str | None
+) -> None:
+    path = tmp_path / "activity_names_en.csv"
+    _write(path, [_row()])
+    text = path.read_text(encoding="utf-8").rstrip("\n")
+    path.write_text(text + tail if tail else text.rsplit(",", 1)[0], encoding="utf-8")
+    with pytest.raises(NamesError, match=r"^names_row_cells$"):
+        _read(path)
+
+
+@pytest.mark.parametrize("row", [b"5610101,\xff\xfe name\n", b'5610101,"open\n'])
+def test_a_file_that_cannot_be_read_refuses_without_its_text(
+    tmp_path: Path, row: bytes
+) -> None:
+    path = tmp_path / "activity_names_en.csv"
+    path.write_bytes(",".join(NAMES_COLUMNS).encode() + b"\n" + row)
+    with pytest.raises(NamesError, match=r"^names_file_broken$") as caught:
+        _read(path)
+    assert caught.value.__cause__ is None
 
 
 def test_names_file_is_post_loop_only_and_leaves_the_fetch_fingerprint(

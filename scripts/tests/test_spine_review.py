@@ -1095,17 +1095,48 @@ class SpineEnglishNamesTest(unittest.TestCase):
         prepared = self.case.prepare()
         paths = self.case.returns(prepared)
         names = self.case.review.with_name("activity_names_en.csv")
-        if names.exists():
-            names.unlink()
+        names.unlink()
         before = _snapshot_review_files(self.case.review)
-        with self.assertRaisesRegex(Refusal, "^names_batch_code_missing$"):
+        with self.assertRaisesRegex(Refusal, "^names_file_missing$"):
             self.case.assemble(prepared, paths)
         self.assertFalse((self.case.cache / "spine_review/invented-assembled").exists())
         self.assertEqual(_snapshot_review_files(self.case.review), before)
 
-    def test_batch_whose_name_reader_is_the_signer_maker_is_refused(self) -> None:
+    def test_batch_with_one_name_missing_among_the_others_is_refused(self) -> None:
         from spine_triage_io import Refusal
 
+        prepared = self.case.prepare()
+        paths = self.case.returns(prepared)
+        names = self.case.review.with_name("activity_names_en.csv")
+        lines = names.read_text(encoding="utf-8").splitlines(keepends=True)
+        self.assertGreater(len(lines), 2)
+        names.write_text("".join(lines[:-1]), encoding="utf-8")
+        with self.assertRaisesRegex(Refusal, "^names_batch_code_missing$"):
+            self.case.assemble(prepared, paths)
+        self.assertFalse((self.case.cache / "spine_review/invented-assembled").exists())
+
+    def test_the_names_are_asked_before_a_refused_audit_is_written(self) -> None:
+        from spine_triage_io import Refusal
+
+        prepared = self.case.prepare()
+        paths = self.case.returns(prepared)
+        draw = self.case.draw(prepared, paths)
+        audited = list(read_review_csv(paths[1]))
+        audited[0] = replace(
+            audited[0],
+            status="not_mappable_rejected",
+            isic_class="",
+            reason="reviewer_rejected",
+        )
+        write_review_csv(paths[1], audited)
+        self.case.review.with_name("activity_names_en.csv").unlink()
+        before = _snapshot_review_files(self.case.review)
+        with self.assertRaisesRegex(Refusal, "^names_file_missing$"):
+            self.case.assemble(prepared, paths, draw=draw)
+        self.assertFalse((self.case.cache / "spine_review/invented-assembled").exists())
+        self.assertEqual(_snapshot_review_files(self.case.review), before)
+
+    def test_the_signer_of_a_class_may_have_read_the_name(self) -> None:
         prepared = self.case.prepare()
         paths = self.case.returns(prepared)
         codes = tuple(row.code for row in read_review_csv(paths[0]))
@@ -1115,8 +1146,5 @@ class SpineEnglishNamesTest(unittest.TestCase):
             reader_role="model review: invented_signer model, classification specialist",
             reader_maker="invented_signer",
         )
-        before = _snapshot_review_files(self.case.review)
-        with self.assertRaisesRegex(Refusal, "^names_batch_reader$"):
-            self.case.assemble(prepared, paths)
-        self.assertFalse((self.case.cache / "spine_review/invented-assembled").exists())
-        self.assertEqual(_snapshot_review_files(self.case.review), before)
+        self.case.assemble(prepared, paths)
+        self.assertTrue((self.case.cache / "spine_review/invented-assembled").exists())
