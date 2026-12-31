@@ -455,18 +455,20 @@ def apply(
 def write_beside(path: Path, data: bytes) -> Path:
     """Write data to a new temporary file beside path, with path's mode.
 
-    The file is removed on a failure.
+    The file is removed on a failure. This function alone closes the handle, once:
+    a stream that fails while it opens may already have closed one it owned.
     """
     handle, name = tempfile.mkstemp(prefix=".review-", dir=path.parent)
     written = Path(name)
     try:
         try:
-            stream = os.fdopen(handle, "wb")
+            with os.fdopen(handle, "wb", closefd=False) as stream:
+                stream.write(data)
         except BaseException:
-            os.close(handle)
+            with contextlib.suppress(BaseException):
+                os.close(handle)
             raise
-        with stream:
-            stream.write(data)
+        os.close(handle)
         shutil.copymode(path, written)
     except BaseException:
         discard([written])
