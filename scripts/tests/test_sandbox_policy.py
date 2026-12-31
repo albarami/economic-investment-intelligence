@@ -12,7 +12,7 @@ import tempfile
 import unittest
 from collections.abc import Callable, Mapping, Sequence
 from pathlib import Path
-from typing import Literal
+from typing import Any, Literal
 from unittest.mock import patch
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
@@ -1196,3 +1196,364 @@ class WorldPolicyLists(unittest.TestCase):
         self.assertEqual(
             str(caught.exception), "EII_CALIBRATION_TABLE: WORLD_INPUT_OPERATION"
         )
+
+
+class WorldDoorRemovalAndNegatives(unittest.TestCase):
+    """F2 removal cases and the C3 refusals that no earlier test holds."""
+
+    def _scratch_names(self, temporary: Path) -> list[str]:
+        return sorted(
+            entry.name
+            for entry in temporary.iterdir()
+            if entry.name.startswith("invented-world-step-")
+        )
+
+    def _run_leave(
+        self,
+        leave: Callable[[Path], None],
+        *,
+        fail_launch: bool = False,
+        swap_during_removal: bool = False,
+    ) -> tuple[BaseException | None, Path, Path]:
+        with _outside_folder() as raw:
+            base = Path(raw)
+            for name in ("set", "temporary", "temporary/kept"):
+                (base / name).mkdir()
+            kept = base / "temporary" / "kept" / "file"
+            kept.write_text("invented\n", encoding="utf-8")
+            kept.chmod(0o644)
+            kept_dir_mode = stat.S_IMODE((base / "temporary" / "kept").stat().st_mode)
+            (base / "set" / tables.WORLD_DECLARATION_NAME).write_text(
+                "{}\n", encoding="utf-8"
+            )
+            swapped = {"done": False}
+
+            def step(
+                _profile: str,
+                layout: launch.Layout,
+                _command: Sequence[str],
+                *,
+                timeout: float,
+                world_members: Mapping[str, int],
+                world_channels: Mapping[str, int],
+            ) -> launch.SandboxResult:
+                leave(layout.vault)
+                os.write(world_channels["out"], b'{"code": "digest"}')
+                if fail_launch:
+                    raise launch.SandboxError("invented sandbox failure")
+                return launch.SandboxResult(0, "", "")
+
+            real_islink = os.path.islink
+            real_open = os.open
+            real_chmod = os.chmod
+            real_fstat = os.fstat
+
+            def swap_nested(nested: Path) -> None:
+                if swapped["done"] or swapped.get("busy"):
+                    return
+                try:
+                    status = nested.lstat()
+                except OSError:
+                    return
+                if not stat.S_ISDIR(status.st_mode):
+                    return
+                swapped["busy"] = True
+                for child in nested.iterdir():
+                    child_status = child.lstat()
+                    if stat.S_ISDIR(child_status.st_mode):
+                        child.rmdir()
+                    else:
+                        child.unlink()
+                nested.rmdir()
+                nested.symlink_to(base / "temporary" / "kept")
+                swapped["done"] = True
+                swapped["busy"] = False
+
+            def swapping_islink(place: str) -> bool:
+                found = real_islink(place)
+                if (
+                    swap_during_removal
+                    and Path(place).name == "invented-nested"
+                    and not found
+                ):
+                    swap_nested(Path(place))
+                return real_islink(place)
+
+            def swapping_open(
+                path: object, flags: int, *args: object, **kwargs: object
+            ) -> int:
+                found = real_open(path, flags, *args, **kwargs)  # type: ignore[arg-type]
+                if swap_during_removal and path == "invented-nested":
+                    parent = kwargs.get("dir_fd")
+                    if parent is not None:
+                        try:
+                            raw_parent = os.readlink(f"/proc/self/fd/{parent}")
+                        except OSError:
+                            raw_parent = ""
+                        if raw_parent:
+                            swap_nested(Path(raw_parent) / "invented-nested")
+                return found
+
+            def swapping_chmod(
+                path: str | Path,
+                mode: int,
+                *args: object,
+                **kwargs: object,
+            ) -> None:
+                if swap_during_removal and path == "invented-nested":
+                    parent = kwargs.get("dir_fd")
+                    if parent is not None:
+                        try:
+                            raw_parent = os.readlink(f"/proc/self/fd/{parent}")
+                        except OSError:
+                            raw_parent = ""
+                        if raw_parent:
+                            swap_nested(Path(raw_parent) / "invented-nested")
+                    else:
+                        swap_nested(Path(path))
+                if kwargs:
+                    real_chmod(path, mode, **kwargs)  # type: ignore[arg-type]
+                else:
+                    real_chmod(path, mode)
+
+            def swapping_fstat(descriptor: int) -> os.stat_result:
+                status = real_fstat(descriptor)
+                if swap_during_removal:
+                    try:
+                        seen = os.readlink(f"/proc/self/fd/{descriptor}")
+                    except OSError:
+                        seen = ""
+                    if seen.endswith("/invented-nested"):
+                        swap_nested(Path(seen))
+                return status
+
+            error: BaseException | None = None
+            patches: list[Any] = [
+                patch.object(tempfile, "tempdir", str(base / "temporary")),
+                patch.object(launch, "run_in_sandbox", step),
+            ]
+            if swap_during_removal:
+                patches.append(patch.object(os.path, "islink", swapping_islink))
+                patches.append(patch.object(os, "open", swapping_open))
+                patches.append(patch.object(os, "chmod", swapping_chmod))
+                patches.append(patch.object(os, "fstat", swapping_fstat))
+            try:
+                for item in patches:
+                    item.start()
+                world_inputs.run_world_steps(
+                    "build-world",
+                    {tables.WORLD_SETTING: str(base / "set")},
+                    golden_layout("build-world")[1],
+                    [],
+                    [],
+                    1.0,
+                )
+            except BaseException as caught:
+                error = caught
+            finally:
+                for item in reversed(patches):
+                    item.stop()
+            leftover = self._scratch_names(base / "temporary")
+            self.assertEqual(leftover, [])
+            self.assertTrue(kept.is_file())
+            self.assertEqual(kept.read_text(encoding="utf-8"), "invented\n")
+            self.assertEqual(stat.S_IMODE(kept.stat().st_mode), 0o644)
+            self.assertEqual(
+                stat.S_IMODE((base / "temporary" / "kept").stat().st_mode),
+                kept_dir_mode,
+            )
+            return error, kept, base
+
+    def test_f2_rights_taken_off_the_root_leave_nothing(self) -> None:
+        def leave(scratch: Path) -> None:
+            (scratch / "invented-left").write_text("invented\n", encoding="utf-8")
+            scratch.chmod(0)
+
+        error, _kept, _base = self._run_leave(leave)
+        self.assertIsInstance(error, world_inputs.WorldInputError)
+        assert isinstance(error, world_inputs.WorldInputError)
+        self.assertEqual(error.code, world_inputs.STEP_ONE_WROTE)
+
+    def test_f2_rights_taken_off_a_folder_inside_leave_nothing(self) -> None:
+        def leave(scratch: Path) -> None:
+            nested = scratch / "invented-nested"
+            nested.mkdir()
+            (nested / "deeper").write_text("invented\n", encoding="utf-8")
+            nested.chmod(0)
+
+        error, _kept, _base = self._run_leave(leave)
+        self.assertIsInstance(error, world_inputs.WorldInputError)
+        assert isinstance(error, world_inputs.WorldInputError)
+        self.assertEqual(error.code, world_inputs.STEP_ONE_WROTE)
+
+    def test_f2_rights_taken_off_both_leave_nothing(self) -> None:
+        def leave(scratch: Path) -> None:
+            nested = scratch / "invented-nested"
+            nested.mkdir()
+            (nested / "deeper").write_text("invented\n", encoding="utf-8")
+            nested.chmod(0)
+            scratch.chmod(0)
+
+        error, _kept, _base = self._run_leave(leave)
+        self.assertIsInstance(error, world_inputs.WorldInputError)
+        assert isinstance(error, world_inputs.WorldInputError)
+        self.assertEqual(error.code, world_inputs.STEP_ONE_WROTE)
+
+    def test_f2_a_link_out_keeps_the_target(self) -> None:
+        def leave(scratch: Path) -> None:
+            (scratch / "invented-link").symlink_to(scratch.parent / "kept")
+
+        error, _kept, _base = self._run_leave(leave)
+        self.assertIsInstance(error, world_inputs.WorldInputError)
+        assert isinstance(error, world_inputs.WorldInputError)
+        self.assertEqual(error.code, world_inputs.STEP_ONE_WROTE)
+
+    def test_f2_a_folder_swapped_for_a_link_during_removal(self) -> None:
+        def leave(scratch: Path) -> None:
+            nested = scratch / "invented-nested"
+            nested.mkdir()
+            (nested / "inside").write_text("invented\n", encoding="utf-8")
+
+        error, _kept, _base = self._run_leave(leave, swap_during_removal=True)
+        self.assertIsInstance(error, world_inputs.WorldInputError)
+        assert isinstance(error, world_inputs.WorldInputError)
+        self.assertEqual(error.code, world_inputs.STEP_ONE_WROTE)
+
+    def test_f2_removal_after_a_launcher_failure(self) -> None:
+        def leave(scratch: Path) -> None:
+            (scratch / "invented-left").write_text("invented\n", encoding="utf-8")
+            scratch.chmod(0)
+
+        error, _kept, _base = self._run_leave(leave, fail_launch=True)
+        self.assertIsInstance(error, launch.SandboxError)
+
+    def test_c3_a_taken_fixed_number_refuses_the_production_call(self) -> None:
+        with _outside_folder() as raw:
+            folder = Path(raw)
+            (folder / tables.WORLD_DECLARATION_NAME).write_text(
+                "{}\n", encoding="utf-8"
+            )
+            held = os.open(os.devnull, os.O_RDONLY)
+            try:
+                os.dup2(held, tables.WORLD_CHANNEL_OUT)
+                with self.assertRaises(launch.SandboxError) as caught:
+                    world_inputs.run_world_steps(
+                        "build-world",
+                        {tables.WORLD_SETTING: str(folder)},
+                        golden_layout("build-world")[1],
+                        [],
+                        [],
+                        1.0,
+                    )
+                self.assertEqual(
+                    str(caught.exception), "world channel descriptors are in use"
+                )
+            finally:
+                try:
+                    os.close(tables.WORLD_CHANNEL_OUT)
+                except OSError:
+                    pass
+                os.close(held)
+
+    def test_c3_a_removal_that_fails_refuses(self) -> None:
+        with _outside_folder() as raw:
+            base = Path(raw)
+            (base / "set").mkdir()
+            (base / "temporary").mkdir()
+            (base / "set" / tables.WORLD_DECLARATION_NAME).write_text(
+                "{}\n", encoding="utf-8"
+            )
+
+            def step(
+                _profile: str,
+                layout: launch.Layout,
+                _command: Sequence[str],
+                *,
+                timeout: float,
+                world_members: Mapping[str, int],
+                world_channels: Mapping[str, int],
+            ) -> launch.SandboxResult:
+                os.write(world_channels["out"], b'{"code": "digest"}')
+                (base / "temporary").chmod(0o555)
+                return launch.SandboxResult(0, "", "")
+
+            try:
+                with (
+                    patch.object(tempfile, "tempdir", str(base / "temporary")),
+                    patch.object(launch, "run_in_sandbox", step),
+                    self.assertRaises(launch.SandboxError) as caught,
+                ):
+                    world_inputs.run_world_steps(
+                        "build-world",
+                        {tables.WORLD_SETTING: str(base / "set")},
+                        golden_layout("build-world")[1],
+                        [],
+                        [],
+                        1.0,
+                    )
+                self.assertEqual(
+                    str(caught.exception),
+                    "the first world step's folder was not removed",
+                )
+                self.assertNotIn("invented-world-step-", str(caught.exception))
+            finally:
+                (base / "temporary").chmod(0o755)
+                for leftover in (base / "temporary").iterdir():
+                    leftover.chmod(0o700)
+                    for child in leftover.iterdir():
+                        child.unlink()
+                    leftover.rmdir()
+
+    def test_c3_answer_members_pair_and_digest_forms(self) -> None:
+        digest = "a" * 64
+        cases = (
+            json.dumps({"digest": digest, "members": "no"}).encode(),
+            json.dumps(
+                {
+                    "digest": digest,
+                    "members": [["companies", "companies.csv", "extra"]],
+                }
+            ).encode(),
+            json.dumps(
+                {
+                    "digest": 1,
+                    "members": [
+                        ["companies", "companies.csv"],
+                        ["workforce", "workforce.csv"],
+                    ],
+                }
+            ).encode(),
+        )
+        for payload in cases:
+            with self.subTest(payload=payload):
+                with self.assertRaises(world_inputs.WorldAnswerError) as caught:
+                    world_inputs._parse_step_one(payload)
+                self.assertEqual(str(caught.exception), world_inputs.ANSWER_REFUSED)
+
+    def test_c3_a_folder_that_cannot_be_judged_after_open(self) -> None:
+        with _outside_folder() as raw:
+            folder = Path(raw)
+            real_fstat = os.fstat
+            opened: list[int] = []
+            real_open = os.open
+
+            def tracking_open(*args: object, **kwargs: object) -> int:
+                found = real_open(*args, **kwargs)  # type: ignore[arg-type]
+                opened.append(found)
+                return found
+
+            def failing_fstat(descriptor: int) -> os.stat_result:
+                if opened and descriptor == opened[0]:
+                    raise OSError("invented fstat failure")
+                return real_fstat(descriptor)
+
+            with (
+                patch.object(os, "open", tracking_open),
+                patch.object(os, "fstat", failing_fstat),
+                self.assertRaises(world_inputs.WorldInputError) as caught,
+            ):
+                world_inputs._open_folder(folder)
+            self.assertEqual(caught.exception.code, "WORLD_INPUT_SETTING")
+            self.assertEqual(
+                str(caught.exception), "EII_CALIBRATION_TABLE: WORLD_INPUT_SETTING"
+            )

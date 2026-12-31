@@ -666,42 +666,42 @@ class WorldEnds(unittest.TestCase):
                 "sandbox, step one",
                 partial(watched_run, sandbox_fails=1),
                 sandbox,
-                "invented sandbox failure",
+                world_inputs.STEP_SANDBOX_FAILED,
                 [1],
             ),
             (
                 "sandbox, step two",
                 partial(watched_run, sandbox_fails=2),
                 sandbox,
-                "invented sandbox failure",
+                world_inputs.STEP_SANDBOX_FAILED,
                 [1, 2],
             ),
             (
                 "sandbox, step one, and the closing of the reading end reports",
                 partial(watched_run, sandbox_fails=1, close_fails=(0, 0)),
                 sandbox,
-                "invented sandbox failure",
+                world_inputs.STEP_SANDBOX_FAILED,
                 [1],
             ),
             (
                 "sandbox, step two, and the closing of the reading end reports",
                 partial(watched_run, sandbox_fails=2, close_fails=(2, 0)),
                 sandbox,
-                "invented sandbox failure",
+                world_inputs.STEP_SANDBOX_FAILED,
                 [1, 2],
             ),
             (
                 "sandbox, step one, the end on its own number",
                 partial(watched_run, sandbox_fails=1, lands=True),
                 sandbox,
-                "invented sandbox failure",
+                world_inputs.STEP_SANDBOX_FAILED,
                 [1],
             ),
             (
                 "sandbox, step two, the ends on their own numbers",
                 partial(watched_run, sandbox_fails=2, lands=True),
                 sandbox,
-                "invented sandbox failure",
+                world_inputs.STEP_SANDBOX_FAILED,
                 [1, 2],
             ),
             (
@@ -874,6 +874,203 @@ class FreshProcess(unittest.TestCase):
                 code, text = run_fresh(self.NAMES[0], held=(number,))
                 self.assertNotEqual(code, 0)
                 self.assertIn("a fixed number is in use", text)
+
+
+F3_WORKER = r"""
+import json, os, sys, tempfile
+from pathlib import Path
+from unittest.mock import patch
+count = int(sys.argv[1])
+root = sys.argv[2]
+sys.path[:0] = [root + "/scripts", root]
+import world_inputs as w
+import sandbox_launch as launch
+import sandbox_profiles as tables
+held = []
+while True:
+    fd = os.open(os.devnull, os.O_RDONLY)
+    if fd >= count:
+        os.close(fd)
+        break
+    held.append(fd)
+before = []
+ident = {}
+for name in os.listdir("/proc/self/fd"):
+    try:
+        number = int(name)
+        status = os.fstat(number)
+    except (OSError, ValueError):
+        continue
+    before.append(number)
+    ident[number] = (status.st_dev, status.st_ino)
+before.sort()
+digest = "a" * 64
+members_seen = []
+
+def step(op, layout, command, **kwargs):
+    members = kwargs.get("world_members") or {}
+    for role, descriptor in members.items():
+        status = os.fstat(descriptor)
+        members_seen.append((role, status.st_dev, status.st_ino, descriptor))
+        if descriptor in (tables.WORLD_CHANNEL_OUT, tables.WORLD_CHANNEL_IN):
+            raise SystemExit("member landed on a fixed number")
+    if command == ("one",) or (isinstance(command, (list, tuple)) and command[-1:] == ("one",)):
+        payload = json.dumps({"digest": digest, "members": list(tables.WORLD_FIRST_TABLE)}).encode()
+    else:
+        payload = b"passed"
+    os.write(tables.WORLD_CHANNEL_OUT, payload)
+    return launch.SandboxResult(0, "", "")
+
+with tempfile.TemporaryDirectory(prefix="invented-f3-") as tmp:
+    folder = Path(tmp)
+    for name in (tables.WORLD_DECLARATION_NAME, "companies.csv", "workforce.csv"):
+        (folder / name).write_bytes(b"invented")
+    expected = {}
+    for name in (tables.WORLD_DECLARATION_NAME, "companies.csv", "workforce.csv"):
+        status = os.stat(folder / name)
+        expected[name] = (status.st_dev, status.st_ino)
+    layout = launch.Layout(folder, folder, folder, folder)
+    error = None
+    result = None
+    try:
+        with patch.object(w, "admit", return_value=folder), patch.object(launch, "run_in_sandbox", step):
+            result = w.run_world_steps("build-world", {}, layout, ("one",), ("two",), 1.0)
+    except Exception as caught:
+        error = caught
+    after = []
+    after_ident = {}
+    for name in os.listdir("/proc/self/fd"):
+        try:
+            number = int(name)
+            status = os.fstat(number)
+        except (OSError, ValueError):
+            continue
+        after.append(number)
+        after_ident[number] = (status.st_dev, status.st_ino)
+    after = [n for n in after if n in ident or n in held]
+    # Recompute full after set
+    after = []
+    for name in os.listdir("/proc/self/fd"):
+        try:
+            os.fstat(int(name))
+        except (OSError, ValueError):
+            continue
+        after.append(int(name))
+    after.sort()
+    for number in held:
+        try:
+            status = os.fstat(number)
+        except OSError:
+            print("FOREIGN_CLOSED", number)
+            raise SystemExit(2)
+        if (status.st_dev, status.st_ino) != ident[number]:
+            print("FOREIGN_CHANGED", number)
+            raise SystemExit(3)
+    if after != before:
+        print("OPEN_CHANGED", before, after)
+        raise SystemExit(4)
+    if error is not None:
+        text = str(error)
+        if text != "world channel descriptors are in use":
+            print("BAD_ERROR", type(error).__name__, text)
+            raise SystemExit(5)
+        print("REFUSED")
+        raise SystemExit(0)
+    if result is None or result.code != "passed":
+        print("BAD_RESULT", result)
+        raise SystemExit(6)
+    for role, device, inode, descriptor in members_seen:
+        name = {
+            "declaration": tables.WORLD_DECLARATION_NAME,
+            "companies": "companies.csv",
+            "workforce": "workforce.csv",
+        }[role]
+        if (device, inode) != expected[name]:
+            print("IDENTITY", role, descriptor)
+            raise SystemExit(7)
+    print("PASSED")
+"""
+
+
+class WorldDoorDescriptors(unittest.TestCase):
+    """F3: dense descriptor allocation never overwrites a member or a foreign fd."""
+
+    def test_f3_every_taken_count_from_50_to_66(self) -> None:
+        root = str(Path(__file__).resolve().parents[2])
+        for count in range(50, 67):
+            with self.subTest(count=count):
+                done = subprocess.run(
+                    [sys.executable, "-c", F3_WORKER, str(count), root],
+                    cwd=root,
+                    stdin=subprocess.DEVNULL,
+                    stdout=subprocess.PIPE,
+                    stderr=subprocess.STDOUT,
+                    text=True,
+                    timeout=60,
+                    check=False,
+                )
+                self.assertEqual(done.returncode, 0, done.stdout)
+                expected = "REFUSED" if count >= 65 else "PASSED"
+                self.assertTrue(
+                    done.stdout.strip().endswith(expected),
+                    done.stdout,
+                )
+
+    @in_fresh_process
+    def test_n9_a_foreign_descriptor_on_the_fixed_number_is_left_open(self) -> None:
+        with tempfile.TemporaryDirectory(prefix="invented-n9-") as raw:
+            folder = Path(raw)
+            for name in (
+                tables.WORLD_DECLARATION_NAME,
+                "companies.csv",
+                "workforce.csv",
+            ):
+                (folder / name).write_bytes(b"invented")
+            foreign = os.open(os.devnull, os.O_RDONLY)
+            held_before = os.fstat(foreign)
+            real_busy = world_inputs._channel_busy
+
+            def busy_then_foreign() -> bool:
+                taken = real_busy()
+                if not taken:
+                    os.dup2(foreign, OUT)
+                return taken
+
+            def step(
+                _operation: str,
+                _layout: launch.Layout,
+                command: tuple[str, ...],
+                **_kwargs: object,
+            ) -> launch.SandboxResult:
+                raise AssertionError("the step must not start")
+
+            try:
+                with (
+                    patch.object(world_inputs, "admit", return_value=folder),
+                    patch.object(world_inputs, "_channel_busy", busy_then_foreign),
+                    patch.object(launch, "run_in_sandbox", step),
+                    self.assertRaises(launch.SandboxError) as caught,
+                ):
+                    world_inputs.run_world_steps(
+                        "build-world",
+                        {},
+                        launch.Layout(folder, folder, folder, folder),
+                        ("one",),
+                        ("two",),
+                        1.0,
+                    )
+                self.assertEqual(str(caught.exception), world_inputs.CHANNEL_BUSY)
+                held_after = os.fstat(OUT)
+                self.assertEqual(
+                    (held_after.st_dev, held_after.st_ino),
+                    (held_before.st_dev, held_before.st_ino),
+                )
+            finally:
+                try:
+                    os.close(OUT)
+                except OSError:
+                    pass
+                os.close(foreign)
 
 
 if __name__ == "__main__":
