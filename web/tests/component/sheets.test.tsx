@@ -236,6 +236,58 @@ for (const language of langs) {
     },
   );
   it(
+    'opens the own count of a marked month, never the total without it, in ' +
+      language,
+    async () => {
+      const p = changes();
+      const own = p.entries.find((e) => e.bulk === true)!;
+      const total = p.entries.find((e) => e.kind === 'cancelled_without_bulk')!;
+      expect(own.period).toBe(last);
+      expect(own.fact_id).not.toBe(total.fact_id);
+      await show(p, issued, language);
+      const marked = row('cancelled_without_bulk')!.querySelector(
+        '.sheet-bulk [data-record="' + last + '"]',
+      )!;
+      fireEvent.click(marked.closest('button') ?? marked);
+      expect(open.mock.calls.map(([id]) => id)).toEqual([own.fact_id]);
+      open.mockClear();
+      const left = [
+        ...row('cancelled_without_bulk')!.querySelectorAll('details'),
+      ].at(-1)!;
+      const wanted = [];
+      for (const date of total.missing as string[]) {
+        const chip = left.querySelector('[data-record="' + date + '"]')!;
+        fireEvent.click(chip.closest('button') ?? chip);
+        const month = p.entries.find(
+          (e) => e.kind === 'cancelled_month' && e.period === date,
+        )!;
+        if (month.status === 'OK') wanted.push(month.fact_id);
+      }
+      expect(wanted).toContain(own.fact_id);
+      expect(open.mock.calls.map(([id]) => id)).toEqual(wanted);
+    },
+  );
+  it(
+    'gives a marked month no link where its own row is not in the answer in ' +
+      language,
+    async () => {
+      const p = changes();
+      const at = p.entries.findIndex((e) => e.bulk === true);
+      const [own] = p.entries.splice(at, 1);
+      p.facts.splice(
+        p.facts.findIndex((f) => f.fact_id === own!.fact_id),
+        1,
+      );
+      await show(p, issued, language);
+      const marked = row('cancelled_without_bulk')!.querySelector(
+        '.sheet-bulk [data-record="' + last + '"]',
+      )!;
+      fireEvent.click(marked.closest('button') ?? marked);
+      expect(marked.textContent).not.toBe('');
+      expect(open).not.toHaveBeenCalled();
+    },
+  );
+  it(
     'T6 keeps the survey and both age publications on their own years in ' +
       language,
     async () => {

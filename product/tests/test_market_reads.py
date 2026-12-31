@@ -329,6 +329,39 @@ def test_t5_hotel_percent_hole_classes_and_facility_types() -> None:
     assert facts_by_id(adr)[adr_months[0]["fact_id"]].unit == "qar"
 
 
+@pytest.mark.parametrize("engine", ["embedded", "postgres"])
+def test_t5_two_months_above_full_occupancy_keep_their_difference(
+    engine: Any,
+) -> None:
+    tables = base_tables()
+    template = tables["pub_hotel_monthly"][0]
+    tables["pub_hotel_monthly"] = [
+        dict(
+            template,
+            indicator="occupancy",
+            period=period,
+            star_class="SYN-low",
+            value=Decimal(value),
+        )
+        for period, value in (
+            ("2024-01", "100.0"),
+            ("2024-02", "102.0"),
+            ("2024-03", "102.8"),
+        )
+    ]
+    result = card(
+        InventedStore(tables, engine), "hotel_sheet", {"indicator": "occupancy"}
+    )
+    facts = facts_by_id(result)
+    months = [row for row in result.payload["entries"] if row["kind"] == "month"]
+    assert [facts[row["fact_id"]].value for row in months] == [
+        Decimal("100.0"),
+        Decimal("102.0"),
+        Decimal("102.8"),
+    ]
+    assert [row["bar"] for row in months] == [973, 992, 1000]
+
+
 def test_t6_chain_prepare_card_and_cut_chain_withholds() -> None:
     store = InventedStore()
     result = card(store, "imports_sheet", {"goods": "medical_equipment"})
