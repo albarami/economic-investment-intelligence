@@ -209,7 +209,9 @@ def test_a_refused_part_of_a_whole_takes_every_age_with_it(engine: EngineName) -
     for amount in (1, 5000):
         result = served(engine, TABLES[1], where, None, amount, "SYN-undeclared")
         ages = entries(result, "age")
-        assert [e["reason_key"] for e in ages] == ["source_missing"] * 4
+        assert [(e["status"], e["reason_key"]) for e in ages] == [
+            ("NO_DATA", "source_missing")
+        ] * 4
         refused_entries_keep_nothing(result)
         other = served(engine, TABLES[1], where, M1, amount, "SYN-undeclared")
         assert all(e["status"] == "OK" for e in entries(other))
