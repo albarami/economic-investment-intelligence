@@ -60,7 +60,14 @@ def hotel_share_by_municipality(
     reviewed_map = _reviewed(reviewed)
     try:
         return _shares(entry, anchor, reviewed_map)
-    except (ValueError, MobilityRefusal, RecursionError, KeyError, TypeError):
+    except (
+        ValueError,
+        MobilityRefusal,
+        RecursionError,
+        KeyError,
+        TypeError,
+        ArithmeticError,  # a number whose exponent is too large
+    ):
         pass
     # Raise outside the handler so source text is absent even from the context.
     raise ValueError("public_computation")
@@ -100,7 +107,7 @@ def _reviewed(reviewed: bytes | None) -> dict[str, list[list[str]]]:
             if len({tuple(pair) for pair in pairs}) != len(pairs):
                 raise ValueError("public_reviewed")
             return {"names": names, "facility_pairs": pairs}
-    except (ValueError, RecursionError):
+    except (ValueError, RecursionError, ArithmeticError):
         pass
     raise ValueError("public_reviewed")
 
@@ -130,8 +137,8 @@ def _refuse_name_conflicts(names: list[list[str]]) -> None:
 
 
 def _name_rows(review: Path) -> list[list[str]]:
-    rows = read_csv(review / "municipality_names.csv")
-    if not rows or tuple(rows[0]) != NAMES_HEADER:
+    rows = read_csv(review / "municipality_names.csv", header=NAMES_HEADER)
+    if not rows:
         raise ValueError("public_reviewed")
     known = {row["municipality_code"] for row in rows}
     found: dict[str, str] = {}
@@ -207,7 +214,8 @@ def _projected_rows(
     years: set[str] = set()
     for row, code in zip(confirmed, codes, strict=True):
         year = cast(str, row["year"])
-        if _year_text(year) is None:
+        # ASCII alone: years are compared as text, and other digits sort after these.
+        if _year_text(year) is None or not year.isascii():
             raise ValueError("period_form")
         count = row["number"]
         if type(count) is not int or count < 0:

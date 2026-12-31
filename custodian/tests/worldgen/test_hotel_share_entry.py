@@ -331,8 +331,16 @@ def test_reviewed_form(reviewed):
     refuse("public_reviewed", reviewed=reviewed)
 
 
-def test_hash_is_compared_before_parse():
+def test_hash_is_compared_before_parse(monkeypatch):
     ((entry, source),) = files_for()
+    parsed = []
+    whole = hotel_shares.json_body
+
+    def watched(body):
+        parsed.append(body)
+        return whole(body)
+
+    monkeypatch.setattr(hotel_shares, "json_body", watched)
     refuse(
         "public_computation",
         files=((entry, replace(source, sha256="cd" * 32)),),
@@ -342,6 +350,10 @@ def test_hash_is_compared_before_parse():
         "public_computation",
         files=((entry, replace(source, payload=other)),),
     )
+    # The reviewed lists alone were parsed, never the file with the wrong sum.
+    assert set(parsed) == {reviewed_bytes()}
+    assert compute(files=((entry, source),)) == EXPECTED
+    assert source.payload in parsed
 
 
 def test_missing_count_in_the_latest_year():
@@ -474,6 +486,33 @@ def test_wrong_source_entry_refuses():
     refuse("public_computation", files=((replace(entry, source_id="other"), source),))
 
 
+@pytest.mark.parametrize(
+    "digits", ["\u0660\u0661\u0662\u0663", "\u06f0\u06f1\u06f2\u06f3"]
+)
+def test_an_earlier_year_in_other_digits_refuses(digits):
+    """2031 in Arabic digits sorts after 2032 as text and would give its shares."""
+    written = "".join(digits[int(figure)] for figure in "2031")
+    assert int(written) == 2031
+    assert max(written, "2032") == written
+    earlier = {code: (0, 1) for _en, _ar, code in SPELLINGS}
+    rows = table(earlier=earlier)
+    changed = [
+        row | {"year": written} if row["year"] == "2031" else row for row in rows
+    ]
+    assert compute(rows) == EXPECTED
+    refuse("public_computation", changed)
+
+
+@pytest.mark.parametrize("number", ["1e9999999999999999999", "0.1e9999999999999999999"])
+def test_a_number_beyond_every_size_refuses(number):
+    body = encoded(table())[0].replace(b'"number":3', b'"number":' + number.encode(), 1)
+    assert number.encode() in body
+    refuse("public_computation", files=files_for(body=body))
+    lists = json.loads(reviewed_bytes())
+    text = json.dumps(lists)[:-1] + ', "more": ' + number + "}"
+    refuse("public_reviewed", reviewed=text.encode())
+
+
 def test_reviewed_bytes_refuse_a_conflict(tmp_path):
     folder = tmp_path / "review"
     folder.mkdir()
@@ -506,7 +545,9 @@ def test_reviewed_bytes_refuse_a_blank_pair(tmp_path):
         hotel_shares.hotel_reviewed_bytes(folder)
 
 
-@pytest.mark.parametrize("line", [",1", "   ,1", "SYN-A,", "SYN-A,  "])
+@pytest.mark.parametrize(
+    "line", [",1", "   ,1", "SYN-A,", "SYN-A,  ", "SYN-A", "SYN-A,1,1"]
+)
 def test_reviewed_bytes_refuse_a_blank_name_or_code(tmp_path, line):
     folder = tmp_path / "review"
     folder.mkdir()
