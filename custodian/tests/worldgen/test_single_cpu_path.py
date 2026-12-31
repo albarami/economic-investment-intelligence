@@ -199,8 +199,9 @@ def _accelerator_texts(source: str) -> list[int]:
             continue
         text = node.value.decode("latin-1") if type(node.value) is bytes else node.value
         if isinstance(text, str) and any(
-            word in ACCELERATORS or word.startswith(("cuda", "libcuda", "nvidia"))
-            for word in re.findall(r"[a-z0-9]+", text.lower())
+            word in ACCELERATORS or word.startswith(("cuda", "nvidia"))
+            for part in re.findall(r"[a-z0-9]+", text.lower())
+            for word in (part, part.removeprefix("lib"))
         ):
             lines.append(node.lineno)
     return lines
@@ -228,6 +229,18 @@ def test_no_program_asks_for_an_accelerator_by_name():
 )
 def test_a_probe_by_name_is_seen(line):
     assert _accelerator_texts(line) == [1]
+
+
+@pytest.mark.parametrize(
+    "shape", ["{}", "{}.device", "lib{}.so", "/usr/lib/LIB{}.so.1"]
+)
+def test_every_listed_name_is_seen_in_its_usual_spellings(shape):
+    missed = [
+        name
+        for name in ACCELERATORS
+        if _accelerator_texts(repr(shape.format(name)) + ".strip()") != [1]
+    ]
+    assert not missed
 
 
 def test_a_docstring_and_a_like_word_are_no_probe():
