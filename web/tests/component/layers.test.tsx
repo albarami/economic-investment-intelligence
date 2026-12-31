@@ -748,6 +748,8 @@ describe('public layer screen', () => {
       'layers.zoning.unpublished',
       'layers.class.upTo',
       'layers.key.zoomIn',
+      'layers.key.property_prices',
+      'layers.key.construction_pipeline',
       'layers.sources.more',
       'layers.not_ranked.no_single_price_here',
       'layers.not_ranked.below_ranking_floor',

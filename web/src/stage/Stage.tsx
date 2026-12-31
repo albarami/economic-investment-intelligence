@@ -63,7 +63,11 @@ import {
   type DrawModel,
   type DrawnLayer,
 } from './layers/refuse';
-import { DIRECTION_KEYS, fcFeatureClass } from './layers/ramp';
+import {
+  DIRECTION_KEYS,
+  fcFeatureClass,
+  NEUTRAL_FILL_LAYERS,
+} from './layers/ramp';
 import {
   activeUse,
   forUse,
@@ -874,9 +878,16 @@ function ActiveLegend({
   const ranges = !!layer && hasGuideRanges(layer);
   if (!layer || (!ranges && !hasFill(layer))) {
     const active = layer ?? layers[0];
-    return active && (large || active.notRanked.length) ? (
+    // Keep existing inline keys for excluded areas. The other polygon keys
+    // share the phone's disclosure with the class scale.
+    const compact = !large && !active?.notRanked.length;
+    return active &&
+      (!compact ||
+        active.key === 'zoning' ||
+        NEUTRAL_FILL_LAYERS.has(active.key)) ? (
       <MarkLegend
         layer={active}
+        compact={compact}
         language={language}
         credits={draw.credits}
         handle={handle}

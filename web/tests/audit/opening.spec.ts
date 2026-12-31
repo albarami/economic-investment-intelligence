@@ -1683,6 +1683,111 @@ async function openShortKey(page: Page, key: Locator, lang: 'en' | 'ar') {
   return trigger;
 }
 
+const phoneMarks = [
+  'zoning',
+  'property_prices',
+  'construction_pipeline',
+] as const;
+
+async function checkPhoneMark(
+  page: Page,
+  layer: (typeof phoneMarks)[number],
+  lang: 'en' | 'ar',
+) {
+  const label = text(lang, 'opening.legend');
+  const trigger = page.getByRole('button', { name: label, exact: true });
+  const key = page.locator(`.mark-legend[data-layer="${layer}"]`);
+  const visible = await trigger.isVisible();
+  console.log('Key', layer, lang, page.viewportSize(), {
+    button: visible,
+    inline: await key.isVisible(),
+  });
+  expect.soft(visible, layer).toBe(true);
+  if (!visible) return;
+  await checkControl(trigger, 44);
+  await trigger.tap();
+  const dialog = page.getByRole('dialog', { name: label });
+  await expect(dialog).toBeVisible();
+  await expect(key.locator('strong')).toHaveText(
+    text(lang, `layers.name.${layer}`),
+  );
+  await centreHit(key.locator('strong'));
+  const sample = key.locator('svg rect');
+  await centreHit(key.locator('svg'));
+  await expect(sample).toHaveAttribute('stroke', 'var(--eii-map-boundary)');
+  await expect(key.locator('[data-class], [data-swatch]')).toHaveCount(0);
+  if (layer === 'zoning') {
+    await expect(sample).toHaveAttribute('fill', 'none');
+    const source = key.locator('[data-legend="source"]');
+    await expect(source.locator('bdi').first()).not.toBeEmpty();
+    await centreHit(source);
+  } else {
+    await expect(sample).toHaveAttribute('fill', 'var(--eii-map-boundary)');
+    const words = key.getByText(text(lang, `layers.key.${layer}`), {
+      exact: true,
+    });
+    await centreHit(words);
+  }
+  await page.keyboard.press('Escape');
+  await expect(dialog).toBeHidden();
+  await expect(trigger).toBeFocused();
+  await trigger.press('Enter');
+  await dialog.getByRole('button', { name: text(lang, 'drawer.close') }).tap();
+  await expect(dialog).toBeHidden();
+  await expect(trigger).toBeFocused();
+}
+
+for (const [width, height] of [
+  [360, 640],
+  [390, 844],
+] as const)
+  for (const lang of ['en', 'ar'] as const)
+    test(`phone layer key ${width}x${height} ${lang}`, async ({
+      page,
+      mounted,
+    }) => {
+      await page.setViewportSize({ width, height });
+      await page.goto(`${mounted.origin}/?lang=${lang}`);
+      for (const layer of phoneMarks) {
+        await waitForOpening(page);
+        await page.locator('[data-action="atlas-layers"]').click();
+        await page.locator(`[data-open-layer="${layer}"]`).click();
+        await expect(
+          page.locator(`[data-credit="${layer}"]`).first(),
+        ).toBeAttached();
+        await expect(
+          page.locator('.stage[data-state="ready"]:not([data-layer-loading])'),
+        ).toBeVisible();
+        await settledLayout(page);
+        await checkPhoneMark(page, layer, lang);
+        await page.locator('[data-control="reset"]').click();
+      }
+      // Zoning has outlines only. Check actual bands on a classed zone map.
+      await waitForOpening(page);
+      await page.locator('[data-action="guided-story"]').click();
+      const scale = page.locator('.active-legend');
+      await expect(scale).toBeAttached();
+      // A tall map has its own scrolling scale. The short one opens a dialog.
+      const inline = await scale.isVisible();
+      if (!inline) await openShortKey(page, scale, lang);
+      const bands = scale.locator('li[data-class]');
+      await expect(bands).toHaveCount(5);
+      for (const band of await bands.all()) {
+        if (inline) await scrollKeyTo(scale, band);
+        const swatch = band.locator('[data-swatch]');
+        await expect(swatch).toBeVisible();
+        await expect(swatch).not.toHaveCSS(
+          'background-color',
+          'rgba(0, 0, 0, 0)',
+        );
+        await expect(swatch).toHaveAttribute('title', /\S/);
+        await expect(band.locator('[data-band-label]')).not.toBeEmpty();
+        const chip = band.locator('button[data-fact-id]');
+        await expect(chip.locator('.chip-unit')).not.toBeEmpty();
+        await expect(chip).toBeEnabled();
+      }
+    });
+
 for (const lang of ['ar', 'en'] as const) {
   test(`short map key shows whole lines or opens in one press ${lang}`, async ({
     page,

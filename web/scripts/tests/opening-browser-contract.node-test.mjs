@@ -53,7 +53,11 @@ function listCases(args) {
     {
       cwd: webRoot,
       encoding: 'utf8',
-      env: { PATH: process.env.PATH ?? '', LANG: 'C' },
+      env: {
+        PATH: process.env.PATH ?? '',
+        LANG: 'C',
+        TMPDIR: process.env.TMPDIR,
+      },
     },
   );
   assert.equal(listed.status, 0, listed.stdout + listed.stderr);
@@ -184,8 +188,34 @@ test('the four audit launches partition every opening audit case by title', () =
   assert.deepEqual(shared, [], `cases in multiple runs: ${shared.join(' | ')}`);
   assert.deepEqual(parts.flat().sort(), [...whole].sort());
   // A case that is dropped must be a decision, so the whole list is pinned.
-  const OPENING_AUDIT_CASE_COUNT = 148;
+  const phoneKeys = [
+    'phone layer key 360x640 en',
+    'phone layer key 360x640 ar',
+    'phone layer key 390x844 en',
+    'phone layer key 390x844 ar',
+  ];
+  assert.deepEqual(
+    whole.filter((title) => title.startsWith('phone layer key ')),
+    phoneKeys,
+  );
+  const OPENING_AUDIT_CASE_COUNT = 148 + phoneKeys.length;
   assert.equal(whole.length, OPENING_AUDIT_CASE_COUNT);
+
+  const answers = listCases([
+    'test',
+    '--config',
+    'playwright.answer.config.ts',
+    'audit/answer.spec.ts',
+  ]);
+  assert.deepEqual(
+    answers.filter((title) => title.startsWith('place prices › ')),
+    [
+      'place prices › source Close stays reachable throughout scroll en',
+      'place prices › place text stays clear of the brand throughout scroll en',
+      'place prices › source Close stays reachable throughout scroll ar',
+      'place prices › place text stays clear of the brand throughout scroll ar',
+    ],
+  );
 });
 
 test('the pressed card suite is exactly the named browser cases', () => {

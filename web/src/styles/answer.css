@@ -453,6 +453,23 @@ dialog.drawer {
   gap: var(--eii-space-3);
 }
 
+/* Keep the source controls above the scrolling content, including the
+   panel's top inset. Leave room when a source link receives focus. */
+aside.drawer {
+  padding-block-start: 0;
+  scroll-padding-block-start: calc(
+    var(--eii-space-5) + var(--eii-button-height) + var(--eii-space-5)
+  );
+}
+
+aside.drawer > .drawer-top {
+  position: sticky;
+  inset-block-start: 0;
+  z-index: var(--eii-z-tools);
+  padding-block-start: var(--eii-space-5);
+  background: inherit;
+}
+
 .drawer h2 {
   margin: 0;
   font: var(--eii-type-title);
@@ -3033,26 +3050,41 @@ dialog.drawer {
   .stage[data-small]:has(> .context-legend) {
     --key-button: inline-flex;
   }
-  .stage[data-small]
-    > .key-toggle:has(+ .active-legend, + .mark-legend, + dialog) {
-    display: var(--key-button, none);
-    align-items: center;
-    gap: var(--eii-space-2);
-    position: absolute;
-    inset-block-start: var(--eii-space-2);
-    inset-inline-start: var(--eii-space-2);
-    z-index: var(--eii-z-tools);
-    border-radius: var(--eii-space-5);
-  }
-  .key-toggle > span {
-    border-inline: 0.35em solid transparent;
-    border-block-start: 0.4em solid;
-  }
   .stage[data-small]:has(> .context-legend) > .active-legend,
   .stage[data-small]:has(> .context-legend) > .mark-legend {
     display: none;
   }
 }
+
+/* On taller phones these marks also need a key, without displacing the
+   note on heights or the inline key for missing figures. */
+.stage[data-small]:has(.mark-legend[data-compact]) {
+  --key-button: inline-flex;
+}
+.stage[data-small] > .mark-legend[data-compact] {
+  inset-block-start: calc(var(--eii-target-min) + var(--eii-space-4));
+}
+.stage[data-small] > .mark-legend[data-compact]:not(:has(.buildings-legend)),
+.stage[data-small] > .mark-legend[data-compact] > :not(.buildings-legend) {
+  display: none;
+}
+
+.stage[data-small]
+  > .key-toggle:has(+ .active-legend, + .mark-legend, + dialog) {
+  display: var(--key-button, none);
+  align-items: center;
+  gap: var(--eii-space-2);
+  position: absolute;
+  inset-block-start: var(--eii-space-2);
+  inset-inline-start: var(--eii-space-2);
+  z-index: var(--eii-z-tools);
+  border-radius: var(--eii-space-5);
+}
+.key-toggle > span {
+  border-inline: 0.35em solid transparent;
+  border-block-start: 0.4em solid;
+}
+
 @media (max-width: 767px) and (max-height: 44rem) {
   /* Keep the camera in the existing Map controls disclosure when a rail
      would scroll. The five buttons precede the compass in the open panel. */

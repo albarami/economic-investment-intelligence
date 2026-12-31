@@ -372,6 +372,8 @@
     "opening.fontsUnavailable": "The interface fonts are unavailable. Reload when the local assets are ready.",
     "layers.select": "Map layer",
     "layers.key.zoomIn": "Zoom in to see them separately.",
+    "layers.key.property_prices": "Shading marks districts with sales records. It shows neither rank nor sales amount.",
+    "layers.key.construction_pipeline": "Shading marks municipalities with permit records. It shows neither rank nor permit count.",
     "layers.sources.more": "More source lines",
     "layers.unavailable": "This map layer is unavailable.",
     "story.activityLabel": "Activity",

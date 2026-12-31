@@ -754,10 +754,10 @@
     "preamble": "sha256:e6720be6c9c0c2c822d0e54bea571f8c8367749f1d087b638a924101cf439e01",
     "selectHero": "sha256:e2bad52d63ca51efb6896b3789019e098db8ac1a381ab6c66d76f1aae079d04f"
   },
-  "web/tests/audit/answer.spec.ts": "sha256:0f9b07e9133692bfbcd9fcbd02fe6573fe244a7d0b876cbf9a2cc2cdcce261a0",
+  "web/tests/audit/answer.spec.ts": "sha256:a97e37e02d0a81ee235f0061d938c50f6b24d3c6275ea4a594f609d675bdd8a9",
   "web/tests/component/audience-origin.test.tsx": "sha256:c9504e82688b707b76e583b2c32b37c683974072569455daa5ba173f6f675034",
   "web/tests/component/chain.test.tsx": "sha256:22d772dee3079cf73c12c046f8cd7143cdc801e0addba056506392a9bd1b3b79",
-  "web/tests/component/layers.test.tsx": "sha256:331f50b5196ae4d3f07247224d648e1887f3ab08b79e8c5e26df8be4297441ba",
+  "web/tests/component/layers.test.tsx": "sha256:ce797d475966dfb680981d4ff23133dfcdedfcc44850727e93534cdef1aa20fc",
   "web/tests/fixtures/audience-origin.ts": {
     "ACCESSIBLE_ATTRIBUTES": "sha256:2ff09ad53f021779f17f99bf201bd2ba712a22a293b1d6211025118970d5a1f6",
     "DIGIT_SETS": "sha256:623fd0496de2551620d2bf79b4e700a7c9aa81d857766978feb1411e94f99143",
