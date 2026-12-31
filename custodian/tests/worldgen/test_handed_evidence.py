@@ -22,6 +22,7 @@ from eii_custodian.worldgen.calibration.values import ColumnDecl
 from eii_custodian.worldgen.family_declarations import FAMILIES
 from eii_custodian.worldgen.fit_inputs import fit_inputs
 from eii_custodian.worldgen.handed_evidence import (
+    _copied,
     declared_further,
     figure_families,
     further_families,
@@ -112,6 +113,13 @@ def test_a_value_that_holds_itself_ends_in_a_refusal():
         settled(document, object)
 
 
+def test_a_cycle_is_named_before_the_depth_of_the_program_ends_it():
+    document = {"name": "one"}
+    document["again"] = document
+    with REFUSED:
+        _copied(document, set())
+
+
 def test_a_document_that_stands_twice_is_no_cycle():
     shared = {"name": "one"}
     twice = {"first": shared, "rows": [shared, shared], "last": (shared, shared)}
@@ -124,6 +132,33 @@ def test_each_field_holds_the_type_that_its_record_declares(field):
     with REFUSED:
         settled(wrong, type(wrong))
     settled(_match()[0], type(wrong))
+
+
+@pytest.mark.parametrize(
+    ("value", "form"),
+    [
+        (True, int),
+        (("one",), tuple[int, ...]),
+        ((1,), tuple[int, int]),
+        ((1, 2, 3), tuple[int, int]),
+        ({1}, frozenset[int]),
+        (frozenset({"one"}), frozenset[int]),
+        (1, str | None),
+    ],
+)
+def test_a_value_of_nearly_the_declared_type_is_refused(value, form):
+    with REFUSED:
+        settled(value, form)
+
+
+def test_the_assembler_settles_the_tables_and_the_names_of_the_families():
+    held = _complete_run()
+    salary = held["further"].salary
+    listed = replace(held["further"], salary=replace(salary, rows=list(salary.rows)))
+    with REFUSED:
+        fit_inputs(**{**held, "further": listed}, undeclared=FAMILIES)
+    with REFUSED:
+        fit_inputs(**held, undeclared=set(FAMILIES))
 
 
 @pytest.mark.parametrize("form", [iter, list, _OnceInside, "view"])
@@ -177,6 +212,10 @@ def test_a_figure_is_known_by_its_whole_identity():
 
 
 RELABELLED = {
+    "a wage with the source of a size": lambda: _figure(
+        "size", "sec_hr_size", "monthly_average_wage"
+    ),
+    "a total of an unknown consumer": lambda: replace(_census(), consumer="unlisted"),
     "a size under the census": lambda: replace(_size_figure(), consumer="census"),
     "a size with the source of the census": lambda: _figure(
         "census", "est_census", "establishments"
@@ -275,6 +314,7 @@ def _salary(change):
 
 
 MALFORMED = {
+    "the name of another table": lambda t: replace(t, role="nationality_mix"),
     "no measure column": lambda t: replace(
         t,
         columns=tuple(c for c in t.columns if c.kind != "measure"),
