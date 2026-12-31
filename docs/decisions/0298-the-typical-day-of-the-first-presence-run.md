@@ -2,7 +2,7 @@
 
 | | |
 |---|---|
-| Status | Items 1 to 3, 5 and 6 agreed by the main advisor in writing on 2026-12-29, 05:55, for building on invented fixtures, after an independent read by another maker. Item 4 carries the advisor's corrected words and waits for its own read and for the sign-off of the Arabic. The record allows no presence run on the invented world, no real run and no release |
+| Status | Items 1 to 3, 5 and 6 agreed by the main advisor in writing on 2026-12-29, 05:55, for building on invented fixtures, after an independent read by another maker. Item 1 was adopted on 2026-12-31 for question Q21 of document 05, as a stated assumption, by the main advisor and the observer. Item 4 carries the advisor's corrected words and waits for its own read and for the sign-off of the Arabic. The record allows no presence run on the invented world, no real run and no release |
 | Date | 2026-12-29 |
 | Owner | Lead 1 |
 | Scope | Where a person who works outside the private sector is during working hours, and which days the simulated presence and flows tell apart |
