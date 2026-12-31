@@ -257,6 +257,7 @@ def test_digest_canonical_form():
         "index": "invented_groups",
         "parts_index": "invented_hours",
         "counted": "venues",
+        "parts": ["early", "late"],
         "least": 2,
         "members": [
             ["empty", "0", "no_shape"],
@@ -290,6 +291,17 @@ def test_declared_labels_are_in_digest(change):
     assert (
         run().record.result_sha256
         != run(spec=replace(SPEC, **change)).record.result_sha256
+    )
+
+
+@pytest.mark.parametrize(
+    "parts", [tuple(reversed(SPEC.parts)), ("other_early", "late")]
+)
+def test_parts_are_in_the_digest_without_a_shape(parts):
+    value = tuple((member, 0, NO_SHAPE) for member in SPEC.members)
+    assert (
+        run(value).record.result_sha256
+        != run(value, spec=replace(SPEC, parts=parts)).record.result_sha256
     )
 
 
@@ -375,6 +387,7 @@ def test_large_count_remains_exact_in_digest():
         "index": spec.index,
         "parts_index": spec.parts_index,
         "counted": "venues",
+        "parts": ["early", "late"],
         "least": 2,
         "members": [
             [

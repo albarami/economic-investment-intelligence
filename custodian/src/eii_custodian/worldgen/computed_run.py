@@ -221,6 +221,7 @@ def _digest(row: ComputedRow, value: Number | Shape | CountedValue) -> str:
             "index": row.result.index,
             "parts_index": row.result.parts_index,
             "counted": row.result.counted,
+            "parts": list(row.result.parts),
             "least": row.result.least,
             "members": [
                 [
