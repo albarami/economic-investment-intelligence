@@ -126,14 +126,18 @@ def count_activity_sections(rows: Sequence[ActivitySection]) -> SectionCounts:
     )
 
 
-def write_section_map(source: Path, target: Path, isic: IsicReference) -> Path:
-    """Write a new canonical map; verify it through the register's own reader."""
-    rows = read_activity_sections(source, isic)
-    mapping = {
+def section_mapping(rows: Sequence[ActivitySection]) -> dict[str, str]:
+    """Derive folded section assignments from reviewed, mapped rows only."""
+    return {
         fold_word(row.activity_text): row.section
         for row in rows
         if row.decision == "mapped"
     }
+
+
+def write_section_map(source: Path, target: Path, isic: IsicReference) -> Path:
+    """Write a new canonical map; verify it through the register's own reader."""
+    mapping = section_mapping(read_activity_sections(source, isic))
     if not mapping:
         raise WorldRefusal("activity_sections_no_mapped")
     body = (json.dumps(mapping, ensure_ascii=False, sort_keys=True) + "\n").encode()

@@ -17,6 +17,7 @@ from pathlib import Path
 from eii_custodian.publicdata.fetch.snapshots import read_snapshot
 from eii_custodian.worldgen.employment.inputs import WorldRefusal
 from eii_custodian.worldgen.isic import IsicReference
+from eii_custodian.worldgen.register import activity_sections
 from eii_custodian.worldgen.register.reader import _activity_map
 from eii_custodian.worldgen.register.words import (
     FIELDS,
@@ -55,6 +56,7 @@ class StartInputs:
 
     decisions: Path
     activity_map: Path
+    activity_sections: Path
     isic: IsicReference
     words: Path
     sources: tuple[SourceCopy, ...]
@@ -118,13 +120,16 @@ def _decision(number: str) -> Callable[[StartInputs], bool]:
 
 
 def _map_there(inputs: StartInputs) -> bool:
-    """The reader of main reads the map; it has a row and only section letters."""
+    """The handed map equals the nonempty derivation of the reviewed table."""
     try:
+        reviewed = activity_sections.read_activity_sections(
+            inputs.activity_sections, inputs.isic
+        )
+        mapping = activity_sections.section_mapping(reviewed)
         rows, _digest = _activity_map(inputs.activity_map)
     except Exception:  # any refusal or failure of the reader
         return False
-    sections = inputs.isic.sections
-    return bool(rows) and all(code in sections for code in rows.values())
+    return bool(mapping) and rows == mapping
 
 
 def _words(fields: frozenset[str]) -> Callable[[StartInputs], bool]:

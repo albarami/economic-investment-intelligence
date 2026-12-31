@@ -279,7 +279,7 @@ def test_json_contains_mapped_rows_only(tmp_path: Path) -> None:
     )
     target = sections.write_section_map(source, tmp_path / "map.json", ISIC)
     assert json.loads(target.read_bytes()) == {"syn alpha": "A"}
-    inputs = StartInputs(tmp_path, target, ISIC, tmp_path, (), frozenset())
+    inputs = StartInputs(tmp_path, target, source, ISIC, tmp_path, (), frozenset())
     assert _map_there(inputs)
 
 
@@ -512,3 +512,42 @@ def test_generated_words_roundtrip_through_existing_reader(text: str) -> None:
         oracle = root / "oracle.json"
         oracle.write_text(json.dumps({"SYN " + text: "A"}))
         assert _activity_map(target)[0] == _activity_map(oracle)[0]
+
+
+def test_writer_uses_the_shared_reviewed_mapping(tmp_path: Path, monkeypatch) -> None:
+    assert hasattr(sections, "section_mapping")
+    parsed = read(tmp_path, [row()])
+    calls = []
+
+    def derive(rows):
+        calls.append(rows)
+        return {"syn shared derivation": "B"}
+
+    monkeypatch.setattr(sections, "section_mapping", derive)
+    target = sections.write_section_map(
+        tmp_path / "review.csv", tmp_path / "map.json", ISIC
+    )
+    assert calls == [parsed]
+    assert target.read_bytes() == b'{"syn shared derivation": "B"}\n'
+
+
+def test_shared_mapping_is_pure_and_omits_unmapped_rows(tmp_path: Path) -> None:
+    assert hasattr(sections, "section_mapping")
+    rows = read(
+        tmp_path,
+        [
+            row(" SYN  ALPHA "),
+            row("SYN Beta", section="B"),
+            row("SYN doubt", section="", decision="unmapped", basis="doubtful"),
+        ],
+    )
+    original = tuple(rows)
+    first = sections.section_mapping(rows)
+    assert first == {"syn alpha": "A", "syn beta": "B"}
+    first["syn alpha"] = "B"
+    assert sections.section_mapping(tuple(reversed(rows))) == {
+        "syn alpha": "A",
+        "syn beta": "B",
+    }
+    assert rows == original
+    assert sections.section_mapping(()) == {}
