@@ -83,7 +83,9 @@ SITE_X, SITE_Y = "51", "52"
     ONE_OWNER,
     HOMELESS,
     UNPAID,
-) = (person(number) for number in range(1, 12))
+    PAID_BEFORE,
+    MODEL_WINS,
+) = (person(number) for number in range(1, 14))
 CELLS = {
     (site, month): cell
     for site, cell in ((E_A, CELL_A), (E_B, CELL_B), (E_C, CELL_C))
@@ -106,6 +108,12 @@ WORLD = (
     # E_B and E_C belong to one owner: one job, at the site that pays more.
     (ONE_OWNER, E_B, JAN, AT, ("1000.00", "900.00")),
     (ONE_OWNER, E_C, JAN, AT, ("5000.00", "4500.00")),
+    # The site that pays more stands in the earlier file; the basic is the latest.
+    (PAID_BEFORE, E_B, JAN, AT, ("5000.00", "4000.00")),
+    (PAID_BEFORE, E_C, JAN, AT, ("1000.00", "700.00")),
+    # The site that pays more has a modelled place, the other a registered one.
+    (MODEL_WINS, E_B, JAN, AT, ("1000.00", "900.00")),
+    (MODEL_WINS, E_C, JAN, NOT_KNOWN, ("3000.00", "2600.00")),
     (HOMELESS, E_A, JAN, AT, ("2700.00", "2300.00")),
     (UNPAID, E_A, JAN, AT),
 )
@@ -131,6 +139,7 @@ SITES = (
     site((ONE_PLACE, E_A, JAN), SITE_X),
     site((ONE_PLACE, E_B, JAN), SITE_X),
     site((MODEL, E_A, JAN), SITE_Y, "modelled"),
+    site((MODEL_WINS, E_C, JAN), SITE_Y, "modelled"),
 )
 
 
@@ -224,14 +233,17 @@ def test_t1_each_pay_stands_at_one_place_or_at_none(tmp_path):
     assert sums == {
         # known, the first of two employers, and the person without a home
         (CELL_A, JAN): tally(3, "9700.00", "8000.00"),
-        (CELL_B, JAN): tally(1, "1500.00", "1400.00"),
+        # the second of two employers, and one owner whose earlier file pays more:
+        # both nets at that site, with the basic of the later file
+        (CELL_B, JAN): tally(2, "7500.00", "2100.00"),
         # one owner: both pays once, at the site that pays more
         (CELL_C, JAN): tally(1, "6000.00", "4500.00"),
         # the moved person in January, and two employers at one site
         (SITE_X, JAN): tally(3, "6400.00", "5600.00"),
         (SITE_Y, FEB): tally(1, "2300.00", "2000.00"),
     }
-    assert left == {UNKNOWN: 1, UNSUPPORTED: 1, MODELLED: 1}
+    # One owner with a modelled place: the pay does not go to the other site.
+    assert left == {UNKNOWN: 1, UNSUPPORTED: 1, MODELLED: 2}
 
 
 def test_t2_the_places_of_the_same_jobs_by_word(tmp_path):
@@ -251,6 +263,10 @@ def test_t2_the_places_of_the_same_jobs_by_word(tmp_path):
         (ONE_PLACE, E_B, JAN): (SUPPORTED, SITE_X),
         (ONE_OWNER, E_B, JAN): (RELIABLE, CELL_B),
         (ONE_OWNER, E_C, JAN): (RELIABLE, CELL_C),
+        (PAID_BEFORE, E_B, JAN): (RELIABLE, CELL_B),
+        (PAID_BEFORE, E_C, JAN): (RELIABLE, CELL_C),
+        (MODEL_WINS, E_B, JAN): (RELIABLE, CELL_B),
+        (MODEL_WINS, E_C, JAN): (MODELLED, SITE_Y),
         (HOMELESS, E_A, JAN): (RELIABLE, CELL_A),
         (UNPAID, E_A, JAN): (RELIABLE, CELL_A),
     }
@@ -275,14 +291,17 @@ def test_t3_a_repeated_pay_and_a_missing_home(tmp_path):
     ) == dict.fromkeys(lived, 1)
 
 
-def test_t3_a_linked_job_that_stands_twice_in_a_month_is_seen(tmp_path):
+@pytest.mark.parametrize("who", [KNOWN, UNPAID], ids=["paid", "unpaid"])
+def test_t3_a_linked_job_that_stands_twice_in_a_month_is_seen(tmp_path, who):
     output, places = world(tmp_path)
     path = output / "linked_job_month.csv"
-    *_, last = path.read_text("utf-8").splitlines(keepends=True)
+    lines = path.read_text("utf-8").splitlines(keepends=True)
+    (row,) = (line for line in lines if token("person", who) in line)
     with path.open("a", encoding="utf-8") as handle:
-        handle.write(last)
-    with pytest.raises(AssertionError):
+        handle.write(row)
+    with pytest.raises(AssertionError) as seen:
         pay_by_place(output, places)
+    assert repr((who, E_A, JAN)) in str(seen.value)
 
 
 @pytest.fixture(scope="module")

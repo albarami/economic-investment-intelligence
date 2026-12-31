@@ -60,20 +60,46 @@ from eii_custodian.worldgen.wages.feed import WINDOW
 
 BEFORE = WINDOW[-2]
 MORE = Decimal(1000)
-PEOPLE = ("ambiguous", "modelled", "moved", "homeless", "repeated", "owned")
+SITE_Z = "53"
+PEOPLE = (
+    "ambiguous",
+    "modelled",
+    "moved",
+    "homeless",
+    "repeated",
+    "apart",
+    "together",
+    "owned",
+)
 
 
 @dataclass(frozen=True)
 class Cases:
-    """One person for each case, and the second employer of the common owner."""
+    """One person for each case, and two more employers.
+
+    `second` has the owner of the employer of `owned`; `other` has an owner of its
+    own, and employs `apart` at another site and `together` at the same site.
+    """
 
     ambiguous: str
     modelled: str
     moved: str
     homeless: str
     repeated: str
+    apart: str
+    together: str
     owned: str
     second: str
+    other: str
+
+    @property
+    def added(self) -> dict[str, str]:
+        """The second employer of each person who has two."""
+        return {
+            self.owned: self.second,
+            self.apart: self.other,
+            self.together: self.other,
+        }
 
 
 @dataclass(frozen=True)
@@ -86,10 +112,11 @@ class Handed:
     pay: RawWageFixture
     after_jobs: Path
     after_pay: Path
+    repeated: int
 
 
 def chosen(made: Window, rows) -> Cases:
-    """Six people who hold one job in both of the last two months."""
+    """Eight people who hold one job in both of the last two months."""
     held: dict[str, dict[str, str]] = defaultdict(dict)
     for row in rows:
         held[row["person_id"]][row["reference_month"]] = row["establishment_id"]
@@ -97,11 +124,18 @@ def chosen(made: Window, rows) -> Cases:
         who for who, months in held.items() if {BEFORE, LAST} <= set(months)
     )
     steady = [who for who in steady if held[who][BEFORE] == held[who][LAST]]
-    *five, owned = steady[:6]
+    *seven, owned = steady[:8]
     owner = {name: company.legal_entity for name, company in made.companies.items()}
     own = held[owned][LAST]
     (second,) = (n for n in owner if n != own and owner[n] == owner[own])
-    return Cases(*five, owned, second)
+    owners = {owner[held[who][LAST]] for who in (*seven, owned)}
+    other = min(
+        name
+        for months in held.values()
+        for name in months.values()
+        if owner[name] not in owners
+    )
+    return Cases(*seven, owned, second, other)
 
 
 def handed_jobs(rows, cases: Cases):
@@ -109,6 +143,7 @@ def handed_jobs(rows, cases: Cases):
         cases.ambiguous: AWAY,
         cases.modelled: NOT_KNOWN,
         cases.moved: AWAY,
+        cases.together: AWAY,
     }
     made = [
         row | {"worksite_basis": flags.get(row["person_id"], AT)}
@@ -116,26 +151,30 @@ def handed_jobs(rows, cases: Cases):
         else row
         for row in rows
     ]
-    (own,) = (
-        row
+    more = [
+        row | {"establishment_id": cases.added[row["person_id"]]}
         for row in made
-        if (row["person_id"], row["reference_month"]) == (cases.owned, LAST)
-    )
-    return tuple([*made, own | {"establishment_id": cases.second}])
+        if row["person_id"] in cases.added and row["reference_month"] == LAST
+    ]
+    assert len(more) == len(cases.added)
+    return tuple([*made, *more])
 
 
 def handed_pay(raw: RawWageFixture, cases: Cases) -> RawWageFixture:
-    """The repeated pay in a second file, and more pay at the second employer."""
+    """The repeated pay in a second file, and more pay at each second employer."""
     files, records = list(raw.salary_files), list(raw.salary_records)
     heads = {row["file_id"]: row for row in files if row["salary_month"] == LAST}
     names = IdentifierSequence("invented-extra-pay", "F")
     for row in raw.salary_records:
         who = row["person_id"]
-        if row["file_id"] not in heads or who not in (cases.repeated, cases.owned):
+        if row["file_id"] not in heads or who not in (
+            cases.repeated,
+            *cases.added,
+        ):
             continue
         item, head = dict(row), dict(heads[row["file_id"]])
-        if who == cases.owned:
-            head["employer_establishment_id"] = cases.second
+        if who in cases.added:
+            head["employer_establishment_id"] = cases.added[who]
             for column in ("basic_salary", "net_salary"):
                 item[column] = f"{Decimal(row[column]) + MORE:.2f}"
         head["file_id"] = item["file_id"] = names.next()
@@ -182,6 +221,8 @@ def handed(tmp_path_factory) -> Handed:
         site(job["modelled"], SITE_Y, "modelled"),
         site(earlier, SITE_X),
         site(job["moved"], SITE_Y),
+        site(job["together"], SITE_Z),
+        site((cases.together, cases.other, LAST), SITE_Z),
     )
     places = place_table(written, inputs(cells_of(written), sites))
     return Handed(
@@ -193,6 +234,7 @@ def handed(tmp_path_factory) -> Handed:
         pay,
         first.link_output,
         third.link_output,
+        dict(third.linkage_report.unlinked)["DUPLICATE_MONTH_WAGE"],
     )
 
 
@@ -204,25 +246,26 @@ def by_hand(handed: Handed, raw: RawWageFixture, owned_at: str):
     """Jobs, net and basic of each cell in the last month, straight from the files."""
     cases, own = handed.cases, handed.employer
     heads = {row["file_id"]: row for row in raw.salary_files}
-    paid: dict[str, list[tuple[str, Decimal, Decimal]]] = defaultdict(list)
+    paid: dict[tuple[str, str], list[tuple[str, Decimal, Decimal]]] = defaultdict(list)
     for row in raw.salary_records:
-        head = heads[row["file_id"]]
-        if head["salary_month"] == LAST:
-            made, net, basic = (
-                head["file_created_at"],
-                Decimal(row["net_salary"]),
-                Decimal(row["basic_salary"]),
-            )
-            paid[row["person_id"]].append((made, net, basic))
+        head, who = heads[row["file_id"]], row["person_id"]
+        if head["salary_month"] != LAST:
+            continue
+        # One owner is one job, at the site that pays more; other employers are not.
+        at = owned_at if who == cases.owned else head["employer_establishment_id"]
+        net, basic = Decimal(row["net_salary"]), Decimal(row["basic_salary"])
+        paid[who, at].append((head["file_created_at"], net, basic))
     if raw is handed.pay:
-        assert len(paid.pop(cases.repeated)) == 2
-        assert len(paid[cases.owned]) == 2
+        assert len(paid.pop((cases.repeated, own[cases.repeated]))) == 2
+        assert len(paid[cases.owned, owned_at]) == 2
+        assert len(paid[cases.apart, cases.other]) == 1
+        assert len(paid[cases.together, cases.other]) == 1
     for nowhere in (cases.ambiguous, cases.modelled):
-        assert len(paid.pop(nowhere)) == 1
+        assert len(paid.pop((nowhere, own[nowhere]))) == 1
     sums: dict[str, tuple[int, Decimal, Decimal]] = {}
-    for who, pays in paid.items():
-        cell = handed.cells[owned_at if who == cases.owned else own[who], LAST]
-        cell = SITE_Y if who == cases.moved else cell
+    moved = {cases.moved: SITE_Y, cases.together: SITE_Z}
+    for (who, at), pays in paid.items():
+        cell = moved.get(who, handed.cells[at, LAST])
         count, net, basic = sums.get(cell, (0, Decimal(0), Decimal(0)))
         latest = max(pays)[2]
         sums[cell] = count + 1, net + sum(pay[1] for pay in pays), basic + latest
@@ -234,12 +277,15 @@ def test_t1_each_case_has_its_word_and_its_cell(handed):
     found = {row.job: (row.basis, row.cell) for row in handed.places.rows}
     reliable = {
         (who, own[who], LAST): (RELIABLE, cells[own[who], LAST])
-        for who in (cases.homeless, cases.repeated, cases.owned)
+        for who in (cases.homeless, cases.repeated, cases.apart, cases.owned)
     }
     for job, due in (
         reliable
         | {
             (cases.owned, cases.second, LAST): (RELIABLE, cells[cases.second, LAST]),
+            (cases.apart, cases.other, LAST): (RELIABLE, cells[cases.other, LAST]),
+            (cases.together, own[cases.together], LAST): (SUPPORTED, SITE_Z),
+            (cases.together, cases.other, LAST): (SUPPORTED, SITE_Z),
             (cases.ambiguous, own[cases.ambiguous], LAST): (AMBIGUOUS, ""),
             (cases.modelled, own[cases.modelled], LAST): (MODELLED, SITE_Y),
             (cases.moved, own[cases.moved], BEFORE): (SUPPORTED, SITE_X),
@@ -283,10 +329,29 @@ def test_t3_the_common_owner_and_the_repeated_pay_in_the_linked_rows(handed):
     ]
     assert len(nets) == 2
     assert Decimal(row["net_salary"]) == sum(nets)
+    # The repeated pay: both records are counted, the job stays and holds no pay.
+    assert handed.repeated == 2
     assert (cases.repeated, own[cases.repeated], LAST) not in paid
+    who = token("person", cases.repeated)
+    (kept,) = (
+        row
+        for row in table(handed.after_pay / "linked_job_month.csv")
+        if (row["person_token"], row["month"]) == (who, LAST)
+    )
+    assert (kept["net_salary"], kept["basic_salary"]) == ("", "")
     assert (cases.repeated, own[cases.repeated], LAST) in linked_pay(
         handed.after_jobs, handed.places
     )
+
+
+def test_t3_two_employers_of_no_common_owner_are_two_jobs(handed):
+    cases, own = handed.cases, handed.employer
+    paid = linked_pay(handed.after_pay, handed.places)
+    sums, _left = pay_by_place(handed.after_pay, handed.places)
+    for who in (cases.apart, cases.together):
+        assert {(who, own[who], LAST), (who, cases.other, LAST)} <= set(paid)
+    assert handed.cells[own[cases.apart], LAST] != handed.cells[cases.other, LAST]
+    assert sums[SITE_Z, LAST][0] == 2
 
 
 def test_t4_a_missing_home_takes_the_resident_and_not_the_pay(handed):
