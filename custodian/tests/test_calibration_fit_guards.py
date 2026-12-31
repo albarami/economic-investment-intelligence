@@ -1088,7 +1088,8 @@ def test_unbound_drawn_state_does_not_supply_a_target(tmp_path):
     assert fit.FitGapRow("EMPLOYMENT_GENDER", "MISSING_DECLARATIONS") in summary.gaps
 
 
-def test_mismatched_mean_reaches_the_summary():
+def test_a_mismatched_mean_that_nobody_declared_is_a_gap_and_no_failure():
+    """A failed match of a declared mean stands in test_family_declarations.py."""
     public = public_anchor()
     private = replace(private_anchor(public), value=F(111))
     declared = declare_pay_checks()
@@ -1097,9 +1098,9 @@ def test_mismatched_mean_reaches_the_summary():
         pay_checks=declared,
     )
     summary = evaluate(fit.prepare_fit(fit.load_roster(), pay_checks=declared), inputs)
-    assert summary.checks == (
-        fit.FitCheckRow("MEANS", "fit.public_mean.tolerance", False),
-    )
+    assert fit.matched_outcome(public, private, "MEANS") == fit.OUT
+    assert summary.checks == ()
+    assert fit.FitGapRow("MEANS", "MISSING_DECLARATIONS") in summary.gaps
 
 
 @pytest.mark.parametrize(

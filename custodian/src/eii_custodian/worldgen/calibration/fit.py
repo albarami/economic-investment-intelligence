@@ -1739,9 +1739,8 @@ def evaluate_fit(
             admitted = inputs.pay.admissions if inputs.pay is not None else ()
             gap = public_means_gap(plan.public_means, admitted)
             if gap is not None:
-                codes = results["MEANS"]
                 results["MEANS"] = [
-                    *(gap if code in JUDGED else code for code in codes),
+                    *(gap if code in JUDGED else code for code in results["MEANS"]),
                     *_declared_mean_failures(plan.public_means, inputs),
                     gap,
                 ]
