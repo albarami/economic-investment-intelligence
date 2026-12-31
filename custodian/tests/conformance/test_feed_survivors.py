@@ -362,6 +362,7 @@ def test_csv_header_refusals(tmp_path: Path, header: str, reason: str) -> None:
         checked(bundle),
         [
             Entry("DAT-173", "MARKER_MISSING", 1, "refuse"),
+            Entry("DAT-173", "MARKER_MISSING_FILE", 1, "refuse"),
             Entry("DAT-08", reason, 1, "refuse"),
         ],
     )
