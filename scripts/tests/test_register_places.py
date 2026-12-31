@@ -405,12 +405,11 @@ def test_complete_set_mounts_in_its_own_operation_and_step_only(operation, step)
     )
 
 
-def test_bound_folders_are_checked_again_after_they_are_opened(inputs, monkeypatch):
-    """A folder that changes behind the first look still never reaches a mount."""
+def test_a_bundle_in_the_writable_folder_stops_the_start(inputs, monkeypatch):
+    """The look is at the very folders that are open for the mount."""
     fx, staging, _ = inputs
     layout = replace(fx.layout("build-world"), vault=staging)
     started = []
-    monkeypatch.setattr(register.Opened, "check_layout", lambda *ignored: None)
     monkeypatch.setattr(launch, "_start", lambda *a, **k: started.append(a))
     with bundle(inputs) as held:
         refused(
@@ -424,6 +423,32 @@ def test_bound_folders_are_checked_again_after_they_are_opened(inputs, monkeypat
             ),
         )
     assert started == []
+
+
+def test_a_run_without_the_register_keeps_its_old_answer(inputs, monkeypatch):
+    """Only a run that holds register files answers with a register code."""
+
+    def refuse(*args, **kwargs):
+        raise world.WorldInputError("WORLD_INPUT_OPERATION")
+
+    monkeypatch.setattr(launch, "run_in_sandbox", refuse)
+    layout = inputs[0].layout("build-world")
+    with pytest.raises(launch.SandboxError) as caught:
+        world._run_world_step(layout, ["invented"], 30, {}, {})
+    assert str(caught.value) == world.STEP_SANDBOX_FAILED
+    with bundle(inputs) as held:
+        refused(
+            "WORLD_INPUT_OPERATION",
+            lambda: world._run_world_step(
+                layout,
+                ["invented"],
+                30,
+                {},
+                {},
+                register_inputs=held,
+                register_step="second",
+            ),
+        )
 
 
 # Programs below are test fixtures only. Production inside programs are out of scope.
@@ -589,14 +614,18 @@ os.close(64)
 
 @pytest.mark.sandbox
 def test_later_step_refuses_writable_snapshot_parent(inputs):
-    fx, _, folder = inputs
+    fx, _, given = inputs
+    # The parent holds the snapshot alone: this overlap is the only fault.
+    parent = given.parent / "invented-run"
+    parent.mkdir()
+    folder = given.rename(parent / "snapshot")
     refused(
         "WORLD_INPUT_ALIAS",
         lambda: register.run_snapshot_step(
             fx.layout("build-world"),
             program(fx, 'raise AssertionError("must not start")'),
             folder,
-            folder.parent,
+            parent,
             digest((folder / "feed_manifest.json").read_bytes()),
         ),
     )

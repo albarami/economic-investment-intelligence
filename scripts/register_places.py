@@ -149,35 +149,6 @@ class Opened:
         if problem is not None:
             _refuse(problem)
 
-    def check_layout(
-        self,
-        profile: tables.Profile,
-        layout: launch.Layout,
-        interpreter: launch.Interpreter,
-    ) -> None:
-        """Give alias refusal priority over the launcher's generic overlap check.
-
-        The actual bound descriptors are checked again before binding, so this
-        early check cannot authorise a changed directory.
-        """
-        with Opened() as temporary:
-            problem = None
-            try:
-                folders = {
-                    path: temporary.keep(os.open(path, world.SCRATCH_OPEN))
-                    for path, is_folder in launch.mount_sources(
-                        profile, layout, interpreter
-                    )
-                    if is_folder and path != layout.extensions
-                }
-                self.check_aliases(folders)
-            except world.WorldInputError as error:
-                problem = error.code
-            except OSError:
-                problem = "WORLD_INPUT_ALIAS"
-            if problem is not None:
-                _refuse(problem)
-
 
 def _open(held: Opened, name: Path | str, parent: int | None) -> int:
     descriptor = -1

@@ -1211,8 +1211,6 @@ def run_in_sandbox(
         from world_inputs import WorldInputError
 
         raise WorldInputError("WORLD_INPUT_OPERATION")
-    if register_inputs is not None:
-        register_inputs.check_layout(profile, layout, interpreter)
     descriptors = open_sources(
         profile, layout, interpreter, world_tables=tables.WORLD_TABLE_ROLE in members
     )

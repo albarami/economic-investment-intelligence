@@ -580,7 +580,9 @@ def _run_world_step(
             world_channels=world_channels,
         )
     except WorldInputError as error:
-        problem = error.code
+        # Without register files the answer stays the closed sentence of a step.
+        if register_inputs is not None:
+            problem = error.code
     except launch.SandboxSetupError as error:
         failed, cause = (launch.SandboxSetupError, STEP_SETUP_FAILED), error.cause
     except launch.SandboxTimeout as error:
