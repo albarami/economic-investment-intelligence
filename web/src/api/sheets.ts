@@ -41,6 +41,7 @@ export type Reason =
   | 'table_form_unknown'
   | 'no_workers_published'
   | 'no_earlier_month'
+  | 'no_earlier_year'
   | 'size_class_unknown'
   | 'unit_unconfirmed'
   | 'no_denominator'
@@ -145,7 +146,7 @@ function rows(
   raw: unknown,
   kinds: readonly string[],
   untyped = false,
-  dimension?: 'mode' | 'band',
+  dimension?: 'mode' | 'band' | 'venue_key',
 ) {
   check(Array.isArray(raw) && raw.length, 'entries');
   const seen = new Set<string>();
@@ -647,6 +648,19 @@ function ordered(list: Row[], monthly: boolean) {
   }
 }
 
+/** Visit rows may skip a year or month the publisher omitted. */
+function rising(list: Row[], monthly: boolean) {
+  let prior: string | undefined;
+  for (const { period } of list) {
+    check(
+      typeof period === 'string' && (monthly ? month(period) : year(period)),
+      'period_order',
+    );
+    if (prior) check(period > prior, 'period_order');
+    prior = period;
+  }
+}
+
 const riderMetrics = {
   all_modes: 'transit_users',
   month: 'transit_users',
@@ -926,5 +940,196 @@ export function loadSizes(activity: SizeActivity) {
     'business_size_sheet',
     { table_code: surveyTable, activity },
     (raw, claims) => sizes(raw, activity, claims),
+  );
+}
+
+export const visitKinds = ['health_centres', 'museums'] as const;
+export type VisitKind = (typeof visitKinds)[number];
+const visitMetrics = {
+  venue: 'venue_visits',
+  year: 'venue_visits',
+  month: 'venue_visits',
+  change: 'venue_visits_change',
+};
+const visitForms = {
+  health_centres: {
+    prefix: 'venue:visits_phcc:',
+    indicator: 'patient_visits',
+    source: 'visits_phcc' as const,
+    monthly: false,
+  },
+  museums: {
+    prefix: 'venue:visits_museum:',
+    indicator: 'visitors',
+    source: 'visits_museum' as const,
+    monthly: true,
+  },
+};
+const VISIT_KEY = /^venue:[a-z0-9_]+:[1-9][0-9]{0,5}$/;
+export type VisitRow = Entry & {
+  kind: 'venue' | 'year' | 'month' | 'change';
+  period: string;
+  venue_key?: string;
+  name_en?: string;
+  name_ar?: string | null;
+  region?: string | null;
+  against?: string;
+  note: 'name_may_continue' | null;
+};
+type Visits = {
+  kind: VisitKind;
+  venue_key: string | null;
+  first: string;
+  last: string;
+  period: string;
+  entries: (VisitRow | Gap)[];
+};
+
+/** The server's own form of a key. A key of the other kind's source is none. */
+export function visitKey(kind: VisitKind, value: unknown): value is string {
+  return (
+    typeof value === 'string' &&
+    VISIT_KEY.test(value) &&
+    visitKinds.every(
+      (other) => other === kind || !value.startsWith(visitForms[other].prefix),
+    )
+  );
+}
+
+function visitNote(value: unknown) {
+  check(value === null || value === 'name_may_continue', 'note');
+}
+
+function visitRow(
+  r: Row,
+  kind: VisitKind,
+  venue: string | null,
+  claims: Claims,
+) {
+  const form = visitForms[kind];
+  const listed = r.kind === 'venue';
+  const change = r.kind === 'change';
+  const fields = listed
+    ? ['venue_key', 'name_en', 'name_ar', 'region', 'period', 'note']
+    : ['period', 'note', ...(change ? ['against'] : [])];
+  const reasons: Reason[] = change
+    ? ['chain_refused', 'no_earlier_year']
+    : [
+        'chain_refused',
+        'period_incomplete',
+        'not_published',
+        'no_earlier_year',
+      ];
+  shape(r, fields, reasons, change ? [] : ['bar']);
+  visitNote(r.note);
+  check(
+    listed || change || r.kind === 'year' ? year(r.period) : month(r.period),
+    'period_order',
+  );
+  if (listed) {
+    check(visitKey(kind, r.venue_key), 'venue_key');
+    check(typeof r.name_en === 'string' && r.name_en.trim() !== '', 'name');
+    check(
+      r.name_ar === null ||
+        (typeof r.name_ar === 'string' && r.name_ar.trim() !== ''),
+      'name',
+    );
+    check(
+      r.region === null ||
+        (typeof r.region === 'string' && r.region.trim() !== ''),
+      'region',
+    );
+  }
+  if (change)
+    check(
+      year(r.against) && Number(r.period) - Number(r.against) === 1,
+      'against',
+    );
+  if (r.status === absent) return;
+  const place = listed ? text(r.venue_key) : venue!;
+  const summed = form.monthly && (listed || r.kind === 'year');
+  claims.push({
+    id: text(r.fact_id),
+    table: 'pub_venue_visits',
+    source: form.source,
+    metric: visitMetrics[r.kind as VisitRow['kind']],
+    unit: change ? 'percent' : 'count',
+    period: text(r.period),
+    place,
+    qualifiers: { indicator: form.indicator },
+    caveats: change || summed ? ['calculated'] : [],
+  });
+}
+
+function visits(
+  raw: unknown,
+  kind: VisitKind,
+  venue: string | null,
+  claims: Claims,
+) {
+  const body = closed(raw, [
+    'kind',
+    'venue_key',
+    'first',
+    'last',
+    'period',
+    'entries',
+  ]);
+  check(body.kind === kind && body.venue_key === venue, 'selection');
+  const listed = venue === null;
+  const kinds = listed
+    ? ['venue']
+    : visitForms[kind].monthly
+      ? ['year', 'month', 'change']
+      : ['year', 'change'];
+  const list = rows(
+    body.entries,
+    kinds,
+    true,
+    listed ? 'venue_key' : undefined,
+  );
+  if (list[0]!.kind === undefined) {
+    closedSheet(
+      list[0]!,
+      body.first === '' && body.last === '' && body.period === '',
+    );
+    return body as Visits;
+  }
+  for (const r of list) visitRow(r, kind, venue, claims);
+  if (listed) {
+    check(
+      year(body.period) &&
+        list.every((r) => r.kind === 'venue' && r.period === body.period),
+      'structure',
+    );
+    return body as Visits;
+  }
+  const years = list.filter((r) => r.kind === 'year');
+  const months = list.filter((r) => r.kind === 'month');
+  check(
+    years.length &&
+      same(
+        list.map((r) => r.kind),
+        [...years.map(() => 'year'), ...months.map(() => 'month'), 'change'],
+      ) &&
+      body.period === '',
+    'structure',
+  );
+  rising(years, false);
+  if (months.length) rising(months, true);
+  check(!visitForms[kind].monthly || months.length, 'structure');
+  check(visitForms[kind].monthly || months.length === 0, 'structure');
+  const change = list.at(-1)!;
+  check(change.kind === 'change', 'structure');
+  return body as Visits;
+}
+
+export function loadVisits(kind: VisitKind, venue_key?: string) {
+  check(visitKinds.includes(kind), 'request');
+  check(venue_key === undefined || visitKey(kind, venue_key), 'request');
+  return load(
+    'visits_sheet',
+    venue_key ? { kind, venue_key } : { kind },
+    (raw, claims) => visits(raw, kind, venue_key ?? null, claims),
   );
 }

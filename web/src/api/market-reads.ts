@@ -110,6 +110,7 @@ type Tool =
   | 'residents_sheet'
   | 'transit_sheet'
   | 'business_size_sheet'
+  | 'visits_sheet'
   | 'pay_sheet';
 type Fields = Record<string, unknown>;
 export type Claim = {
@@ -120,9 +121,17 @@ export type Claim = {
   metric: string;
   qualifiers: Record<string, string>;
   town?: string;
+  /** A venue key of the visits card; geography is `place:` plus this key. */
+  place?: string;
   caveats?: readonly string[];
   /** A release table can cover several publications. */
-  source?: 'wage_occ' | 'wage_act' | 'transit_monthly' | 'sec_hr_size';
+  source?:
+    | 'wage_occ'
+    | 'wage_act'
+    | 'transit_monthly'
+    | 'sec_hr_size'
+    | 'visits_phcc'
+    | 'visits_museum';
 };
 export type Claims = Claim[];
 export const YEAR = /^[1-9][0-9]{3}$/;
@@ -377,7 +386,7 @@ function hotelPayload(
 }
 
 function validAmount(v: number, { metric, unit }: Claim) {
-  if (metric === 'transit_users_change')
+  if (metric === 'transit_users_change' || metric === 'venue_visits_change')
     return Number.isSafeInteger(v) && v >= -100;
   if (
     [
@@ -414,9 +423,11 @@ function verifyFact(fact: Fact, claim: Claim, releaseId: string) {
     typeof v === 'number' && Number.isFinite(v) && validAmount(v, claim),
     'fact_value',
   );
-  const geography = claim.town
-    ? { kind: 'public', public_code: 'municipality:' + claim.town }
-    : { kind: 'national' };
+  const geography = claim.place
+    ? { kind: 'public', public_code: 'place:' + claim.place }
+    : claim.town
+      ? { kind: 'public', public_code: 'municipality:' + claim.town }
+      : { kind: 'national' };
   const geo = fact.geography;
   check(
     geo?.kind === geography.kind &&
@@ -486,8 +497,16 @@ async function read(
 }
 
 /** The server projects only entry fields on a lineage binding. */
-function entryFields({ qualifiers: q, period }: Claim): Record<string, string> {
+function entryFields({
+  qualifiers: q,
+  period,
+  metric,
+}: Claim): Record<string, string> {
   if (q.table_code || q.mode) return { ...q, period };
+  if (metric === 'venue_visits' || metric === 'venue_visits_change') {
+    check(q.indicator, 'binding');
+    return { indicator: q.indicator, period };
+  }
   if (q.source_table || q.series) return q;
   if (q.origin && q.origin !== 'others') return { origin: q.origin };
   if (q.star_class) return { star_class: q.star_class };
@@ -716,7 +735,20 @@ async function registryFor(
     const fact = byId.get(claim.id);
     check(fact, 'missing_fact');
     verifyFact(fact, claim, releaseId);
-    facts.push({ fact, metricKey: claim.metric, presentation: 'ordinary' });
+    facts.push({
+      fact,
+      metricKey: claim.metric,
+      presentation: 'ordinary',
+      ...(claim.metric === 'venue_visits' ||
+      claim.metric === 'venue_visits_change'
+        ? {
+            qualifiers: {
+              indicator: claim.qualifiers.indicator,
+              period: claim.period,
+            },
+          }
+        : {}),
+    });
     return { claim, fact };
   }
 
@@ -778,7 +810,10 @@ async function registryFor(
       ? fact.lineage_ref + ':' + claim.source
       : fact.lineage_ref;
     const key =
-      claim.source === 'transit_monthly' || claim.source === 'sec_hr_size'
+      claim.source === 'transit_monthly' ||
+      claim.source === 'sec_hr_size' ||
+      claim.source === 'visits_phcc' ||
+      claim.source === 'visits_museum'
         ? claim.id
         : claim.metric + ':' + chainKey;
     let group = groups.get(key);
@@ -857,11 +892,13 @@ export async function load<T extends { entries: unknown[] }>(
         'pay_sheet',
         'transit_sheet',
         'business_size_sheet',
+        'visits_sheet',
       ].includes(tool));
   const reason =
     (tool === 'pay_sheet' ||
       tool === 'transit_sheet' ||
-      tool === 'business_size_sheet') &&
+      tool === 'business_size_sheet' ||
+      tool === 'visits_sheet') &&
     payload !== null &&
     missing
       ? (payload.entries[0] as Fields)?.reason_key

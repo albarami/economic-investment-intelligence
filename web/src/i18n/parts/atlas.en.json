@@ -96,7 +96,7 @@
     "atlas.later.utility_capacity": "We know of no published source for spare grid capacity at a proposed connection. The map shows how electricity use has changed across the zone.",
     "atlas.later.household_purchases": "Household purchases have yet to be linked to this page. We have household counts by zone for a later update. Those counts cannot show what families bought.",
     "atlas.later.company_revenue": "A company’s turnover would need a published report for that business. This page gives no estimate for a named competitor.",
-    "atlas.later.health_cover": "We have annual visits by health centre for a later update. Visit counts cannot tell us how many people have health insurance.",
+    "atlas.later.health_cover": "Visit counts cannot tell us how many people have health insurance.",
     "atlas.later.hiring": "We have figures on Qatari jobseekers by education for a later update. A count of open positions by occupation needs separate vacancy records.",
     "atlas.later.plots_for_sale": "Current offers of land for sale are unavailable. A guide price alone cannot establish whether a plot is on the market.",
     "atlas.later.activity_fit": "There is no assessment yet of which activities suit this site. Nearby listings alone cannot establish permitted uses.",
@@ -253,6 +253,7 @@
     "atlas.compare.hotels": "Compare hotel listings by district",
     "atlas.legend.more": "Method and table",
     "atlas.siteStep": "Choose a site on the map or by name",
-    "atlas.question.transit_users": "How many users do Qatar’s buses, metro and tram record each month?"
+    "atlas.question.transit_users": "How many users do Qatar’s buses, metro and tram record each month?",
+    "atlas.question.venue_visits": "How many visits do museums and health centres in Qatar record?"
   }
 }

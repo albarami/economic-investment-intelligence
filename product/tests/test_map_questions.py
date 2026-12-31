@@ -172,6 +172,15 @@ KEYS = (
         ("health_centres", "transit_users", "land_prices"),
     ),
     (
+        "venue_visits",
+        "served",
+        "tool:visits_sheet",
+        "calm",
+        "years",
+        (),
+        ("health_centres", "transit_users"),
+    ),
+    (
         "transit_users",
         "served",
         "tool:transit_sheet",
@@ -525,7 +534,7 @@ KEYS = (
         "municipalities",
         "missing",
         (),
-        ("health_centres",),
+        ("health_centres", "venue_visits"),
     ),
     (
         "school_seats",
@@ -796,7 +805,11 @@ def _refuse(folder: Path, code: str) -> Refusal:
 def test_both_national_reads_are_admitted() -> None:
     from eii_product.assistant.catalogue.map_questions import TOOL_READS
 
-    assert {"tool:transit_sheet", "tool:business_size_sheet"} <= TOOL_READS
+    assert {
+        "tool:transit_sheet",
+        "tool:business_size_sheet",
+        "tool:visits_sheet",
+    } <= TOOL_READS
 
 
 def test_shipped_list_matches_the_decided_table() -> None:

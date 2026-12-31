@@ -221,7 +221,19 @@
     "market.sheet.sizeBands": "حسب عدد الموظفين",
     "market.sheet.otherYears": "سنوات المسح الأخرى",
     "market.sheet.allSizes": "جميع فئات الحجم",
-    "market.sheet.repeatedSince": "ينشر المصدر الأرقام نفسها لكل سنة منذ عام"
+    "market.sheet.repeatedSince": "ينشر المصدر الأرقام نفسها لكل سنة منذ عام",
+    "market.sheet.museums": "زيارات المتاحف",
+    "market.sheet.healthCentres": "زيارات المراكز الصحية",
+    "market.sheet.museumsLead": "الزوار الذين أعلنهم كل متحف أو معرض عن السنة.",
+    "market.sheet.centresLead": "زيارات المرضى التي أعلنها كل مركز صحي عن السنة.",
+    "market.sheet.visitsNotPeople": "قد يزور الشخص نفسه المكان مرات كثيرة.",
+    "market.sheet.nameNote": "قد يدرج الناشر هذا المكان بصيغة أخرى للاسم أيضًا. ولا تُجمع الأرقام.",
+    "market.sheet.no_earlier_year": "لا تتيح الأرقام المقارنة بالسنة السابقة.",
+    "market.sheet.visitVenues": "الأماكن من الأكثر زيارةً إلى الأقل",
+    "market.sheet.visitRest": "أماكن أخرى",
+    "market.sheet.visitHistory": "سنوات وأشهر أخرى",
+    "market.sheet.visitYears": "سنوات أخرى",
+    "market.sheet.visitsBack": "العودة إلى القائمة"
   },
   "review": {
     "market.loading": "pending-native-review",
@@ -445,6 +457,18 @@
     "market.sheet.sizeBands": "pending-native-review",
     "market.sheet.otherYears": "pending-native-review",
     "market.sheet.allSizes": "pending-native-review",
-    "market.sheet.repeatedSince": "pending-native-review"
+    "market.sheet.repeatedSince": "pending-native-review",
+    "market.sheet.museums": "pending-native-review",
+    "market.sheet.healthCentres": "pending-native-review",
+    "market.sheet.museumsLead": "pending-native-review",
+    "market.sheet.centresLead": "pending-native-review",
+    "market.sheet.visitsNotPeople": "pending-native-review",
+    "market.sheet.nameNote": "pending-native-review",
+    "market.sheet.no_earlier_year": "pending-native-review",
+    "market.sheet.visitVenues": "pending-native-review",
+    "market.sheet.visitRest": "pending-native-review",
+    "market.sheet.visitHistory": "pending-native-review",
+    "market.sheet.visitYears": "pending-native-review",
+    "market.sheet.visitsBack": "pending-native-review"
   }
 }

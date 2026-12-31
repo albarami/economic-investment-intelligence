@@ -283,7 +283,10 @@ export const shortfalls = new Map<string, Shortfall>([
   ],
   [
     'health_cover',
-    { words: 'atlas.later.health_cover', links: ['health_centres'] },
+    {
+      words: 'atlas.later.health_cover',
+      links: ['health_centres', 'venue_visits'],
+    },
   ],
   [
     'hiring',

@@ -530,6 +530,8 @@
     "unit.users": "users",
     "unit.establishments": "establishments",
     "unit.employees": "employees",
-    "unit.employeesPerSite": "employees per establishment"
+    "unit.employeesPerSite": "employees per establishment",
+    "unit.patientVisits": "patient visits",
+    "unit.visitors": "visitors"
   }
 }

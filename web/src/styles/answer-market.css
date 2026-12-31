@@ -497,6 +497,25 @@
   text-align: start;
   line-height: 1.6;
 }
+.sheet-kinds {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 14em), 1fr));
+  gap: var(--eii-space-2);
+}
+.sheet-kinds button,
+.sheet-venue,
+.national-sheet [data-action='visits-back'] {
+  min-block-size: var(--eii-target-min);
+  min-inline-size: var(--eii-target-min);
+  padding-block: var(--eii-space-2);
+  text-align: start;
+  line-height: 1.6;
+}
+.sheet-kinds button[aria-pressed='true'] {
+  font-weight: 700;
+  outline: var(--eii-focus-ring) solid var(--eii-accent);
+  outline-offset: var(--eii-focus-offset);
+}
 .national-sheet .market-series th {
   inline-size: 42%;
 }

@@ -58,7 +58,23 @@ const cards = [
     ],
     ar: ['الأجر حسب المهنة', 'متوسط الأجر الشهري', 'الأجور حسب المهنة'],
   },
+  {
+    key: 'venue_visits',
+    tool: 'visits_sheet',
+    topic: 'opening.healthcare',
+    from: 'health_cover',
+    en: ['museum visits', 'visits of health centres', 'museum'],
+    ar: ['زيارات المتاحف', 'زيارات المراكز الصحية', 'متحف'],
+  },
 ];
+
+it('T8 offers published visits in healthcare and hotels', () => {
+  expect(
+    groups
+      .filter(([, keys]) => keys.some((k) => k === 'venue_visits'))
+      .map(([topic]) => topic),
+  ).toEqual(['opening.hotels', 'opening.healthcare']);
+});
 
 it('T8 offers establishment sizes only in relevant topics', () => {
   expect(

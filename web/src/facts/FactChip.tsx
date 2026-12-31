@@ -314,7 +314,12 @@ function readyBody(
     ? text(language, 'pick.unit.times')
     : fact.unit === 'percent'
       ? null
-      : unitLabel(language, fact.unit, resolution.binding.metricKey);
+      : unitLabel(
+          language,
+          fact.unit,
+          resolution.binding.metricKey,
+          resolution.binding.qualifiers?.indicator,
+        );
   const signed =
     resolution.binding.presentation === 'change'
       ? suppliedDirection(

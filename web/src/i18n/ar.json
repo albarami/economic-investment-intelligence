@@ -530,7 +530,9 @@
     "unit.users": "مستخدمًا",
     "unit.establishments": "منشأة",
     "unit.employees": "موظفًا",
-    "unit.employeesPerSite": "موظف لكل منشأة"
+    "unit.employeesPerSite": "موظف لكل منشأة",
+    "unit.patientVisits": "زيارة مريض",
+    "unit.visitors": "زائرًا"
   },
   "review": {
     "drawer.title": "pending-native-review",
@@ -1063,6 +1065,8 @@
     "unit.users": "pending-native-review",
     "unit.establishments": "pending-native-review",
     "unit.employees": "pending-native-review",
-    "unit.employeesPerSite": "pending-native-review"
+    "unit.employeesPerSite": "pending-native-review",
+    "unit.patientVisits": "pending-native-review",
+    "unit.visitors": "pending-native-review"
   }
 }

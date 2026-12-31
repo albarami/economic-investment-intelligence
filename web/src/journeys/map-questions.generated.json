@@ -450,6 +450,35 @@
     },
     {
       "needs": [],
+      "next_keys": ["health_centres", "transit_users"],
+      "part": "years",
+      "question_key": "venue_visits",
+      "read": "tool:visits_sheet",
+      "state": "served",
+      "text_ar": "كم عدد الزيارات التي تسجلها المتاحف والمراكز الصحية في قطر؟",
+      "text_en": "How many visits do museums and health centres in Qatar record?",
+      "view": "calm",
+      "wordings_ar": [
+        "زيارات",
+        "زوار",
+        "متحف",
+        "متاحف",
+        "معرض",
+        "زيارات المتاحف",
+        "زيارات المراكز الصحية"
+      ],
+      "wordings_en": [
+        "visits",
+        "visitors",
+        "museum",
+        "museums",
+        "exhibition",
+        "museum visits",
+        "visits of health centres"
+      ]
+    },
+    {
+      "needs": [],
       "next_keys": ["planned_rail", "people_by_hour"],
       "part": "months",
       "question_key": "transit_users",
@@ -1217,7 +1246,7 @@
     },
     {
       "needs": [],
-      "next_keys": ["health_centres"],
+      "next_keys": ["health_centres", "venue_visits"],
       "part": "missing",
       "question_key": "health_cover",
       "read": "not_held",
@@ -1764,5 +1793,5 @@
       }
     ]
   },
-  "version": "5850530ea4ccd8f9d1f7eed6678ae803b4bf589aba2eb1426413ea8c07e3ba37"
+  "version": "d1a4dd01cc604e1d6518311627f28b7c787d3e8b55c2819366cf74ceb4cb6cfc"
 }

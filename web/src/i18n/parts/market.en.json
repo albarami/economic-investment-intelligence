@@ -221,6 +221,18 @@
     "market.sheet.sizeBands": "By number of employees",
     "market.sheet.otherYears": "Other survey years",
     "market.sheet.allSizes": "All sizes",
-    "market.sheet.repeatedSince": "The source publishes the same figures for every year since"
+    "market.sheet.repeatedSince": "The source publishes the same figures for every year since",
+    "market.sheet.museums": "Museum visits",
+    "market.sheet.healthCentres": "Health centre visits",
+    "market.sheet.museumsLead": "Visitors that each museum or exhibition reported for the year.",
+    "market.sheet.centresLead": "Patient visits that each health centre reported for the year.",
+    "market.sheet.visitsNotPeople": "A person can visit many times.",
+    "market.sheet.nameNote": "The publisher may list this venue under another spelling too. The figures are not joined.",
+    "market.sheet.no_earlier_year": "The figures do not allow a comparison with the previous year.",
+    "market.sheet.visitVenues": "Venues, from most to fewest visits",
+    "market.sheet.visitRest": "Other venues",
+    "market.sheet.visitHistory": "Other years and months",
+    "market.sheet.visitYears": "Other years",
+    "market.sheet.visitsBack": "Back to the list"
   }
 }

@@ -127,7 +127,11 @@
     "pick.method.surveyEmployees": "يحصي المسح عدد الموظفين في كل فئة حجم. ونجمع أعداد الفئات لحساب الإجمالي السنوي للنشاط.",
     "pick.method.surveySiteShare": "نقسم عدد المنشآت في الفئة على إجمالي عدد المنشآت في النشاط نفسه والسنة نفسها.",
     "pick.method.surveyEmployeeShare": "نقسم عدد الموظفين في الفئة على إجمالي عدد الموظفين في النشاط نفسه والسنة نفسها.",
-    "pick.method.surveyMean": "نقسم إجمالي عدد الموظفين على عدد المنشآت في النشاط نفسه والسنة نفسها."
+    "pick.method.surveyMean": "نقسم إجمالي عدد الموظفين على عدد المنشآت في النشاط نفسه والسنة نفسها.",
+    "pick.method.patientVisits": "يحصي الناشر زيارات المرضى في كل مركز صحي عن السنة.",
+    "pick.method.museumVisitors": "يحصي الناشر الزوار في المتحف أو المعرض بحسب الشهر. والسنة مجموع أشهرها الاثني عشر المنشورة.",
+    "pick.method.patientVisitsChange": "نعرض التغير المئوي في زيارات المرضى مقارنةً بالسنة السابقة، ونتخذ عدد تلك السنة أساسًا للمقارنة.",
+    "pick.method.museumVisitorsChange": "نعرض التغير المئوي في الزوار مقارنةً بالسنة السابقة، ونتخذ عدد تلك السنة أساسًا للمقارنة."
   },
   "review": {
     "pick.kicker": "pending-native-review",
@@ -257,6 +261,10 @@
     "pick.method.surveyEmployees": "pending-native-review",
     "pick.method.surveySiteShare": "pending-native-review",
     "pick.method.surveyEmployeeShare": "pending-native-review",
-    "pick.method.surveyMean": "pending-native-review"
+    "pick.method.surveyMean": "pending-native-review",
+    "pick.method.patientVisits": "pending-native-review",
+    "pick.method.museumVisitors": "pending-native-review",
+    "pick.method.patientVisitsChange": "pending-native-review",
+    "pick.method.museumVisitorsChange": "pending-native-review"
   }
 }

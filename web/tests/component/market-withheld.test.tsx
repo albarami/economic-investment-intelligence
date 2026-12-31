@@ -63,6 +63,86 @@ function whole(key: string, reason: string) {
   return p;
 }
 
+function wholeVisits(reason: string, kind = 'museums') {
+  const bare = reason === 'missing_input' || reason === 'table_form_unknown';
+  const p = sheet(
+    'visits_sheet',
+    bare
+      ? {
+          kind,
+          venue_key: null,
+          first: '',
+          last: '',
+          period: '',
+        }
+      : {
+          kind,
+          venue_key: null,
+          first: '2024',
+          last: '2024',
+          period: '2024',
+        },
+  );
+  p.body.status = 'NO_DATA';
+  p.body.caveat_keys = [reason];
+  if (bare) p.entries.push({ status: 'NO_DATA', reason_key: reason });
+  else
+    p.entries.push({
+      kind: 'venue',
+      venue_key:
+        kind === 'museums' ? 'venue:visits_museum:9' : 'venue:visits_phcc:2',
+      name_en: 'SYN-venue',
+      name_ar: null,
+      region: null,
+      period: '2024',
+      status: 'NO_DATA',
+      reason_key: reason,
+      note: null,
+    });
+  return p;
+}
+
+for (const language of ['en', 'ar'] as const)
+  it.each([
+    'missing_input',
+    'table_form_unknown',
+    'chain_refused',
+    'period_incomplete',
+    'not_published',
+    'no_earlier_year',
+  ])(
+    'T6 venue_visits explains a whole %s once in ' + language,
+    async (reason) => {
+      wholeVisits(reason).mount();
+      const item = PARTS['venue_visits'];
+      expect(item?.room).toBe('sheet');
+      const Part = item!.Part;
+      await act(async () => {
+        render(
+          <Part
+            asked={{
+              key: 'venue_visits',
+              values: {},
+              subject: 'museums',
+            }}
+            language={language}
+            onOpen={vi.fn()}
+            onMap={vi.fn()}
+            onAsk={vi.fn()}
+            picked={null}
+          />,
+        );
+      });
+      const content = document.querySelector('.market');
+      const message = 'market.sheet.' + reason;
+      expect(hasText(message)).toBe(true);
+      if (hasText(message))
+        expect(content?.textContent).toBe(text(language, message));
+      expect(document.body.textContent).not.toMatch(/_|\p{Nd}/u);
+      expect(document.querySelector('[data-fact-chip]')).toBeNull();
+    },
+  );
+
 for (const key of ['activity_profile', 'transit_users']) {
   const survey = key === 'activity_profile';
   const reasons = [

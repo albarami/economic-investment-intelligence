@@ -52,6 +52,10 @@ describe('question matcher', () => {
     ['حجم سوق', 'activity_profile'],
     ['public transport ridership', 'transit_users'],
     ['مستخدمي المترو', 'transit_users'],
+    ['museum visits', 'venue_visits'],
+    ['زيارات المتاحف', 'venue_visits'],
+    ['visits of health centres', 'venue_visits'],
+    ['زيارات المراكز الصحية', 'venue_visits'],
   ])('T8 keeps the national question behind %s', async (words, key) => {
     const { matchQuestion } = await matcher();
     expect(matchQuestion(words).keys).toEqual([key]);
@@ -119,6 +123,17 @@ describe('question matcher', () => {
     const { matchQuestion } = await matcher();
     const result = matchQuestion('health centres and foreign projects');
     expect(result.keys).toEqual(['foreign_projects', 'health_centres']);
+  });
+
+  it('T8 keeps health centres when the words name the map question', async () => {
+    const { matchQuestion } = await matcher();
+    for (const words of [
+      'health centres',
+      'health centers',
+      'المراكز الصحية',
+      'مراكز صحية',
+    ])
+      expect(matchQuestion(words).keys, words).toEqual(['health_centres']);
   });
 
   it('ends every packet line in its key alone', async () => {

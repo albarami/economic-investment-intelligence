@@ -914,6 +914,33 @@ questions:
   - مسار السكك الحديدية
   - السكك المخطط
   - محطة القطار
+- question_key: venue_visits
+  state: served
+  read: tool:visits_sheet
+  view: calm
+  part: years
+  needs: []
+  next_keys:
+  - health_centres
+  - transit_users
+  text_en: How many visits do museums and health centres in Qatar record?
+  text_ar: كم عدد الزيارات التي تسجلها المتاحف والمراكز الصحية في قطر؟
+  wordings_en:
+  - visits
+  - visitors
+  - museum
+  - museums
+  - exhibition
+  - museum visits
+  - visits of health centres
+  wordings_ar:
+  - زيارات
+  - زوار
+  - متحف
+  - متاحف
+  - معرض
+  - زيارات المتاحف
+  - زيارات المراكز الصحية
 - question_key: transit_users
   state: served
   read: tool:transit_sheet
@@ -1752,6 +1779,7 @@ questions:
   needs: []
   next_keys:
   - health_centres
+  - venue_visits
   text_en: How many people in Qatar have commercial health insurance?
   text_ar: كم شخصًا في قطر لديه تأمين صحي خاص؟
   wordings_en:

@@ -268,5 +268,23 @@
     "language": "ar",
     "word": "عشر",
     "reason": "Names the publisher’s size group. It gives no survey figure."
+  },
+  {
+    "key": "pick.method.museumVisitors",
+    "language": "en",
+    "word": "twelve",
+    "reason": "A museum year is the sum of its twelve published months."
+  },
+  {
+    "key": "pick.method.museumVisitors",
+    "language": "ar",
+    "word": "اثني",
+    "reason": "Stem of الاثني عشر in the museum-year sum of published months."
+  },
+  {
+    "key": "pick.method.museumVisitors",
+    "language": "ar",
+    "word": "عشر",
+    "reason": "A museum year is the sum of its twelve published months."
   }
 ]

@@ -96,7 +96,7 @@
     "atlas.later.utility_capacity": "لا نعرف مصدرًا منشورًا يبيّن السعة المتاحة في الشبكة لتوصيلة جديدة. تُظهر الخريطة كيف تغيّر استهلاك الكهرباء في المنطقة بأكملها.",
     "atlas.later.household_purchases": "لم تُربط بيانات مشتريات الأسر بهذه الصفحة بعد. لدينا أعداد الأسر حسب المنطقة لعرضها في تحديث لاحق، ولا تبيّن هذه الأعداد ما اشترته الأسر.",
     "atlas.later.company_revenue": "يتطلّب عرض إيرادات شركة بعينها تقريرًا منشورًا عنها. ولا تقدّم الصفحة تقديرًا لإيرادات منافس بالاسم.",
-    "atlas.later.health_cover": "لدينا أعداد الزيارات السنوية لكل مركز صحي لعرضها في تحديث لاحق. ولا تبيّن أعداد الزيارات عدد المشمولين بالتأمين الصحي الخاص.",
+    "atlas.later.health_cover": "لا تبيّن أعداد الزيارات عدد المشمولين بالتأمين الصحي الخاص.",
     "atlas.later.hiring": "لدينا بيانات عن الباحثين عن عمل من القطريين حسب المستوى التعليمي لعرضها في تحديث لاحق. ويتطلّب عدّ الشواغر حسب المهنة بيانات الوظائف الشاغرة نفسها.",
     "atlas.later.plots_for_sale": "لا تتوفر عروض بيع الأراضي الحالية. السعر الاسترشادي وحده لا يبيّن إن كانت الأرض معروضة للبيع.",
     "atlas.later.activity_fit": "لا يتوفر بعد تقييم لمدى ملاءمة الأنشطة لهذا الموقع. أماكن الجوار المدرجة في الدليل لا تحدّد الاستخدامات المسموح بها.",
@@ -253,7 +253,8 @@
     "atlas.compare.hotels": "المقارنة بين الفنادق المدرجة حسب الحي",
     "atlas.legend.more": "المنهج والجدول",
     "atlas.siteStep": "اختيار موقع على الخريطة أو بالاسم",
-    "atlas.question.transit_users": "كم يبلغ عدد مستخدمي الحافلات والمترو والترام في قطر كل شهر؟"
+    "atlas.question.transit_users": "كم يبلغ عدد مستخدمي الحافلات والمترو والترام في قطر كل شهر؟",
+    "atlas.question.venue_visits": "كم عدد الزيارات التي تسجلها المتاحف والمراكز الصحية في قطر؟"
   },
   "review": {
     "atlas.map.country": "pending-native-review",
@@ -509,6 +510,7 @@
     "atlas.compare.hotels": "pending-native-review",
     "atlas.legend.more": "pending-native-review",
     "atlas.siteStep": "pending-native-review",
-    "atlas.question.transit_users": "pending-native-review"
+    "atlas.question.transit_users": "pending-native-review",
+    "atlas.question.venue_visits": "pending-native-review"
   }
 }

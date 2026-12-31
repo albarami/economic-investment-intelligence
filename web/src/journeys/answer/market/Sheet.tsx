@@ -7,6 +7,7 @@ import type {
   Rider,
   SizeRow,
   Town,
+  VisitRow,
 } from '../../../api/sheets';
 import { text, type Language } from '../../../i18n';
 import type { AnswerPartProps } from '../contract';
@@ -21,7 +22,14 @@ import {
   type Display,
 } from './Market';
 
-type Publication = Change | Pay | Resident | Rider | SizeRow;
+type Publication =
+  | Change
+  | Pay
+  | Resident
+  | Rider
+  | SizeRow
+  | VisitRow
+  | (Extract<VisitRow, { status: 'NO_DATA' }> & { kind?: never });
 
 /** A whole refusal has just one explanation, even if every period is withheld. */
 export function WholeGap({
@@ -167,7 +175,7 @@ export function Year({
   row,
 }: {
   d: Display;
-  row: Resident | Pay | SizeRow | Rider;
+  row: Resident | Pay | SizeRow | Rider | VisitRow;
 }) {
   return row.period ? (
     <Reference

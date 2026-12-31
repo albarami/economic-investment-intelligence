@@ -1,4 +1,5 @@
 // @vitest-environment jsdom
+import { createHash } from 'node:crypto';
 import { act, cleanup, fireEvent, render } from '@testing-library/react';
 import { afterEach, expect, it, vi } from 'vitest';
 import * as sheets from '../../src/api/sheets';
@@ -1246,6 +1247,630 @@ for (const language of langs) {
       await change(marked, 'bus');
       await change('transit of a mode', 'metro');
       await change('transit', '');
+    },
+  );
+}
+
+const visitExamples = [
+  'visits of centres',
+  'visits of museums',
+  'visits of a centre',
+  'visits of a museum with gaps',
+  'visits of a noted museum',
+] as const;
+type VisitExample = (typeof visitExamples)[number];
+const visitsKey = 'venue_visits';
+
+function recordedVisitCard(name: VisitExample) {
+  const answer = answers[name];
+  const payload = answer.body.payload as Fields;
+  if (payload.venue_key == null) return recorded(answer);
+  const listName =
+    payload.kind === 'museums' ? 'visits of museums' : 'visits of centres';
+  const list = recorded(answers[listName]);
+  const series = recorded(answer);
+  return {
+    mount() {
+      let current = list;
+      const fetch = vi.fn(async (path: string, init: RequestInit) => {
+        if (path === '/api/tools/visits_sheet') {
+          const body = JSON.parse(String(init.body)) as Fields;
+          current = body.venue_key ? series : list;
+        }
+        const reply =
+          path === '/api/tools/visits_sheet'
+            ? current.body
+            : path === '/api/release'
+              ? current.summary
+              : current.chains.get(path.split('/')[3] ?? '');
+        return {
+          status: reply === undefined ? 404 : 200,
+          ok:
+            reply !== undefined &&
+            init.credentials === 'same-origin' &&
+            init.redirect === 'error',
+          json: async () => structuredClone(reply),
+        };
+      });
+      vi.stubGlobal('fetch', fetch);
+      return fetch;
+    },
+  };
+}
+
+function visitSample(name: VisitExample) {
+  const answer = structuredClone(answers[name]);
+  const body = answer.body;
+  const payload: Fields = body.payload;
+  const rows: Fields[] = body.payload.entries;
+  const kind = payload.kind as 'health_centres' | 'museums';
+  const venue = payload.venue_key as string | null;
+  const load = () => {
+    expect(sheets).toHaveProperty('loadVisits');
+    return venue ? sheets.loadVisits(kind, venue) : sheets.loadVisits(kind);
+  };
+  return { answer, body, payload, rows, load };
+}
+type VisitSample = ReturnType<typeof visitSample>;
+
+async function visitRefuses(
+  name: VisitExample,
+  reason: string,
+  change: (packet: VisitSample) => void,
+) {
+  const p = visitSample(name);
+  change(p);
+  recorded(p.answer).mount();
+  await expect(p.load(), name).rejects.toThrow(new RegExp('^' + reason + '$'));
+}
+
+it.each(visitExamples)('T3 closed fields of %s', async (name) => {
+  const { rows } = visitSample(name);
+  for (const [i, r] of rows.entries()) {
+    const extras = ['extra'];
+    if (r.status === 'NO_DATA') extras.push('bar', 'fact_id');
+    if (r.kind === 'change') extras.push('bar');
+    for (const extra of extras)
+      await visitRefuses(name, 'chain_refused', (p) => {
+        p.rows[i]![extra] = 1;
+      });
+    for (const key of Object.keys(r))
+      await visitRefuses(
+        name,
+        key === 'kind'
+          ? 'kind'
+          : key === 'status'
+            ? 'row_status'
+            : key === 'reason_key'
+              ? 'reason'
+              : 'chain_refused',
+        (p) => {
+          delete p.rows[i]![key];
+        },
+      );
+  }
+  for (const key of Object.keys(visitSample(name).payload))
+    await visitRefuses(name, 'chain_refused', (p) => {
+      delete p.payload[key];
+    });
+  await visitRefuses(name, 'chain_refused', (p) => {
+    p.payload.extra = null;
+  });
+});
+
+it.each(visitExamples)('T3 bars, kinds and chronology of %s', async (name) => {
+  await visitRefuses(name, 'entries', (p) => {
+    p.payload.entries = [];
+  });
+  await visitRefuses(name, 'kind', (p) => {
+    p.rows[0]!.kind = 'other';
+  });
+  await visitRefuses(name, 'row_status', (p) => {
+    p.rows[0]!.status = 'ok';
+  });
+  for (const [i, row] of visitSample(name).rows.entries()) {
+    if (row.status === 'NO_DATA')
+      await visitRefuses(name, 'reason', (p) => {
+        p.rows[i]!.reason_key = 'other';
+      });
+    if ('bar' in row)
+      for (const invalid of [-1, 1001, 0.5, null, '45'])
+        await visitRefuses(name, 'bar', (p) => {
+          p.rows[i]!.bar = invalid;
+        });
+  }
+  await visitRefuses(name, 'binding', ({ answer }) => {
+    answer.chains[0]!.binding.qualifiers.period = 'other';
+  });
+  await visitRefuses(name, 'identity', ({ rows, body }) => {
+    rows[0]!.fact_id = body.facts[0]!.fact_id = 'f_' + 'a'.repeat(32);
+  });
+  await visitRefuses(name, 'pay_source', ({ answer }) => {
+    const first = answer.chains[0]!;
+    first.lineage.sourceIds = ['other'];
+    first.sources[0]!.sourceId = 'other';
+  });
+  await visitRefuses(name, 'geography', ({ body }) => {
+    body.facts[0]!.geography = { kind: 'national' };
+  });
+});
+
+it('T3 checks the requested kind, venue key and the other kind', async () => {
+  expect(sheets).toHaveProperty('loadVisits');
+  recorded(answers['visits of centres']).mount();
+  for (const bad of [undefined, null, 'other', 1, ['museums']])
+    await expect(async () =>
+      sheets.loadVisits(bad as 'museums'),
+    ).rejects.toThrow(/^request$/);
+  await expect(async () =>
+    sheets.loadVisits('health_centres', 'venue:visits_museum:3'),
+  ).rejects.toThrow(/^request$/);
+  await expect(async () =>
+    sheets.loadVisits('museums', 'venue:visits_phcc:2'),
+  ).rejects.toThrow(/^request$/);
+  await visitRefuses('visits of centres', 'selection', (p) => {
+    p.payload.kind = 'museums';
+  });
+  await visitRefuses('visits of a centre', 'selection', (p) => {
+    p.payload.venue_key = 'venue:visits_phcc:1';
+  });
+  await visitRefuses('visits of centres', 'kind', (p) => {
+    p.rows[0]!.kind = 'year';
+  });
+  await visitRefuses('visits of a centre', 'kind', (p) => {
+    p.rows[0]!.kind = 'venue';
+  });
+  await visitRefuses('visits of a centre', 'kind', (p) => {
+    p.rows.splice(1, 0, {
+      kind: 'month',
+      period: '2020-01',
+      status: 'NO_DATA',
+      reason_key: 'not_published',
+      note: null,
+    });
+  });
+  await visitRefuses('visits of a noted museum', 'note', (p) => {
+    p.rows[0]!.note = 'other';
+  });
+});
+
+it('T3 a venue key may name any source word that the server allows', async () => {
+  // The release of the browser tests names its venues in this form.
+  for (const name of visitExamples) {
+    const p = visitSample(name);
+    let words = JSON.stringify(p.answer);
+    // The number of a fact is the digest of what it says, its venue included.
+    for (const row of p.rows.filter((r) => r.status === 'OK')) {
+      const change = row.kind === 'change';
+      const id = (key: string) =>
+        'f_' +
+        createHash('sha256')
+          .update(
+            JSON.stringify({
+              geography: { kind: 'public', public_code: 'place:' + key },
+              metric_key: change ? 'venue_visits_change' : 'venue_visits',
+              period: row.period,
+              qualifiers: {
+                indicator:
+                  p.payload.kind === 'museums' ? 'visitors' : 'patient_visits',
+              },
+              release_id: p.body.release_id,
+            }),
+          )
+          .digest('hex')
+          .slice(0, 32);
+      const key = String(row.venue_key ?? p.payload.venue_key);
+      expect(row.fact_id).toBe(id(key));
+      words = words.replaceAll(
+        String(row.fact_id),
+        id(key.replace(/visits_(?:phcc|museum)/, 'invented')),
+      );
+    }
+    const renamed = JSON.parse(
+      words.replaceAll(/venue:visits_(?:phcc|museum):/g, 'venue:invented:'),
+    ) as typeof p.answer;
+    recorded(renamed).mount();
+    const { kind, venue_key: venue } = renamed.body.payload as Fields;
+    const read = await sheets.loadVisits(
+      kind as 'museums',
+      (venue ?? undefined) as string | undefined,
+    );
+    expect(read.payload?.entries, name).toHaveLength(p.rows.length);
+  }
+  for (const bad of ['venue:Invented:1', 'venue:invented:0', 'venue::1'])
+    await expect(async () => sheets.loadVisits('museums', bad)).rejects.toThrow(
+      /^request$/,
+    );
+});
+
+it('T3 a fall belongs to venue_visits_change alone', async () => {
+  const p = visitSample('visits of a centre');
+  recorded(p.answer).mount();
+  expect(sheets).toHaveProperty('loadVisits');
+  const change = p.body.facts.find((f) => f.unit === 'percent')!;
+  change.value = -13;
+  recorded(p.answer).mount();
+  await expect(p.load()).resolves.toHaveProperty('payload');
+  await visitRefuses('visits of a centre', 'fact_value', ({ body }) => {
+    body.facts[0]!.value = -1;
+  });
+  await visitRefuses('visits of museums', 'fact_value', ({ body }) => {
+    body.facts[0]!.value = -1;
+  });
+  for (const value of [-101, 1.5, Number.MAX_SAFE_INTEGER + 1])
+    await visitRefuses('visits of a centre', 'fact_value', ({ body }) => {
+      body.facts.find((f) => f.unit === 'percent')!.value = value;
+    });
+});
+
+it('T3 accepts the abbreviated missing visits result alone', async () => {
+  const p = sheet('visits_sheet', {});
+  Object.assign(p.body, { status: 'NO_DATA', caveat_keys: ['missing_input'] });
+  p.entries.push({ status: 'NO_DATA', reason_key: 'missing_input' });
+  p.mount();
+  expect(sheets).toHaveProperty('loadVisits');
+  await expect(sheets.loadVisits('museums')).resolves.toHaveProperty(
+    'payload',
+    null,
+  );
+  p.entries[0]!.reason_key = 'table_form_unknown';
+  await expect(sheets.loadVisits('museums')).rejects.toThrow(/^missing_input$/);
+});
+
+function visitName(
+  row: Fields,
+  language: Language,
+): { text: string; lang?: string; dir?: string } {
+  if (language === 'en') return { text: String(row.name_en) };
+  if (row.name_ar) return { text: String(row.name_ar) };
+  return { text: String(row.name_en), lang: 'en', dir: 'ltr' };
+}
+
+function visitCodes(root: Element) {
+  const card = root.querySelector('.publication') ?? root;
+  const clone = card.cloneNode(true) as Element;
+  clone.querySelectorAll('.market-sources').forEach((el) => el.remove());
+  const cardNames = [...clone.querySelectorAll('[aria-label],[title]')].flatMap(
+    (el) => [el.getAttribute('aria-label'), el.getAttribute('title')],
+  );
+  expect([clone.textContent, ...cardNames].join(' ')).not.toMatch(
+    /_|NO DATA|patient_visits|name_may_continue|venue:visits|health_centres|\bmuseums\b|demand|popularity|capacity|waiting|quality|insurance|الطلب|الشعبية|السعة|الانتظار|الجودة|التأمين/iu,
+  );
+}
+
+for (const language of langs) {
+  const ar = language === 'ar';
+  it.each(visitExamples)(
+    'T4 visits figures, names, units and reasons for %s in ' + language,
+    async (name) => {
+      const { body, rows, payload } = visitSample(name);
+      const listed = payload.venue_key == null;
+      const subject = listed
+        ? (payload.kind as string)
+        : `${payload.kind as string}/${payload.venue_key as string}`;
+      const fetch = await show(recordedVisitCard(name), visitsKey, language, {
+        key: visitsKey,
+        values: {},
+        subject,
+      });
+      expect(panel().querySelector('.publication')).toBeTruthy();
+      expect(requestBodies(fetch)).toEqual(
+        listed
+          ? [['/api/tools/visits_sheet', { kind: payload.kind }]]
+          : [
+              ['/api/tools/visits_sheet', { kind: payload.kind }],
+              [
+                '/api/tools/visits_sheet',
+                { kind: payload.kind, venue_key: payload.venue_key },
+              ],
+            ],
+      );
+      const kinds = [...panel().querySelectorAll('button[data-choice="kind"]')];
+      expect(kinds).toHaveLength(2);
+      const chosen = kinds.find(
+        (b) => b.getAttribute('aria-pressed') === 'true',
+      );
+      expect(chosen?.textContent).toBe(
+        word(
+          language,
+          payload.kind === 'museums' ? 'museums' : 'healthCentres',
+        ),
+      );
+      expect(panel().querySelector('[data-sheet-lead]')?.textContent).toContain(
+        word(
+          language,
+          payload.kind === 'museums' ? 'museumsLead' : 'centresLead',
+        ),
+      );
+      expect(panel().textContent).toContain(word(language, 'visitsNotPeople'));
+      if (listed) {
+        expect(
+          panel().querySelector('[data-record="' + payload.period + '"]'),
+        ).toBeTruthy();
+        const venues = rows.filter((r) => r.kind === 'venue');
+        const shown = venues.slice(0, 5);
+        for (const [i, row] of shown.entries()) {
+          const line = [...panel().querySelectorAll('[data-row="venue"]')][i];
+          expect(line, String(row.venue_key)).toBeTruthy();
+          const named = visitName(row, language);
+          const label = [
+            ...(line?.querySelectorAll('[lang],[dir]') ?? []),
+          ].find((el) => el.textContent === named.text);
+          if (named.lang) {
+            expect(label?.getAttribute('lang')).toBe(named.lang);
+            expect(label?.getAttribute('dir')).toBe(named.dir);
+          }
+          if (row.status === 'OK')
+            expect(
+              line?.querySelector(
+                chips + '[data-fact-id="' + row.fact_id + '"]',
+              ),
+            ).toBeTruthy();
+          else
+            expect(line?.textContent).toContain(
+              word(language, String(row.reason_key)),
+            );
+          if (row.note === 'name_may_continue')
+            expect(line?.textContent).toContain(word(language, 'nameNote'));
+        }
+        if (venues.length > 5) {
+          const rest = panel().querySelector('details[data-history]');
+          expect(rest).toBeTruthy();
+          expect(rest?.hasAttribute('open')).toBe(false);
+        }
+        const figures = venues
+          .filter((r) => r.status === 'OK')
+          .map((r) =>
+            Number(body.facts.find((f) => f.fact_id === r.fact_id)?.value ?? 0),
+          );
+        const total = figures.reduce((a, b) => a + b, 0);
+        expect(panel().textContent).not.toContain(String(total));
+      } else {
+        const years = rows.filter((r) => r.kind === 'year');
+        const newest = [...years].reverse().find((r) => r.status === 'OK')!;
+        const listName =
+          payload.kind === 'museums'
+            ? 'visits of museums'
+            : 'visits of centres';
+        const named = (answers[listName].body.payload.entries as Fields[]).find(
+          (entry) => entry.venue_key === payload.venue_key,
+        );
+        if (named)
+          expect(panel().textContent).toContain(
+            visitName(named, language).text,
+          );
+        const headline = panel().querySelector('[data-headline]')!;
+        expect(
+          headline.querySelector('[data-record="' + newest.period + '"]'),
+        ).toBeTruthy();
+        expect(
+          headline.querySelector(
+            chips + '[data-fact-id="' + newest.fact_id + '"]',
+          ),
+        ).toBeTruthy();
+        const change = row('change')!;
+        for (const value of [change, newest])
+          expect(
+            panel().querySelector(
+              '[data-row="change"] [data-record="' +
+                (value === change
+                  ? rows.find((r) => r.kind === 'change')!.against
+                  : newest.period) +
+                '"]',
+            ) ??
+              change.querySelector(
+                '[data-record="' +
+                  rows.find((r) => r.kind === 'change')!.against +
+                  '"]',
+              ),
+          ).toBeTruthy();
+        const changeRow = rows.find((r) => r.kind === 'change')!;
+        expect(
+          change.querySelector('[data-record="' + changeRow.against + '"]'),
+        ).toBeTruthy();
+        expect(
+          change.querySelector('[data-record="' + changeRow.period + '"]'),
+        ).toBeTruthy();
+        if (changeRow.status === 'NO_DATA')
+          expect(change.textContent).toContain(
+            word(language, String(changeRow.reason_key)),
+          );
+        const history = panel().querySelector('details[data-history]')!;
+        expect(history.hasAttribute('open')).toBe(false);
+        fireEvent.click(history.querySelector('summary')!);
+        for (const gap of rows.filter((r) => r.status === 'NO_DATA')) {
+          const host = gap.kind === 'change' ? panel() : history;
+          expect(host.textContent).toContain(
+            word(language, String(gap.reason_key)),
+          );
+          const line = [
+            ...host.querySelectorAll('[data-record="' + gap.period + '"]'),
+          ];
+          expect(line.length).toBeGreaterThan(0);
+        }
+        expect(history.querySelector('summary')?.textContent).toBe(
+          word(
+            language,
+            payload.kind === 'museums' ? 'visitHistory' : 'visitYears',
+          ),
+        );
+        if (payload.kind === 'health_centres')
+          expect(panel().querySelector('[data-row="month"]')).toBeNull();
+        else
+          expect(
+            history.querySelectorAll('[data-row="month"]').length,
+          ).toBeGreaterThan(0);
+        const missingMonth = rows.find(
+          (r) => r.kind === 'month' && r.reason_key === 'not_published',
+        );
+        if (missingMonth) {
+          expect(history.textContent).toContain(
+            word(language, 'not_published'),
+          );
+          const monthLine = [
+            ...history.querySelectorAll('[data-row="month"]'),
+          ].find((el) =>
+            el.querySelector('[data-record="' + missingMonth.period + '"]'),
+          );
+          expect(monthLine?.querySelector('td')?.textContent?.trim()).toBe(
+            word(language, 'not_published'),
+          );
+        }
+        expect(
+          panel().querySelector('button[data-action="visits-back"]'),
+        ).toBeTruthy();
+        if (rows[0]!.note === 'name_may_continue')
+          expect(panel().textContent).toContain(word(language, 'nameNote'));
+      }
+      const unit =
+        payload.kind === 'museums'
+          ? ar
+            ? 'زائرًا'
+            : 'visitors'
+          : ar
+            ? 'زيارة مريض'
+            : 'patient visits';
+      for (const f of body.facts.filter((fact) => fact.unit === 'count')) {
+        const chip = panel().querySelector(
+          chips + '[data-fact-id="' + f.fact_id + '"]',
+        );
+        if (!chip) continue;
+        expect(chip.getAttribute('data-state'), f.fact_id).toBe('ready');
+        expect(chip.textContent, f.fact_id).toContain(unit);
+        expect(chip.textContent).not.toContain(ar ? 'أشخاص' : 'people');
+        if (payload.kind === 'health_centres')
+          expect(chip.textContent).not.toContain(ar ? 'زائرًا' : 'visitors');
+        else
+          expect(chip.textContent).not.toContain(
+            ar ? 'زيارة مريض' : 'patient visits',
+          );
+      }
+      visitCodes(panel());
+    },
+  );
+
+  it(
+    'T5 a pressed venue opens under its own kind, and the way back keeps the kind in ' +
+      language,
+    async () => {
+      const kind = 'health_centres';
+      const venue_key = answers['visits of a centre'].body.payload
+        .venue_key as string;
+      const fetch = await show(
+        recordedVisitCard('visits of a centre'),
+        visitsKey,
+        language,
+        { key: visitsKey, values: {}, subject: kind },
+      );
+      const listed = (
+        answers['visits of centres'].body.payload.entries as Fields[]
+      ).findIndex((entry) => entry.venue_key === venue_key);
+      const press = async (button: Element | null | undefined) => {
+        expect(button).toBeTruthy();
+        await act(async () => {
+          fireEvent.click(button!);
+        });
+      };
+      await press(panel().querySelectorAll('button.sheet-venue')[listed]);
+      expect(requestBodies(fetch).at(-1)).toEqual([
+        '/api/tools/visits_sheet',
+        { kind, venue_key },
+      ]);
+      await press(panel().querySelector('button[data-action="visits-back"]'));
+      expect(requestBodies(fetch).at(-1)).toEqual([
+        '/api/tools/visits_sheet',
+        { kind },
+      ]);
+      expect(panel().querySelectorAll('button.sheet-venue')).not.toHaveLength(
+        0,
+      );
+    },
+  );
+
+  it(
+    'T5 asks one kind, a venue key only with its kind, and treats a foreign subject as none in ' +
+      language,
+    async () => {
+      const museums = recorded(answers['visits of museums']);
+      const fetch = await show(museums, visitsKey, language, {
+        key: visitsKey,
+        values: {},
+      });
+      expect(requestBodies(fetch)).toEqual([
+        ['/api/tools/visits_sheet', { kind: 'museums' }],
+      ]);
+      cleanup();
+      startOver();
+      const clinic = recorded(answers['visits of centres']);
+      const medical = await show(clinic, visitsKey, language, {
+        key: visitsKey,
+        values: { business: 'clinic' },
+      });
+      expect(requestBodies(medical)).toEqual([
+        ['/api/tools/visits_sheet', { kind: 'health_centres' }],
+      ]);
+      cleanup();
+      startOver();
+      const one = recordedVisitCard('visits of a centre');
+      const venue = await show(one, visitsKey, language, {
+        key: visitsKey,
+        values: {},
+        subject: 'health_centres/venue:visits_phcc:2',
+      });
+      expect(requestBodies(venue)).toEqual([
+        ['/api/tools/visits_sheet', { kind: 'health_centres' }],
+        [
+          '/api/tools/visits_sheet',
+          { kind: 'health_centres', venue_key: 'venue:visits_phcc:2' },
+        ],
+      ]);
+      cleanup();
+      startOver();
+      const foreign = recorded(answers['visits of museums']);
+      const other = await show(foreign, visitsKey, language, {
+        key: visitsKey,
+        values: {},
+        subject: 'SYN-museum-3',
+      });
+      expect(requestBodies(other)).toEqual([
+        ['/api/tools/visits_sheet', { kind: 'museums' }],
+      ]);
+      expect(JSON.stringify(requestBodies(other))).not.toContain('SYN-');
+      cleanup();
+      startOver();
+      for (const subject of [
+        'museums/venue:visits_phcc:2',
+        'museums/venue:visits_museum:03',
+        'venue:visits_museum:3',
+      ]) {
+        const mixed = await show(
+          recorded(answers['visits of museums']),
+          visitsKey,
+          language,
+          { key: visitsKey, values: {}, subject },
+        );
+        expect(requestBodies(mixed), subject).toEqual([
+          ['/api/tools/visits_sheet', { kind: 'museums' }],
+        ]);
+        cleanup();
+        startOver();
+      }
+      const otherKind = recordedVisitCard('visits of a noted museum');
+      const mismatch = await show(otherKind, visitsKey, language, {
+        key: visitsKey,
+        values: {},
+        subject: 'museums/venue:visits_museum:3',
+      });
+      expect(requestBodies(mismatch)).toEqual([
+        ['/api/tools/visits_sheet', { kind: 'museums' }],
+        [
+          '/api/tools/visits_sheet',
+          { kind: 'museums', venue_key: 'venue:visits_museum:3' },
+        ],
+      ]);
+      expect(JSON.stringify(requestBodies(mismatch))).not.toContain(
+        'visits_phcc',
+      );
     },
   );
 }

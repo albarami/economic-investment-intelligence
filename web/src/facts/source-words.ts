@@ -80,6 +80,8 @@ const methods: Readonly<Record<string, Method>> = {
   size_establishments_share: 'pick.method.surveySiteShare',
   size_employees_share: 'pick.method.surveyEmployeeShare',
   size_employees_per_establishment: 'pick.method.surveyMean',
+  venue_visits: 'pick.method.patientVisits',
+  venue_visits_change: 'pick.method.patientVisitsChange',
   facilities: 'pick.method.published_figure',
   hotel_adr: 'pick.method.published_figure',
   hotel_occupancy: 'pick.method.published_figure',
@@ -99,7 +101,7 @@ export function allocationMethod(metric: string): Method {
 }
 
 export function methodOf(
-  { binding: { metricKey, fact }, lineage }: Ready,
+  { binding: { metricKey, fact, qualifiers }, lineage }: Ready,
   conversion = false,
   layer?: string,
 ): Method | undefined {
@@ -121,6 +123,16 @@ export function methodOf(
   if (lineage.methodKey === 'zone_electricity') return 'pick.method.power';
   if (lineage.methodKey && lineage.methodKey !== 'published_figure')
     return `pick.method.${lineage.methodKey}`;
+  if (metricKey === 'venue_visits' || metricKey === 'venue_visits_change') {
+    const visitors = qualifiers?.indicator === 'visitors';
+    if (metricKey === 'venue_visits')
+      return visitors
+        ? 'pick.method.museumVisitors'
+        : 'pick.method.patientVisits';
+    return visitors
+      ? 'pick.method.museumVisitorsChange'
+      : 'pick.method.patientVisitsChange';
+  }
   if (Object.hasOwn(methods, metricKey)) return methods[metricKey];
   return undefined;
 }

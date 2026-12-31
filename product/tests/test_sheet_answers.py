@@ -19,6 +19,16 @@ from product.tests.transit_reads_support import (
     t1_counts,
     transit_rows,
 )
+from product.tests.visit_reads_support import (
+    VisitStore,
+    centre,
+    museum,
+    museum_year,
+    t1_centres,
+)
+from product.tests.visit_reads_support import (
+    store_with as visit_store,
+)
 
 from eii_product.api.release import _source_pages, lineage_answer
 from eii_product.api.results import make_answer
@@ -36,6 +46,11 @@ CASES = (
     "transit of a mode",
     "sizes of a pair",
     "marked transit",
+    "visits of centres",
+    "visits of museums",
+    "visits of a centre",
+    "visits of a museum with gaps",
+    "visits of a noted museum",
 )
 # Invented releases whose fact IDs avoid runs of eight or eleven digits.
 RELEASES = {
@@ -46,6 +61,12 @@ RELEASES = {
     "business_size_sheet": "e015",
     "transit of a mode": "e005",
     "marked transit": "e009",
+    "visits of centres": "e021",
+    "visits of museums": "e022",
+    "visits of a centre": "e023",
+    "visits of a museum with gaps": "e024",
+    "visits of a noted museum": "e025",
+    "visits_sheet": "e021",
 }
 CALL_ID = "aaaaaaaa-aaaa-4aaa-aaaa-aaaaaaaaaaaa"
 
@@ -56,12 +77,44 @@ def _marked():
     return store_with(transit_rows(counts, flagged=frozenset({(LAST, "bus")})))
 
 
+def _gapped_museum():
+    """One museum: a year without rows, and a later year missing one month."""
+    rows = [
+        *museum_year(9, "2020", 10),
+        *museum_year(9, "2021", 10),
+        *museum_year(9, "2023", [10] * 11 + [None]),
+        *museum_year(9, "2024", 10),
+        *t1_centres(),
+    ]
+    return visit_store(rows)
+
+
+VISITS = {
+    "visits of centres": (VisitStore, {"kind": "health_centres"}),
+    "visits of museums": (VisitStore, {"kind": "museums"}),
+    "visits of a centre": (
+        VisitStore,
+        {"kind": "health_centres", "venue_key": centre(2)},
+    ),
+    "visits of a museum with gaps": (
+        _gapped_museum,
+        {"kind": "museums", "venue_key": museum(9)},
+    ),
+    "visits of a noted museum": (
+        VisitStore,
+        {"kind": "museums", "venue_key": museum(3)},
+    ),
+}
+
+
 def _answer(name):
-    make, tool, args = (
-        (_marked, "transit_sheet", {"mode": "bus"})
-        if name == "marked transit"
-        else ANSWERS[name]
-    )
+    if name in VISITS:
+        make, args = VISITS[name]
+        tool = "visits_sheet"
+    elif name == "marked transit":
+        make, tool, args = _marked, "transit_sheet", {"mode": "bus"}
+    else:
+        make, tool, args = ANSWERS[name]
     store = BothStore() if tool == "pay_sheet" else make()
     # These invented publication titles, like the real card's, are reader text.
     for source in store.tables["source_registry"]:
@@ -69,6 +122,10 @@ def _answer(name):
             source["title"] = "SYN monthly public transport users"
         if source["source_id"] == "sec_hr_size":
             source["title"] = "SYN survey of hotels and restaurants"
+        if source["source_id"] == "visits_phcc":
+            source["title"] = "SYN annual patient visits of health centres"
+        if source["source_id"] == "visits_museum":
+            source["title"] = "SYN monthly visitors of museums"
     store.release_id = RELEASES.get(name, RELEASES[tool]) * 16
     for row in store.tables["release_manifest"]:
         row["release_id"] = store.release_id
@@ -125,6 +182,39 @@ def test_opening_has_the_same_restaurant_choice_and_reader_credits():
     for key in (SIZE_SOURCE, TRANSIT_SOURCE):
         assert key not in sources[key]["title"]
         assert key not in sources[key]["publisher"]
+
+
+def test_visit_examples_hold_lists_gaps_and_the_name_note():
+    answers = json.loads(FIXTURE.read_text(encoding="utf-8"))
+    wanted = {
+        "visits of centres",
+        "visits of museums",
+        "visits of a centre",
+        "visits of a museum with gaps",
+        "visits of a noted museum",
+    }
+    assert wanted <= set(answers)
+    centres = answers["visits of centres"]["body"]["payload"]
+    museums = answers["visits of museums"]["body"]["payload"]
+    assert centres["kind"] == "health_centres" and centres["venue_key"] is None
+    assert museums["kind"] == "museums" and museums["venue_key"] is None
+    assert {row["kind"] for row in centres["entries"]} == {"venue"}
+    assert {row["kind"] for row in museums["entries"]} == {"venue"}
+    one = answers["visits of a centre"]["body"]["payload"]
+    assert one["venue_key"] == centre(2)
+    assert {row["kind"] for row in one["entries"]} == {"year", "change"}
+    gaps = answers["visits of a museum with gaps"]["body"]["payload"]["entries"]
+    years = {row["period"]: row for row in gaps if row["kind"] == "year"}
+    months = {row["period"]: row for row in gaps if row["kind"] == "month"}
+    assert years["2022"]["status"] == "NO_DATA"
+    assert years["2022"]["reason_key"] == "not_published"
+    assert years["2023"]["status"] == "NO_DATA"
+    assert years["2023"]["reason_key"] == "period_incomplete"
+    assert months["2023-12"]["status"] == "NO_DATA"
+    assert months["2023-12"]["reason_key"] == "not_published"
+    noted = answers["visits of a noted museum"]["body"]["payload"]["entries"]
+    assert noted and all(row["note"] == "name_may_continue" for row in noted)
+    assert all(row["name_ar"] is None for row in museums["entries"])
 
 
 def test_sheet_answers_match_the_page_fixture():

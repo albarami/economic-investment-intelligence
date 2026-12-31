@@ -51,6 +51,7 @@ class ExportWebCatalogue(unittest.TestCase):
         }
         self.assertEqual(reads.get("transit_users"), "tool:transit_sheet")
         self.assertEqual(reads.get("activity_profile"), "tool:business_size_sheet")
+        self.assertEqual(reads.get("venue_visits"), "tool:visits_sheet")
 
     def test_refusal_writes_nothing(self) -> None:
         """An unknown catalogue key exits non-zero and leaves no file."""

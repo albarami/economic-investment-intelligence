@@ -58,6 +58,14 @@ const readers = {
   'transit of a mode': () => sheets.loadRiders('metro'),
   'marked transit': () => sheets.loadRiders('bus'),
   'sizes of a pair': () => sheets.loadSizes('561'),
+  'visits of centres': () => sheets.loadVisits('health_centres'),
+  'visits of museums': () => sheets.loadVisits('museums'),
+  'visits of a centre': () =>
+    sheets.loadVisits('health_centres', 'venue:visits_phcc:2'),
+  'visits of a museum with gaps': () =>
+    sheets.loadVisits('museums', 'venue:visits_museum:9'),
+  'visits of a noted museum': () =>
+    sheets.loadVisits('museums', 'venue:visits_museum:3'),
 };
 
 it.each(Object.keys(answers) as Case[])(
@@ -68,6 +76,8 @@ it.each(Object.keys(answers) as Case[])(
       expect(sheets).toHaveProperty('loadRiders');
     if (answer.body.tool === 'business_size_sheet')
       expect(sheets).toHaveProperty('loadSizes');
+    if (answer.body.tool === 'visits_sheet')
+      expect(sheets).toHaveProperty('loadVisits');
     mount(answer);
     // FactRegistry only exposes lookup. Count its inputs without replacing it.
     const create = vi.spyOn(registries, 'createRegistry');

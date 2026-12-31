@@ -46,9 +46,10 @@ const example = makeSource({
 const version = 'internal-version';
 const record = 'fea-invented-record';
 const outlineMethod = 'invented.boundary';
-function figure(metric: string, source = example) {
+function figure(metric: string, source = example, indicator?: string) {
   const input = completeInput();
   input.facts[0]!.metricKey = metric;
+  if (indicator) input.facts[0]!.qualifiers = { indicator, period: '2024' };
   input.sources = [source];
   Object.assign(input.lineages[0]!, {
     methodVersion: version,
@@ -1309,6 +1310,45 @@ describe.each(['en', 'ar'] as const)('source language %s', (language) => {
       text(language, 'pick.method.published_figure'),
     );
   });
+  it.each([
+    [
+      'venue_visits',
+      'patient_visits',
+      ['patient visits', 'health centre', 'year'],
+      ['زيارات المرضى', 'مركز صحي', 'السنة'],
+    ],
+    [
+      'venue_visits',
+      'visitors',
+      ['visitors', 'museum', 'twelve', 'month'],
+      ['الزوار', 'المتحف', 'اثني عشر', 'شهر'],
+    ],
+    [
+      'venue_visits_change',
+      'patient_visits',
+      ['relative change', 'year before', 'patient visits'],
+      ['التغير المئوي', 'السنة السابقة', 'زيارات المرضى'],
+    ],
+    [
+      'venue_visits_change',
+      'visitors',
+      ['relative change', 'year before', 'visitors'],
+      ['التغير المئوي', 'السنة السابقة', 'الزوار'],
+    ],
+  ] as const)(
+    'T9 explains %s for %s in its source panel',
+    (metric, indicator, enWords, arWords) => {
+      const method = drawer(
+        language,
+        figure(metric, example, indicator),
+      ).querySelector('[data-part="method-words"]')?.textContent;
+      for (const word of ar ? arWords : enWords)
+        expect(method ?? '', metric + indicator).toContain(word);
+      expect(method).not.toContain(
+        text(language, 'pick.method.published_figure'),
+      );
+    },
+  );
   it('distinguishes one municipality from Qatar for residents', () => {
     const input = figure('residents_count');
     const fact = input.facts[0]!.fact;

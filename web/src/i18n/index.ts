@@ -105,6 +105,7 @@ export function unitLabel(
   language: Language,
   unit: string,
   metricKey: string,
+  indicator?: string,
 ): string | null {
   // Their row names what is counted before the figure.
   if (
@@ -112,6 +113,11 @@ export function unitLabel(
     (metricKey === 'active_count' || metricKey === 'facilities')
   )
     return null;
+  if (unit === 'count' && metricKey === 'venue_visits') {
+    if (indicator === 'patient_visits')
+      return text(language, 'unit.patientVisits');
+    if (indicator === 'visitors') return text(language, 'unit.visitors');
+  }
   if (unit === 'count' && Object.hasOwn(COUNT_UNITS, metricKey))
     return text(language, COUNT_UNITS[metricKey] as StringKey);
   if (unit === 'ratio' && metricKey === 'size_employees_per_establishment')

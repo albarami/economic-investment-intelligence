@@ -127,6 +127,10 @@
     "pick.method.surveyEmployees": "The survey counts employees in each size group. We add the groups for the activity’s annual total.",
     "pick.method.surveySiteShare": "We divide the group’s establishments by all establishments in the same activity and year.",
     "pick.method.surveyEmployeeShare": "We divide the group’s employees by all employees in the same activity and year.",
-    "pick.method.surveyMean": "We divide the total number of employees by the number of establishments in the same activity and year."
+    "pick.method.surveyMean": "We divide the total number of employees by the number of establishments in the same activity and year.",
+    "pick.method.patientVisits": "The publisher counts patient visits at each health centre for the year.",
+    "pick.method.museumVisitors": "The publisher counts visitors at each museum or exhibition by month. A year is the sum of its twelve published months.",
+    "pick.method.patientVisitsChange": "We show the relative change in patient visits from the year before, using that earlier count as the base.",
+    "pick.method.museumVisitorsChange": "We show the relative change in visitors from the year before, using that earlier count as the base."
   }
 }

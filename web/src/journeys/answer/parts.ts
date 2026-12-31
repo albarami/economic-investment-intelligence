@@ -16,6 +16,7 @@ import { ResidentsPart } from './market/Residents';
 import { PayPart } from './market/Pay';
 import { RidersPart } from './market/Riders';
 import { SizesPart } from './market/Sizes';
+import { VisitsPart } from './market/Visits';
 import { DistrictChoices, placeParts } from './places';
 import { SentencePart } from './SentencePart';
 
@@ -51,6 +52,7 @@ export const PARTS: PartTable = {
   national_pay: { room: 'sheet', needs: [], Part: PayPart },
   transit_users: { room: 'sheet', needs: [], Part: RidersPart },
   activity_profile: { room: 'sheet', needs: [], Part: SizesPart },
+  venue_visits: { room: 'sheet', needs: [], Part: VisitsPart },
   ...MAPS,
 };
 

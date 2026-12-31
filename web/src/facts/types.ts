@@ -149,6 +149,9 @@ export interface FactBinding {
     height_source?: string;
     /** The one centre or station of a distance of the pressed spot. */
     feature_key?: string;
+    /** What a visits figure counts, and the period of its entry. */
+    indicator?: string;
+    period?: string;
   }>;
   rangeLowId?: string;
   rangeHighId?: string;

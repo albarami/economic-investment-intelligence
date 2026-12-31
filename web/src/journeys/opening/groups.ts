@@ -27,6 +27,7 @@ export const groups = [
       'events',
       'people_by_hour',
       'visitor_markets',
+      'venue_visits',
     ],
   ],
   [
@@ -110,6 +111,7 @@ export const groups = [
       'place_ranking',
       'site_check',
       'health_cover',
+      'venue_visits',
       'own_file',
       'shared_reach',
       'places_nearby',

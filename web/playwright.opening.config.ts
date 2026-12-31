@@ -12,6 +12,7 @@ export default defineConfig({
     'audit/sideways.spec.ts',
     'audit/choose-name.spec.ts',
     'audit/riders-sizes.spec.ts',
+    'audit/visits.spec.ts',
   ],
   fullyParallel: false,
   workers: 1,
