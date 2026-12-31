@@ -339,7 +339,14 @@ def test_the_latest_year_before_the_given_one():
         f"{GUESTS} {NIGHTS}",
         f"{NIGHTS}{GUESTS}",
         f"{NIGHTS} {GUESTS}",
+        f"{GUESTS}\t{NIGHTS}",
+        f"{NIGHTS}\n\n{GUESTS}",
+        f"{GUESTS}\u00a0 {NIGHTS}",
+        f"{GUESTS} / {NIGHTS}.",
+        f"{GUESTS}, {NIGHTS}, {GUESTS}",
+        " ".join(GUESTS),
         "   ",
+        "-- / --",
     ],
 )
 def test_the_definition(words):
@@ -347,6 +354,13 @@ def test_the_definition(words):
         visitor_stay(
             stay_files(), (), reviewed(labels(definition=definition(words=words)))
         )
+
+
+def test_the_labels_with_one_more_word_reach_the_second_reader():
+    """The program refuses bare labels; whether words say enough is read by a maker."""
+    words = f"{NIGHTS} of all {GUESTS} in the month"
+    value = labels(definition=definition(words=words))
+    assert visitor_stay(stay_files(), (), reviewed(value)) == Fraction(5, 2)
 
 
 def _drop(field, nested=False):
@@ -521,7 +535,8 @@ def test_the_years_accept_a_settled_difference():
     assert visitor_stay(stay_files(), (), reviewed(span)) == Fraction(5, 2)
 
 
-def test_one_parse_of_one_body(monkeypatch):
+def test_check_and_method_read_the_same_checked_bytes(monkeypatch):
+    """The check and the method each read the rows once, from the same bytes."""
     parsed = []
     real_rows = stay_length._rows
     real_json = stay_length.json_body
@@ -548,6 +563,7 @@ def test_one_parse_of_one_body(monkeypatch):
     assert visitor_stay(files, (), reviewed()) == Fraction(5, 2)
     bodies = {body for _, body in parsed}
     assert bodies == {anchor.payload}
+    assert [kind for kind, _ in parsed].count("rows") == 2
 
 
 def test_closed_codes():

@@ -80,21 +80,21 @@ def _calendar(value: object) -> None:
     date.fromisoformat(value)
 
 
+def _letters(text: str) -> str:
+    return "".join(sign for sign in text.casefold() if sign.isalnum())
+
+
 def _definition(value: object, guests: str, nights: str) -> None:
     if type(value) is not dict or set(value) != _DEFINITION_FIELDS:
         raise ValueError
     words = value["words"]
-    if type(words) is not str or not words.strip():
+    if type(words) is not str:
         raise ValueError
-    folded = words.strip().casefold()
-    labels = {guests.strip().casefold(), nights.strip().casefold()}
-    first, second = guests.strip(), nights.strip()
-    joined = {
-        (a + between + b).casefold()
-        for a, b in ((first, second), (second, first))
-        for between in ("", " ")
-    }
-    if folded in labels | joined:
+    # The labels alone define nothing, in any order and with any signs between.
+    rest = _letters(words)
+    for label in sorted((_letters(guests), _letters(nights)), key=len, reverse=True):
+        rest = rest.replace(label, "")
+    if not rest:
         raise ValueError
     page = _whole(value["page"])
     if page < 1:
