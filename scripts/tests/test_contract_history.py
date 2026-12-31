@@ -463,6 +463,18 @@ def test_the_request_after_a_new_text_passes(tmp_path: Path) -> None:
     assert check.judge(tmp_path, case.candidate, later)[:2] == (0, ())
 
 
+def test_a_new_text_names_the_base_it_is_judged_against(tmp_path: Path) -> None:
+    """An older commit without the text is a real commit, but not this base."""
+    history = cases.History(tmp_path)
+    absent = {name: body for name, body in cases.start().items() if name != cases.TEXT}
+    older = history.commit(absent, "no text yet")
+    base = history.commit({**absent, "other.txt": b"invented"}, "still no text")
+    files = listed({**absent, cases.TEXT: cases.NEW_BYTES}, cases.new_text_entry(older))
+    candidate = history.commit(files, "the new text")
+    code, lines, _count = check.judge(tmp_path, base, candidate)
+    assert code == 1 and "new_text_other_base" in reasons(lines)
+
+
 def test_a_new_text_that_a_person_calls_major_refuses(tmp_path: Path) -> None:
     case = cases.new_semantics(tmp_path, "good")
     called = tuple(replace(entry, kind="major") for entry in case.entries)
