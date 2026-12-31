@@ -5,6 +5,11 @@ from eii_custodian.publicdata.fetch.registry import Entry
 from eii_custodian.publicdata.series.year_figures import summer_rider_ratio
 from eii_custodian.worldgen.calibration.computed import ComputedRow
 from eii_custodian.worldgen.calibration.hotel_figures import mean_hotel_occupancy
+from eii_custodian.worldgen.calibration.hotel_shares import (
+    MUNICIPALITY_CODES,
+    UNIT,
+    hotel_share_by_municipality,
+)
 from eii_custodian.worldgen.calibration.manifest import PublicAnchor
 
 
@@ -108,6 +113,19 @@ PUBLIC_ENTRIES: tuple[ComputedRow, ...] = (
         ("S15",),
         "July and August monthly mean per annual monthly mean",
         "number",
+        False,
+    ),
+    # Still needs COMPUTED, a manifest declaration and a bound reviewed list
+    # before any generator may read this figure. COMPUTED stays empty.
+    ComputedRow(
+        "mob.visitor_share_by_municipality",
+        "municipal_hotel_shares",
+        "v1",
+        hotel_share_by_municipality,
+        ("hotels_muni",),
+        ("S39",),
+        UNIT,
+        ("municipality_code", MUNICIPALITY_CODES),
         False,
     ),
 )

@@ -24,6 +24,7 @@ from eii_custodian.worldgen.computed_run import run_computed
 from eii_custodian.worldgen.sealed import canonical
 
 KEYS = ("mob.hotel_occupancy", "mob.summer_discretionary_proxy")
+READY = (*KEYS, "mob.visitor_share_by_municipality")
 SOURCES = ("hotel_segment", "transit_monthly")
 MARKS = ("S36", "S15")
 UNITS = (
@@ -61,22 +62,33 @@ def manifest_for(index):
 def test_closed_rows():
     rows = public_entries.PUBLIC_ENTRIES
     assert type(rows) is tuple
-    assert tuple(row.key for row in rows) == KEYS
+    assert tuple(row.key for row in rows) == READY
     assert tuple(row.computed_by for row in rows) == (
         "mean_hotel_occupancy",
         "summer_rider_ratio",
+        "municipal_hotel_shares",
     )
     assert tuple(row.function for row in rows) == (
         public_entries.hotel_occupancy,
         public_entries.summer_discretionary_proxy,
+        public_entries.hotel_share_by_municipality,
     )
-    for index, row in enumerate(rows):
+    for index, row in enumerate(rows[:2]):
         assert row.version == "v1"
         assert row.source_keys == (SOURCES[index],)
         assert row.source_ids == (MARKS[index],)
         assert row.unit == UNITS[index]
         assert row.result == "number"
         assert row.needs_complete_years is False
+    share = rows[2]
+    assert share.version == "v1"
+    assert share.source_keys == ("hotels_muni",)
+    assert share.source_ids == ("S39",)
+    assert share.unit == (
+        "share of facilities (hotels and hotel apartments), not rooms or guests"
+    )
+    assert share.result[0] == "municipality_code"
+    assert share.needs_complete_years is False
 
 
 @pytest.mark.parametrize("index", [0, 1])
