@@ -270,6 +270,9 @@ def make_fixture(tmp: str | Path) -> Fixture:
         (root / folder).mkdir(parents=True)
     for name in (PROBE_REL, CHECK_REL):
         shutil.copyfile(ROOT / name, root / name)
+    for relative, _destination in tables.WORLD_PUBLIC_FILES:
+        (root / relative).parent.mkdir(parents=True, exist_ok=True)
+        shutil.copyfile(ROOT / relative, root / relative)
     channel = ROOT / "scripts" / "sandbox_inside" / "world_channel.py"
     if channel.is_file():
         shutil.copyfile(

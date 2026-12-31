@@ -30,9 +30,13 @@ from collections.abc import Mapping, Sequence
 from dataclasses import dataclass
 from itertools import pairwise
 from pathlib import Path
+from typing import TYPE_CHECKING
 
 import extension_tree
 import sandbox_profiles as tables
+
+if TYPE_CHECKING:
+    import register_places
 
 ROOT = Path(__file__).resolve().parents[1]
 BWRAP_PREFIX = "bwrap: "
@@ -326,12 +330,17 @@ def check_profile(profile: tables.Profile, layout: Layout) -> None:
 
 
 def mount_sources(
-    profile: tables.Profile, layout: Layout, interpreter: Interpreter
+    profile: tables.Profile,
+    layout: Layout,
+    interpreter: Interpreter,
+    *,
+    world_tables: bool = False,
 ) -> list[tuple[Path, bool]]:
     """List every host path that becomes a mount source, in mount order.
 
     Returns:
-        ``(path, is_folder)`` pairs; only the scenario is a file.
+        ``(path, is_folder)`` pairs; the scenario, the imagery and the public
+        files that stand beside the world tables are files.
     """
     found = [(Path(folder), True) for folder in tables.SYSTEM_READ_ONLY]
     found += [(interpreter.real, True), (interpreter.venv, True)]
@@ -340,6 +349,11 @@ def mount_sources(
     if profile.scenario and layout.scenario is not None:
         found.append((layout.scenario, False))
     found += [(path, False) for path, _ in layout.imagery]
+    if world_tables:
+        found += [
+            (layout.code_root / relative, False)
+            for relative, _ in tables.WORLD_PUBLIC_FILES
+        ]
     found.append((layout.vault, True))
     if profile.staging and layout.staging is not None:
         found.append((layout.staging, True))
@@ -451,7 +465,11 @@ def _open_extensions(folder: Path, root: int) -> dict[Path, int]:
 
 
 def open_sources(
-    profile: tables.Profile, layout: Layout, interpreter: Interpreter
+    profile: tables.Profile,
+    layout: Layout,
+    interpreter: Interpreter,
+    *,
+    world_tables: bool = False,
 ) -> dict[Path, int]:
     """Check a layout against a profile and open every mount source once.
 
@@ -468,6 +486,8 @@ def open_sources(
         profile: The profile.
         layout: The host folders.
         interpreter: The interpreter folders.
+        world_tables: The run gets the world tables; it then sees the public
+            files that they are compared with.
 
     Returns:
         Each bound path with its open descriptor, in mount order (the keys of
@@ -481,7 +501,7 @@ def open_sources(
             the extension folder is not as pinned; nothing stays open then.
     """
     check_profile(profile, layout)
-    sources = mount_sources(profile, layout, interpreter)
+    sources = mount_sources(profile, layout, interpreter, world_tables=world_tables)
     for path, _ in sources:
         if not path.is_absolute():
             raise SandboxError(
@@ -546,6 +566,8 @@ def build_argv(
     *,
     world_members: Mapping[str, int] | None = None,
     world_channels: Mapping[str, int] | None = None,
+    register_members: Mapping[str, int] | None = None,
+    register_step: str | None = None,
 ) -> list[str]:
     """Build the bubblewrap command line (pure; touches no file).
 
@@ -618,7 +640,7 @@ def build_argv(
         )
     members = dict(world_members or {})
     channels = dict(world_channels or {})
-    if members or channels:
+    if members or (channels and register_step != "snapshot"):
         if profile.name != tables.WORLD_OPERATION:
             from world_inputs import WorldInputError
 
@@ -629,6 +651,17 @@ def build_argv(
             if descriptor is None:
                 continue
             argv += [tables.READ_ONLY_BIND, str(descriptor), place]
+        if tables.WORLD_TABLE_ROLE in members:
+            for relative, destination in tables.WORLD_PUBLIC_FILES:
+                argv += bind(
+                    tables.READ_ONLY_BIND, layout.code_root / relative, destination
+                )
+    if register_members:
+        import register_places
+
+        argv += register_places.register_argv(
+            profile.name, register_step, register_members
+        )
     argv += bind(tables.WRITABLE_BIND, layout.vault, str(layout.vault))
     if profile.staging and layout.staging is not None:
         argv += bind(tables.WRITABLE_BIND, layout.staging, str(layout.staging))
@@ -1116,6 +1149,8 @@ def run_in_sandbox(
     venv: Path | None = None,
     world_members: Mapping[str, int] | None = None,
     world_channels: Mapping[str, int] | None = None,
+    register_inputs: register_places.Opened | None = None,
+    register_step: str | None = None,
 ) -> SandboxResult:
     """Run a command inside a profile and return what it did.
 
@@ -1152,6 +1187,18 @@ def run_in_sandbox(
     own lines cannot be told from the program's (no status descriptor is used).
     """
     profile = profile_named(profile_name)
+    register_members: Mapping[str, int] = {}
+    if register_inputs is not None:
+        import register_places
+
+        # The first step checks for a second route but inherits no register fd.
+        register_places.register_argv(
+            profile_name,
+            "second" if register_step == "first" else register_step,
+            register_inputs.members,
+        )
+        if register_step != "first":
+            register_members = register_inputs.members
     if not os.access(tables.BWRAP, os.X_OK):
         raise SandboxError(
             f"bubblewrap is not installed at {tables.BWRAP}: install the distribution package bubblewrap",
@@ -1164,18 +1211,37 @@ def run_in_sandbox(
         from world_inputs import WorldInputError
 
         raise WorldInputError("WORLD_INPUT_OPERATION")
-    descriptors = open_sources(profile, layout, interpreter)
+    descriptors = open_sources(
+        profile, layout, interpreter, world_tables=tables.WORLD_TABLE_ROLE in members
+    )
     try:
-        argv = build_argv(
-            profile,
-            layout,
-            interpreter,
-            command,
-            descriptors,
-            world_members=members,
-            world_channels=channels,
+        if register_inputs is not None:
+            register_inputs.check_aliases(descriptors)
+        if register_inputs is None:
+            argv = build_argv(
+                profile,
+                layout,
+                interpreter,
+                command,
+                descriptors,
+                world_members=members,
+                world_channels=channels,
+            )
+        else:
+            argv = build_argv(
+                profile,
+                layout,
+                interpreter,
+                command,
+                descriptors,
+                world_members=members,
+                world_channels=channels,
+                register_members=register_members,
+                register_step=register_step,
+            )
+        extra = tuple(
+            sorted({*members.values(), *channels.values(), *register_members.values()})
         )
-        extra = tuple(sorted({*members.values(), *channels.values()}))
         return _start(
             profile,
             argv,

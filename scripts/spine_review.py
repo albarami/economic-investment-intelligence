@@ -30,6 +30,11 @@ from eii_custodian.publicdata.review.activity import (
     write_queue_csv,
     write_review_csv,
 )
+from eii_custodian.publicdata.review.activity_names import (
+    NAMES_FILE,
+    NamesError,
+    admit_batch_english_names,
+)
 from spine_refusals import derived_audit_seed as derived_audit_seed
 from spine_refusals import previous_refusals
 from spine_triage_io import (
@@ -468,6 +473,7 @@ def assemble_audited_review(
     makers, decisions = read_makers(
         root, maker_record, frozen["preparer_maker"], context, signed, refusals
     )
+    _require_english_names(context, Path(frozen["review"]), signed)
     drawn = read_object(root, draw)
     expected_draw = draw_record(evidence, decisions, makers, refusals)
     if drawn.get("seed") != expected_draw["seed"]:
@@ -529,6 +535,21 @@ def assemble_audited_review(
     return publish(context, run_id, files)
 
 
+def _require_english_names(
+    context: Context, review: Path, rows: tuple[ReviewRow, ...]
+) -> None:
+    """Each signed code has a reviewed English name, asked before a file is written."""
+    try:
+        admit_batch_english_names(
+            contained(context.root, review.with_name(NAMES_FILE)),
+            tuple(row.code for row in context.inputs.spine.rows),
+            tuple(row.label_en for row in context.inputs.classes),
+            tuple(row.code for row in rows if row.reviewed_by_role.strip() != ""),
+        )
+    except NamesError as error:
+        raise Refusal(error.detail) from error
+
+
 def verify_candidate(
     root: Path, context: Context, frozen: dict[str, Any], review: Path
 ) -> ActivityInputs:
@@ -552,6 +573,7 @@ def verify_candidate(
         finalise_spine(inputs.spine)
     except SpineError as error:
         raise Refusal("mandatory_review_missing") from error
+    _require_english_names(context, Path(frozen["review"]), read_review_csv(review))
     return inputs
 
 

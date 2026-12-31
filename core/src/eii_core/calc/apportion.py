@@ -215,6 +215,16 @@ def _half_up(total: Fraction) -> int:
     return (2 * total.numerator + total.denominator) // (2 * total.denominator)
 
 
+def _down(total: Fraction) -> int:
+    """The low end of a range: never above the exact sum (C18)."""
+    return total.numerator // total.denominator
+
+
+def _up(total: Fraction) -> int:
+    """The high end of a range: never below the exact sum (C18)."""
+    return -(-total.numerator // total.denominator)
+
+
 def apportion(
     rows: tuple[Row, ...], area_shape: str, weight: Weight = AREA_WEIGHT
 ) -> Result:
@@ -266,7 +276,7 @@ def apportion(
     )
     low = high = None
     if first.metric == "presence_count":
-        low = _half_up(
+        low = _down(
             sum(
                 (
                     Fraction(r.low) * w
@@ -276,7 +286,7 @@ def apportion(
                 Fraction(0),
             )
         )
-        high = _half_up(
+        high = _up(
             sum(
                 (
                     Fraction(r.high) * w

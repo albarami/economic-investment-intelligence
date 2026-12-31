@@ -76,6 +76,30 @@ WORLD_FURTHER_ROLES = ("nationality_mix", "gender_mix", "salary_spread")
 WORLD_FIXED_NAMES = frozenset(
     {"declared_format.json", "companies.csv", "workforce.csv"}
 )
+# The public files that the world tables are compared with. Each is bound by itself
+# from the code root, and only in a run that gets the tables (``WORLD_TABLE_ROLE``).
+WORLD_TABLE_ROLE = "companies"
+WORLD_PUBLIC_FILES = (
+    (
+        "custodian/worldgen/calibration/worker_groups.csv",
+        "/world-public/worker_groups.csv",
+    ),
+    ("custodian/worldgen/isic_rev4.toml", "/world-public/isic_rev4.toml"),
+)
+
+# Decision 0323: each register object has one fixed read-only destination.
+REGISTER_MOUNT_ROLES = (
+    ("bundle_manifest", "/register/bundle/manifest.json"),
+    ("bundle_company", "/register/bundle/tables/pub_register_company.parquet"),
+    ("bundle_snapshot", "/register/bundle/tables/pub_register_snapshot.parquet"),
+    ("pin", "/register/register.pin.json"),
+    ("activity_map", "/register/activity_map.json"),
+    ("snapshot_manifest", "/register/snapshot/feed_manifest.json"),
+    ("snapshot_coverage", "/register/snapshot/coverage.json"),
+    ("snapshot_entity", "/register/snapshot/legal_entity.csv"),
+    ("snapshot_establishment", "/register/snapshot/establishment.csv"),
+    ("snapshot_activity", "/register/snapshot/establishment_activity.csv"),
+)
 
 
 @dataclass(frozen=True)

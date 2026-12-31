@@ -87,7 +87,7 @@ def census_rows(
             value = Decimal(str(record["value"]))
         except InvalidOperation as exc:
             raise FrameError(f"{entry.source_id}: census value") from exc
-        if not value.is_finite():
+        if not value.is_finite() or value < 0:
             raise FrameError(f"{entry.source_id}: census value")
         row = {key: record[key] for key in fields}
         if geography:

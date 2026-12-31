@@ -134,3 +134,15 @@ fragments:
     kind: headline
     template_en: "The electricity figure for the opening screen is unavailable in this release."
     template_ar: "مؤشر الكهرباء في شاشة البداية غير متاح في هذا الإصدار."
+  - fragment_key: work_outside_private_sector
+    kind: headline
+    template_en: "People who work outside the private sector are kept in their home zone during working hours. The published sources used here do not locate these jobs. Their trips to and from work are missing. So areas with many homes can look too full in working hours, and areas with many such jobs too empty."
+    template_ar: "يُبقى الأشخاص الذين يعملون خارج القطاع الخاص في منطقة سكنهم خلال ساعات العمل. المصادر المنشورة المستخدمة هنا لا تحدد مواقع هذه الوظائف. لا تتضمن الأرقام أي رحلة من رحلاتهم إلى العمل أو منه. لذلك قد تبدو المناطق ذات المساكن الكثيرة ممتلئة أكثر مما ينبغي في ساعات العمل، والمناطق ذات الوظائف الكثيرة من هذا النوع فارغة أكثر مما ينبغي."
+  - fragment_key: weekday_profile
+    kind: headline
+    template_en: "The weekday profile covers Sunday to Thursday. It does not tell Thursday evening apart."
+    template_ar: "يغطي نمط أيام الأسبوع من الأحد إلى الخميس. وهو لا يميّز مساء الخميس."
+  - fragment_key: typical_day_season
+    kind: headline
+    template_en: "A typical day of the season, not of a named month."
+    template_ar: "يوم معتاد من الموسم، لا من شهر واحد بعينه."

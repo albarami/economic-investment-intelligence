@@ -9,6 +9,7 @@ import subprocess
 import sys
 import tempfile
 import time
+import traceback
 import unittest
 from collections.abc import Callable
 from pathlib import Path
@@ -1123,3 +1124,233 @@ class MountRules(unittest.TestCase):
             self.assertEqual(
                 str(caught.exception), "EII_CALIBRATION_TABLE: WORLD_INPUT_MEMBER"
             )
+
+
+INVENTED_WORD = "INVENTED-PRIVATE-WORD"
+PREFIX_STEP = r"""
+import sys
+print(%r, file=sys.stderr, flush=True)
+raise SystemExit(1)
+"""
+TIMEOUT_STEP = r"""
+import sys
+import time
+print(%r, flush=True)
+print(%r, file=sys.stderr, flush=True)
+time.sleep(30)
+"""
+PASSED_TWICE_STEP = r"""
+import sys
+from pathlib import Path
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+import world_channel
+world_channel.answer(b"passedpassed")
+"""
+BEHIND_STEP = r"""
+import json
+import os
+import sys
+from pathlib import Path
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+import world_channel
+raw = world_channel.declaration(None)
+digest = __import__("hashlib").sha256(raw).hexdigest()
+members = json.loads(raw.decode("utf-8")).get("members", [])
+payload = json.dumps({"digest": digest, "members": members}, separators=(",", ":")).encode()
+os.write(world_channel.WORLD_CHANNEL_OUT, payload + b"x")
+os.close(world_channel.WORLD_CHANNEL_OUT)
+"""
+TWO_STEP_TWO = r"""
+import os
+import sys
+from pathlib import Path
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+import world_channel
+world_channel.handed_digest()
+os.write(world_channel.WORLD_CHANNEL_OUT, b"passed")
+os.write(world_channel.WORLD_CHANNEL_OUT, b"passed")
+os.close(world_channel.WORLD_CHANNEL_OUT)
+"""
+
+
+def _held_text(error: BaseException) -> str:
+    """Collect every place a step's output could hide on an error."""
+    parts = [
+        str(error),
+        repr(error),
+        repr(error.args),
+        repr(getattr(error, "__dict__", {})),
+        "".join(traceback.format_exception(error)),
+    ]
+    if error.__cause__ is not None:
+        parts.append(_held_text(error.__cause__))
+    if error.__context__ is not None:
+        parts.append(_held_text(error.__context__))
+        nested = error.__context__.__context__
+        if nested is not None:
+            parts.append(_held_text(nested))
+        parts.extend(
+            [
+                repr(getattr(error.__context__, "output", None)),
+                repr(getattr(error.__context__, "stderr", None)),
+                repr(getattr(error.__context__, "stdout", None)),
+            ]
+        )
+    return "\n".join(parts)
+
+
+class WorldDoorFaults(unittest.TestCase):
+    """The four door faults and the named negative cases, on invented bytes."""
+
+    @classmethod
+    def setUpClass(cls) -> None:
+        support.require_environment(cls)
+
+    def _set(
+        self,
+        tmp: str,
+        name: str,
+        members: list[list[str]],
+        extra: dict[str, bytes] | None = None,
+    ) -> tuple[support.Fixture, Path]:
+        fx = support.make_fixture(tmp)
+        folder = Path(tmp).resolve() / name
+        _write_set(folder, _decl(members), extra=extra)
+        return fx, folder
+
+    def _run_named(
+        self,
+        fx: support.Fixture,
+        folder: Path,
+        one: str,
+        two: str,
+        timeout: float,
+    ) -> world_inputs.WorldStepsResult:
+        step_one, step_two = _install_steps(fx, one, two)
+        return world_inputs.run_world_steps(
+            "build-world",
+            {tables.WORLD_SETTING: str(folder)},
+            fx.layout("build-world"),
+            step_one,
+            step_two,
+            timeout,
+        )
+
+    def test_f1_step_output_stays_out_of_every_error_place(self) -> None:
+        members = [["companies", "companies.csv"], ["workforce", "workforce.csv"]]
+        prefixes = ("bwrap: ", "sandbox supervisor: ")
+        with tempfile.TemporaryDirectory() as tmp:
+            fx, folder = self._set(tmp, "set-f1", members)
+            for step in (1, 2):
+                for prefix in prefixes:
+                    with self.subTest(step=step, prefix=prefix):
+                        one = (
+                            PREFIX_STEP % (prefix + INVENTED_WORD)
+                            if step == 1
+                            else STEP_ONE
+                        )
+                        two = (
+                            PREFIX_STEP % (prefix + INVENTED_WORD)
+                            if step == 2
+                            else STEP_TWO
+                        )
+                        with self.assertRaises(launch.SandboxSetupError) as caught:
+                            self._run_named(fx, folder, one, two, 30.0)
+                        blob = _held_text(caught.exception)
+                        self.assertNotIn(INVENTED_WORD, blob)
+                        self.assertIsNone(caught.exception.__cause__)
+                        self.assertIsNone(caught.exception.__context__)
+                        self.assertIsInstance(
+                            caught.exception, launch.SandboxSetupError
+                        )
+                with self.subTest(step=step, prefix="time"):
+                    one = (
+                        TIMEOUT_STEP % (INVENTED_WORD, INVENTED_WORD)
+                        if step == 1
+                        else STEP_ONE
+                    )
+                    two = (
+                        TIMEOUT_STEP % (INVENTED_WORD, INVENTED_WORD)
+                        if step == 2
+                        else STEP_TWO
+                    )
+                    with self.assertRaises(launch.SandboxTimeout) as timed:
+                        self._run_named(fx, folder, one, two, 3.0)
+                    blob = _held_text(timed.exception)
+                    self.assertNotIn(INVENTED_WORD, blob)
+                    self.assertIsNone(timed.exception.__cause__)
+                    self.assertIsNone(timed.exception.__context__)
+                    self.assertIsInstance(timed.exception, launch.SandboxTimeout)
+
+    def test_f4_a_permitted_name_with_passed_twice_is_read(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            fx, folder = self._set(
+                tmp,
+                "set-f4-name",
+                [
+                    ["companies", "companies.csv"],
+                    ["workforce", "workforce.csv"],
+                    ["salary_spread", "invented_passed_passed.csv"],
+                ],
+                extra={"invented_passed_passed.csv": b"invented-salary\n"},
+            )
+            result = self._run_named(fx, folder, STEP_ONE, STEP_TWO, 30.0)
+            self.assertEqual(result.code, "passed")
+
+    def test_f4_two_answers_and_a_tail_are_refused_in_both_steps(self) -> None:
+        members = [["companies", "companies.csv"], ["workforce", "workforce.csv"]]
+        with tempfile.TemporaryDirectory() as tmp:
+            fx, folder = self._set(tmp, "set-f4-refuse", members)
+            cases = (
+                ("twice-one", WRONG_ANSWER, STEP_TWO, ("twice",)),
+                ("behind-one", BEHIND_STEP, STEP_TWO, ()),
+                ("passedpassed", STEP_ONE, PASSED_TWICE_STEP, ()),
+                ("twice-two", STEP_ONE, TWO_STEP_TWO, ()),
+            )
+            for label, one, two, extra in cases:
+                with self.subTest(label=label):
+                    if extra:
+                        inside = fx.root / "scripts" / "sandbox_inside"
+                        (inside / "world_step_one.py").write_text(one, encoding="utf-8")
+                        (inside / "world_step_two.py").write_text(two, encoding="utf-8")
+                        vault = str(fx.root / "data" / "vault" / "b1")
+                        step_one = launch.python_command(
+                            str(inside / "world_step_one.py"),
+                            vault,
+                            extra[0],
+                            str(tables.WORLD_CHANNEL_OUT),
+                        )
+                        step_two = launch.python_command(
+                            str(inside / "world_step_two.py"), vault
+                        )
+                        with self.assertRaises(world_inputs.WorldAnswerError) as caught:
+                            world_inputs.run_world_steps(
+                                "build-world",
+                                {tables.WORLD_SETTING: str(folder)},
+                                fx.layout("build-world"),
+                                step_one,
+                                step_two,
+                                30.0,
+                            )
+                    else:
+                        with self.assertRaises(world_inputs.WorldAnswerError) as caught:
+                            self._run_named(fx, folder, one, two, 30.0)
+                    self.assertEqual(str(caught.exception), world_inputs.ANSWER_REFUSED)
+
+    def test_c3_declared_salary_spread_absent_is_member(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            fx, folder = self._set(
+                tmp,
+                "set-c3-salary",
+                [
+                    ["companies", "companies.csv"],
+                    ["workforce", "workforce.csv"],
+                    ["salary_spread", "invented_salary.csv"],
+                ],
+            )
+            with self.assertRaises(world_inputs.WorldInputError) as caught:
+                self._run_named(fx, folder, STEP_ONE, STEP_TWO, 30.0)
+            self.assertEqual(
+                str(caught.exception), "EII_CALIBRATION_TABLE: WORLD_INPUT_MEMBER"
+            )
+            self.assertEqual(caught.exception.code, "WORLD_INPUT_MEMBER")

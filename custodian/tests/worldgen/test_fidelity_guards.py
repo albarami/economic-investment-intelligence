@@ -13,6 +13,9 @@ from custodian.tests.test_calibration_fit import cell, declaration
 from custodian.tests.test_calibration_fit_gender import admitted, binding
 from custodian.tests.test_calibration_fit_guards import CHECKS, public_anchor
 from custodian.tests.test_mobility_declarations import context
+from custodian.tests.test_mobility_year_declarations import (
+    municipal_input as municipal_input,
+)
 from custodian.tests.worldgen.sealed_world_helpers import canonical, digest
 from custodian.tests.worldgen.test_sealed_world_fidelity import history
 from custodian.tests.worldgen.test_sealed_world_manifest import anchor
@@ -25,6 +28,12 @@ from eii_custodian.mobility.cache_admission import (
     WeatherSource,
 )
 from eii_custodian.mobility.declarations import declare_movement_gender_split
+from eii_custodian.mobility.year_declarations import (
+    HealthPresenceDeclaration,
+    MunicipalShareDeclaration,
+    VisitorMonthDeclaration,
+    declare_municipal_shares,
+)
 from eii_custodian.worldgen import fidelity
 from eii_custodian.worldgen.calibration import fit
 from eii_custodian.worldgen.calibration.manifest import ManifestError, PublicAnchor
@@ -208,6 +217,12 @@ def test_drawn_private_values_leave_identical_outputs(tmp_path, capsys, caplog):
     check()
 
 
+def _written(kind, **numbers):
+    """Any declaration will do here: the seal reads what is written, not its sense."""
+    words = {f.name: "syn" for f in fields(kind)}
+    return kind(**{**words, "digests": ("a" * 64,), **numbers})
+
+
 def _declarations(further):
     weather = WeatherSource(
         "syn", "syn", "syn", "2025-01-01", "c" * 64, "syn", "weather_openmeteo"
@@ -229,13 +244,29 @@ def _declarations(further):
         hourly_shape_weather=hourly,
         employment_gender=binding(further),
         weather_snapshot_sha256=weather.sha256,
+        visitor_months=_written(VisitorMonthDeclaration, years=(1, 2, 3), year=4),
+        health_presence=_written(HealthPresenceDeclaration, zone_count=1),
+        visitor_municipal_shares=_written(
+            MunicipalShareDeclaration, municipality_count=1
+        ),
     )
 
 
 @pytest.mark.parametrize("when", ["before", "during"])
 @pytest.mark.parametrize(
     "change",
-    ["spec", "shares", "movement", "hourly", "gender", "weather", "roster"],
+    [
+        "spec",
+        "shares",
+        "movement",
+        "hourly",
+        "gender",
+        "weather",
+        "roster",
+        "visitors",
+        "health",
+        "municipal",
+    ],
 )
 def test_seal_before_and_after_candidate(tmp_path, when, change):
     root = tmp_path / "repo"
@@ -251,6 +282,9 @@ def test_seal_before_and_after_candidate(tmp_path, when, change):
         "gender": (plan.employment_gender, "period", "late"),
         "weather": (plan, "weather_snapshot_sha256", "d" * 64),
         "roster": (plan, "roster", plan.roster[::-1]),
+        "visitors": (plan.visitor_months, "method", "late"),
+        "health": (plan.health_presence, "population", "late"),
+        "municipal": (plan.visitor_municipal_shares, "denominator", "late"),
     }
 
     def alter():
@@ -271,6 +305,9 @@ def test_seal_before_and_after_candidate(tmp_path, when, change):
             hourly_shape_weather=plan.hourly_shape_weather,
             public_cache_identity=plan.hourly_shape_weather.public_cache_identity,
             further=further,
+            visitor_months=plan.visitor_months,
+            health_presence=plan.health_presence,
+            visitor_municipal_shares=plan.visitor_municipal_shares,
         )
 
     if when == "before":
@@ -532,6 +569,73 @@ def test_weather_pin_alone_changes_the_seal(tmp_path):
 
     with pytest.raises(SealedWorldError, match=r"^SPEC_CHANGED$"):
         _run(root, frozen, candidate, tmp_path / "out.json")
+    assert list(tmp_path.iterdir()) == [root]
+
+
+@pytest.mark.parametrize("fixed", [False, True])
+def test_municipal_declaration_stays_a_gap_in_every_report(
+    tmp_path, municipal_input, fixed
+):
+    root = tmp_path / "repo"
+    _, head = history(root)
+    declaration = declare_municipal_shares(*municipal_input, "2024")
+    frozen = fidelity.prepare_fidelity(
+        root, head, (), visitor_municipal_shares=declaration
+    )
+    entry = next(row for row in frozen.plan.roster if row.check_id == "F20")
+    handed = (
+        (fit.FixedEvidence("F20", (F(1),), (F(1),), declaration=entry),)
+        if fixed
+        else ()
+    )
+    output = tmp_path / "fit.json"
+    summary = _run(
+        root,
+        frozen,
+        lambda: fit.FitInputs(visitor_municipal_shares=declaration, fixed=handed),
+        output,
+    )
+    assert [row for row in summary.gaps if row.check_id == "F20"] == [
+        fit.FitGapRow("F20", "MISSING_INPUT")
+    ]
+    document = json.loads(output.read_bytes())
+    scorecard = json.loads(output.with_suffix(".fidelity.json").read_bytes())
+    assert scorecard["fit"] == document
+    expected = {"check_id": "F20", "gap_reason": "MISSING_INPUT"}
+    assert expected in document["gaps"]
+    assert "F20" not in {row["check_id"] for row in document["checks"]}
+    assert [
+        row for row in scorecard["scorecard"]["calibration"] if row["check_id"] == "F20"
+    ] == [expected]
+    assert "F20: gap (MISSING_INPUT)" in output.with_suffix(".proof.txt").read_text()
+
+
+@pytest.mark.parametrize("when", ["before", "during"])
+def test_municipal_seal_refuses_change_with_valid_candidate(
+    tmp_path, municipal_input, when
+):
+    root = tmp_path / "repo"
+    _, head = history(root)
+    declaration = declare_municipal_shares(*municipal_input, "2024")
+    frozen = fidelity.prepare_fidelity(
+        root, head, (), visitor_municipal_shares=declaration
+    )
+    calls = []
+
+    def alter():
+        object.__setattr__(declaration, "denominator", "late")
+
+    def candidate():
+        calls.append("candidate")
+        if when == "during":
+            alter()
+        return fit.FitInputs(visitor_municipal_shares=declaration)
+
+    if when == "before":
+        alter()
+    with pytest.raises(SealedWorldError, match=r"^SPEC_CHANGED$"):
+        _run(root, frozen, candidate, tmp_path / "out.json")
+    assert calls == ([] if when == "before" else ["candidate"])
     assert list(tmp_path.iterdir()) == [root]
 
 

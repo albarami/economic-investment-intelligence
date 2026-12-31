@@ -51,6 +51,12 @@ REQUIRED = {
         "test_step_output_streams_are_thrown_away",
         "test_absent_declaration_and_absent_first_table",
     ),
+    "test_sandbox_mounts.WorldDoorFaults": (
+        "test_c3_declared_salary_spread_absent_is_member",
+        "test_f1_step_output_stays_out_of_every_error_place",
+        "test_f4_a_permitted_name_with_passed_twice_is_read",
+        "test_f4_two_answers_and_a_tail_are_refused_in_both_steps",
+    ),
     "test_sandbox_loading.LoadingRules": (
         "test_load_offline_read_only_in_both_profiles",
         "test_signature_check_stays_on",
@@ -59,6 +65,100 @@ REQUIRED = {
         "test_namespace_creation_refused_is_reported",
         "test_extension_files_are_the_checked_objects",
     ),
+}
+# Marked test functions of ``scripts/tests``, by module: the parameter names of each
+# function, in brackets as pytest reports them; empty for a function without any.
+REQUIRED_FUNCTIONS: dict[str, dict[str, tuple[str, ...]]] = {
+    "test_world_steps": {
+        "test_declare_entry_point": (),
+        "test_confirm_entry_point": (),
+        "test_only_one_plain_closed_word_of_an_error_is_answered": (
+            "declare-list",
+            "declare-other_text",
+            "declare-two_words",
+            "declare-unknown_word",
+            "declare-no_word",
+            "confirm-list",
+            "confirm-other_text",
+            "confirm-two_words",
+            "confirm-unknown_word",
+            "confirm-no_word",
+        ),
+        "test_good_set": (),
+        "test_undated_words": (),
+        "test_the_signed_words_of_the_repository_pass": (),
+        "test_gender_not_drawn": (
+            "False",
+            "True",
+        ),
+        "test_mix_refusals": (
+            "total-unmapped_category",
+            "subtotal-unmapped_category",
+            "rest-unmapped_category",
+            "unknown-unmapped_category",
+            "overlap-unmapped_category",
+            "no_qatari-unmapped_category",
+            "two_qatari-unmapped_category",
+            "below-FIT_OUT_OF_TOLERANCE",
+            "above-FIT_OUT_OF_TOLERANCE",
+            "duplicate-one_row_per_cell",
+            "dimension-unmapped_category",
+            "row_period-mismatched_period",
+        ),
+        "test_exact_tolerance": (
+            "58",
+            "62",
+        ),
+        "test_missing_metadata": (
+            "period",
+            "population",
+        ),
+        "test_first_shape": (
+            "[]-declared_format_shape",
+            "{}-declared_format_shape",
+            "{-declared_format_shape",
+        ),
+        "test_missing_digest": (),
+        "test_member_digest": (),
+        "test_declaration_digest": (),
+        "test_first_cannot_open_a_table": (),
+        "test_observed_grant_before_table_open": (
+            "missing",
+            "extra",
+        ),
+        "test_public_files_are_read_only_and_private_shadow_hidden": (),
+        "test_unknown_failure_is_silent": (
+            "unknown_code",
+            "other_class",
+        ),
+        "test_second_codes_not_admitted_for_first": (),
+        "test_grid_is_read_from_the_cache_and_no_other_place_opens": (),
+        "test_scratch_stays_empty": (),
+        "test_observed_public_places": (
+            "missing",
+            "extra",
+            "extra_real_file",
+        ),
+        "test_mix_must_be_declared": (),
+    },
+    "test_register_places": {
+        "test_real_listing_and_erofs": (
+            "bundle",
+            "snapshot",
+        ),
+        "test_swapped_source_is_not_mounted": (),
+        "test_world_steps_first_has_nothing_second_has_complete_set": (),
+        "test_snapshot_later_step_only_snapshot_and_private_digest": (),
+        "test_later_step_refuses_writable_snapshot_parent": (),
+        "test_inside_load_bundle_faults": (
+            "none-passed",
+            "manifest-register_bundle_pin",
+            "table-register_bundle_table",
+            "missing_cell-frame_hash_mismatch",
+            "changed_cell-frame_hash_mismatch",
+            "extra_cell-frame_hash_mismatch",
+        ),
+    },
 }
 # Marked test functions outside ``scripts/tests``, by the full dotted path of
 # their module; test_sandbox_prove.py compares it with every tracked test file.
@@ -73,13 +173,21 @@ Case = tuple[str, str, str]
 
 def required_cases() -> frozenset[tuple[str, str]]:
     """Return the required test cases as ``(class name, test name)`` pairs."""
-    return frozenset(
+    methods = {
         (MODULE_PREFIX + owner, name)
         for owner, names in REQUIRED.items()
         for name in names
-    ) | frozenset(
+    }
+    functions = {
+        (MODULE_PREFIX + module, name + suffix)
+        for module, cases in REQUIRED_FUNCTIONS.items()
+        for name, given in cases.items()
+        for suffix in ([f"[{case}]" for case in given] or [""])
+    }
+    elsewhere = {
         (owner, name) for owner, names in REQUIRED_ELSEWHERE.items() for name in names
-    )
+    }
+    return frozenset(methods | functions | elsewhere)
 
 
 def read_cases(text: str) -> list[Case]:

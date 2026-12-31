@@ -8,25 +8,39 @@ and a closed code, nothing else.
 from __future__ import annotations
 
 import errno
+import fcntl
 import json
 import os
 import re
-import shutil
+import secrets
 import stat
 import tempfile
 from collections.abc import Mapping, Sequence
+from contextlib import suppress
 from dataclasses import dataclass, replace
 from pathlib import Path
-from typing import NoReturn
+from typing import TYPE_CHECKING, NoReturn
 
 import sandbox_launch as launch
 import sandbox_profiles as tables
+
+if TYPE_CHECKING:
+    import register_places
 
 SETTING = tables.WORLD_SETTING
 WORLD_OPERATION = tables.WORLD_OPERATION
 ANSWER_LIMIT = 4096
 ANSWER_REFUSED = "the world step answer is not accepted"
 STEP_ONE_WROTE = "the first world step wrote into its folder"
+STEP_SETUP_FAILED = "the world step could not enter the sandbox"
+STEP_TIMED_OUT = "the world step ran past its time limit"
+STEP_SANDBOX_FAILED = "the world step did not start"
+SCRATCH_LEFT = "the first world step's folder was not removed"
+CHANNEL_BUSY = "world channel descriptors are in use"
+CHANNEL_FLOOR = max(tables.WORLD_CHANNEL_OUT, tables.WORLD_CHANNEL_IN) + 1
+SCRATCH_OPEN = os.O_RDONLY | os.O_DIRECTORY | os.O_NOFOLLOW | os.O_CLOEXEC
+SCRATCH_PATH = os.O_PATH | os.O_DIRECTORY | os.O_NOFOLLOW | os.O_CLOEXEC
+OWNER_RIGHTS = stat.S_IRWXU
 CLOSED_CODES = (
     "missing_declared_format",
     "missing_sha256",
@@ -35,6 +49,35 @@ CLOSED_CODES = (
     "declared_format_minimum",
     "declared_format_unit",
     "digest",
+)
+SECOND_STEP_CODES = (
+    *CLOSED_CODES,
+    "readable",
+    "columns_known",
+    "columns_present",
+    "no_identifying_column",
+    "rows_complete",
+    "whole_numbers",
+    "amounts",
+    "minimums",
+    "codes",
+    "one_row_per_cell",
+    "pooled_band_requires_pooled_activity",
+    "workforce_no_payroll",
+    "overlapping_cells",
+    "salary_rounding",
+    "missing_classification",
+    "shares",
+    "missing_further_entry",
+    "undeclared_table",
+    "sandbox_refused",
+    "unmapped_category",
+    "MISSING_TOLERANCE",
+    "FIT_OUT_OF_TOLERANCE",
+    "mismatched_period",
+    "mismatched_population",
+    "unsupported_coverage",
+    "step_failed",
 )
 NAME_PATTERN = re.compile(r"^[A-Za-z0-9._-]+\.csv$")
 DIGEST_PATTERN = re.compile(r"^[0-9a-f]{64}$")
@@ -147,6 +190,32 @@ def _close_quietly(descriptor: int) -> None:
             return
 
 
+def _hold_apart(descriptor: int) -> int:
+    """Move a descriptor off the two fixed channel numbers and close the first."""
+    if descriptor not in (tables.WORLD_CHANNEL_OUT, tables.WORLD_CHANNEL_IN):
+        return descriptor
+    try:
+        moved = fcntl.fcntl(descriptor, fcntl.F_DUPFD_CLOEXEC, CHANNEL_FLOOR)
+    except OSError:
+        _close_quietly(descriptor)
+        raise
+    try:
+        os.close(descriptor)
+    except OSError:
+        # Linux gives the number free also when a close fails: never close it again.
+        _close_quietly(moved)
+        raise
+    return moved
+
+
+def _target_held(target: int) -> bool:
+    try:
+        os.fstat(target)
+    except OSError:
+        return False
+    return True
+
+
 def _readable(status: os.stat_result) -> bool:
     mode = status.st_mode
     if status.st_uid == os.geteuid():
@@ -205,7 +274,7 @@ def _open_folder(folder: Path) -> tuple[int, os.stat_result]:
     if stat.S_ISLNK(status.st_mode) or not stat.S_ISDIR(status.st_mode):
         _close_quietly(descriptor)
         _refuse("WORLD_INPUT_SETTING")
-    return descriptor, status
+    return _hold_apart(descriptor), status
 
 
 def _open_member(
@@ -245,7 +314,7 @@ def _open_member(
         _close_quietly(descriptor)
     if problem is not None:
         _refuse(problem)
-    return descriptor
+    return _hold_apart(descriptor)
 
 
 def _pairs_hook(pairs: list[tuple[str, object]]) -> dict[str, object]:
@@ -270,10 +339,7 @@ def _read_channel(descriptor: int) -> bytes:
         chunks.append(piece)
     if not chunks:
         raise WorldAnswerError
-    payload = b"".join(chunks)
-    if payload.count(b"{") > 1 or payload.count(b"passed") > 1:
-        raise WorldAnswerError
-    return payload
+    return b"".join(chunks)
 
 
 def _write_channel(descriptor: int, payload: bytes) -> None:
@@ -339,7 +405,7 @@ def _parse_step_two(payload: bytes) -> str:
     except UnicodeDecodeError:
         # Raised below, outside this handler: the caught error holds the answer.
         text = ""
-    if text == "passed" or text in CLOSED_CODES:
+    if text == "passed" or text in SECOND_STEP_CODES:
         return text
     raise WorldAnswerError
 
@@ -368,6 +434,8 @@ class _End:
 
 def _bind_channel(end: _End, target: int) -> None:
     source = end.number
+    if _target_held(target) and source != target:
+        raise launch.SandboxError(CHANNEL_BUSY)
     if source != target:
         os.dup2(source, target, inheritable=True)
         # The fixed number is owned from here; the source is closed once.
@@ -377,26 +445,158 @@ def _bind_channel(end: _End, target: int) -> None:
         os.set_inheritable(target, True)
 
 
-def _folder_empty(folder: Path) -> bool:
+def _folder_empty(scratch_fd: int) -> bool:
+    """Look through the descriptor, which reads the folder whatever its rights are."""
     try:
-        next(folder.iterdir())
-    except StopIteration:
-        return True
+        return os.listdir(scratch_fd) == []
     except OSError:
         return False
-    return False
 
 
-def _remove_scratch(scratch: Path) -> None:
+def _is_folder(parent: int, name: str) -> bool:
+    """Say whether a name is a real folder, and give its owner the rights back."""
+    try:
+        held = os.open(name, SCRATCH_PATH, dir_fd=parent)
+    except NotADirectoryError:
+        return False
+    try:
+        # The link of the descriptor names the opened folder and nothing else.
+        os.chmod(DESCRIPTOR_LINK.format(held), OWNER_RIGHTS)
+    finally:
+        _close_quietly(held)
+    return True
+
+
+def _wipe_opened(top: int) -> None:
+    """Empty one opened folder by names below it. A link is never followed.
+
+    A folder inside a folder is lifted to the top before it is opened, so a
+    deep nest costs neither a call nor a descriptor for each of its levels.
+    """
+    os.fchmod(top, OWNER_RIGHTS)
+    while names := os.listdir(top):
+        for name in names:
+            if not _is_folder(top, name):
+                os.unlink(name, dir_fd=top)
+                continue
+            try:
+                child = os.open(name, SCRATCH_OPEN, dir_fd=top)
+            except NotADirectoryError:
+                continue
+            try:
+                _lift_folders(child, top)
+            finally:
+                _close_quietly(child)
+            with suppress(NotADirectoryError):
+                os.rmdir(name, dir_fd=top)
+
+
+def _lift_folders(folder: int, top: int) -> None:
+    """Move the folders of a folder to the top and take everything else away."""
+    for name in os.listdir(folder):
+        if _is_folder(folder, name):
+            # No name that a step could have chosen before.
+            lifted = secrets.token_hex(16)
+            os.rename(name, lifted, src_dir_fd=folder, dst_dir_fd=top)
+        else:
+            os.unlink(name, dir_fd=folder)
+
+
+def _remove_scratch(scratch: Path, scratch_fd: int) -> None:
     """Remove the first step's folder whole. No name in it reaches an error."""
-    for parent, folders, _files in os.walk(scratch):
-        for name in folders:
-            place = os.path.join(parent, name)
-            if not os.path.islink(place):
-                os.chmod(place, stat.S_IRWXU)
-    shutil.rmtree(scratch, ignore_errors=True)
-    if os.path.lexists(scratch):
-        raise launch.SandboxError("the first world step's folder was not removed")
+    failed = False
+    try:
+        if scratch_fd >= 0:
+            _wipe_opened(scratch_fd)
+    except Exception:
+        failed = True
+    _close_quietly(scratch_fd)
+    try:
+        os.rmdir(scratch)
+    except OSError:
+        failed = True
+    if failed or os.path.lexists(scratch):
+        raise launch.SandboxError(SCRATCH_LEFT)
+
+
+def _open_scratch(scratch: Path) -> int:
+    descriptor = os.open(scratch, SCRATCH_OPEN)
+    return _hold_apart(descriptor)
+
+
+def _held_pipe() -> tuple[int, int]:
+    # An end that could not be moved is closed already; only the other one is left.
+    reader, writer = os.pipe()
+    try:
+        reader = _hold_apart(reader)
+    except OSError:
+        _close_quietly(writer)
+        raise
+    try:
+        writer = _hold_apart(writer)
+    except OSError:
+        _close_quietly(reader)
+        raise
+    return reader, writer
+
+
+def _run_world_step(
+    layout: launch.Layout,
+    command: Sequence[str],
+    timeout: float,
+    world_members: Mapping[str, int],
+    world_channels: Mapping[str, int],
+    *,
+    register_inputs: register_places.Opened | None = None,
+    register_step: str | None = None,
+) -> launch.SandboxResult:
+    """Run one private step and keep no output of it on a failure.
+
+    A failure keeps its class and its closed cause. Everything else of it is
+    left behind, so the new error is raised outside the handler.
+    """
+    failed = (launch.SandboxError, STEP_SANDBOX_FAILED)
+    cause = launch.SandboxError.cause
+    problem = None
+    try:
+        # Keep the existing call unchanged when no register setting was supplied.
+        if register_inputs is not None:
+            return launch.run_in_sandbox(
+                "build-world",
+                layout,
+                command,
+                timeout=timeout,
+                world_members=world_members,
+                world_channels=world_channels,
+                register_inputs=register_inputs,
+                register_step=register_step,
+            )
+        return launch.run_in_sandbox(
+            "build-world",
+            layout,
+            command,
+            timeout=timeout,
+            world_members=world_members,
+            world_channels=world_channels,
+        )
+    except WorldInputError as error:
+        # Without register files the answer stays the closed sentence of a step.
+        if register_inputs is not None:
+            problem = error.code
+    except launch.SandboxSetupError as error:
+        failed, cause = (launch.SandboxSetupError, STEP_SETUP_FAILED), error.cause
+    except launch.SandboxTimeout as error:
+        failed, cause = (launch.SandboxTimeout, STEP_TIMED_OUT), error.cause
+    except launch.SandboxError as error:
+        cause = error.cause
+    except Exception:
+        pass
+    if problem is not None:
+        from register_places import _refuse as refuse_register
+
+        refuse_register(problem)
+    kind, sentence = failed
+    raise kind(sentence, cause=cause)
 
 
 def run_world_steps(
@@ -406,6 +606,8 @@ def run_world_steps(
     step_one: Sequence[str],
     step_two: Sequence[str],
     timeout: float,
+    *,
+    reviewed_pin_fd: int | None = None,
 ) -> WorldStepsResult:
     """Admit the set and run the two sandboxed steps.
 
@@ -426,11 +628,20 @@ def run_world_steps(
     """
     folder = admit(operation, environ)
     if _channel_busy():
-        raise launch.SandboxError("world channel descriptors are in use")
+        raise launch.SandboxError(CHANNEL_BUSY)
     opened: dict[str, int] = {}
     folder_fd = -1
+    scratch_fd = -1
+    register_inputs = None
     scratch = Path(tempfile.mkdtemp(prefix="invented-world-step-"))
     try:
+        scratch_fd = _open_scratch(scratch)
+        import register_places
+
+        if register_places.SETTING in environ:
+            register_inputs = register_places.open_bundle(
+                operation, environ, layout, reviewed_pin_fd
+            )
         folder_fd, folder_status = _open_folder(folder)
         seen: set[tuple[int, int]] = set()
         declaration = _open_member(
@@ -447,25 +658,24 @@ def run_world_steps(
         opened["declaration"] = declaration
         out_r, out_w = _End(), _End()
         try:
-            out_r.number, out_w.number = os.pipe()
+            out_r.number, out_w.number = _held_pipe()
             _bind_channel(out_w, tables.WORLD_CHANNEL_OUT)
             step_layout = replace(layout, vault=scratch)
-            ended = launch.run_in_sandbox(
-                "build-world",
+            ended = _run_world_step(
                 step_layout,
                 step_one,
-                timeout=timeout,
-                world_members={"declaration": declaration},
-                world_channels={
-                    "out": tables.WORLD_CHANNEL_OUT,
-                },
+                timeout,
+                {"declaration": declaration},
+                {"out": tables.WORLD_CHANNEL_OUT},
+                register_inputs=register_inputs,
+                register_step="first",
             )
             _close_quietly(out_w.give_up())
             payload = _read_channel(out_r.number)
         finally:
             _close_quietly(out_r.give_up())
             _close_quietly(out_w.give_up())
-        if not _folder_empty(scratch):
+        if not _folder_empty(scratch_fd):
             raise WorldInputError(STEP_ONE_WROTE) from None
         parsed = _parse_step_one(payload)
         if isinstance(parsed[0], str) and parsed[0] in CLOSED_CODES and not parsed[1]:
@@ -501,22 +711,23 @@ def run_world_steps(
                 gender_drawn = True
         in_r, in_w, out_r, out_w = _End(), _End(), _End(), _End()
         try:
-            in_r.number, in_w.number = os.pipe()
-            out_r.number, out_w.number = os.pipe()
+            in_r.number, in_w.number = _held_pipe()
+            out_r.number, out_w.number = _held_pipe()
             _write_channel(in_w.number, digest.encode("ascii"))
             os.close(in_w.give_up())
             _bind_channel(in_r, tables.WORLD_CHANNEL_IN)
             _bind_channel(out_w, tables.WORLD_CHANNEL_OUT)
-            ended = launch.run_in_sandbox(
-                "build-world",
+            ended = _run_world_step(
                 layout,
                 step_two,
-                timeout=timeout,
-                world_members=dict(opened),
-                world_channels={
+                timeout,
+                dict(opened),
+                {
                     "in": tables.WORLD_CHANNEL_IN,
                     "out": tables.WORLD_CHANNEL_OUT,
                 },
+                register_inputs=register_inputs,
+                register_step="second",
             )
             _close_quietly(out_w.give_up())
             _close_quietly(in_r.give_up())
@@ -530,7 +741,9 @@ def run_world_steps(
             raise WorldAnswerError
         return WorldStepsResult(answer, gender_drawn)
     finally:
+        if register_inputs is not None:
+            register_inputs.close()
         for descriptor in opened.values():
             _close_quietly(descriptor)
         _close_quietly(folder_fd)
-        _remove_scratch(scratch)
+        _remove_scratch(scratch, scratch_fd)

@@ -14,6 +14,7 @@ from dataclasses import FrozenInstanceError, fields, replace
 from fractions import Fraction
 from pathlib import Path
 from tempfile import TemporaryDirectory
+from types import SimpleNamespace
 
 import pytest
 from custodian.tests.worldgen.sealed_world_helpers import (
@@ -513,42 +514,28 @@ def test_missing_additional_source_uses_a_closed_code(tmp_path):
         build.prepare_world(inputs)
 
 
-def test_switched_off_source_is_named_in_the_record(tmp_path):
-    inputs = _dropped(request(tmp_path), 2, asked=True)
-    inputs = replace(
-        inputs, start=replace(inputs.start, switched_off=frozenset({HANDED_OVER[2]}))
-    )
-    public = dict(record(inputs)["public_files"])
-    assert "/public/start/off/" + HANDED_OVER[2] in public
-    assert "/public/start/off/busy_besttime" in public
-    assert public["/public/start/off/" + HANDED_OVER[2]] == digest(
-        json.dumps("off", sort_keys=True, separators=(",", ":")).encode()
-    )
-    assert (
-        public["/public/start/off/busy_besttime"]
-        == public["/public/start/off/" + HANDED_OVER[2]]
-    )
+def test_no_field_says_that_a_handed_over_source_is_off():
+    """Decision 0098 item 4 knows no exception, so a caller has no way to say one."""
+    assert {field.name for field in fields(build.StartInputs)} == {
+        "decisions",
+        "activity_map",
+        "isic",
+        "words",
+        "sources",
+        "required_sources",
+    }
 
 
-@pytest.mark.parametrize(
-    "fault", ["type", "unknown", "still_supplied", "busyness_type"]
-)
-def test_source_declaration_is_closed(tmp_path, fault):
-    inputs = request(tmp_path)
-    if fault == "type":
-        inputs = replace(inputs, start=replace(inputs.start, switched_off=()))
-    elif fault == "unknown":
-        inputs = replace(
-            inputs,
-            start=replace(inputs.start, switched_off=frozenset({"invented-unknown"})),
-        )
-    elif fault == "still_supplied":
-        inputs = replace(
-            inputs,
-            start=replace(inputs.start, switched_off=frozenset({HANDED_OVER[2]})),
-        )
-    else:
-        inputs = replace(inputs, busyness=None)
+def test_only_the_busyness_of_venues_is_recorded_as_off(tmp_path):
+    public = dict(record(request(tmp_path))["public_files"])
+    assert [name for name in public if name.startswith("/public/start/off/")] == [
+        "/public/start/off/busy_besttime"
+    ]
+    assert public["/public/start/off/busy_besttime"] == digest(b'"off"')
+
+
+def test_busyness_is_off_or_a_whole_declaration(tmp_path):
+    inputs = replace(request(tmp_path), busyness=None)
     with pytest.raises(build.WorldBuildError, match=r"^WORLD_SOURCE_DECLARATION$"):
         build.prepare_world(inputs)
 
@@ -1050,8 +1037,6 @@ def test_t7_mutable_lookalikes(tmp_path, field, word):
 
 @pytest.mark.parametrize("field", ["request", "start", "places"])
 def test_t7_untyped_lookalikes(tmp_path, field):
-    from types import SimpleNamespace
-
     inputs = request(tmp_path)
     value = inputs if field == "request" else getattr(inputs, field)
     wrong = SimpleNamespace(**{f.name: getattr(value, f.name) for f in fields(value)})
@@ -1060,6 +1045,71 @@ def test_t7_untyped_lookalikes(tmp_path, field):
     with pytest.raises(WorldRefusal, match=f"^{word}$") as caught:
         build.prepare_world(changed)
     assert_closed(caught.value, word)
+
+
+class _ForgetsTheOthers(frozenset):
+    """A set of keys that drops what is added to it."""
+
+    def __or__(self, other):
+        return frozenset(self)
+
+
+class _AnyKey(str):
+    """A key that equals every other key."""
+
+    __hash__ = str.__hash__
+
+    def __eq__(self, other):
+        return True
+
+
+def _unproved(copy):
+    """The key of a real source on a copy that nobody keeps."""
+    return replace(copy, identity="0" * 64)
+
+
+def _start_lookalike(inputs, fault):
+    """The start with one part of another type, and copies that do not verify."""
+    copies = tuple(_unproved(copy) for copy in inputs.start.sources)
+    files = inputs.source_files
+    if fault == "once":
+        return replace(inputs.start, sources=iter(copies)), ()
+    if fault == "list":
+        return replace(inputs.start, sources=list(inputs.start.sources)), files
+    if fault == "copy":
+        first, *others = inputs.start.sources
+        named = SimpleNamespace(
+            **{f.name: getattr(first, f.name) for f in fields(first)}
+        )
+        return replace(inputs.start, sources=(named, *others)), files
+    if fault == "key":
+        first, *others = inputs.start.sources
+        named = replace(first, key=_AnyKey(first.key))
+        return replace(inputs.start, sources=(named, *others)), files
+    if fault == "identity":
+        first, *others = inputs.start.sources
+        named = replace(first, identity=_AnyKey(first.identity))
+        return replace(inputs.start, sources=(named, *others)), files
+    if fault == "forgets":
+        return (
+            replace(inputs.start, sources=(), required_sources=_ForgetsTheOthers()),
+            (),
+        )
+    assert fault == "files"
+    return inputs.start, tuple(list(paths) for paths in files)
+
+
+@pytest.mark.parametrize(
+    "fault", ["once", "list", "copy", "key", "identity", "forgets", "files"]
+)
+def test_t7_no_part_of_the_start_is_a_lookalike(tmp_path, fault):
+    """A list that is read once would leave the checks behind it with nothing."""
+    inputs = request(tmp_path)
+    build.prepare_world(inputs)
+    start, files = _start_lookalike(inputs, fault)
+    with pytest.raises(WorldRefusal, match=r"^WORLD_INPUT$") as caught:
+        build.prepare_world(replace(inputs, start=start, source_files=files))
+    assert_closed(caught.value, "WORLD_INPUT")
 
 
 @pytest.mark.parametrize("word", [SENTINEL, "start_source"])

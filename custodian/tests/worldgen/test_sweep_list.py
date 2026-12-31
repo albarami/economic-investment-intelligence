@@ -12,8 +12,11 @@ from custodian.tests.worldgen.test_calibration_manifest_gate import (
     DERIVED,
     EXPECTED,
     METADATA,
+    TRACKED_IDS,
 )
 from custodian.tests.worldgen.test_sealed_world_manifest import anchor
+from hypothesis import given
+from hypothesis import strategies as st
 
 from eii_custodian.worldgen.calibration.manifest import (
     Manifest,
@@ -60,29 +63,6 @@ PINNED = b""""sched.block_lunch_start":
 T1_BODY = ALPHA + BETA + GAMMA + ANCHORED + PINNED
 T1_REORDERED = PINNED + ANCHORED + GAMMA + BETA + ALPHA
 SOURCE = (anchor(),)
-TRACKED_IDS = (
-    "lic_active",
-    "S8",
-    "S10",
-    "S17",
-    "S22",
-    "S23",
-    "S24",
-    "S25",
-    "S26",
-    "S27",
-    "S28",
-    "S29",
-    "S37",
-    "S39",
-    "S36",
-    "S41",
-    "S43",
-    "S1",
-    "S5",
-    "S6",
-    "worldpop_qat_agesex",
-)
 SECRET_KEY = "secret.alpha"
 SECRET_VALUE = "hidden_token"
 
@@ -405,22 +385,23 @@ def test_t9_tracked_parts_run_count_and_each_run_file():
     actual_runs = 0
     for key, row in document.value:
         part = text[key.start_mark.index : row.end_mark.index].encode()
+        loaded = yaml.safe_load(part)
+        entry = loaded[key.value]
         expected = EXPECTED[key.value]
         if expected in {METADATA, DERIVED}:
             with pytest.raises(ManifestError, match=f"^{expected}$"):
                 validate_manifest(part, sources)
             continue
+        assert set(entry.get("source_ids", [])) <= set(TRACKED_IDS)
         manifest = validate_manifest(part, sources)
         assert [(item.key, item.status) for item in manifest.parameters] == [
             (key.value, expected)
         ]
         runs, pinned = sweep_runs(manifest)
-        listed = manifest.parameter(key.value).sweep
+        listed = entry.get("sweep", [])
         assert len(runs) == len(listed)
         expected_runs += len(listed)
         actual_runs += len(runs)
-        loaded = yaml.safe_load(part)
-        entry = loaded[key.value]
         if type(entry) is dict and "pinned_to" in entry:
             assert pinned == (key.value,)
         else:
@@ -802,9 +783,10 @@ def test_t16_proof_compares_each_field_alone():
     parent = _man(PARENT_SHA, _param())
     changed = _man(PARENT_SHA, _param(value="low"))
     _proof(parent, changed, RUN_LOW)
-    with pytest.raises(SweepError, match=r"^SWEEP_PROOF$") as caught:
+    with pytest.raises(Exception) as unequal:
         _proof(parent, _man(PARENT_SHA, _param(), _param(key="test.beta")), RUN_LOW)
-    _assert_sweep(caught.value, "SWEEP_PROOF")
+    assert type(unequal.value) is SweepError
+    _assert_sweep(unequal.value, "SWEEP_PROOF")
     with pytest.raises(SweepError, match=r"^SWEEP_PROOF$") as caught:
         _proof(parent, _man(PARENT_SHA, _param(key="test.other", value="low")), RUN_LOW)
     _assert_sweep(caught.value, "SWEEP_PROOF")
@@ -881,6 +863,61 @@ def test_t16_malformed_run_fields_are_shape():
         settings_for_run(body, SOURCE, replace(run, place=True))  # type: ignore[arg-type]
     with pytest.raises(SweepError, match=r"^SWEEP_SHAPE$"):
         settings_for_run(body, SOURCE, replace(run, is_default=1))  # type: ignore[arg-type]
+
+
+class _HashText(str):
+    pass
+
+
+class _EqualHash:
+    def __eq__(self, other: object) -> bool:
+        return True
+
+    def __ne__(self, other: object) -> bool:
+        return False
+
+
+@pytest.mark.parametrize("kind", ["integer", "bytes", "none", "subclass", "equal"])
+def test_t16_parent_hash_requires_exact_string(kind):
+    run = _default(T1_BODY, SOURCE)
+    bad_hash = {
+        "integer": 1,
+        "bytes": run.sha256.encode(),
+        "none": None,
+        "subclass": _HashText(run.sha256),
+        "equal": _EqualHash(),
+    }[kind]
+    assert settings_for_run(T1_BODY, SOURCE, run) == T1_BODY
+    with pytest.raises(SweepError, match=r"^SWEEP_PARENT$") as wrong:
+        settings_for_run(T1_BODY, SOURCE, replace(run, sha256="wrong"))
+    _assert_sweep(wrong.value, "SWEEP_PARENT")
+    with pytest.raises(Exception) as malformed:
+        settings_for_run(T1_BODY, SOURCE, replace(run, sha256=bad_hash))
+    assert type(malformed.value) is SweepError
+    _assert_sweep(malformed.value, "SWEEP_SHAPE")
+    shown = _refusal_text(malformed.value)
+    assert run.key not in shown
+    assert str(run.value) not in shown
+    assert run.sha256 not in shown
+    assert str(bad_hash) not in shown
+
+
+@given(
+    st.one_of(
+        st.none(),
+        st.booleans(),
+        st.integers(),
+        st.floats(),
+        st.binary(),
+        st.lists(st.integers()),
+        st.dictionaries(st.text(), st.integers()),
+    )
+)
+def test_t16_generated_nonstring_hash_is_shape(bad_hash):
+    run = _default(T1_BODY, SOURCE)
+    with pytest.raises(SweepError, match=r"^SWEEP_SHAPE$") as caught:
+        settings_for_run(T1_BODY, SOURCE, replace(run, sha256=bad_hash))
+    _assert_sweep(caught.value, "SWEEP_SHAPE")
 
 
 @pytest.mark.parametrize(

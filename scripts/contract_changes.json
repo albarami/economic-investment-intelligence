@@ -1,0 +1,10 @@
+[
+  {
+    "file": "contracts/release.v1/SEMANTICS.md",
+    "before_sha256": "192fd9faad6f0fb6c9aebadf995355ecb70b1e012d1fc20f3f991aa3c08ff552",
+    "after_sha256": "664d4c290586ce2c3588580e6457056afc02f5555dc0b8e237bf84dee8c42325",
+    "kind": "minor",
+    "reason": "the text now states the check of items 3 to 5. Every entry that was valid before is still valid, in the schema and in the check, and the only thing added is a second form with three more names.",
+    "ruling": "L-7329"
+  }
+]

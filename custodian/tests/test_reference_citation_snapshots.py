@@ -459,7 +459,6 @@ def enable_hosts(monkeypatch):
             "www.ilo.org",
             "ropenspain.github.io",
             "thepeninsulaqatar.com",
-            "www.thepeninsulaqatar.com",
             "s.thepeninsula.qa",
             "qatar-tribune.com",
             "www.qatar-tribune.com",

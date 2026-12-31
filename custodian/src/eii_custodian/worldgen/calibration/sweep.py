@@ -256,6 +256,8 @@ def settings_for_run(
         raise SweepError("SWEEP_SHAPE")
     if type(run.place) is not int or type(run.is_default) is not bool:
         raise SweepError("SWEEP_SHAPE")
+    if type(run.sha256) is not str:
+        raise SweepError("SWEEP_SHAPE")
     if parent.sha256 != run.sha256:
         raise SweepError("SWEEP_PARENT")
     entry = _entry(parent, run.key)
