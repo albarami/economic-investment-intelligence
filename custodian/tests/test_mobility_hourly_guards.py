@@ -422,7 +422,7 @@ UNEVEN = replace(
     ],
 )
 def test_a_day_that_contradicts_itself_becomes_no_weight(day: PooledDayShape) -> None:
-    """Each day breaks one rule; the flat day and the uneven pooled day are good."""
+    """Each bad day breaks at least one rule; the flat and the pooled one are good."""
 
     def shapes(one: PooledDayShape) -> PooledShapes:
         entry = cache_bytes("invented.bin", b"fixture")
