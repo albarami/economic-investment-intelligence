@@ -25,6 +25,7 @@ from eii_custodian.worldgen.calibration.selection import (
     SourceChain,
 )
 from eii_custodian.worldgen.fit_inputs import fit_inputs
+from eii_custodian.worldgen.wages.check_declarations import declare_pay_checks
 from eii_custodian.worldgen.wages.levels import MeanAdmission
 
 # Every figure below is invented for this test file.
@@ -506,7 +507,9 @@ def _match(value="1000"):
 
 @pytest.mark.parametrize("declared", [False, True])
 def test_a_passing_match_alone_never_passes_the_means(declared):
-    handed = dict(public_means=_written((INVENTED_MEAN,))) if declared else {}
+    handed = dict(pay_checks=declare_pay_checks())
+    if declared:
+        handed["public_means"] = _written((INVENTED_MEAN,))
     public, private = _match()
     policy = fit.SourcePolicy()
     assert fit.matched_outcome(public, private, "MEANS", policy=policy) == fit.PASS
@@ -711,7 +714,12 @@ def test_no_other_field_carries_values_of_an_undeclared_family(tmp_path, way):
 
 
 def test_the_spread_and_the_gender_state_pass_without_the_three_families(tmp_path):
-    summary = _fidelity(tmp_path, lambda undeclared: _pay_run(*undeclared))
+    declared = dict(pay_checks=declare_pay_checks())
+    summary = _fidelity(
+        tmp_path,
+        lambda undeclared: replace(_pay_run(*undeclared), **declared),
+        **declared,
+    )
     assert {row.check_id: row.passed for row in summary.checks}["SPREAD"] is True
     assert fit.FitGapRow("MEANS", "MISSING_DECLARATIONS") in summary.gaps
     whole, rest = _all_of_the_run(), _pay_run(*families.FAMILIES)
@@ -799,6 +807,7 @@ def test_every_field_of_the_evidence_was_looked_at_for_the_three_families():
         "residence_rank",
         "people",
         "attached",
+        "pay_checks",
         "visitor_months",
         "health_presence",
         "visitor_municipal_shares",
@@ -816,7 +825,11 @@ def test_a_collection_that_can_be_read_only_once_is_refused(tmp_path, field):
 
 def test_a_failing_match_in_a_one_use_collection_never_leaves_a_pass(tmp_path):
     evidence = _all_of_the_run().pay
-    handed = {**_complete(), "public_means": _written(evidence.admissions)}
+    handed = {
+        **_complete(),
+        "public_means": _written(evidence.admissions),
+        "pay_checks": declare_pay_checks(),
+    }
     public, private = _match()
     private = replace(private, value=Decimal(5000))
     policy = fit.SourcePolicy()
@@ -872,7 +885,9 @@ def _means_gap(declared):
     """The named gap of MEANS for a run whose pay evidence admits one mean."""
     evidence = fit_inputs(**_complete_run()).pay
     assert fit.pay_outcomes(evidence)["MEANS"] == fit.PASS
-    handed = dict(public_means=declared(evidence.admissions))
+    handed = dict(
+        public_means=declared(evidence.admissions), pay_checks=declare_pay_checks()
+    )
     plan = fit.prepare_fit(fit.load_roster(), **handed)
     summary = evaluate(plan, fit.FitInputs(pay=evidence, **handed))
     return {row.check_id: row.gap_reason for row in summary.gaps}.get("MEANS")
@@ -941,7 +956,10 @@ def test_mean_declarations_changed_after_the_plan_are_refused():
 
 def test_a_declared_mean_that_the_run_does_not_admit_is_a_named_gap():
     evidence = replace(fit_inputs(**_complete_run()).pay, admissions=())
-    handed = dict(public_means=(families.declare_public_mean(INVENTED_MEAN),))
+    handed = dict(
+        public_means=(families.declare_public_mean(INVENTED_MEAN),),
+        pay_checks=declare_pay_checks(),
+    )
     summary = evaluate(_plan(**handed), fit.FitInputs(pay=evidence, **handed))
     assert fit.FitGapRow("MEANS", "MISSING_DECLARATIONS") in summary.gaps
 
