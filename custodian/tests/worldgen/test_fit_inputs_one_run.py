@@ -123,6 +123,26 @@ def test_public_pair_cannot_claim_a_finer_split_than_its_anchor():
     )
 
 
+@pytest.mark.parametrize("anchored", ["none", "another fine group"])
+def test_public_pair_of_a_group_that_no_anchor_holds(anchored):
+    selection = _nationality("syn_group")
+    (pair,) = selection.checks
+    split = replace(pair, public=replace(pair.public, group="syn_group"))
+    held = () if anchored == "none" else (replace(pair.public, group="syn_other"),)
+    _refused(
+        "FIT_UNSUPPORTED_NATIONALITY_SUBDIVISION",
+        selection=replace(selection, anchors=held, checks=(split,)),
+    )
+
+
+def test_public_pair_of_a_fine_group_that_its_source_holds():
+    selection = _nationality("syn_group")
+    (pair,) = selection.checks
+    fine = replace(pair.public, group="syn_group")
+    kept = replace(selection, anchors=(fine,), checks=(replace(pair, public=fine),))
+    assert _assembled(selection=kept).matches == ()
+
+
 def test_finer_private_detail_does_not_split_the_public_pair():
     further = _further(
         nat_rows=(

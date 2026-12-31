@@ -165,9 +165,8 @@ def _refuse_nationality_subdivision(
             if check.public.measure != "nationality_share":
                 continue
             if check.public.group != check.private.group or (
-                public_groups
-                and public_groups <= PUBLIC_NATIONALITY
-                and check.public.group not in PUBLIC_NATIONALITY
+                check.public.group not in PUBLIC_NATIONALITY
+                and check.public.group not in public_groups
             ):
                 raise CalibrationFitError("FIT_UNSUPPORTED_NATIONALITY_SUBDIVISION")
     if public_rows is None:
