@@ -36,6 +36,12 @@ INVENTORY_SQL = (
     "AND c.relkind IN ('r','p','v','m','f') ORDER BY c.relname"
 )
 
+# One reader for many files keeps the freed blocks of each file and of each of its
+# threads: give them back at once, and read on one thread.
+LOW_MEMORY_READER = (
+    "SET allocator_bulk_deallocation_flush_threshold = '1MB'; SET threads = 1"
+)
+
 
 class StartupRefusal(ValueError):
     def __init__(self, reason: str):
@@ -129,29 +135,37 @@ def verify_snapshots(
             raise StartupRefusal("startup_inventory_mismatch")
         require_manifest_identity(snapshot, expected_manifest)
     require_receipt_inventory(receipt, names)
-    for name in names:
-        columns = loader._columns(checked, name)
-        key = loader._key(name)
-        for snapshot in (embedded,) if postgres is None else (embedded, postgres):
-            rows = snapshot.rows[name]
-            if (
-                len(rows) != receipt["row_counts"][name]
-                or digest_rows(rows, columns, key) != receipt["digests"][name]
-            ):
-                raise StartupRefusal("startup_parity_failed")
-        # The receipt cannot substitute for the immutable exported table.
-        table_entries = cast(list[dict[str, Any]], checked.document["tables"])
-        expected = (
-            expected_manifest
-            if name == "release_manifest"
-            else loader._parquet_rows(
-                checked.folder
-                / next(str(e["file"]) for e in table_entries if e["name"] == name),
-                columns,
+    import duckdb
+
+    reader = duckdb.connect()
+    try:
+        reader.execute(LOW_MEMORY_READER)
+        for name in names:
+            columns = loader._columns(checked, name)
+            key = loader._key(name)
+            for snapshot in (embedded,) if postgres is None else (embedded, postgres):
+                rows = snapshot.rows[name]
+                if (
+                    len(rows) != receipt["row_counts"][name]
+                    or digest_rows(rows, columns, key) != receipt["digests"][name]
+                ):
+                    raise StartupRefusal("startup_parity_failed")
+            # The receipt cannot substitute for the immutable exported table.
+            table_entries = cast(list[dict[str, Any]], checked.document["tables"])
+            expected = (
+                expected_manifest
+                if name == "release_manifest"
+                else loader._parquet_rows(
+                    checked.folder
+                    / next(str(e["file"]) for e in table_entries if e["name"] == name),
+                    columns,
+                    reader,
+                )
             )
-        )
-        if digest_rows(expected, columns, key) != receipt["digests"][name]:
-            raise StartupRefusal("startup_parity_failed")
+            if digest_rows(expected, columns, key) != receipt["digests"][name]:
+                raise StartupRefusal("startup_parity_failed")
+    finally:
+        reader.close()
 
 
 def embedded_snapshot(checked: CheckedRelease) -> Snapshot:

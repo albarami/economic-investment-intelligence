@@ -4,6 +4,7 @@ import json
 from decimal import Decimal
 from pathlib import Path
 
+import duckdb
 import pytest
 from product.tests.public_http_support import Client
 from public_release_fixture import build_fixture
@@ -31,12 +32,16 @@ def loaded(tmp_path_factory):
 
 def load_cards(folder, identity):
     checked = check_release(folder)
-    rows = {
-        entry["name"]: _parquet_rows(
-            folder / entry["file"], checked.schemas[entry["name"]]
-        )
-        for entry in checked.document["tables"]
-    }
+    reader = duckdb.connect()
+    try:
+        rows = {
+            entry["name"]: _parquet_rows(
+                folder / entry["file"], checked.schemas[entry["name"]], reader
+            )
+            for entry in checked.document["tables"]
+        }
+    finally:
+        reader.close()
     rows["release_manifest"] = manifest_rows(checked.document)
     connection = _RecordingPostgres(rows, names=tuple(rows), columns=checked.schemas)
     assert (

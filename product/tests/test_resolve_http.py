@@ -563,3 +563,37 @@ def test_withdrawn_showcase_key_is_refused_without_a_point_read(service):
     assert response.json()["error"]["code"] == "INVALID_ARGUMENT"
     assert "make_area_gazetteer_point" not in store.calls
     assert attempts == []
+
+
+@pytest.mark.parametrize(
+    "lang,text",
+    [("en", "SYN Harbor"), ("ar", "الميناءه")],
+)
+def test_http_municipality_short_name_keeps_published_labels(service, lang, text):
+    client, store, _, attempts = service
+    base = store.tables["gazetteer"][0]
+    store.tables["gazetteer"] = [
+        *store.tables["gazetteer"],
+        {
+            **base,
+            "place_key": "municipality:SYN-1",
+            "kind": "municipality",
+            "name_en": "SYN Harbor Municipality",
+            "name_ar": "بلدية الميناءه",
+            "aliases": None,
+        },
+    ]
+    response = client.post("/api/tools/resolve", json=request(text, lang))
+    assert response.status_code == 200
+    body = response.json()
+    assert body["status"] == "OK"
+    candidate = next(
+        item
+        for item in body["payload"]["candidates"]
+        if item["key"] == "municipality:SYN-1"
+    )
+    assert candidate["label_en"] == "SYN Harbor Municipality"
+    assert candidate["label_ar"] == "بلدية الميناءه"
+    assert candidate["match"] == "normalised"
+    assert candidate["place_kind"] == "municipality"
+    assert attempts == []
