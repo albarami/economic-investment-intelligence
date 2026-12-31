@@ -26,6 +26,7 @@ from eii_custodian.worldgen.handed_evidence import (
     _copied,
     declared_further,
     figure_families,
+    finer_nationality,
     further_families,
     settled,
 )
@@ -393,6 +394,35 @@ def test_a_forbidden_subdivision_handed_in_directly_is_refused(
             matches=((public, finer, "NATIONALITY", fit.SourcePolicy()),)
         )
     _door(tmp_path, inputs, "FIT_UNSUPPORTED_NATIONALITY_SUBDIVISION", *_complete())
+
+
+@pytest.mark.parametrize("identity", NATIONALITY_FIGURES)
+def test_only_a_public_figure_of_a_nationality_makes_its_group_public(identity):
+    """An invented group beside the two groups that are always public."""
+    figure = _figure(*identity, group="other", origin="public")
+    pair = (figure, replace(figure, origin="private_missing_detail"))
+    size = replace(_size_figure(), group="other", origin="public")
+    assert not finer_nationality([pair], [figure])
+    assert finer_nationality([pair], [])
+    assert finer_nationality([pair], [pair[1]])
+    assert finer_nationality([pair], [size])
+    basic = tuple(replace(side, group="qatari") for side in pair)
+    assert not finer_nationality([basic], [figure])
+
+
+class _BadOnce(_SecondAnswer):
+    """A mapping whose first answer alone holds a cell that is no text."""
+
+    def items(self):
+        self.asked += 1
+        return [("basis", ["mean"] if self.asked == 1 else "mean")]
+
+
+def test_the_copy_is_checked_and_not_the_value_that_was_handed_in():
+    table = _complete_run()["further"].salary
+    given = replace(table, rows=(MappingProxyType(_BadOnce()),))
+    with REFUSED:
+        settled(given, FurtherTable)
 
 
 def _salary(change):
