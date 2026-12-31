@@ -6,6 +6,7 @@ import csv
 import hashlib
 import json
 import re
+from dataclasses import replace
 from decimal import Decimal
 from pathlib import Path
 
@@ -17,7 +18,7 @@ from eii_custodian.publicdata.fetch.snapshots import publish_snapshot
 from eii_custodian.publicdata.series.parse import FIELD_MAP
 from eii_custodian.publicdata.series.reconcile import Resolution
 from eii_custodian.worldgen.calibration.declared import read_declaration
-from eii_custodian.worldgen.calibration.fit import matched_outcome
+from eii_custodian.worldgen.calibration.fit import PASS, matched_outcome
 from eii_custodian.worldgen.calibration.further import load_further
 from eii_custodian.worldgen.calibration.sandbox import SandboxGrant
 from eii_custodian.worldgen.calibration.selection import (
@@ -369,7 +370,6 @@ def test_T3_missing_marked_group() -> None:
 
 
 def test_T3_exact_code_boundary() -> None:
-    from dataclasses import replace
 
     from custodian.tests.test_calibration_groups import confirm, group_case, refusal
     from custodian.tests.worldgen.further_support import table_bytes
@@ -1075,6 +1075,38 @@ def test_a_private_mean_stays_beside_the_public_one_as_an_unjudged_check(
             item.public.period,
             item.public.population,
         )
+
+
+def test_the_kept_pair_is_a_gap_and_is_never_judged(tmp_path: Path) -> None:
+    """The public mean is of a whole activity, the private one of one cell in it.
+
+    Decision 0040 item 5: a mismatch is a gap, not permission to override a
+    tolerance. Each difference refuses on its own, so bending one guard is no way in.
+    """
+    result = _pay_selection(tmp_path, ("wage_occ", "wage_act"))
+    assert len(result.checks) == 2
+    for item in result.checks:
+        public, private = item.public, item.private
+        assert public.class_label == "" and private.class_label == "s01_09"
+        assert matched_outcome(public, private, "MEANS") == "INCOMPATIBLE_CLASS"
+        # The amounts are made equal: a pair that were judged would pass.
+        alike = replace(
+            private,
+            value=public.value,
+            class_label=public.class_label,
+            group=public.group,
+            activity=public.activity,
+            measure=public.measure,
+        )
+        assert matched_outcome(public, alike, "MEANS") == PASS
+        for field, reason in (
+            ("class_label", "INCOMPATIBLE_CLASS"),
+            ("group", "UNCONFIRMED_MAPPING"),
+            ("activity", "UNCONFIRMED_MAPPING"),
+            ("measure", "MISSING_DECLARATIONS"),
+        ):
+            pair = replace(alike, **{field: getattr(private, field)})
+            assert matched_outcome(public, pair, "MEANS") == reason
 
 
 @pytest.mark.parametrize(
