@@ -2321,7 +2321,12 @@ it adds; a share names the files of its numerator and of its denominator. A
 figure with a row whose `source_id` is not a declared source of the table, or
 a figure without a file of its own, is refused with `source_missing`, and no
 other file stands in for it. Values, identifiers, periods and units do not
-change. The population by age and sex of method card C38 is another figure,
+change. The answer also holds `age_since` and `sex_since`: the first year of the
+unbroken run up to the shown year in which every cell of the table, by
+municipality, age group and sex, equals the shown one, or the empty text when the
+year before differs in one cell, holds other cells or is missing. The card then
+says that the source publishes the same count for every year since that one. The
+population by age and sex of method card C38 is another figure,
 read from the published population grid, and keeps its complete credits.
 
 For each released source key, `sector_facts_sources` reads `kind` and the

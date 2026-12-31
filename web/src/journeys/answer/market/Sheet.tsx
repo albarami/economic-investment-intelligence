@@ -185,12 +185,14 @@ export function Section({
   title,
   children,
   credit = true,
+  remark,
 }: {
   d: Display;
   rows: Publication[];
   title: string;
   children: ReactElement[];
   credit?: boolean;
+  remark?: ReactElement | null;
 }) {
   if (!rows.length) return null;
   return (
@@ -199,6 +201,7 @@ export function Section({
         <caption>{title}</caption>
         <tbody>{children}</tbody>
       </table>
+      {remark}
       {credit &&
         (d.residents && rows.some((row) => row.status === 'OK') ? (
           <div className="resident-credits">

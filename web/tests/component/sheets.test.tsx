@@ -259,6 +259,77 @@ for (const language of langs) {
     },
   );
   it(
+    'T6 says of each age table since when the source repeats its count in ' +
+      language,
+    async () => {
+      const remarks = () => [
+        ...panel().querySelectorAll<HTMLElement>('[data-repeated-since]'),
+      ];
+      const p = residents();
+      Object.assign(p.payload, { age_since: '2020', sex_since: '2021' });
+      await show(p, ages, language);
+      expect(remarks()).toHaveLength(2);
+      for (const [index, kind, year, shown] of [
+        [0, 'age', '2020', '2024'],
+        [1, 'age_sex', '2021', '2023'],
+      ] as const) {
+        const remark = remarks()[index]!;
+        const group = remark.closest('.market-group')!;
+        expect(
+          group.querySelector('[data-row]')?.getAttribute('data-row'),
+        ).toBe(kind);
+        const mark = remark.querySelector('[data-kind="calendar_year"]')!;
+        expect(mark.getAttribute('data-record')).toBe(year);
+        expect(remark.textContent).toContain(word(language, 'repeatedSince'));
+        expect(remark.textContent).toContain(word(language, 'repeatedMeans'));
+        // The year of the rows stays the year the source gives.
+        expect(
+          row(kind)
+            ?.querySelector('[data-kind="calendar_year"]')
+            ?.getAttribute('data-record'),
+        ).toBe(shown);
+        const button = mark.closest('button') ?? mark.querySelector('button');
+        fireEvent.click(button!);
+        expect(open.mock.lastCall?.[0]).toBe(
+          p.entries.find((e) => e.kind === kind)!.fact_id,
+        );
+      }
+    },
+  );
+  it(
+    'T6 stays silent when no year repeats or no age figure is shown in ' +
+      language,
+    async () => {
+      await show(residents(), ages, language);
+      expect(panel().querySelector('[data-repeated-since]')).toBeNull();
+      cleanup();
+      startOver();
+      const p = residents();
+      Object.assign(p.payload, { age_since: '2020', sex_since: '' });
+      for (const e of p.entries)
+        if (e.kind === 'age') {
+          for (const key of [
+            'fact_id',
+            'share_fact_id',
+            'bar',
+            'from_age',
+            'to_age',
+          ])
+            delete e[key];
+          Object.assign(e, { status: 'NO_DATA', reason_key: 'chain_refused' });
+        }
+      const kept = new Set(p.entries.map((e) => e.fact_id));
+      p.facts.splice(
+        0,
+        p.facts.length,
+        ...p.facts.filter((f) => kept.has(f.fact_id)),
+      );
+      await show(p, ages, language);
+      expect(row('age_sex')?.querySelector(chips)).toBeTruthy();
+      expect(panel().querySelector('[data-repeated-since]')).toBeNull();
+    },
+  );
+  it(
     'T7 puts the activity table only in the national pay drawer with its own evidence in ' +
       language,
     async () => {

@@ -27,6 +27,27 @@ function Subject({ row, d }: { row: Resident; d: Display }) {
   return row.kind === 'country_year' ? text(d.language, 'market.qatar') : null;
 }
 
+/** Shown only when the release compared every cell and found the same count. */
+function Repeated({
+  since,
+  rows,
+  d,
+}: {
+  since: string;
+  rows: Resident[];
+  d: Display;
+}) {
+  const shown = rows.find((r) => r.status === 'OK');
+  if (!since || !shown) return null;
+  return (
+    <p className="market-remark" data-repeated-since="">
+      {text(d.language, 'market.sheet.repeatedSince')}{' '}
+      <Reference d={d} value={since} kind="calendar_year" row={shown} />
+      {text(d.language, 'market.sheet.repeatedMeans')}
+    </p>
+  );
+}
+
 export function ResidentsPart(props: AnswerPartProps) {
   const { asked, language, onOpen } = props;
   const town = municipalityOf(asked);
@@ -43,7 +64,7 @@ export function ResidentsPart(props: AnswerPartProps) {
         language={language}
         onOpen={onOpen}
       >
-        {({ entries }, d) => (
+        {({ entries, age_since, sex_since }, d) => (
           <div className="market-sheet">
             {(['survey', 'municipalities', 'age', 'age_sex'] as const).map(
               (section) => {
@@ -60,6 +81,19 @@ export function ResidentsPart(props: AnswerPartProps) {
                     d={d}
                     rows={rows}
                     title={text(language, `market.sheet.${section}`)}
+                    remark={
+                      <Repeated
+                        since={
+                          section === 'age'
+                            ? age_since
+                            : section === 'age_sex'
+                              ? sex_since
+                              : ''
+                        }
+                        rows={rows}
+                        d={d}
+                      />
+                    }
                   >
                     {rows.map((r) => (
                       <Line

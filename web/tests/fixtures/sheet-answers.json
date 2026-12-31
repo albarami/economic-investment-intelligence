@@ -5188,6 +5188,8 @@
         "period": "2025",
         "age_period": "2024",
         "sex_period": "2023",
+        "age_since": "2023",
+        "sex_since": "2022",
         "entries": [
           {
             "kind": "country_year",
@@ -6773,6 +6775,8 @@
         "period": "2025",
         "age_period": "2024",
         "sex_period": "2023",
+        "age_since": "2023",
+        "sex_since": "2022",
         "entries": [
           {
             "kind": "year",

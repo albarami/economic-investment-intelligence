@@ -107,6 +107,9 @@ export type Residents = {
   period: string;
   age_period: string;
   sex_period: string;
+  /** First year with the very same published count, or empty. */
+  age_since: string;
+  sex_since: string;
   municipality_code: Town | null;
   entries: Resident[];
 };
@@ -367,6 +370,8 @@ function residents(raw: unknown, code: Town | undefined, claims: Claims) {
     'period',
     'age_period',
     'sex_period',
+    'age_since',
+    'sex_since',
     'entries',
   ]);
   check(body.municipality_code === (code ?? null), 'selection');
@@ -375,6 +380,15 @@ function residents(raw: unknown, code: Town | undefined, claims: Claims) {
       (y) => y === '' || year(y),
     ),
     'years',
+  );
+  check(
+    (
+      [
+        [body.age_since, body.age_period],
+        [body.sex_since, body.sex_period],
+      ] as const
+    ).every(([since, shown]) => since === '' || (year(since) && year(shown))),
+    'since',
   );
   for (const r of rows(body.entries, Object.keys(populations))) {
     const kind = r.kind as Resident['kind'];

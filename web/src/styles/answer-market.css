@@ -81,6 +81,7 @@
 .market-translation,
 .market caption > span:not(.chip),
 .market-sources,
+.market-remark,
 .market-gap {
   display: block;
   color: var(--eii-text-2);

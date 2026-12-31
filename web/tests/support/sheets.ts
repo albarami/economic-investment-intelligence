@@ -163,6 +163,8 @@ export function residents(town?: string) {
     period,
     age_period,
     sex_period,
+    age_since: '',
+    sex_since: '',
   });
   function add(kind: string, year: string, code?: string, sex?: string) {
     const age = kind === 'age' || kind === 'age_sex';
@@ -306,6 +308,8 @@ export function refused(key: string) {
             period: '',
             age_period: '',
             sex_period: '',
+            age_since: '',
+            sex_since: '',
             municipality_code: null,
           })
         : sheet('licence_changes', { trade: 'restaurants', first, last });
