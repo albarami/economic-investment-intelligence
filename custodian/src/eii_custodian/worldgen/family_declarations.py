@@ -2,7 +2,6 @@
 
 from __future__ import annotations
 
-from collections.abc import Callable
 from dataclasses import dataclass, fields
 from typing import TYPE_CHECKING
 
@@ -10,7 +9,7 @@ from eii_custodian.worldgen.employment.constants import STOCK_PERIOD
 from eii_custodian.worldgen.wages.levels import MeanAdmission
 
 if TYPE_CHECKING:
-    from eii_custodian.worldgen.calibration.fit import ShareDeclaration
+    from eii_custodian.worldgen.calibration.fit import FitPlan, ShareDeclaration
 
 NATIONALITY_NAME = "inputs.nationality_mix"
 SIZE_NAME = "inputs.public_size.compatibility"
@@ -137,6 +136,8 @@ def _empty(value: object) -> bool:
 
 def nationality_draw_outcome(declaration: object) -> str:
     """A complete draw declaration still mismatches the public activity share."""
+    from eii_custodian.worldgen.calibration.fit import declaration_gap
+
     share_cls = _share_declaration()
     if type(declaration) is not NationalityDrawDeclaration:
         return "MISSING_DECLARATIONS"
@@ -155,18 +156,7 @@ def nationality_draw_outcome(declaration: object) -> str:
         if field.name != "declaration"
     ):
         return "MISSING_DECLARATIONS"
-    if any(
-        _empty(getattr(inner, key))
-        for key in (
-            "numerator",
-            "denominator",
-            "target_population",
-            "unit",
-            "weights",
-            "conditional_independence",
-            "eligibility",
-        )
-    ):
+    if declaration_gap(inner) is not None:
         return "MISSING_DECLARATIONS"
     if inner.denominator != NATIONALITY_DENOMINATOR:
         return "MISSING_DECLARATIONS"
@@ -195,6 +185,7 @@ def public_size_declaration_outcome(
         declaration.measure not in SIZE_MEASURES
         or declaration.world_measure != declaration.measure
         or declaration.measure != source_measure
+        or declaration.numerator != SIZE_NUMERATOR
         or declaration.denominator != SIZE_DENOMINATOR
     ):
         return "MISSING_DECLARATIONS"
@@ -229,7 +220,10 @@ def public_mean_declaration_outcome(
         return "MISSING_DECLARATIONS"
     if not declaration.admission.confirmed:
         return "MISSING_DECLARATIONS"
-    if declaration.denominator != source_denominator:
+    if (
+        declaration.numerator != MEAN_NUMERATOR
+        or declaration.denominator != source_denominator
+    ):
         return "MISSING_DECLARATIONS"
     if declaration.admission.population != source_population:
         return "MISMATCHED_POPULATION"
@@ -238,43 +232,43 @@ def public_mean_declaration_outcome(
     return None
 
 
+def _mean_key(admission: MeanAdmission) -> tuple[str, str, str]:
+    return admission.source_id, admission.category, admission.basis
+
+
 def public_means_gap(
     declared: tuple[PublicMeanDeclaration, ...],
     admitted: tuple[MeanAdmission, ...],
 ) -> str | None:
     """None when each mean of the run is declared once, for its own admission."""
-    held = [item.admission for item in declared]
+    held = {_mean_key(item.admission): item for item in declared}
+    run = {_mean_key(item): item for item in admitted}
     if (
-        len(held) != len(admitted)
-        or any(admission not in held for admission in admitted)
-        or any(admission not in admitted for admission in held)
+        not run
+        or len(held) != len(declared)
+        or len(run) != len(admitted)
+        or set(held) != set(run)
     ):
         return "MISSING_DECLARATIONS"
-    for item in declared:
+    for key, admission in run.items():
         gap = public_mean_declaration_outcome(
-            item,
-            source_population=item.admission.population,
-            source_period=item.admission.period,
+            held[key],
+            source_population=admission.population,
+            source_period=admission.period,
             source_denominator=MEAN_DENOMINATOR,
         )
         if gap is not None:
             return gap
+        if held[key].admission != admission:
+            return "MISSING_DECLARATIONS"
     return None
 
 
-def missing_family_declarations(plan: object) -> bool:
-    """True while any of the three producer declarations is absent from the plan."""
-    return (
-        getattr(plan, "nationality_draw", None) is None
-        or getattr(plan, "public_size_declaration", None) is None
-        or not getattr(plan, "public_means", ())
-    )
-
-
-def read_values_after_declarations(
-    plan: object, reader: Callable[[], object]
-) -> object:
-    """Ask the value reader only after the three declarations sit on the plan."""
-    if missing_family_declarations(plan):
-        return "MISSING_DECLARATIONS"
-    return reader()
+def undeclared_families(plan: FitPlan) -> frozenset[str]:
+    """The checks whose values may not be read: no written declaration is held."""
+    held = {
+        "NATIONALITY": plan.nationality_draw is not None,
+        "SIZE": plan.public_size_declaration is not None,
+        "MEANS": bool(plan.public_means),
+    }
+    return frozenset(name for name, declared in held.items() if not declared)

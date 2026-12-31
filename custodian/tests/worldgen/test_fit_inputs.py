@@ -33,6 +33,7 @@ from eii_custodian.worldgen.calibration.selection import (
 )
 from eii_custodian.worldgen.calibration.values import ColumnDecl, DeclaredFormat
 from eii_custodian.worldgen.employment.stock import StockResult
+from eii_custodian.worldgen.family_declarations import declare_public_mean
 from eii_custodian.worldgen.register.reader import RegisterCompany, RegisterInputs
 from eii_custodian.worldgen.residence.people import PeopleTable
 from eii_custodian.worldgen.wages.coverage import (
@@ -642,13 +643,17 @@ def test_r7_fidelity_report_from_four_companies_holds_no_private_value(
 ) -> None:
     root = tmp_path / "repo"
     _, head = history(root)
-    frozen = fidelity.prepare_fidelity(root, head, ())
     held = _complete_run()
+    admitted = assembling.fit_inputs(**held).pay
+    assert admitted is not None
+    means = tuple(declare_public_mean(item) for item in admitted.admissions)
+    frozen = fidelity.prepare_fidelity(root, head, (), public_means=means)
     destination = tmp_path / "fit.json"
     received: list[fit.FitInputs] = []
 
-    def callback() -> fit.FitInputs:
-        result = assembling.fit_inputs(**held)
+    def callback(undeclared: frozenset[str]) -> fit.FitInputs:
+        assert "MEANS" not in undeclared
+        result = assembling.fit_inputs(**held, public_means=means)
         received.append(result)
         return result
 

@@ -31,6 +31,7 @@ from eii_custodian.worldgen.family_declarations import (
     NationalityDrawDeclaration,
     PublicMeanDeclaration,
     PublicSizeDeclaration,
+    undeclared_families,
 )
 from eii_custodian.worldgen.history import FrozenSpecs, freeze_specs, verify_specs
 from eii_custodian.worldgen.sealed import (
@@ -169,19 +170,41 @@ def _verify_fidelity(root: Path, frozen: FrozenFidelity) -> None:
         raise SealedWorldError("SPEC_CHANGED")
 
 
-def _read_candidates(candidates: Callable[[], fit.FitInputs]) -> fit.FitInputs:
-    """A producer exception can contain a cell or path, even in its context."""
+def _handed_families(inputs: fit.FitInputs) -> frozenset[str]:
+    """The three declared checks that the handed values speak of."""
+    handed = {check_id for check_id, _values in inputs.shares}
+    handed |= {evidence.check_id for evidence in inputs.fixed}
+    handed |= {check_id for _public, _private, check_id, _policy in inputs.matches}
+    if inputs.public_size is not None:
+        handed.add("SIZE")
+    if inputs.pay is not None and inputs.pay.admissions:
+        handed.add("MEANS")
+    return frozenset(handed)
+
+
+def _read_candidates(
+    candidates: Callable[[frozenset[str]], fit.FitInputs],
+    undeclared: frozenset[str],
+) -> fit.FitInputs:
+    """Tell the producer what it may not read; hold it to that when it returns.
+
+    A producer exception can contain a cell or path, even in its context.
+    """
+    code = "FIT_INPUT"
     try:
-        return candidates()
+        inputs = candidates(undeclared)
+        if not undeclared & _handed_families(inputs):
+            return inputs
+        code = "FIT_SPEC_MISSING"
     except Exception:
         pass
-    raise fit.CalibrationFitError("FIT_INPUT")
+    raise fit.CalibrationFitError(code)
 
 
 def evaluate_fidelity(
     root: Path,
     frozen: FrozenFidelity,
-    candidates: Callable[[], fit.FitInputs],
+    candidates: Callable[[frozenset[str]], fit.FitInputs],
     destination: Path,
     *,
     grant: SandboxGrant | None,
@@ -192,7 +215,8 @@ def evaluate_fidelity(
     require_grant(grant, needed_mounts=needed_mounts, needed_role=needed_role)
     # No callback or candidate numerator is touched until both specifications
     # and the caller's grant have been checked. A grant alone is not a launcher.
-    inputs = _read_candidates(candidates)
+    # The producer is told which families have no written declaration.
+    inputs = _read_candidates(candidates, undeclared_families(frozen.plan))
     _verify_fidelity(root, frozen)
     summary = fit.evaluate_fit(
         frozen.plan,

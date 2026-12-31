@@ -50,7 +50,7 @@ def _run(root, frozen, candidate, destination, grant=GRANT):
     return fidelity.evaluate_fidelity(
         root,
         frozen,
-        candidate,
+        lambda _undeclared: candidate(),
         destination,
         grant=grant,
         needed_mounts=MOUNTS,

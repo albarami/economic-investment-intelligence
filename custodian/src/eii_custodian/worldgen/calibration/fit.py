@@ -1615,7 +1615,11 @@ def evaluate_fit(
             if check_id == "EMPLOYMENT_GENDER" and gender_result != "MISSING_INPUT":
                 results[check_id] = [gender_result]
             else:
-                results[check_id] = [share_outcome(plan, check_id, values)]
+                code = share_outcome(plan, check_id, values)
+                # Only the declared draw says what a nationality count can prove.
+                if check_id == "NATIONALITY" and code in {PASS, OUT}:
+                    code = nationality_draw_outcome(plan.nationality_draw)
+                results[check_id] = [code]
         movement_names = {
             "inputs.movement_age_split": "MOVEMENT_AGE",
             "inputs.movement_gender_split": "MOVEMENT_GENDER",
@@ -1643,7 +1647,10 @@ def evaluate_fit(
         if inputs.residence_rank is not None:
             results.setdefault("F15", []).append(rank_outcome(inputs.residence_rank))
         if plan.nationality_draw is not None:
-            results["NATIONALITY"] = [nationality_draw_outcome(plan.nationality_draw)]
+            # First, so that its gap is the one named; a refusal still stands.
+            results.setdefault("NATIONALITY", []).insert(
+                0, nationality_draw_outcome(plan.nationality_draw)
+            )
         if inputs.public_size is not None:
             declared = plan.public_size_declaration
             if declared is None:
@@ -1678,10 +1685,11 @@ def evaluate_fit(
             )
             if gap is not None:
                 results.setdefault("SIZE", []).append(gap)
-        if inputs.pay is not None and (inputs.pay.admissions or plan.public_means):
-            gap = public_means_gap(plan.public_means, inputs.pay.admissions)
+        if "MEANS" in results:
+            admitted = inputs.pay.admissions if inputs.pay is not None else ()
+            gap = public_means_gap(plan.public_means, admitted)
             if gap is not None:
-                results.setdefault("MEANS", []).append(gap)
+                results["MEANS"].append(gap)
         if inputs.people is not None:
             for people_id, people_code in people_outcomes(inputs.people).items():
                 if people_id in results:

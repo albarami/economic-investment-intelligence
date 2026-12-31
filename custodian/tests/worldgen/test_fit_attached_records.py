@@ -589,7 +589,7 @@ def test_t11_a_wrong_world_stops_without_showing_a_number(tmp_path):
         fidelity.evaluate_fidelity(
             root,
             frozen,
-            lambda: fit.FitInputs(attached=evidence),
+            lambda _undeclared: fit.FitInputs(attached=evidence),
             output,
             grant=GRANT,
             needed_mounts=GRANT.mounts,

@@ -1,14 +1,23 @@
 """Written family declarations before the fit reads a value (S4-T11)."""
 
 from dataclasses import fields, replace
+from decimal import Decimal
 
 import pytest
 from custodian.tests.test_calibration_fit import cell, declaration
 from custodian.tests.test_calibration_fit_guards import evaluate
-from custodian.tests.worldgen.test_fit_inputs import _complete_run
+from custodian.tests.worldgen.test_fit_inputs import (
+    GRANT,
+    MOUNTS,
+    ROLE,
+    _complete_run,
+)
+from custodian.tests.worldgen.test_sealed_world_fidelity import history
 
 from eii_custodian.worldgen import family_declarations as families
+from eii_custodian.worldgen import fidelity
 from eii_custodian.worldgen.calibration import fit
+from eii_custodian.worldgen.calibration.selection import Anchor, SourceChain
 from eii_custodian.worldgen.fit_inputs import fit_inputs
 from eii_custodian.worldgen.wages.levels import MeanAdmission
 
@@ -321,7 +330,7 @@ def test_plan_holds_the_three_declarations_before_values():
     assert plan.nationality_draw == handed["nationality_draw"]
     assert plan.public_size_declaration == handed["public_size_declaration"]
     assert plan.public_means == handed["public_means"]
-    assert families.missing_family_declarations(plan) is False
+    assert families.undeclared_families(plan) == frozenset()
 
 
 def test_a_declaration_changed_after_the_plan_is_refused():
@@ -334,25 +343,6 @@ def test_a_declaration_changed_after_the_plan_is_refused():
         _summary(plan, **{**handed, "public_size_declaration": None})
     with pytest.raises(fit.CalibrationFitError, match=r"^FIT_SPEC_MISSING$"):
         _summary(_plan(), **handed)
-
-
-def test_value_reader_is_not_asked_while_a_declaration_is_missing():
-    plan = _plan()
-    asked = []
-
-    def reader():
-        asked.append("read")
-        raise AssertionError("values read before declaration")
-
-    assert families.missing_family_declarations(plan) is True
-    assert families.read_values_after_declarations(plan, reader) == (
-        "MISSING_DECLARATIONS"
-    )
-    assert asked == []
-    complete = _plan(**_complete())
-    assert families.read_values_after_declarations(complete, lambda: "invented") == (
-        "invented"
-    )
 
 
 def test_no_family_falls_back_to_another_declaration():
@@ -409,6 +399,177 @@ def test_existing_nationality_share_path_without_the_producer_declaration():
     plan = fit.prepare_fit(fit.load_roster(), (family,))
     result = evaluate(plan, fit.FitInputs(shares=(("NATIONALITY", None),)))
     assert fit.FitGapRow("NATIONALITY", "MISSING_METHOD") in result.gaps
+
+
+def _shares(plan, **handed):
+    """The outcome of a complete generic nationality family inside its limits."""
+    summary = _summary(plan, shares=(("NATIONALITY", ((120, 280),)),), **handed)
+    assert "NATIONALITY" not in {row.check_id for row in summary.checks}
+    return {row.check_id: row.gap_reason for row in summary.gaps}["NATIONALITY"]
+
+
+def test_a_valid_generic_nationality_family_never_replaces_the_draw_declaration():
+    family = fit.ShareFamily("NATIONALITY", declaration(), (cell(),))
+    roster = fit.load_roster()
+    assert _shares(fit.prepare_fit(roster, (family,))) == "MISSING_DECLARATIONS"
+    draw = dict(nationality_draw=families.declare_nationality_draw())
+    plan = fit.prepare_fit(roster, (family,), **draw)
+    assert _shares(plan, **draw) == "MISMATCHED_POPULATION"
+
+
+def test_a_refusal_of_the_nationality_family_stands_before_the_gap():
+    draw = dict(nationality_draw=families.declare_nationality_draw())
+    family = fit.ShareFamily("NATIONALITY", declaration(), (cell(),))
+    plan = fit.prepare_fit(fit.load_roster(), (family,), **draw)
+    with pytest.raises(fit.CalibrationFitError, match=r"^FIT_REQUIRED_CHECK_MISSING$"):
+        _summary(plan, shares=(("NATIONALITY", ()),), **draw)
+
+
+@pytest.mark.parametrize("other", [families.SIZE_NUMERATOR, "invented other"])
+def test_a_mean_with_the_numerator_of_another_family_is_a_named_gap(other):
+    def wrong(admissions):
+        return tuple(replace(item, numerator=other) for item in _written(admissions))
+
+    assert _means_gap(wrong) == "MISSING_DECLARATIONS"
+
+
+@pytest.mark.parametrize("other", [families.MEAN_NUMERATOR, "invented other"])
+def test_a_size_with_the_numerator_of_another_family_is_a_named_gap(other):
+    outcome = families.public_size_declaration_outcome(
+        replace(_size(), numerator=other),
+        source_classes=INVENTED_CLASSES,
+        source_measure="establishments",
+        source_population=INVENTED_SIZE_POPULATION,
+        source_period=INVENTED_PERIOD,
+    )
+    assert outcome == "MISSING_DECLARATIONS"
+
+
+@pytest.mark.parametrize(
+    ("field", "expected"),
+    [("population", "MISMATCHED_POPULATION"), ("period", "MISMATCHED_PERIOD")],
+)
+def test_a_mean_declared_for_another_population_or_period_is_named(field, expected):
+    def other(admissions):
+        return _written(replace(item, **{field: "invented"}) for item in admissions)
+
+    assert _means_gap(other) == expected
+
+
+def _match(value="1000"):
+    """An invented public and private mean of one kind, equal to each other."""
+    chain = SourceChain(
+        source_id="invented_mean",
+        publisher="invented publisher",
+        dataset="invented dataset",
+        licence="invented licence",
+        retrieved="2026-01-01",
+        sha256="a" * 64,
+        period=INVENTED_PERIOD,
+        method="invented method",
+        method_version="v1",
+    )
+    public = Anchor(
+        consumer="means",
+        source_id="invented_mean",
+        origin="public",
+        population="invented_population",
+        period=INVENTED_PERIOD,
+        class_label="invented_class",
+        activity="invented_activity",
+        group="invented_group",
+        measure="monthly_average_wage",
+        value=Decimal(value),
+        chain=chain,
+    )
+    return public, replace(public, origin="private_missing_detail")
+
+
+@pytest.mark.parametrize("declared", [False, True])
+def test_a_passing_match_alone_never_passes_the_means(declared):
+    handed = dict(public_means=_written((INVENTED_MEAN,))) if declared else {}
+    public, private = _match()
+    policy = fit.SourcePolicy()
+    assert fit.matched_outcome(public, private, "MEANS", policy=policy) == fit.PASS
+    matches = ((public, private, "MEANS", policy),)
+    summary = _summary(_plan(**handed), matches=matches, **handed)
+    assert fit.FitGapRow("MEANS", "MISSING_DECLARATIONS") in summary.gaps
+
+
+def test_the_families_without_a_declaration_are_named():
+    assert families.undeclared_families(_plan()) == {"NATIONALITY", "SIZE", "MEANS"}
+    for left_out, name in (
+        ("nationality_draw", "NATIONALITY"),
+        ("public_size_declaration", "SIZE"),
+        ("public_means", "MEANS"),
+    ):
+        handed = _complete()
+        del handed[left_out]
+        assert families.undeclared_families(_plan(**handed)) == {name}
+
+
+def _fidelity(tmp_path, reader, **handed):
+    root = tmp_path / "repo"
+    _, head = history(root)
+    frozen = fidelity.prepare_fidelity(root, head, (), **handed)
+    return fidelity.evaluate_fidelity(
+        root,
+        frozen,
+        reader,
+        tmp_path / "fit.json",
+        grant=GRANT,
+        needed_mounts=MOUNTS,
+        needed_role=ROLE,
+    )
+
+
+def test_the_reader_knows_what_is_not_declared_before_it_reads(tmp_path):
+    def size():
+        raise AssertionError("the size values were read before their declaration")
+
+    handed = _complete()
+    del handed["public_size_declaration"]
+    asked = []
+
+    def reader(undeclared):
+        asked.append(undeclared)
+        values = {} if "SIZE" in undeclared else dict(public_size=size())
+        return fit.FitInputs(**values, **handed)
+
+    summary = _fidelity(tmp_path, reader, **handed)
+    assert asked == [{"SIZE"}]
+    gaps = {row.check_id: row.gap_reason for row in summary.gaps}
+    assert gaps["SIZE"] == "MISSING_DECLARATIONS"
+
+
+@pytest.mark.parametrize(
+    "values",
+    [
+        dict(shares=(("NATIONALITY", ((120, 280),)),)),
+        dict(public_size=object()),
+        dict(matches=((*_match(), "MEANS", fit.SourcePolicy()),)),
+        dict(pay="with admissions"),
+    ],
+    ids=["nationality", "size", "match", "pay"],
+)
+def test_values_of_a_family_without_declaration_stop_the_run(tmp_path, values):
+    if "pay" in values:
+        values = dict(pay=fit_inputs(**_complete_run()).pay)
+    with pytest.raises(fit.CalibrationFitError, match=r"^FIT_SPEC_MISSING$"):
+        _fidelity(tmp_path, lambda _undeclared: fit.FitInputs(**values))
+    assert not (tmp_path / "fit.json").exists()
+
+
+def test_an_error_of_the_reader_never_shows_a_pay(tmp_path):
+    handed = _complete()
+
+    def reader(_undeclared):
+        raise ValueError("invented pay 7350")
+
+    with pytest.raises(fit.CalibrationFitError, match=r"^FIT_INPUT$") as caught:
+        _fidelity(tmp_path, reader, **handed)
+    assert caught.value.__context__ is None
+    assert caught.value.__cause__ is None
 
 
 def test_gender_declaration_is_not_reused_for_these_families():
@@ -513,3 +674,19 @@ def test_one_mean_twice_never_hides_another_one(declared_twice):
     held, admitted = (twice, both) if declared_twice else (both, twice)
     declared = tuple(map(families.declare_public_mean, held))
     assert families.public_means_gap(declared, admitted) == "MISSING_DECLARATIONS"
+
+
+def test_the_same_mean_twice_on_both_sides_is_a_named_gap():
+    twice = (INVENTED_MEAN, INVENTED_MEAN)
+    assert families.public_means_gap(_written(twice), twice) == "MISSING_DECLARATIONS"
+    assert families.public_means_gap(_written(twice[:1]), twice[:1]) is None
+
+
+def test_one_admission_in_two_forms_is_a_named_gap():
+    other = replace(INVENTED_MEAN, period="invented-other-period")
+    both = (INVENTED_MEAN, other)
+    assert families.public_means_gap(_written(both), both) == "MISSING_DECLARATIONS"
+
+
+def test_no_mean_on_either_side_is_a_named_gap():
+    assert families.public_means_gap((), ()) == "MISSING_DECLARATIONS"

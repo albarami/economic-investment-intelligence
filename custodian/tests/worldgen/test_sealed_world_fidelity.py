@@ -75,7 +75,7 @@ def test_fidelity_missing_and_boundary_are_never_false_passes(tmp_path):
     result = fidelity.evaluate_fidelity(
         root,
         frozen,
-        candidate,
+        lambda _undeclared: candidate(),
         tmp_path / "fit.json",
         grant=SandboxGrant(frozenset({"invented"}), "test"),
         needed_mounts=frozenset({"invented"}),
@@ -105,7 +105,7 @@ def test_fidelity_missing_and_boundary_are_never_false_passes(tmp_path):
     result = fidelity.evaluate_fidelity(
         root,
         frozen,
-        lambda: fit.FitInputs(fixed=(bad,)),
+        lambda _undeclared: fit.FitInputs(fixed=(bad,)),
         tmp_path / "outside.json",
         grant=SandboxGrant(frozenset({"invented"}), "test"),
         needed_mounts=frozenset({"invented"}),
@@ -124,7 +124,7 @@ def test_late_spec_stops_before_candidate(tmp_path):
         fidelity.evaluate_fidelity(
             root,
             frozen,
-            lambda: called.append(1) or fit.FitInputs(),
+            lambda _undeclared: called.append(1) or fit.FitInputs(),
             tmp_path / "out",
             grant=SandboxGrant(frozenset({"invented"}), "test"),
             needed_mounts=frozenset({"invented"}),
@@ -154,7 +154,7 @@ def test_required_specification_is_frozen_even_when_caller_omits_it(tmp_path):
         fidelity.evaluate_fidelity(
             root,
             frozen,
-            lambda: called.append(1),
+            lambda _undeclared: called.append(1),
             tmp_path / "out",
             grant=None,
             needed_mounts=frozenset(),
@@ -173,7 +173,7 @@ def test_failed_exact_result_stops_construction_after_safe_report(tmp_path):
         fidelity.evaluate_fidelity(
             root,
             frozen,
-            lambda: fit.FitInputs(people=evidence),
+            lambda _undeclared: fit.FitInputs(people=evidence),
             tmp_path / "exact.json",
             grant=SandboxGrant(frozenset({"invented"}), "test"),
             needed_mounts=frozenset({"invented"}),
@@ -203,7 +203,7 @@ def test_producer_cannot_change_specification_after_candidate_access(tmp_path):
     )
     frozen = fidelity.prepare_fidelity(root, head, ("spec.yaml",), (family,))
 
-    def candidate():
+    def candidate(_undeclared):
         object.__setattr__(declaration, "eligibility", "observed-dependent")
         return fit.FitInputs()
 
