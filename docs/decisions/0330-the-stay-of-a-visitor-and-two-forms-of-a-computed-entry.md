@@ -28,7 +28,7 @@ Both texts stand in the catalogue of the national open data portal and were read
 
 - **Guest or room.** "Total nights of stay" can mean either. The other table counts nights stayed by people, which speaks for guests. It is another table, and no text says that the two count alike. So the question stays open.
 - **One year speaks against guests.** The table itself was read on 2026-12-31 (answer `d151765dcb08`). In all twelve months of 2019, and in January 2020, it has fewer nights than guests; in no later month up to December 2023. A person who stays the night counts at least one night. So for 2019 the two columns cannot be guests who stayed and the nights of those guests. Either the nights are those of something else, such as rooms, or the guests include people who did not stay the night. Whether the way of counting changed after that is not said.
-- **The manual of the publisher does not settle it.** The [Manual of Statistical Definitions, Concepts and Terms](https://beta.npc.qa/EN/statistics/Pages/Manual_Statistical.aspx), read on 2026-12-31 (answer `9ad276a26655`), gives for "Hotel Room Nights Sold": "The number of rooms sold in a specified time period (excluding complimentary rooms)". Under "Tourist Expenditures" it sets the number of tourist nights beside the number of tourists times the average length of stay. It has no entry for the nights of hotel guests, and it does not name this table.
+- **The manual of the publisher does not settle it.** The [Manual of Statistical Definitions, Concepts and Terms](https://beta.npc.qa/EN/statistics/Pages/Manual_Statistical.aspx), read on 2026-12-31 (answer `9ad276a26655`), gives for "Hotel Room Nights Sold": "The number of rooms sold in a specified time period (excluding complimentary rooms)". The passage cited here does not define the nights in this table.
 - **The years do not agree.** The description says 2015 to 2022. The registry row of the held file runs from "2019 Guests" to "2023 Nights". Which years are final is not said.
 
 ## Decision, if accepted
@@ -73,7 +73,7 @@ Both texts stand in the catalogue of the national open data portal and were read
 
 ## Open questions
 
-- **Guest nights or room nights**, for the table by month, in the publisher's own words. Neither the catalogue nor the statistics page that it names gives a definition, and the manual of the publisher has none for this table. The answer must also explain 2019, the year with fewer nights than guests.
+- **Guest nights or room nights**, for the table by month, in the publisher's own words. Neither the catalogue nor the statistics page that it names gives a definition, and the passage of the manual cited above does not define the nights in this table. The answer must also explain 2019, the year with fewer nights than guests.
 - **The years**: 2015 to 2022 in the description, 2019 to 2023 in the file.
 
 Until both are answered the entry stays off.
@@ -93,7 +93,6 @@ Until both are answered the entry stays off.
 
 ## Not checked
 
-- The labels and the values of the real table were not read for this record.
 - The yearbooks of the National Planning Council and the reports of Qatar Tourism were not read. A definition may stand there.
 
 ## Sources
