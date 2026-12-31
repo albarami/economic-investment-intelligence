@@ -414,8 +414,8 @@ def _bind_channel(end: _End, target: int) -> None:
 
 
 def _folder_empty(scratch_fd: int) -> bool:
+    """Look through the descriptor, which reads the folder whatever its rights are."""
     try:
-        os.fchmod(scratch_fd, OWNER_RIGHTS)
         return os.listdir(scratch_fd) == []
     except OSError:
         return False
