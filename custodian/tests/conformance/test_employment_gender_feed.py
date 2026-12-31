@@ -227,6 +227,7 @@ def test_T9_annotation_tokens_are_whole():
     [
         "gap_absent",
         "gap_not_list",
+        "gap_as_text",
         "gap_missing",
         "drawn_gap",
         "unknown_code",
@@ -244,6 +245,8 @@ def test_T8_disagreements(tmp_path, empty, fault):
         gaps = []
     elif fault == "gap_not_list":
         gaps = "invented"
+    elif fault == "gap_as_text":
+        gaps = "Employment gender: not drawn"
     elif fault == "gap_missing":
         gaps = "missing"
     elif fault == "drawn_gap":
