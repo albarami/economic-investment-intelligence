@@ -544,6 +544,13 @@ and [decision 0257](decisions/0257-a-replay-assembly-for-each-public-release.md)
 refused and each source file admitted by its recorded hash. The producer below
 reads its output like that of any other assembly.
 
+For release sixteen alone,
+[decision 0321](decisions/0321-one-new-receipt-for-the-census-night-of-release-sixteen.md)
+admits one new receipt and one changed key of the selection, `census_hh_type_2020`.
+It is written in a copy of the held folder, before the assembly: the check of the
+receipts, which must name this key alone; the writer; the inputs file with its
+recorded hash; `select`; the three checks again. The old receipt stays.
+
 `eii_custodian.release.producer` adapts the stored table envelopes emitted by
 `publicdata.assembly_adapters.Production.record`. Its closed phases are
 `reviewed_selections`, `frame`, `spine_graph`, `gis_property_singles`, `fsq`, `series_stage`,
