@@ -6,8 +6,8 @@
 | Date | 2026-12-31 |
 | Owner | Lead 3 |
 | Scope | The read-only places of `build-world` for the register bundle, its pin and the sealed register snapshot; how the set of map cells and the activity map are bound; S4-T02 |
-| Amends | Proposed decision 0033 item 9, for the register part that decision 0241 item 7 left open; ARC-09 and ARC-97 in document 02; Q11 of document 05; OI-185 |
-| Does not amend | Decisions 0102 and 0147, their commands, inputs, outputs and items 6; decision 0241, whose item 7 stays with the calibration set alone; decision 0240; rules 3 and 13; `build-release`; any privacy rule, gate, minimum or tolerance |
+| Amends | Decision 0102 item 4, by one addition: for the world build the lead stages the same output and its pin a second time, outside the public cache (item 2); proposed decision 0033 item 9, for the register part that decision 0241 item 7 left open; ARC-09 and ARC-97 in document 02; Q11 of document 05; OI-185 |
+| Does not amend | The rest of decision 0102 and all of decision 0147: their commands, inputs, outputs and items 6, and the staging for the release assembly; decision 0241, whose item 7 stays with the calibration set alone; decision 0240; rules 3 and 13; `build-release`; any privacy rule, gate, minimum or tolerance |
 | Purpose | Give the closed build the register companies without a second way to them |
 | Read first | Decision 0240 item 1; decision 0241 item 7; ARC-09; OI-185 |
 
@@ -30,7 +30,7 @@
 
    Every bind is read-only. The first step, `build-release`, a probe and every other operation get none. The bundle and its pin come together or not at all. A step that holds the sealed snapshot holds neither the bundle nor the pin.
 
-2. **Where the launcher takes them.** A setting of the launcher of the world build only, `EII_REGISTER_BUNDLE`, names the folder that holds `register_bundle/` and `register_bundle_pin.json`, in the form of decision 0102 item 4. The product never reads it. No argument, search or other setting names a file. The world build still reads neither `EII_REGISTER_FILE` nor `EII_FC_REGISTER_FILE`.
+2. **Where the launcher takes them.** A setting of the launcher of the world build only, `EII_REGISTER_BUNDLE`, names the folder that holds `register_bundle/` and `register_bundle_pin.json`, in the form of decision 0102 item 4. This is a second staging of the same files for the world build alone; the staging in the assembly cache stays as decision 0102 has it. The product never reads the setting. No argument, search or other setting names a file. The world build still reads neither `EII_REGISTER_FILE` nor `EII_FC_REGISTER_FILE`.
 
 3. **Opened once, checked, then handed over.** The launcher opens each file as in decision 0241 item 7 step 2 and hands its descriptor to the sandbox. A path is never looked up a second time.
    - Before a file is opened: `WORLD_INPUT_OPERATION` for another operation or step, `WORLD_INPUT_SETTING` for an absent setting, `WORLD_INPUT_MODE` for a writable mode, `WORLD_INPUT_MEMBER` for a missing file or for one more name beside the closed list, in the bundle, in its `tables` folder or in the snapshot.
@@ -74,7 +74,7 @@ Each case is one fault with every other input valid, each has a planted fault of
 | A writable bind, for each role | `WORLD_INPUT_MODE`, and the policy names it |
 | The bundle without its pin; the pin without the bundle; each of the three files missing; one more name in the bundle, in `tables` and in the snapshot | `WORLD_INPUT_MEMBER`, each |
 | A folder in place of a file; a symbolic link, also as `register_bundle` or `tables`; a file with a second name; a file exchanged between the look and the bind | `WORLD_INPUT_KIND`; `WORLD_INPUT_LINK`; `WORLD_INPUT_LINK`; `WORLD_INPUT_ALIAS` |
-| The bundle or its pin inside the bound cache; the snapshot inside a writable folder of the later step; each also the other way round | `WORLD_INPUT_ALIAS`, each |
+| The bundle or its pin inside the bound cache; the bundle or its pin inside the writable vault of the second step; the snapshot inside a writable folder of the later step; each also the other way round | `WORLD_INPUT_ALIAS`, each |
 | Another pin than the reviewed one | `digest` |
 | The manifest changed; one table changed | `register_bundle_pin`; `register_bundle_table`, no row read |
 | One cell missing, one changed, one more | `frame_hash_mismatch`, no table opened |
@@ -88,7 +88,7 @@ These must pass: the complete invented bundle with its pin in the second step; t
 
 ## Consequences
 
-- The lead stages the bundle for the world build in a folder of its own, outside the public cache of that build. That is one more copy step for the lead, and the launcher refuses when it is forgotten.
+- The lead stages the bundle for the world build in a folder of its own, outside the public cache of that build. That is one more copy step for the lead (an addition to decision 0102 item 4), and the launcher refuses when it is forgotten.
 - A new setting enters ARC-97 as a setting of the launcher only.
 - The later step needs a writable folder of its own beside the sealed snapshot. The build has one vault folder today; the split belongs to the code of this record.
 
