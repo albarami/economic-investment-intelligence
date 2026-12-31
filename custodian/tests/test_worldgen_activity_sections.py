@@ -4,8 +4,10 @@ from __future__ import annotations
 
 import ast
 import csv
+import hashlib
 import itertools
 import json
+import re
 import tempfile
 import traceback
 from pathlib import Path
@@ -76,11 +78,31 @@ def read(tmp_path: Path, rows: list[dict[str, str]]):
     )
 
 
-def test_committed_file_is_header_only() -> None:
+def test_committed_file_holds_its_credit_and_only_twice_read_rows(
+    tmp_path: Path,
+) -> None:
     assert sections.COLUMNS == HEADER
-    assert sections.read_activity_sections(REVIEWED, ISIC) == ()
-    head = REVIEWED.read_text().splitlines()
-    assert [line for line in head if not line.startswith("#")] == [",".join(HEADER)]
+    rows = sections.read_activity_sections(REVIEWED, ISIC)
+    # OI-188: one maker writes, another reads every row; doubtful rows stay unmapped.
+    assert {row.written_by_maker for row in rows} == {"openai"}
+    assert {row.read_by_maker for row in rows} == {"google", "moonshot"}
+    counts = sections.count_activity_sections(rows)
+    assert counts.mapped == 2287
+    assert counts.unmapped_by_basis == {"doubtful": 501, "makers_differ": 34}
+    head = [
+        line
+        for line in REVIEWED.read_text(encoding="utf-8").splitlines()
+        if line.startswith("#")
+    ]
+    assert any(line.startswith("# Retrieval date: 2026-11-23") for line in head)
+    assert any("CC-BY-4.0 https://" in line for line in head)
+    assert any(line.startswith("# Changes: a section was added") for line in head)
+    # The publisher's seven-digit codes never travel with the names.
+    assert not [row for row in rows if re.search(r"\d{6}", row.activity_text)]
+    made = sections.write_section_map(REVIEWED, tmp_path / "map.json", ISIC)
+    assert len(json.loads(made.read_text(encoding="utf-8"))) == counts.mapped
+    # A changed or swapped letter leaves every count as it is; this does not.
+    assert hashlib.sha256(made.read_bytes()).hexdigest()[:16] == "b0d4d4a67ebb60b8"
 
 
 def test_valid_rows_and_separate_counts(tmp_path: Path) -> None:
