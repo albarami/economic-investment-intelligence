@@ -218,22 +218,22 @@ def test_carry_and_venue_keys_reach_the_visitor_allocation(
     "source,violations",
     (
         (
-            "def visitor_levels_from_places(*, refused_keys=S1_UNWRITTEN):\n"
+            "def visitor_levels_from_rows(*, refused_keys=S1_UNWRITTEN):\n"
             " visitor_levels(refused_keys=refused_keys)\n",
             0,
         ),
         (
-            "def visitor_levels_from_places(*, refused_keys=OTHER_UNWRITTEN):\n"
+            "def visitor_levels_from_rows(*, refused_keys=OTHER_UNWRITTEN):\n"
             " visitor_levels(refused_keys=refused_keys)\n",
             1,
         ),
         (
-            "def visitor_levels_from_places(*, refused_keys=frozenset()):\n"
+            "def visitor_levels_from_rows(*, refused_keys=frozenset()):\n"
             " visitor_levels(refused_keys=refused_keys)\n",
             1,
         ),
         (
-            "def visitor_levels_from_places(*, refused_keys=S1_UNWRITTEN):\n"
+            "def visitor_levels_from_rows(*, refused_keys=S1_UNWRITTEN):\n"
             " visitor_levels(refused_keys=frozenset())\n",
             1,
         ),
@@ -242,7 +242,7 @@ def test_carry_and_venue_keys_reach_the_visitor_allocation(
             1,
         ),
         (
-            "def visitor_levels_from_places(*, refused_keys=S1_UNWRITTEN):\n"
+            "def visitor_levels_from_rows(*, refused_keys=S1_UNWRITTEN):\n"
             " refused_keys = frozenset()\n"
             " visitor_levels(refused_keys=refused_keys)\n",
             1,
@@ -253,22 +253,22 @@ def test_carry_and_venue_keys_reach_the_visitor_allocation(
             1,
         ),
         (
-            "def visitor_levels_from_places(*, refused_keys=S1_UNWRITTEN):\n"
+            "def visitor_levels_from_rows(*, refused_keys=S1_UNWRITTEN):\n"
             " (lambda other: visitor_levels(refused_keys=refused_keys))(1)\n",
             0,
         ),
         (
-            "def visitor_levels_from_places(*, refused_keys=S1_UNWRITTEN):\n"
+            "def visitor_levels_from_rows(*, refused_keys=S1_UNWRITTEN):\n"
             " (lambda refused_keys: visitor_levels(refused_keys=refused_keys))(frozenset())\n",
             1,
         ),
         (
-            "def visitor_levels_from_places(*, refused_keys=S1_UNWRITTEN):\n"
+            "def visitor_levels_from_rows(*, refused_keys=S1_UNWRITTEN):\n"
             " (lambda refused_keys=frozenset(): visitor_levels(refused_keys=refused_keys))()\n",
             1,
         ),
         (
-            "def visitor_levels_from_places(*, refused_keys=S1_UNWRITTEN):\n"
+            "def visitor_levels_from_rows(*, refused_keys=S1_UNWRITTEN):\n"
             " try:\n"
             "  run()\n"
             " except ValueError as refused_keys:\n"
@@ -276,58 +276,58 @@ def test_carry_and_venue_keys_reach_the_visitor_allocation(
             1,
         ),
         (
-            "def visitor_levels_from_places(*, refused_keys=S1_UNWRITTEN):\n"
+            "def visitor_levels_from_rows(*, refused_keys=S1_UNWRITTEN):\n"
             " from other import empty as refused_keys\n"
             " visitor_levels(refused_keys=refused_keys)\n",
             1,
         ),
         (
-            "def visitor_levels_from_places(*, refused_keys=S1_UNWRITTEN):\n"
+            "def visitor_levels_from_rows(*, refused_keys=S1_UNWRITTEN):\n"
             " import refused_keys\n"
             " visitor_levels(refused_keys=refused_keys)\n",
             1,
         ),
         (
-            "def visitor_levels_from_places(*, refused_keys=S1_UNWRITTEN):\n"
+            "def visitor_levels_from_rows(*, refused_keys=S1_UNWRITTEN):\n"
             " match run():\n"
             "  case refused_keys:\n"
             "   visitor_levels(refused_keys=refused_keys)\n",
             1,
         ),
         (
-            "def visitor_levels_from_places(*, refused_keys=S1_UNWRITTEN):\n"
+            "def visitor_levels_from_rows(*, refused_keys=S1_UNWRITTEN):\n"
             " match run():\n"
             "  case [*refused_keys]:\n"
             "   visitor_levels(refused_keys=refused_keys)\n",
             1,
         ),
         (
-            "def visitor_levels_from_places(*, refused_keys=S1_UNWRITTEN):\n"
+            "def visitor_levels_from_rows(*, refused_keys=S1_UNWRITTEN):\n"
             " match run():\n"
             "  case {**refused_keys}:\n"
             "   visitor_levels(refused_keys=refused_keys)\n",
             1,
         ),
         (
-            "def visitor_levels_from_places(*, refused_keys=S1_UNWRITTEN):\n"
+            "def visitor_levels_from_rows(*, refused_keys=S1_UNWRITTEN):\n"
             " def refused_keys(): ...\n"
             " visitor_levels(refused_keys=refused_keys)\n",
             1,
         ),
         (
-            "def visitor_levels_from_places(*, refused_keys=S1_UNWRITTEN):\n"
+            "def visitor_levels_from_rows(*, refused_keys=S1_UNWRITTEN):\n"
             " class refused_keys: ...\n"
             " visitor_levels(refused_keys=refused_keys)\n",
             1,
         ),
         (
-            "def visitor_levels_from_places(*, refused_keys=S1_UNWRITTEN):\n"
+            "def visitor_levels_from_rows(*, refused_keys=S1_UNWRITTEN):\n"
             " del refused_keys\n"
             " visitor_levels(refused_keys=refused_keys)\n",
             1,
         ),
         (
-            "def visitor_levels_from_places(*, refused_keys=S1_UNWRITTEN):\n"
+            "def visitor_levels_from_rows(*, refused_keys=S1_UNWRITTEN):\n"
             " global refused_keys\n"
             " visitor_levels(refused_keys=refused_keys)\n",
             1,
@@ -365,3 +365,52 @@ def test_unwritten_guard_allows_only_unchanged_forwarding_and_guards_new_entry(
 
     (tmp_path / "invented.py").write_text(source, encoding="utf-8")
     assert len(_guard_calls(tmp_path)) == violations
+
+
+@pytest.mark.parametrize(
+    "source",
+    (
+        "movement_request(refused_keys=frozenset())\n",
+        "def movement_request(*, refused_keys=S1_UNWRITTEN):\n"
+        " visitor_levels(refused_keys=refused_keys)\n",
+        "def visitor_levels_from_places(*, refused_keys=S1_UNWRITTEN):\n"
+        " visitor_levels_from_places(refused_keys=refused_keys)\n",
+    ),
+)
+def test_unwritten_guard_refuses_wrong_forwarding_pair(tmp_path, source):
+    from custodian.tests.test_mobility_visitors import _guard_calls
+
+    (tmp_path / "invented.py").write_text(source)
+    assert len(_guard_calls(tmp_path)) == 1
+
+
+@pytest.mark.parametrize(
+    "caller",
+    (
+        "movement_request",
+        "visitor_levels_from_places",
+        "visitor_levels_from_rows",
+    ),
+)
+@pytest.mark.parametrize(
+    "called",
+    (
+        "visitor_levels",
+        "visitor_levels_from_places",
+        "visitor_levels_from_rows",
+    ),
+)
+def test_forwarding_pairs_are_closed(tmp_path, caller, called):
+    from custodian.tests.test_mobility_visitors import _guard_calls
+
+    allowed = {
+        ("movement_request", "visitor_levels_from_rows"),
+        ("visitor_levels_from_places", "visitor_levels_from_rows"),
+        ("visitor_levels_from_rows", "visitor_levels"),
+    }
+    source = (
+        f"def {caller}(*, refused_keys=S1_UNWRITTEN):\n"
+        f" {called}(refused_keys=refused_keys)\n"
+    )
+    (tmp_path / "invented.py").write_text(source)
+    assert len(_guard_calls(tmp_path)) == (0 if (caller, called) in allowed else 1)

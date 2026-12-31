@@ -1,17 +1,21 @@
-"""Make the one movement request whose place counts come from the tested reader."""
+"""Make one movement request and retain its producers' evidence."""
 
 from __future__ import annotations
 
-import hashlib
 from collections.abc import Mapping
-from dataclasses import replace
+from dataclasses import dataclass, replace
 from fractions import Fraction
 from pathlib import Path
+from typing import TypedDict, Unpack
 
-from eii_custodian.mobility import visitor_places
-from eii_custodian.mobility.cell_weights import CellCount, GroupTable, cell_pull
+from eii_custodian.mobility.cell_weights import (
+    CellCount,
+    CellPull,
+    GroupTable,
+    cell_pull,
+)
 from eii_custodian.mobility.dated import BoundEvents
-from eii_custodian.mobility.door import file_path, once
+from eii_custodian.mobility.door import once
 from eii_custodian.mobility.models import (
     S1_UNWRITTEN,
     BoundSeasons,
@@ -31,111 +35,148 @@ from eii_custodian.mobility.models import (
     ZoneStock,
 )
 from eii_custodian.mobility.place_counts import read_places
-from eii_custodian.mobility.visitors import RoomGuestCarry, fraction_to_decimal
+from eii_custodian.mobility.visitor_places import visitor_levels_from_rows
+from eii_custodian.mobility.visitors import (
+    RoomGuestCarry,
+    VisitorLevels,
+    fraction_to_decimal,
+)
+
+
+class MovementParts(TypedDict):
+    """Existing keyword inputs, closed while separating assembly steps."""
+
+    rules_path: Path
+    gate_record: Mapping[str, object]
+    manifest_path: Path
+    events_path: Path
+    frame: tuple[FrameCell, ...]
+    stocks: tuple[ZoneStock, ...]
+    labour: tuple[LabourPlacement, ...]
+    costs: tuple[TravelCost, ...]
+    calibration: Calibration
+    nationality: tuple[NationalityCount, ...]
+    age_chain: SourceChain
+    events: dict[str, EventNumbers]
+    metadata: BuildMetadata
+    hotels: SourceChain | None
+    occupancy: SourceChain | None
+    places_path: Path
+    reviewed_categories: frozenset[str]
+    lodging_categories: frozenset[str]
+    mapping: GroupTable | None
+    sweep_points: Mapping[str, str]
+    homes: tuple[CellCount, ...]
+    jobs: tuple[CellCount, ...]
+    jobs_without_cell: int
+    carry: RoomGuestCarry | None
+    venue_keys: frozenset[str]
+    visitor_seasons: BoundSeasons | None
+    dated_events: BoundEvents | None
+    home_zone: tuple[HomeZoneCount, ...]
+    public_cache: VerifiedPublicCache | None
+    nationality_groups: tuple[str, ...] | None
+    arrivals_chain: SourceChain | None
+    cell_weights: tuple[CellWeight, ...]
+
+
+@dataclass(frozen=True)
+class MovementRequest:
+    """The ready request beside the exact immutable results of its producers."""
+
+    request: PresenceRequest
+    pull: CellPull
+    visitors: VisitorLevels
+
+
+@dataclass(frozen=True)
+class _Ready:
+    hotels: SourceChain
+    occupancy: SourceChain
+    mapping: GroupTable
+    visitor_seasons: BoundSeasons
+    dated_events: BoundEvents
+    public_cache: VerifiedPublicCache
 
 
 def movement_request(
     *,
-    rules_path: Path,
-    gate_record: Mapping[str, object],
-    manifest_path: Path,
-    events_path: Path,
-    frame: tuple[FrameCell, ...],
-    stocks: tuple[ZoneStock, ...],
-    labour: tuple[LabourPlacement, ...],
-    costs: tuple[TravelCost, ...],
-    calibration: Calibration,
-    nationality: tuple[NationalityCount, ...],
-    age_chain: SourceChain,
-    events: dict[str, EventNumbers],
-    metadata: BuildMetadata,
-    hotels: SourceChain | None,
-    occupancy: SourceChain | None,
-    places_path: Path,
-    reviewed_categories: frozenset[str],
-    lodging_categories: frozenset[str],
-    mapping: GroupTable | None,
-    sweep_points: Mapping[str, str],
-    homes: tuple[CellCount, ...],
-    jobs: tuple[CellCount, ...],
-    jobs_without_cell: int,
-    carry: RoomGuestCarry | None,
-    venue_keys: frozenset[str],
-    visitor_seasons: BoundSeasons | None,
-    dated_events: BoundEvents | None,
-    home_zone: tuple[HomeZoneCount, ...],
-    public_cache: VerifiedPublicCache | None,
-    nationality_groups: tuple[str, ...] | None,
-    arrivals_chain: SourceChain | None,
-    cell_weights: tuple[CellWeight, ...],
     refused_keys: frozenset[str] = S1_UNWRITTEN,
-) -> PresenceRequest:
-    """Return the presence request filled only from the tested place readers."""
-    _refuse_handed(stocks, calibration, cell_weights)
-    _refuse_missing(
-        hotels, occupancy, mapping, visitor_seasons, dated_events, public_cache
+    **parts: Unpack[MovementParts],
+) -> MovementRequest:
+    """Read places once and hand those same rows to both tested producers."""
+    if parts.keys() != MovementParts.__required_keys__:
+        raise MobilityRefusal("input_shape")
+    _refuse_handed(parts["stocks"], parts["calibration"], parts["cell_weights"])
+    ready = _Ready(
+        _required(parts["hotels"]),
+        _required(parts["occupancy"]),
+        _required(parts["mapping"]),
+        _required(parts["visitor_seasons"]),
+        _required(parts["dated_events"]),
+        _required(parts["public_cache"]),
     )
-    if (
-        hotels is None
-        or occupancy is None
-        or mapping is None
-        or visitor_seasons is None
-        or dated_events is None
-        or public_cache is None
-    ):
-        raise MobilityRefusal("missing_calibration")
-    path = file_path(places_path)
-    before = _digest(path)
-    levels = visitor_places.visitor_levels_from_places(
-        hotels,
-        occupancy,
-        manifest_path,
-        frame,
-        path,
-        reviewed_categories,
-        lodging_categories,
+    places = read_places(parts["places_path"])
+    levels = visitor_levels_from_rows(
+        ready.hotels,
+        ready.occupancy,
+        parts["manifest_path"],
+        parts["frame"],
+        places,
+        parts["reviewed_categories"],
+        parts["lodging_categories"],
         refused_keys=refused_keys,
-        carry=carry,
-        venue_keys=venue_keys,
+        carry=parts["carry"],
+        venue_keys=parts["venue_keys"],
     )
-    places = read_places(path)
-    if _digest(path) != before:
-        raise MobilityRefusal("source_hash")
-    filled = _stocks_with_visitors(stocks, frame, levels.zone_visitors)
+    filled = _stocks_with_visitors(
+        parts["stocks"], parts["frame"], levels.zone_visitors
+    )
     pull = cell_pull(
-        frame=frame,
+        frame=parts["frame"],
         stocks=filled,
-        homes=homes,
-        jobs=jobs,
-        jobs_without_cell=jobs_without_cell,
+        homes=parts["homes"],
+        jobs=parts["jobs"],
+        jobs_without_cell=parts["jobs_without_cell"],
         places=places,
-        mapping=mapping,
-        manifest=manifest_path,
-        sweep_points=sweep_points,
+        mapping=ready.mapping,
+        manifest=parts["manifest_path"],
+        sweep_points=parts["sweep_points"],
     )
     weights = (*pull.cell_weights, *levels.cell_weights)
     once(tuple((row.zone, row.cell, row.kind) for row in weights))
+    request = _presence_request(parts, ready, filled, pull, weights)
+    return MovementRequest(request, pull, levels)
+
+
+def _presence_request(
+    parts: MovementParts,
+    ready: _Ready,
+    filled: tuple[ZoneStock, ...],
+    pull: CellPull,
+    weights: tuple[CellWeight, ...],
+) -> PresenceRequest:
     return PresenceRequest(
-        rules_path=rules_path,
-        gate_record=gate_record,
-        manifest_path=manifest_path,
-        events_path=events_path,
-        frame=frame,
+        rules_path=parts["rules_path"],
+        gate_record=parts["gate_record"],
+        manifest_path=parts["manifest_path"],
+        events_path=parts["events_path"],
+        frame=parts["frame"],
         stocks=filled,
-        labour=labour,
-        costs=costs,
-        calibration=replace(calibration, attraction=pull.attraction),
-        nationality=nationality,
-        age_chain=age_chain,
-        events=events,
-        metadata=metadata,
+        labour=parts["labour"],
+        costs=parts["costs"],
+        calibration=replace(parts["calibration"], attraction=pull.attraction),
+        nationality=parts["nationality"],
+        age_chain=parts["age_chain"],
+        events=parts["events"],
+        metadata=parts["metadata"],
         cell_weights=weights,
-        nationality_groups=nationality_groups,
-        arrivals_chain=arrivals_chain,
-        visitor_seasons=visitor_seasons,
-        dated_events=dated_events,
-        home_zone=home_zone,
-        public_cache=public_cache,
+        nationality_groups=parts["nationality_groups"],
+        arrivals_chain=parts["arrivals_chain"],
+        visitor_seasons=ready.visitor_seasons,
+        dated_events=ready.dated_events,
+        home_zone=parts["home_zone"],
+        public_cache=ready.public_cache,
     )
 
 
@@ -144,7 +185,8 @@ def _refuse_handed(
     calibration: Calibration,
     cell_weights: tuple[CellWeight, ...],
 ) -> None:
-    """A second source of visitors, attraction or cell weights is refused first."""
+    """Refuse repeated zones and competing inputs before opening any file."""
+    once(tuple(stock.zone for stock in stocks))
     if any(stock.visitors != 0 for stock in stocks):
         raise MobilityRefusal("missing_calibration")
     if calibration.attraction:
@@ -153,31 +195,11 @@ def _refuse_handed(
         raise MobilityRefusal("missing_calibration")
 
 
-def _refuse_missing(
-    hotels: SourceChain | None,
-    occupancy: SourceChain | None,
-    mapping: GroupTable | None,
-    visitor_seasons: BoundSeasons | None,
-    dated_events: BoundEvents | None,
-    public_cache: VerifiedPublicCache | None,
-) -> None:
-    """A missing part is refused. Nothing is filled with zero or a default."""
-    if None in (
-        hotels,
-        occupancy,
-        mapping,
-        visitor_seasons,
-        dated_events,
-        public_cache,
-    ):
+def _required[T](value: T | None) -> T:
+    """Refuse each missing part once, retaining its narrowed type for assembly."""
+    if value is None:
         raise MobilityRefusal("missing_calibration")
-
-
-def _digest(path: Path) -> str:
-    try:
-        return hashlib.sha256(path.read_bytes()).hexdigest()
-    except OSError:
-        raise MobilityRefusal("input_unreadable") from None
+    return value
 
 
 def _stocks_with_visitors(
@@ -185,13 +207,7 @@ def _stocks_with_visitors(
     frame: tuple[FrameCell, ...],
     zone_visitors: tuple[tuple[str, Fraction], ...],
 ) -> tuple[ZoneStock, ...]:
-    """Write each zone's visitors from the reader, and lose none of them.
-
-    The reader counts every place of the frame and names only zones with lodging,
-    so a frame zone that it does not name has zero visitors by that count. A
-    stock outside the frame was never counted, and visitors of a zone without a
-    stock would vanish: both are refused.
-    """
+    """Fill from the reader: absent lodging means zero, absent stock refuses."""
     found = dict(zone_visitors)
     held = {stock.zone for stock in stocks}
     if held - {cell.zone for cell in frame} or found.keys() - held:

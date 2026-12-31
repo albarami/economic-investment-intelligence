@@ -3,7 +3,8 @@
 from __future__ import annotations
 
 import json
-from dataclasses import replace
+from contextlib import contextmanager
+from dataclasses import FrozenInstanceError, replace
 from decimal import Decimal
 from fractions import Fraction
 from pathlib import Path
@@ -80,7 +81,7 @@ STOCKS = (
 )
 # Three hotel rooms, occupancy 1, one guest: three visitors.
 # Lodging 1 and 2: zone-alpha 1, zone-beta 2.
-# Restaurant level 2 on one place: cell 101 attraction 2.
+# Restaurant level 2.5 on one place: cell 101 attraction 2.5.
 # Other level 1.5: cell 101 lodging 1.5, cell 102 two lodgings 3.
 HOTELS = 3
 FIRST_PLACES = (
@@ -200,7 +201,7 @@ def _parts(directory: Path, **changed: object) -> dict[str, object]:
 
 
 def _make(directory: Path, **changed: object):
-    return movement_request(**_parts(directory, **changed))  # type: ignore[arg-type]
+    return movement_request(**_parts(directory, **changed)).request  # type: ignore[arg-type]
 
 
 def _refusal(directory: Path, reason: str, **changed: object) -> None:
@@ -250,34 +251,6 @@ def test_r3_homes_jobs_and_attraction_come_from_cell_pull_of_the_same_file(
     )
 
 
-def test_r3_a_changed_file_between_the_two_reads_is_refused(
-    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
-) -> None:
-    from eii_custodian.mobility import visitor_places
-
-    original = visitor_places.visitor_levels_from_places
-
-    def change_then_read(*args: object, **kwargs: object):
-        result = original(*args, **kwargs)
-        path = tmp_path / "places.jsonl"
-        path.write_text(
-            path.read_text(encoding="utf-8")
-            + json.dumps(
-                {
-                    "place_id": EXTRA_LODGING[0],
-                    "category": EXTRA_LODGING[1],
-                    "cell": EXTRA_LODGING[2],
-                }
-            )
-            + "\n",
-            encoding="utf-8",
-        )
-        return result
-
-    monkeypatch.setattr(visitor_places, "visitor_levels_from_places", change_then_read)
-    _refusal(tmp_path, "source_hash")
-
-
 def test_r4_a_stock_that_already_holds_visitors_is_refused(tmp_path: Path) -> None:
     held = (replace(STOCKS[0], visitors=Decimal(1)), STOCKS[1])
     _refusal(tmp_path, "missing_calibration", stocks=held)
@@ -301,17 +274,17 @@ def test_r4_cell_weights_handed_in_are_refused(tmp_path: Path) -> None:
 def test_r4_two_sources_of_one_cell_weight_are_refused(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    from eii_custodian.mobility import visitor_places
+    import eii_custodian.mobility.world_request as world
     from eii_custodian.mobility.visitors import VisitorLevels
 
-    original = visitor_places.visitor_levels_from_places
+    original = world.visitor_levels_from_rows
 
     def collide(*args: object, **kwargs: object) -> VisitorLevels:
         levels = original(*args, **kwargs)
         clash = CellWeight(ZONE_A, CELL_A, "residence", Decimal(1))
         return replace(levels, cell_weights=(*levels.cell_weights, clash))
 
-    monkeypatch.setattr(visitor_places, "visitor_levels_from_places", collide)
+    monkeypatch.setattr(world, "visitor_levels_from_rows", collide)
     _refusal(tmp_path, "repeated_row")
 
 
@@ -354,9 +327,169 @@ def test_r4_visitors_of_a_zone_without_a_stock_are_refused(tmp_path: Path) -> No
         tmp_path,
         "missing_calibration",
         stocks=STOCKS[:1],
-        homes=HOMES[:1],
-        jobs=JOBS[:1],
     )
+
+
+def test_place_file_is_opened_exactly_once(tmp_path, monkeypatch):
+    parts = _parts(tmp_path)
+    original = Path.open
+    openings = []
+
+    def opened(path, *args, **kwargs):
+        if path == parts["places_path"]:
+            openings.append(args)
+        return original(path, *args, **kwargs)
+
+    monkeypatch.setattr(Path, "open", opened)
+    movement_request(**parts)
+    assert len(openings) == 1
+
+
+def test_exchange_after_read_keeps_first_visitors_and_attraction(tmp_path, monkeypatch):
+    parts = _parts(tmp_path)
+    path = parts["places_path"]
+    first = path.read_text()
+    exchanged = (
+        first
+        + json.dumps(
+            dict(zip(("place_id", "category", "cell"), EXTRA_LODGING, strict=True))
+        )
+        + "\n"
+    )
+    original = Path.open
+    reads = []
+
+    @contextmanager
+    def opened(selected, mode="r", *args, **kwargs):
+        with original(selected, mode, *args, **kwargs) as stream:
+            yield stream
+        if selected == path and mode == "r":
+            reads.append(selected)
+            with original(path, "w") as output:
+                output.write(exchanged if len(reads) == 1 else first)
+
+    monkeypatch.setattr(Path, "open", opened)
+    result = movement_request(**parts)
+    request = getattr(result, "request", result)
+    assert tuple(row.visitors for row in request.stocks) == (Decimal(1), Decimal(2))
+    assert request.calibration.attraction == (
+        CategoryWeight(CELL_A, "other", Decimal("1.5")),
+        CategoryWeight(CELL_A, "restaurant", Decimal("2.5")),
+        CategoryWeight(CELL_B, "other", Decimal("3")),
+    )
+
+
+def test_repeated_zone_stock_refuses_before_read(tmp_path, monkeypatch):
+    parts = _parts(tmp_path, stocks=(*STOCKS, STOCKS[0]))
+
+    def no_open(*args, **kwargs):
+        pytest.fail("place input opened before repeated_row refusal")
+
+    monkeypatch.setattr(Path, "open", no_open)
+    with pytest.raises(MobilityRefusal, match=r"^repeated_row$"):
+        movement_request(**parts)
+
+
+@pytest.mark.parametrize("handed", ("visitors", "attraction", "weights"))
+def test_handed_values_refuse_without_opening_any_file(tmp_path, monkeypatch, handed):
+    changes = {
+        "visitors": {"stocks": (replace(STOCKS[0], visitors=Decimal(1)), STOCKS[1])},
+        "attraction": {
+            "calibration": replace(
+                _calibration(),
+                attraction=(CategoryWeight(CELL_A, "restaurant", Decimal(1)),),
+            )
+        },
+        "weights": {
+            "cell_weights": (CellWeight(ZONE_A, CELL_A, "residence", Decimal(1)),)
+        },
+    }
+    parts = _parts(tmp_path, **changes[handed])
+
+    def no_open(*args, **kwargs):
+        pytest.fail("file opened before handed-value refusal")
+
+    monkeypatch.setattr(Path, "open", no_open)
+    with pytest.raises(MobilityRefusal, match=r"^missing_calibration$"):
+        movement_request(**parts)
+
+
+def test_evidence_is_the_exact_frozen_producer_results(tmp_path, monkeypatch):
+    import eii_custodian.mobility.world_request as world
+
+    # One unmapped eatery and three listed-but-ungrouped lodging places.
+    parts = _parts(
+        tmp_path,
+        jobs_without_cell=7,
+        mapping=table((CategoryGroup("SYN-lodging", None),)),
+    )
+    pulls, levels = [], []
+    original_pull = world.cell_pull
+    original_levels = world.visitor_levels_from_rows
+
+    def pull(**kwargs):
+        found = original_pull(**kwargs)
+        pulls.append(found)
+        return found
+
+    def visitors(*args, **kwargs):
+        found = original_levels(*args, **kwargs)
+        levels.append(found)
+        return found
+
+    monkeypatch.setattr(world, "cell_pull", pull)
+    monkeypatch.setattr(world, "visitor_levels_from_rows", visitors)
+    result = movement_request(**parts)
+    assert hasattr(result, "request"), "movement result must retain its evidence"
+    assert result.pull is pulls[0]
+    assert result.visitors is levels[0]
+    assert result.pull.jobs_without_cell == 7
+    assert result.pull.places_without_group == 3
+    assert result.pull.places_unlisted == 1
+    assert all(
+        (
+            result.pull.frame_sha256,
+            result.pull.mapping_sha256,
+            result.pull.places_sha256,
+            result.pull.manifest_sha256,
+            result.pull.rows_sha256,
+        )
+    )
+    assert result.visitors.digests == (
+        parts["hotels"].sha256,
+        parts["occupancy"].sha256,
+        result.pull.manifest_sha256,
+    )
+    with pytest.raises(FrozenInstanceError):
+        result.request = None
+
+
+def test_municipality_without_lodging_keeps_all_places_and_fallback_code(tmp_path):
+    rows = tuple((key, "SYN-eatery", cell) for key, _, cell in FIRST_PLACES)
+    result = movement_request(**_parts(tmp_path, places_path=_places(tmp_path, rows)))
+    assert hasattr(result, "visitors"), "fallback evidence must survive"
+    assert result.visitors.fallback_codes == (MUNICIPALITY,)
+    assert result.visitors.cell_visitors == (
+        (ZONE_A, CELL_A, Fraction(3, 2)),
+        (ZONE_B, CELL_B, Fraction(3, 2)),
+    )
+    assert tuple(row.visitors for row in result.request.stocks) == (
+        Decimal("1.5"),
+        Decimal("1.5"),
+    )
+
+
+def test_world_request_functions_have_at_most_sixty_lines():
+    import ast
+
+    import eii_custodian.mobility.world_request as world
+
+    tree = ast.parse(Path(world.__file__).read_text())
+    assert [
+        (n.name, n.end_lineno - n.lineno + 1)
+        for n in ast.walk(tree)
+        if isinstance(n, ast.FunctionDef) and n.end_lineno - n.lineno + 1 > 60
+    ] == []
 
 
 def test_r4_a_stock_outside_the_frame_is_refused(tmp_path: Path) -> None:
@@ -366,12 +499,15 @@ def test_r4_a_stock_outside_the_frame_is_refused(tmp_path: Path) -> None:
 
 def test_r4_an_unreadable_place_file_is_refused(tmp_path: Path) -> None:
     missing = tmp_path / "absent.jsonl"
-    _refusal(tmp_path, "input_unreadable", places_path=missing)
+    parts = _parts(tmp_path, places_path=missing)
+    with pytest.raises(MobilityRefusal, match=r"^input_unreadable$") as caught:
+        movement_request(**parts)
+    assert caught.value.__context__ is None
+    assert caught.value.__cause__ is None
+    assert str(missing) not in repr((caught.value.args, caught.value.__dict__))
 
 
-def test_r6_build_presence_uses_the_place_file_and_one_more_place_moves_both(
-    tmp_path: Path,
-) -> None:
+def test_r6_build_presence_uses_the_place_file_and_one_more_place_moves_both(tmp_path):
     request = _make(tmp_path)
     by_zone = {row.zone: row.visitors for row in request.stocks}
     attraction = {
@@ -383,20 +519,7 @@ def test_r6_build_presence_uses_the_place_file_and_one_more_place_moves_both(
     }
     assert attraction[(CELL_A, "restaurant")] == Decimal(VALUES["restaurant"])
     assert attraction[(CELL_A, "other")] == Decimal(VALUES["other"])
-    built = build_presence(
-        replace(
-            request,
-            manifest_path=MANIFEST,
-            visitor_seasons=bound_seasons(MANIFEST),
-        )
-    )
-    visitors = {
-        row.cell: row.people
-        for row in built.half_hours
-        if row.activity == "visitor" and row.day_type == "weekday"
-    }
-    assert visitors[CELL_A] > 0
-    assert visitors[CELL_B] > 0
+    _assert_exact_built_visitor_totals(request)
 
     grown = _make(
         tmp_path, places_path=_places(tmp_path, (*FIRST_PLACES, EXTRA_LODGING))
@@ -410,3 +533,91 @@ def test_r6_build_presence_uses_the_place_file_and_one_more_place_moves_both(
     assert grown_zone[ZONE_B] == fraction_to_decimal(Fraction(3, 2))
     assert grown_attraction[(CELL_A, "other")] == Decimal(VALUES["other"]) * 2
     assert grown_attraction[(CELL_A, "restaurant")] == Decimal(VALUES["restaurant"])
+    _assert_exact_built_visitor_totals(grown)
+
+
+@pytest.mark.parametrize("grown", (False, True))
+def test_exact_built_visitor_totals_for_every_season_and_one_half_hour(
+    tmp_path,
+    grown,
+):
+    rows = (*FIRST_PLACES, EXTRA_LODGING) if grown else FIRST_PLACES
+    request = _make(tmp_path, places_path=_places(tmp_path, rows))
+    _assert_exact_built_visitor_totals(request)
+
+
+def _assert_exact_built_visitor_totals(request):
+    built = build_presence(
+        replace(
+            request,
+            manifest_path=MANIFEST,
+            visitor_seasons=bound_seasons(MANIFEST),
+        )
+    )
+    # Three rooms * occupancy one * one guest * seasonal factor one = three
+    # visitors. Leisure can move them between cells, but cannot add people.
+    for season in ("regular", "summer", "ramadan"):
+        visitors = {
+            row.cell: Fraction(row.people)
+            for row in built.half_hours
+            if row.activity == "visitor"
+            and row.day_type == "weekday"
+            and row.season == season
+            and row.slot == 47
+        }
+        assert visitors[CELL_A] > 0
+        assert visitors[CELL_B] > 0
+        actual = sum(visitors.values(), Fraction(0))
+        assert actual == Fraction(3)
+
+
+@pytest.mark.parametrize("change", ("missing", "extra"))
+def test_keyword_schema_stays_closed(tmp_path, change):
+    parts = _parts(tmp_path)
+    if change == "missing":
+        del parts["hotels"]
+    else:
+        parts["unexpected"] = None
+    with pytest.raises(MobilityRefusal, match=r"^input_shape$"):
+        movement_request(**parts)
+
+
+@pytest.mark.parametrize(
+    "missing",
+    (
+        "hotels",
+        "occupancy",
+        "mapping",
+        "visitor_seasons",
+        "dated_events",
+        "public_cache",
+    ),
+)
+def test_missing_parts_refuse_before_any_file(tmp_path, monkeypatch, missing):
+    parts = _parts(tmp_path, **{missing: None})
+
+    def no_open(*args, **kwargs):
+        pytest.fail("file opened before missing-part refusal")
+
+    monkeypatch.setattr(Path, "open", no_open)
+    with pytest.raises(MobilityRefusal, match=r"^missing_calibration$"):
+        movement_request(**parts)
+
+
+@pytest.mark.parametrize("outside", (False, True))
+def test_zone_coverage_refuses_before_cell_pull(tmp_path, monkeypatch, outside):
+    import eii_custodian.mobility.world_request as world
+
+    stocks = (
+        (*STOCKS, stock("SYN-zone-outside", "8", "4", "2", "0", "8"))
+        if outside
+        else STOCKS[:1]
+    )
+    parts = _parts(tmp_path, stocks=stocks)
+
+    def no_pull(**kwargs):
+        pytest.fail("cell_pull reached before zone coverage refusal")
+
+    monkeypatch.setattr(world, "cell_pull", no_pull)
+    with pytest.raises(MobilityRefusal, match=r"^missing_calibration$"):
+        movement_request(**parts)

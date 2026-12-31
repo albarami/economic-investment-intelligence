@@ -372,6 +372,14 @@ def _resolved_name(node: ast.expr, aliases: dict[str, str]) -> str:
         return aliases.get(node.id, node.id)
     if isinstance(node, ast.Attribute):
         return _resolved_name(node.value, aliases) + "." + node.attr
+    if (
+        isinstance(node, ast.Call)
+        and _resolved_name(node.func, aliases) == "importlib.import_module"
+        and node.args
+        and isinstance(node.args[0], ast.Constant)
+        and isinstance(node.args[0].value, str)
+    ):
+        return node.args[0].value
     return ""
 
 
@@ -442,6 +450,13 @@ def _mobility_calls(source: str, module: str) -> tuple[tuple[str, str], ...]:
                 base = ".".join([*module.split(".")[: -node.level], base]).rstrip(".")
             for item in node.names:
                 aliases[item.asname or item.name] = base + "." + item.name
+        elif isinstance(node, ast.Assign | ast.AnnAssign):
+            targets = node.targets if isinstance(node, ast.Assign) else [node.target]
+            if node.value is not None:
+                value = _resolved_name(node.value, aliases)
+                for target in targets:
+                    if isinstance(target, ast.Name):
+                        aliases[target.id] = value
         elif isinstance(node, ast.Call):
             name = _resolved_name(node.func, aliases)
             if name in _CALL_TARGETS:
@@ -492,6 +507,22 @@ def test_call_inventory_resolves_all_five_import_forms(source: str) -> None:
     )
 
 
+@pytest.mark.parametrize(
+    "source",
+    (
+        "from eii_custodian.mobility.models import PresenceRequest\n"
+        "second = PresenceRequest\nsecond()\n",
+        "from importlib import import_module\n"
+        "makers = import_module('eii_custodian.mobility.models')\n"
+        "makers.PresenceRequest()\n",
+    ),
+)
+def test_maker_guard_finds_assigned_and_import_module_names(source):
+    assert ("<module>", "eii_custodian.mobility.models.PresenceRequest") in (
+        _mobility_calls(source, "eii_custodian.mobility.invented")
+    )
+
+
 def test_place_rows_counts_and_visitor_levels_have_only_the_one_production_route() -> (
     None
 ):
@@ -525,7 +556,7 @@ def test_place_rows_counts_and_visitor_levels_have_only_the_one_production_route
         ),
         (
             "visitor_places.py",
-            "<module>.visitor_levels_from_places",
+            "<module>.visitor_levels_from_rows",
             "eii_custodian.mobility.visitors.visitor_levels",
         ),
     ]
@@ -537,12 +568,12 @@ def test_place_rows_counts_and_visitor_levels_have_only_the_one_production_route
         ),
         (
             "visitor_places.py",
-            "<module>.visitor_levels_from_places",
+            "<module>.visitor_levels_from_rows",
             "eii_custodian.mobility.place_counts.count_places",
         ),
         (
             "visitor_places.py",
-            "<module>.visitor_levels_from_places",
+            "<module>.visitor_levels_from_rows",
             "eii_custodian.mobility.visitors.visitor_levels",
         ),
     ]
@@ -611,4 +642,18 @@ def test_import_alias_spelling_preserves_the_resolved_call_inventory(
     )
     assert _mobility_calls(source, "eii_custodian.mobility.invented") == (
         (f"<module>.{alias}_function", "eii_custodian.mobility.place_counts.PlaceRow"),
+    )
+
+
+@settings(deadline=None, derandomize=True, max_examples=25)
+@given(st.text(alphabet="abcdefghijklmnopqrstuvwxyz", min_size=1, max_size=16))
+def test_assigned_module_and_maker_alias_chains_keep_the_inventory(suffix):
+    source = (
+        "from importlib import import_module as load\n"
+        "makers = load('eii_custodian.mobility.models')\n"
+        f"syn_{suffix} = makers.PresenceRequest\n"
+        f"second = syn_{suffix}\nsecond()\n"
+    )
+    assert _mobility_calls(source, "eii_custodian.mobility.invented") == (
+        ("<module>", "eii_custodian.mobility.models.PresenceRequest"),
     )
