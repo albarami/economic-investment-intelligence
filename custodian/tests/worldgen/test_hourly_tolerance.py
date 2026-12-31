@@ -376,6 +376,48 @@ def test_a_group_with_the_name_of_a_venue_refuses_without_the_name(own: bool) ->
     assert caught.value.__cause__ is None and caught.value.__context__ is None
 
 
+@pytest.mark.parametrize(
+    "told",
+    (
+        SYN_A + " ",
+        " " + SYN_A,
+        f"the hours of {SYN_A}",
+        SYN_A.upper(),
+        "syn-venue-of-nobody",
+        GROUP + " ",
+        GROUP.upper(),
+    ),
+)
+def test_a_group_that_is_no_word_of_the_closed_list_refuses(told: str) -> None:
+    """The groups are printed in the result; no text of a venue comes in by them."""
+    named = _links((SYN_A, told), (SYN_B, GROUP), (SYN_C, GROUP))
+    with pytest.raises(MobilityRefusal) as caught:
+        _call(_worked_rows(), named)
+    assert caught.value.args == ("unmapped_category",)
+    assert caught.value.__cause__ is None and caught.value.__context__ is None
+
+
+def test_a_venue_with_the_name_of_a_category_refuses() -> None:
+    rows = _rows((OTHER, WORKED_A), (SYN_B, WORKED_B), (SYN_C, WORKED_C))
+    named = _links((OTHER, GROUP), (SYN_B, GROUP), (SYN_C, GROUP))
+    assert _call(rows, named).tolerance == WORKED_TOLERANCE
+    named = (*named, *_links((SYN_D, OTHER)))
+    assert _refusal(lambda: _call(rows, named)) == "unmapped_category"
+
+
+@pytest.mark.parametrize(
+    "field,value", [("day_of_week", []), ("hour", []), ("hour", {}), ("hour", True)]
+)
+def test_a_day_or_an_hour_of_another_type_refuses_by_its_code(field, value) -> None:
+    rows = _worked_rows()
+    broken = replace(rows[0])
+    object.__setattr__(broken, field, value)
+    assert (
+        _refusal(lambda: _call((broken, *rows[1:]), _worked_links()))
+        == "invalid_probability"
+    )
+
+
 @pytest.mark.parametrize("pair", ((SYN_A, ""), ("", GROUP), (SYN_A, 3), ((), GROUP)))
 def test_a_link_that_is_no_pair_of_names_refuses(pair) -> None:
     refused = _links(*((SYN_B, GROUP), (SYN_C, GROUP), pair))

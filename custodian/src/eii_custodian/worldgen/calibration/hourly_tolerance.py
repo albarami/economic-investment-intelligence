@@ -17,7 +17,9 @@ from statistics import median
 
 from eii_custodian.mobility.hourly import DAY_TYPES, _kept_venue_shapes
 from eii_custodian.mobility.models import (
+    EXEMPT_CATEGORIES,
     HOURS,
+    NON_EXEMPT_CATEGORIES,
     BusynessRow,
     MobilityRefusal,
     VenueGroupLink,
@@ -28,6 +30,7 @@ from eii_custodian.worldgen.employment.constants import (
     FIT_PERCENT_SCALE,
 )
 
+CATEGORIES = NON_EXEMPT_CATEGORIES | EXEMPT_CATEGORIES
 JUDGED = "judged"
 TOO_FEW = "too_few_venues"
 FLAT_PASSES = "flat_passes"
@@ -108,18 +111,25 @@ def _require_one_reading(rows: Sequence[object], links: Sequence[object]) -> Non
         if type(link) is not VenueGroupLink:
             continue
         place, group = link.place_id, link.category_group
-        if type(place) is not str or type(group) is not str or not (place and group):
+        if type(place) is not str or type(group) is not str or not place:
+            raise MobilityRefusal("unmapped_category")
+        # The groups stand in the result, so each is a word of the closed list.
+        if group not in CATEGORIES:
             raise MobilityRefusal("unmapped_category")
         if group_of.setdefault(place, group) != group:
             raise MobilityRefusal("unmapped_category")
-    # The groups stand in the result, so none may be the name of a venue.
+    # A venue that bears the name of a category would still be told by its group.
     if not group_of.keys().isdisjoint(group_of.values()):
         raise MobilityRefusal("unmapped_category")
     index_at: dict[tuple[str, str, int], int] = {}
     for row in rows:
         if type(row) is not BusynessRow:
             continue
-        if type(row.place_id) is not str:
+        if (
+            type(row.place_id) is not str
+            or type(row.day_of_week) is not str
+            or type(row.hour) is not int
+        ):
             raise MobilityRefusal("invalid_probability")
         hour = (row.place_id, row.day_of_week, row.hour)
         if index_at.setdefault(hour, row.busyness_index) != row.busyness_index:
