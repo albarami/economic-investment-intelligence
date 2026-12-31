@@ -382,3 +382,81 @@ def test_occupancy_bounds(counts):
         row.update(supply=supply, demand=min(supply, numerator))
     result = occupancy(source, rows)
     assert Fraction(0) <= result.value <= 1
+
+
+@pytest.mark.parametrize(
+    "index,repeated",
+    [
+        (-1, b'"demand":149,"demand":150'),
+        (-1, b'"demand":150,"demand":150'),
+        (0, b'"demand":1,"demand":0'),
+    ],
+)
+def test_occupancy_duplicate_json_field(entry, index, repeated):
+    rows = export_rows()
+    parts = [json.dumps(row, separators=(",", ":")).encode() for row in rows]
+    field = f'"demand":{rows[index]["demand"]}'.encode()
+    parts[index] = parts[index].replace(field, repeated, 1)
+    body = b"[" + b",".join(parts) + b"]"
+    with pytest.raises(ValueError, match=r"^source_json$") as caught:
+        hotel_figures.mean_hotel_occupancy(
+            entry, body, hashlib.sha256(body).hexdigest(), CLASSES
+        )
+    assert type(caught.value) is ValueError
+    assert caught.value.__cause__ is None
+    assert caught.value.__suppress_context__ is True
+
+
+def test_occupancy_deep_json_is_closed(entry):
+    body = b"[" * 100000 + b'"SYN-deep-431"' + b"]" * 100000
+    with pytest.raises((ValueError, RecursionError)) as caught:
+        hotel_figures.mean_hotel_occupancy(
+            entry, body, hashlib.sha256(body).hexdigest(), CLASSES
+        )
+    assert type(caught.value) is ValueError
+    assert str(caught.value) == "source_json"
+    assert caught.value.__cause__ is None
+    assert caught.value.__suppress_context__ is True
+
+
+@given(index=st.integers(0, 29), first=st.integers(0, 10000))
+@example(index=0, first=0)
+@example(index=29, first=150)
+def test_occupancy_duplicate_json_generated(index, first):
+    rows = export_rows()
+    parts = [json.dumps(row, separators=(",", ":")).encode() for row in rows]
+    field = f'"demand":{rows[index]["demand"]}'.encode()
+    parts[index] = parts[index].replace(field, f'"demand":{first},'.encode() + field, 1)
+    body = b"[" + b",".join(parts) + b"]"
+    with pytest.raises(ValueError, match=r"^source_json$"):
+        hotel_figures.mean_hotel_occupancy(
+            hotel_entry(), body, hashlib.sha256(body).hexdigest(), CLASSES
+        )
+
+
+@pytest.mark.parametrize("constant", [b"NaN", b"Infinity", b"-Infinity"])
+def test_occupancy_nonfinite_json_is_closed(entry, constant):
+    body, _digest = encoded(export_rows())
+    body = body.replace(b'"occupancy_rate":99.125', b'"occupancy_rate":' + constant, 1)
+    with pytest.raises(ValueError, match=r"^source_json$") as caught:
+        hotel_figures.mean_hotel_occupancy(
+            entry, body, hashlib.sha256(body).hexdigest(), CLASSES
+        )
+    assert type(caught.value) is ValueError
+    assert caught.value.__cause__ is None
+    assert caught.value.__suppress_context__ is True
+
+
+@pytest.mark.parametrize("reason", ["wrong_source", "source_hash", "star_classes"])
+def test_occupancy_checks_precede_json(entry, reason):
+    body = b"["
+    digest = hashlib.sha256(body).hexdigest()
+    classes = CLASSES
+    if reason == "wrong_source":
+        entry = replace(entry, key="SYN-other")
+    elif reason == "source_hash":
+        digest = "cd" * 32
+    else:
+        classes = frozenset()
+    with pytest.raises(ValueError, match=rf"^{reason}$"):
+        hotel_figures.mean_hotel_occupancy(entry, body, digest, classes)

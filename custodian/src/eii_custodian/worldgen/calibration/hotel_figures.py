@@ -3,10 +3,8 @@
 from __future__ import annotations
 
 import hashlib
-import json
 from collections.abc import Sequence
 from dataclasses import dataclass
-from decimal import Decimal
 from fractions import Fraction
 from typing import cast
 
@@ -23,6 +21,7 @@ from eii_custodian.mobility.visitors import (
     admit_rows,
     canonical_rows,
 )
+from eii_custodian.publicdata.fetch.page_schema import json_body
 from eii_custodian.publicdata.fetch.registry import Entry
 from eii_custodian.publicdata.series.parse import confirmed_rows
 from eii_custodian.worldgen.employment.constants import MONTHS_PER_YEAR
@@ -123,8 +122,8 @@ def mean_hotel_occupancy(
 
 def _export_rows(entry: Entry, body: bytes) -> list[dict[str, object]]:
     try:
-        rows = json.loads(body, parse_float=Decimal)
-    except (ValueError, UnicodeError):
+        rows = json_body(body)
+    except (ValueError, RecursionError):
         raise ValueError("source_json") from None
     if (
         not isinstance(rows, list)
