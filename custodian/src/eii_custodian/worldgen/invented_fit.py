@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 from collections.abc import Callable, Mapping, Sequence
-from dataclasses import dataclass, replace
+from dataclasses import dataclass
 from pathlib import Path
 
 from eii_custodian.worldgen import fidelity
@@ -87,10 +87,7 @@ def evaluate_invented_fit(
     plan = inputs.frozen.plan
 
     def candidates(undeclared: frozenset[str]) -> fit.FitInputs:
-        admissions = inputs.admissions
-        if admissions is not None and "MEANS" in undeclared:
-            admissions = ()
-        handed = assembling.fit_inputs(
+        return assembling.fit_inputs(
             selection=inputs.selection,
             further=inputs.further,
             stock=stock,
@@ -105,14 +102,13 @@ def evaluate_invented_fit(
             policy=policy,
             pay_format=inputs.pay_format,
             spec=inputs.spec,
-            admissions=admissions,
+            admissions=inputs.admissions,
             declared=inputs.declared,
             nationality_draw=plan.nationality_draw,
             public_size_declaration=plan.public_size_declaration,
             public_means=plan.public_means,
+            undeclared=undeclared,
         )
-        declared = tuple(m for m in handed.matches if m[2] not in undeclared)
-        return replace(handed, matches=declared)
 
     summary = fidelity.evaluate_fidelity(
         inputs.root,
