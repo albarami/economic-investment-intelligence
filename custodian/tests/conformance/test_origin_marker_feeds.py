@@ -429,6 +429,26 @@ def test_feed_levels_disagree_refused(tmp_path, level):
     assert reasons(bundle, contract, tmp_path) == sorted(expected)
 
 
+def _establishment_as_parquet(bundle):
+    """The register's second table as a Parquet file, which has a footer."""
+    manifest = json.loads((bundle / "feed_manifest.json").read_text())
+    item = manifest["tables"][1]
+    old = bundle / item["file"]
+    columns, rows, _ = read_table(old)
+    path = old.with_suffix(".parquet")
+    schema = load_schema("business_register.v1", "establishment")
+    write_parquet(
+        path, columns, list(rows), {c: parquet_type(schema, c) for c in columns}
+    )
+    old.unlink()
+    item.update(
+        file=path.name,
+        format="parquet",
+        sha256=hashlib.sha256(path.read_bytes()).hexdigest(),
+    )
+    (bundle / "feed_manifest.json").write_text(json.dumps(manifest))
+
+
 @pytest.mark.parametrize("level", ["bundle", "coverage", "table", "file", "record"])
 def test_feed_register_with_marker_control(tmp_path, level):
     assert (
@@ -443,22 +463,7 @@ def test_feed_register_with_marker_control(tmp_path, level):
 def test_feed_register_with_marker_refused(tmp_path, level):
     bundle = specimen(tmp_path, "business_register.v1")
     if level == "file":
-        manifest = json.loads((bundle / "feed_manifest.json").read_text())
-        item = manifest["tables"][1]
-        old = bundle / item["file"]
-        columns, rows, _ = read_table(old)
-        path = old.with_suffix(".parquet")
-        schema = load_schema("business_register.v1", "establishment")
-        write_parquet(
-            path, columns, list(rows), {c: parquet_type(schema, c) for c in columns}
-        )
-        old.unlink()
-        item.update(
-            file=path.name,
-            format="parquet",
-            sha256=hashlib.sha256(path.read_bytes()).hexdigest(),
-        )
-        (bundle / "feed_manifest.json").write_text(json.dumps(manifest))
+        _establishment_as_parquet(bundle)
     change_marker(bundle, level, "origin", "synthetic", table="establishment")
     expected = (
         ("DAT-08", "HEADER_MISSING")
@@ -469,6 +474,18 @@ def test_feed_register_with_marker_refused(tmp_path, level):
     if level == "record":
         expected_reasons += refused("DAT-23", "ACTIVITY_WITHOUT_ESTABLISHMENT")
     assert reasons(bundle, "business_register.v1", tmp_path) == sorted(expected_reasons)
+
+
+@pytest.mark.parametrize("key", KEYS)
+def test_public_feed_marker_cannot_hide_in_an_undecodable_footer(tmp_path, key):
+    """A marker key whose value is no text is still a marker on a Public file."""
+    bundle = specimen(tmp_path, "business_register.v1")
+    _establishment_as_parquet(bundle)
+    assert reasons(bundle, "business_register.v1", tmp_path) == []
+    change_marker(bundle, "file", key, b"\xff", table="establishment")
+    assert reasons(bundle, "business_register.v1", tmp_path) == refused(
+        "DAT-173", "MARKER_ON_PUBLIC"
+    )
 
 
 @pytest.mark.parametrize("contract", CONTRACTS)
