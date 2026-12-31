@@ -78,6 +78,14 @@ from eii_custodian.worldgen.employment.constants import (
 )
 from eii_custodian.worldgen.employment.inputs import WorldRefusal
 from eii_custodian.worldgen.employment.stock import StockResult, _band, _bands
+from eii_custodian.worldgen.family_declarations import (
+    NationalityDrawDeclaration,
+    PublicMeanDeclaration,
+    PublicSizeDeclaration,
+    nationality_draw_outcome,
+    public_means_gap,
+    public_size_declaration_outcome,
+)
 from eii_custodian.worldgen.isic import load_isic
 from eii_custodian.worldgen.register.reader import RegisterCompany, RegisterInputs
 from eii_custodian.worldgen.residence.margins import KINDS
@@ -591,6 +599,9 @@ class FitPlan:
     health_presence: HealthPresenceDeclaration | None = None
     visitor_municipal_shares: MunicipalShareDeclaration | None = None
     pay_checks: tuple[PayCheckDeclaration, ...] | None = None
+    nationality_draw: NationalityDrawDeclaration | None = None
+    public_size_declaration: PublicSizeDeclaration | None = None
+    public_means: tuple[PublicMeanDeclaration, ...] = ()
 
 
 @dataclass(frozen=True, slots=True, repr=False)
@@ -922,6 +933,9 @@ def prepare_fit(
     health_presence: HealthPresenceDeclaration | None = None,
     visitor_municipal_shares: MunicipalShareDeclaration | None = None,
     pay_checks: tuple[PayCheckDeclaration, ...] | None = None,
+    nationality_draw: NationalityDrawDeclaration | None = None,
+    public_size_declaration: PublicSizeDeclaration | None = None,
+    public_means: tuple[PublicMeanDeclaration, ...] = (),
 ) -> FitPlan:
     """Bind every specification before candidate values are accessible."""
     if type(roster) is not tuple or roster != load_roster():
@@ -985,6 +999,20 @@ def prepare_fit(
             or any(type(item) is not PayCheckDeclaration for item in pay_checks)
         ):
             raise CalibrationFitError("FIT_SPEC_MISSING")
+    if (
+        nationality_draw is not None
+        and type(nationality_draw) is not NationalityDrawDeclaration
+    ):
+        raise CalibrationFitError("FIT_SPEC_MISSING")
+    if (
+        public_size_declaration is not None
+        and type(public_size_declaration) is not PublicSizeDeclaration
+    ):
+        raise CalibrationFitError("FIT_SPEC_MISSING")
+    if type(public_means) is not tuple or any(
+        type(item) is not PublicMeanDeclaration for item in public_means
+    ):
+        raise CalibrationFitError("FIT_SPEC_MISSING")
     return FitPlan(
         roster,
         shares,
@@ -997,6 +1025,9 @@ def prepare_fit(
         health_presence,
         visitor_municipal_shares,
         pay_checks,
+        nationality_draw,
+        public_size_declaration,
+        public_means,
     )
 
 
@@ -1510,6 +1541,9 @@ class FitInputs:
     health_presence: HealthPresenceDeclaration | None = None
     visitor_municipal_shares: MunicipalShareDeclaration | None = None
     pay_checks: tuple[PayCheckDeclaration, ...] | None = None
+    nationality_draw: NationalityDrawDeclaration | None = None
+    public_size_declaration: PublicSizeDeclaration | None = None
+    public_means: tuple[PublicMeanDeclaration, ...] = ()
 
 
 def evaluate_fit(
@@ -1538,6 +1572,9 @@ def evaluate_fit(
             health_presence=plan.health_presence,
             visitor_municipal_shares=plan.visitor_municipal_shares,
             pay_checks=plan.pay_checks,
+            nationality_draw=plan.nationality_draw,
+            public_size_declaration=plan.public_size_declaration,
+            public_means=plan.public_means,
         ):
             raise CalibrationFitError("FIT_SPEC_MISSING")
         if tuple(d for d, _values in inputs.movement) != plan.movement:
@@ -1551,6 +1588,12 @@ def evaluate_fit(
         if inputs.health_presence != plan.health_presence:
             raise CalibrationFitError("FIT_SPEC_MISSING")
         if inputs.visitor_municipal_shares != plan.visitor_municipal_shares:
+            raise CalibrationFitError("FIT_SPEC_MISSING")
+        if inputs.nationality_draw != plan.nationality_draw:
+            raise CalibrationFitError("FIT_SPEC_MISSING")
+        if inputs.public_size_declaration != plan.public_size_declaration:
+            raise CalibrationFitError("FIT_SPEC_MISSING")
+        if inputs.public_means != plan.public_means:
             raise CalibrationFitError("FIT_SPEC_MISSING")
         draw_state = inputs.further.gender if inputs.further is not None else None
         gender_result = "NOT_DRAWN"
@@ -1596,7 +1639,11 @@ def evaluate_fit(
             if check_id == "EMPLOYMENT_GENDER" and gender_result != "MISSING_INPUT":
                 results[check_id] = [gender_result]
             else:
-                results[check_id] = [share_outcome(plan, check_id, values)]
+                code = share_outcome(plan, check_id, values)
+                # Only the declared draw says what a nationality count can prove.
+                if check_id == "NATIONALITY" and code in {PASS, OUT}:
+                    code = nationality_draw_outcome(plan.nationality_draw)
+                results[check_id] = [code]
         movement_names = {
             "inputs.movement_age_split": "MOVEMENT_AGE",
             "inputs.movement_gender_split": "MOVEMENT_GENDER",
@@ -1623,8 +1670,50 @@ def evaluate_fit(
             )
         if inputs.residence_rank is not None:
             results.setdefault("F15", []).append(rank_outcome(inputs.residence_rank))
+        if plan.nationality_draw is not None:
+            # First, so that its gap is the one named; a refusal still stands.
+            results.setdefault("NATIONALITY", []).insert(
+                0, nationality_draw_outcome(plan.nationality_draw)
+            )
         if inputs.public_size is not None:
-            results.setdefault("SIZE", []).append(size_outcome(inputs.public_size))
+            declared = plan.public_size_declaration
+            if declared is None:
+                results.setdefault("SIZE", []).append("MISSING_DECLARATIONS")
+            else:
+                size_evidence = inputs.public_size
+                anchors = tuple(
+                    a for a in size_evidence.selection.anchors if a.consumer == "size"
+                )
+                source_period = anchors[0].period if anchors else declared.period
+                source_population = (
+                    anchors[0].population if anchors else declared.population
+                )
+                gap = public_size_declaration_outcome(
+                    declared,
+                    source_classes=size_evidence.source_classes,
+                    source_measure=size_evidence.measure,
+                    source_population=source_population,
+                    source_period=source_period,
+                )
+                results.setdefault("SIZE", []).append(
+                    gap if gap is not None else size_outcome(size_evidence)
+                )
+        elif plan.public_size_declaration is not None:
+            declared = plan.public_size_declaration
+            gap = public_size_declaration_outcome(
+                declared,
+                source_classes=declared.source_classes,
+                source_measure=declared.measure,
+                source_population=declared.population,
+                source_period=declared.period,
+            )
+            if gap is not None:
+                results.setdefault("SIZE", []).append(gap)
+        if "MEANS" in results:
+            admitted = inputs.pay.admissions if inputs.pay is not None else ()
+            gap = public_means_gap(plan.public_means, admitted)
+            if gap is not None:
+                results["MEANS"].append(gap)
         if inputs.people is not None:
             for people_id, people_code in people_outcomes(inputs.people).items():
                 if people_id in results:

@@ -52,6 +52,7 @@ GENERATED = {
     "worldgen/calibration/selection.py",
     "worldgen/declared_shares.py",
     "worldgen/fidelity.py",
+    "worldgen/handed_evidence.py",
     # the invented run, which says that none was drawn and draws none
     "worldgen/invented_run.py",
     # a handed-in file: the jobs keep the field, the homes refuse it

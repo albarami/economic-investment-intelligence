@@ -31,6 +31,19 @@ from eii_custodian.worldgen.calibration.selection import (
 )
 from eii_custodian.worldgen.calibration.values import DeclaredFormat
 from eii_custodian.worldgen.employment.stock import StockResult
+from eii_custodian.worldgen.family_declarations import (
+    NationalityDrawDeclaration,
+    PublicMeanDeclaration,
+    PublicSizeDeclaration,
+    missing_families,
+)
+from eii_custodian.worldgen.handed_evidence import (
+    PUBLIC_NATIONALITY,
+    declared_further,
+    declared_selection,
+    selection_finer,
+    settled,
+)
 from eii_custodian.worldgen.register.reader import RegisterInputs
 from eii_custodian.worldgen.residence.people import PeopleTable
 from eii_custodian.worldgen.sealed import valid_hash
@@ -47,7 +60,6 @@ CHECK_MAP = MappingProxyType(
         ("pay", "monthly_average_wage"): "MEANS",
     }
 )
-PUBLIC_NATIONALITY = frozenset({"qatari", "non_qatari"})
 PERSON_KEYS = frozenset({"person_id", "person"})
 SEX_KEYS = frozenset({"sex"})
 REGISTER_HASHES = ("pin", "pub_register_company", "activity_map", "frame")
@@ -74,12 +86,31 @@ def fit_inputs(
     admissions: tuple[MeanAdmission, ...] | None = None,
     declared: DeclaredFormat | None = None,
     pay_checks: tuple[PayCheckDeclaration, ...] | None = None,
+    nationality_draw: NationalityDrawDeclaration | None = None,
+    public_size_declaration: PublicSizeDeclaration | None = None,
+    public_means: tuple[PublicMeanDeclaration, ...] = (),
+    undeclared: frozenset[str] = frozenset(),
 ) -> FitInputs:
-    """Return FitInputs for one finished run. Missing parts stay missing."""
+    """Return FitInputs for one finished run. Missing parts stay missing.
+
+    Values of a family named in `undeclared` are checked with the run and then
+    left out: they never reach the fit.
+    """
     _require_types(selection, further, stock, register, pay, people, public_rows)
     if pay_checks is not None and (
         type(pay_checks) is not tuple
         or any(type(item) is not PayCheckDeclaration for item in pay_checks)
+    ):
+        raise CalibrationFitError("FIT_INPUT")
+    # Everything below reads these more than once: it reads the settled copies.
+    selection = settled(selection, Selection | None)
+    further = settled(further, FurtherInputs | None)
+    admissions = settled(admissions, tuple[MeanAdmission, ...] | None)
+    public_means = settled(public_means, tuple[PublicMeanDeclaration, ...])
+    undeclared = settled(undeclared, frozenset[str])
+    # A family is either declared or left out: both at once is a fault of the caller.
+    if undeclared - missing_families(
+        nationality_draw, public_size_declaration, public_means
     ):
         raise CalibrationFitError("FIT_INPUT")
     _refuse_record_join(public_rows)
@@ -89,6 +120,12 @@ def fit_inputs(
     _require_one_run(selection, further, stock, register, pay)
     if public_rows is not None and people_source is not None:
         _require_people_source(public_rows, people_source)
+    if selection is not None:
+        selection = declared_selection(selection, undeclared)
+    if further is not None:
+        further = declared_further(further, undeclared)
+    if admissions is not None and "MEANS" in undeclared:
+        admissions = ()
     return FitInputs(
         further=further if type(further) is FurtherInputs else None,
         pay=_pay_evidence(
@@ -103,13 +140,20 @@ def fit_inputs(
             admissions,
             declared,
         ),
-        matches=matches,
+        matches=tuple(
+            (public, private, check_id, match_policy)
+            for public, private, check_id, match_policy in matches
+            if check_id not in undeclared
+        ),
         public_size=None,
         people=_people_evidence(
             people, public_rows, zone_rows, people_source, declarations
         ),
         attached=None,
         pay_checks=pay_checks,
+        nationality_draw=nationality_draw,
+        public_size_declaration=public_size_declaration,
+        public_means=public_means,
     )
 
 
@@ -163,20 +207,8 @@ def _refuse_nationality_subdivision(
     selection: Selection | None,
     public_rows: Sequence[Mapping[str, object]] | None,
 ) -> None:
-    if selection is not None:
-        public_groups = {
-            anchor.group
-            for anchor in selection.anchors
-            if anchor.measure == "nationality_share" and anchor.origin == "public"
-        }
-        for check in selection.checks:
-            if check.public.measure != "nationality_share":
-                continue
-            if check.public.group != check.private.group or (
-                check.public.group not in PUBLIC_NATIONALITY
-                and check.public.group not in public_groups
-            ):
-                raise CalibrationFitError("FIT_UNSUPPORTED_NATIONALITY_SUBDIVISION")
+    if selection is not None and selection_finer(selection):
+        raise CalibrationFitError("FIT_UNSUPPORTED_NATIONALITY_SUBDIVISION")
     if public_rows is None:
         return
     for row in public_rows:

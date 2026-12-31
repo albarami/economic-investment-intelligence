@@ -40,6 +40,12 @@ from eii_custodian.worldgen.employment.month_producer import (
 )
 from eii_custodian.worldgen.employment.spells import SpellWalk
 from eii_custodian.worldgen.employment.stock import build_december_stock
+from eii_custodian.worldgen.fidelity import verify_fidelity
+from eii_custodian.worldgen.invented_fit import (
+    InventedFit,
+    evaluate_invented_fit,
+    quiet_fit,
+)
 from eii_custodian.worldgen.register.months import write_register_window
 from eii_custodian.worldgen.register.reader import RegisterInputs
 from eii_custodian.worldgen.register.snapshot import identifier_mapping
@@ -129,6 +135,7 @@ class InventedInputs:
     seed: str
     scratch: Path
     destination: Path
+    fit: InventedFit | None = None
 
 
 @dataclass(frozen=True, slots=True, repr=False)
@@ -145,15 +152,23 @@ class InventedRun:
 
 def run_invented(inputs: InventedInputs) -> InventedRun:
     """Run the steps in order and publish all of them, or nothing."""
+    if inputs.fit is not None:
+        return quiet_fit(lambda: _run_invented(inputs))
+    return _run_invented(inputs)
+
+
+def _run_invented(inputs: InventedInputs) -> InventedRun:
     _require_invented(inputs)
     scratch, destination = inputs.scratch, inputs.destination
     if scratch.exists() or destination.exists():
         raise WorldRefusal("destination_exists")
     require_empty_destinations(scratch, destination)
+    if inputs.fit is not None:
+        verify_fidelity(inputs.fit.root, inputs.fit.frozen)
     scratch.mkdir(parents=True)
     try:
-        report, finished = _steps(inputs, scratch)
-        record = _record(scratch, inputs.seed, finished)
+        report, finished, fit_record = _steps(inputs, scratch)
+        record = _record(scratch, inputs.seed, finished, fit_record)
         (scratch / RECORD).write_text(
             json.dumps(record, sort_keys=True, indent=1) + "\n", encoding="utf-8"
         )
@@ -175,7 +190,9 @@ def _require_invented(inputs: InventedInputs) -> None:
         raise WorldRefusal("invented_run_seed")
 
 
-def _steps(inputs: InventedInputs, root: Path) -> tuple[LinkageReport, bool]:
+def _steps(
+    inputs: InventedInputs, root: Path
+) -> tuple[LinkageReport, bool, dict[str, object] | None]:
     identifiers = identifier_mapping(inputs.registers, inputs.seed)
     december = build_december_stock(
         inputs.registers,
@@ -224,7 +241,7 @@ def _steps(inputs: InventedInputs, root: Path) -> tuple[LinkageReport, bool]:
         scratch=root / "jobs-scratch",
         destination=root / FEEDS["employment.v1"],
     )
-    _homes_and_pay(
+    reference, employers, policy = _homes_and_pay(
         inputs, root, jobs, _require_sealed("jobs", produce_months(jobs)), walk
     )
     linked = link(
@@ -234,7 +251,18 @@ def _steps(inputs: InventedInputs, root: Path) -> tuple[LinkageReport, bool]:
         root / "linked",
         NationalityList(values=inputs.groups.keys),
     )
-    return linked, window.finished
+    fit_record = None
+    if inputs.fit is not None:
+        fit_record = evaluate_invented_fit(
+            inputs.fit,
+            root,
+            december,
+            inputs.registers,
+            reference,
+            employers,
+            policy,
+        )
+    return linked, window.finished, fit_record
 
 
 def _homes_and_pay(
@@ -243,7 +271,7 @@ def _homes_and_pay(
     jobs: MonthInputs,
     sealed: MonthResult,
     walk: SpellWalk,
-) -> None:
+) -> tuple[PayResult, tuple[Employer, ...], CoveragePolicy]:
     """The homes stand between the two pay steps: they may read the reference."""
     identifiers = identifier_mapping(inputs.registers, inputs.seed)
     employers = _employers(inputs.registers, identifiers)
@@ -287,6 +315,7 @@ def _homes_and_pay(
         destination=root / FEEDS["wages.v1"],
     )
     _require_sealed("pay", produce_wage_months(wages))
+    return reference, employers, policy
 
 
 def _employers(
@@ -311,8 +340,10 @@ def _require_sealed[Sealed](step: str, result: Sealed | ConformanceFailure) -> S
     return result
 
 
-def _record(root: Path, seed: str, finished: bool) -> dict[str, object]:
-    return {
+def _record(
+    root: Path, seed: str, finished: bool, fit_record: dict[str, object] | None = None
+) -> dict[str, object]:
+    record: dict[str, object] = {
         "homes": HOMES_HANDED_IN,
         "standing": NO_WORLD,
         "steps_not_called": list(NOT_CALLED),
@@ -323,3 +354,11 @@ def _record(root: Path, seed: str, finished: bool) -> dict[str, object]:
             for contract, name in FEEDS.items()
         },
     }
+    if fit_record is not None:
+        record["steps_not_called"] = [
+            step
+            for step in NOT_CALLED
+            if step not in {"calibration_fit", "fidelity_report"}
+        ]
+        record["fit"] = fit_record
+    return record

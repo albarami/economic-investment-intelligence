@@ -220,7 +220,7 @@ def test_the_whole_way_with_and_without_the_declarations(tmp_path: Path) -> None
     without = fidelity.evaluate_fidelity(
         root,
         frozen_without,
-        lambda: fit.FitInputs(fixed=(failing,)),
+        lambda _undeclared: fit.FitInputs(fixed=(failing,)),
         tmp_path / "without.json",
         grant=GRANT,
         needed_mounts=GRANT.mounts,
@@ -234,7 +234,7 @@ def test_the_whole_way_with_and_without_the_declarations(tmp_path: Path) -> None
         fidelity.evaluate_fidelity(
             root,
             frozen_with,
-            lambda: fit.FitInputs(fixed=(failing,), pay_checks=declared),
+            lambda _undeclared: fit.FitInputs(fixed=(failing,), pay_checks=declared),
             tmp_path / "with.json",
             grant=GRANT,
             needed_mounts=GRANT.mounts,

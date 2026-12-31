@@ -636,7 +636,13 @@ def test_joined_live_plan_freezes_the_complete_family_before_observations(tmp_pa
         needed_mounts=grant.mounts,
         needed_role=grant.role,
     )
-    assert {row.check_id for row in summary.checks} == set(fit.DRAWN_FAMILIES)
+    # No draw is declared here, so the nationality counts prove nothing.
+    assert {row.check_id for row in summary.checks} == (
+        set(fit.DRAWN_FAMILIES) - {"NATIONALITY"}
+    )
+    assert ("NATIONALITY", "MISSING_DECLARATIONS") in {
+        (gap.check_id, gap.gap_reason) for gap in summary.gaps
+    }
     assert all(row.passed for row in summary.checks)
     assert not summary.complete  # Missing fixed checks and open methods stay gaps.
 
