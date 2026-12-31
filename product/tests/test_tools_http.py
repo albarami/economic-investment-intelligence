@@ -259,6 +259,22 @@ def test_venue_table_not_released(missing_venue_table, weekday):
     assert ledger.rows()[0]["fact_ids"] == []
 
 
+def test_venue_table_without_rows_is_released(service):
+    client, _ledger, store, _calls = service
+    store.tables["pub_venue_busyness"] = []
+    response = client.post(
+        "/api/tools/venue_busyness", json={"place_keys": ["INVENTED-venue-a"]}
+    )
+    assert response.status_code == 200
+    body = response.json()
+    assert body["status"] == "NO_DATA" and body["facts"] == []
+    assert "table_not_released" not in body["caveat_keys"]
+    entries = body["payload"]["entries"]
+    assert len(entries) == 168
+    assert {entry["status"] for entry in entries} == {"NO_DATA"}
+    assert "table_not_released" not in {entry["reason_key"] for entry in entries}
+
+
 @pytest.mark.parametrize(
     "failed_read",
     ["public_release_manifest", "venue_busyness_rows", "public_lineage_for_table"],
