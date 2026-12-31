@@ -26,8 +26,8 @@ from eii_custodian.worldgen import fit_inputs as assembling
 from eii_custodian.worldgen.calibration import fit
 from eii_custodian.worldgen.calibration.sandbox import SandboxGrant
 from eii_custodian.worldgen.calibration.values import CalibrationError
-from eii_custodian.worldgen.fidelity import FrozenFidelity
-from eii_custodian.worldgen.invented_fit import InventedFit, prepare_invented_fit
+from eii_custodian.worldgen.family_declarations import declare_public_mean
+from eii_custodian.worldgen.invented_fit import InventedFit
 from eii_custodian.worldgen.invented_run import run_invented
 from eii_custodian.worldgen.sealed import SealedWorldError
 
@@ -66,10 +66,12 @@ def config(ready, tmp_path_factory):
     # actual pay reference, while the census pair exercises unmatched reporting.
     selection = _selection(checks[1:])
     selection = replace(selection, anchors=(checks[0].public,))
+    means = tuple(map(declare_public_mean, declarations["admissions"]))
     return InventedFit(
         root=root,
-        run_commit=head,
-        names=("spec.yaml",),
+        frozen=fidelity.prepare_fidelity(
+            root, head, ("spec.yaml",), public_means=means
+        ),
         grant=pay["grant"],
         needed_mounts=pay["needed_mounts"],
         needed_role=pay["needed_role"],
@@ -82,8 +84,10 @@ def config(ready, tmp_path_factory):
     )
 
 
-def test_r2_preparation_is_the_real_frozen_plan(config):
-    assert type(prepare_invented_fit(config)) is FrozenFidelity
+def test_r1_the_plan_stands_once_and_is_not_copied_field_by_field():
+    held = {field.name for field in fields(InventedFit)}
+    assert "frozen" in held
+    assert held.isdisjoint(field.name for field in fields(fit.FitPlan))
 
 
 def test_r1_handed_configuration_is_frozen_and_opaque(config):
@@ -105,7 +109,9 @@ def test_r1_no_grant_is_created(ready, config, tmp_path, grant):
 def test_r2_refused_declarations_precede_every_producer(
     ready, config, tmp_path, monkeypatch
 ):
-    inputs = again(ready, tmp_path, fit=replace(config, run_commit="not-a-commit"))
+    plan = replace(config.frozen.plan, public_means=())
+    changed = replace(config, frozen=replace(config.frozen, plan=plan))
+    inputs = again(ready, tmp_path, fit=changed)
     called = []
     real = invented_run.build_december_stock
 
@@ -114,7 +120,7 @@ def test_r2_refused_declarations_precede_every_producer(
         return real(*args, **kwargs)
 
     monkeypatch.setattr(invented_run, "build_december_stock", observed)
-    with pytest.raises(SealedWorldError, match=r"^SPEC_HISTORY$"):
+    with pytest.raises(SealedWorldError, match=r"^SPEC_CHANGED$"):
         run_invented(inputs)
     assert called == []
     assert nothing_left(inputs)
@@ -301,7 +307,7 @@ def test_r7_refused_fit_removes_scratch(ready, config, tmp_path):
     assert nothing_left(inputs)
 
 
-@pytest.mark.parametrize("stage", ["prepare", "candidate", "evaluate", "producer"])
+@pytest.mark.parametrize("stage", ["verify", "candidate", "evaluate", "producer"])
 def test_r8_errors_have_no_value_cause_or_context(
     ready, config, tmp_path, monkeypatch, stage
 ):
@@ -309,7 +315,7 @@ def test_r8_errors_have_no_value_cause_or_context(
         raise ValueError("SYN-private-cell /invented/private/path 7182.37")
 
     target, name = {
-        "prepare": (fidelity, "prepare_fidelity"),
+        "verify": (invented_run, "verify_fidelity"),
         "candidate": (assembling, "fit_inputs"),
         "evaluate": (fidelity, "evaluate_fidelity"),
         "producer": (invented_run, "build_reference"),
@@ -520,8 +526,8 @@ def test_pay_average_outcome_and_target_digest_come_from_this_run(
     changed_report = tmp_path / "changed-mean.json"
     fidelity.evaluate_fidelity(
         config.root,
-        prepare_invented_fit(config),
-        lambda: changed,
+        config.frozen,
+        lambda _undeclared: changed,
         changed_report,
         grant=config.grant,
         needed_mounts=config.needed_mounts,
@@ -564,3 +570,30 @@ def test_incompatible_private_mean_remains_a_gap(ready, config, tmp_path):
     )
     assert "MEANS" in result.record["fit"]["gap"]
     assert "MEANS" not in result.record["fit"]["passed"]
+
+
+def test_undeclared_means_are_never_read_and_the_spread_still_is(
+    ready, config, tmp_path, monkeypatch
+):
+    pair = _pay_check()
+    chain = replace(pair.private.chain, sha256=config.further.salary.sha256)
+    pair = replace(pair, private=replace(pair.private, chain=chain))
+    checks = (*config.selection.checks, pair)
+    undeclared = replace(
+        config,
+        frozen=fidelity.prepare_fidelity(
+            config.root, config.frozen.specifications.run_commit, ("spec.yaml",)
+        ),
+        selection=replace(config.selection, checks=checks),
+    )
+    seen = []
+    real = fidelity._handed_families
+    monkeypatch.setattr(
+        fidelity, "_handed_families", lambda given: seen.append(given) or real(given)
+    )
+    result = run_invented(again(ready, tmp_path, fit=undeclared))
+    (given,) = seen
+    assert given.pay.admissions == ()
+    assert given.matches == ()
+    assert "MEANS" in result.record["fit"]["gap"]
+    assert "SPREAD" in result.record["fit"]["passed"] + result.record["fit"]["failed"]

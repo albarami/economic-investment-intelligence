@@ -3,16 +3,9 @@
 from __future__ import annotations
 
 from collections.abc import Callable, Mapping, Sequence
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from pathlib import Path
 
-from eii_custodian.mobility.cache_admission import HourlyShapeWeatherDeclaration
-from eii_custodian.mobility.declarations import MovementDeclaration
-from eii_custodian.mobility.year_declarations import (
-    HealthPresenceDeclaration,
-    MunicipalShareDeclaration,
-    VisitorMonthDeclaration,
-)
 from eii_custodian.worldgen import fidelity
 from eii_custodian.worldgen import fit_inputs as assembling
 from eii_custodian.worldgen.calibration import fit
@@ -43,9 +36,10 @@ STANDING = "The fit ran on invented inputs. No acceptance rests on it."
 
 @dataclass(frozen=True, slots=True, repr=False, kw_only=True)
 class InventedFit:
+    """What the caller hands in; `frozen` holds every declaration of the plan."""
+
     root: Path
-    run_commit: str
-    names: tuple[str, ...]
+    frozen: FrozenFidelity
     grant: SandboxGrant | None
     needed_mounts: frozenset[str]
     needed_role: str
@@ -55,34 +49,10 @@ class InventedFit:
     spec: FitSpec | None
     admissions: tuple[MeanAdmission, ...] | None
     declared: DeclaredFormat | None
-    shares: tuple[fit.ShareFamily, ...] = ()
-    movement: tuple[MovementDeclaration, ...] = ()
-    hourly_shape_weather: HourlyShapeWeatherDeclaration | None = None
-    employment_gender: fit.EmploymentGenderSpec | None = None
-    weather_snapshot_sha256: str = ""
-    visitor_months: VisitorMonthDeclaration | None = None
-    health_presence: HealthPresenceDeclaration | None = None
-    visitor_municipal_shares: MunicipalShareDeclaration | None = None
     public_rows: Sequence[Mapping[str, object]] | None = None
     zone_rows: Sequence[Mapping[str, object]] | None = None
     people_source: SourceChain | None = None
     declarations: tuple[fit.CheckEntry, ...] | None = None
-
-
-def prepare_invented_fit(inputs: InventedFit) -> FrozenFidelity:
-    return fidelity.prepare_fidelity(
-        inputs.root,
-        inputs.run_commit,
-        inputs.names,
-        inputs.shares,
-        movement=inputs.movement,
-        hourly_shape_weather=inputs.hourly_shape_weather,
-        employment_gender=inputs.employment_gender,
-        weather_snapshot_sha256=inputs.weather_snapshot_sha256,
-        visitor_months=inputs.visitor_months,
-        health_presence=inputs.health_presence,
-        visitor_municipal_shares=inputs.visitor_municipal_shares,
-    )
 
 
 def quiet_fit[Result](operation: Callable[[], Result]) -> Result:
@@ -105,7 +75,6 @@ def quiet_fit[Result](operation: Callable[[], Result]) -> Result:
 
 def evaluate_invented_fit(
     inputs: InventedFit,
-    frozen: FrozenFidelity,
     root: Path,
     stock: StockResult,
     register: RegisterInputs,
@@ -115,8 +84,13 @@ def evaluate_invented_fit(
 ) -> dict[str, object]:
     """Assemble only when fidelity asks, using this run's in-memory products."""
 
-    def candidates() -> fit.FitInputs:
-        return assembling.fit_inputs(
+    plan = inputs.frozen.plan
+
+    def candidates(undeclared: frozenset[str]) -> fit.FitInputs:
+        admissions = inputs.admissions
+        if admissions is not None and "MEANS" in undeclared:
+            admissions = ()
+        handed = assembling.fit_inputs(
             selection=inputs.selection,
             further=inputs.further,
             stock=stock,
@@ -131,13 +105,18 @@ def evaluate_invented_fit(
             policy=policy,
             pay_format=inputs.pay_format,
             spec=inputs.spec,
-            admissions=inputs.admissions,
+            admissions=admissions,
             declared=inputs.declared,
+            nationality_draw=plan.nationality_draw,
+            public_size_declaration=plan.public_size_declaration,
+            public_means=plan.public_means,
         )
+        declared = tuple(m for m in handed.matches if m[2] not in undeclared)
+        return replace(handed, matches=declared)
 
     summary = fidelity.evaluate_fidelity(
         inputs.root,
-        frozen,
+        inputs.frozen,
         candidates,
         root / "fit.json",
         grant=inputs.grant,

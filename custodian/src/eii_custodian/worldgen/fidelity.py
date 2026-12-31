@@ -168,7 +168,8 @@ def prepare_fidelity(
     return FrozenFidelity(specifications, plan, _declaration_hash(plan))
 
 
-def _verify_fidelity(root: Path, frozen: FrozenFidelity) -> None:
+def verify_fidelity(root: Path, frozen: FrozenFidelity) -> None:
+    """The specifications and the plan are still the ones that were frozen."""
     verify_specs(root, frozen.specifications)
     if not set(SPEC_PATHS) <= {f.name for f in frozen.specifications.files}:
         raise SealedWorldError("SPEC_CHANGED")
@@ -216,13 +217,13 @@ def evaluate_fidelity(
     needed_mounts: frozenset[str],
     needed_role: str,
 ) -> fit.FitSummary:
-    _verify_fidelity(root, frozen)
+    verify_fidelity(root, frozen)
     require_grant(grant, needed_mounts=needed_mounts, needed_role=needed_role)
     # No callback or candidate numerator is touched until both specifications
     # and the caller's grant have been checked. A grant alone is not a launcher.
     # The producer is told which families have no written declaration.
     inputs = _read_candidates(candidates, undeclared_families(frozen.plan))
-    _verify_fidelity(root, frozen)
+    verify_fidelity(root, frozen)
     summary = fit.evaluate_fit(
         frozen.plan,
         inputs,

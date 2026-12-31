@@ -40,11 +40,10 @@ from eii_custodian.worldgen.employment.month_producer import (
 )
 from eii_custodian.worldgen.employment.spells import SpellWalk
 from eii_custodian.worldgen.employment.stock import build_december_stock
-from eii_custodian.worldgen.fidelity import FrozenFidelity
+from eii_custodian.worldgen.fidelity import verify_fidelity
 from eii_custodian.worldgen.invented_fit import (
     InventedFit,
     evaluate_invented_fit,
-    prepare_invented_fit,
     quiet_fit,
 )
 from eii_custodian.worldgen.register.months import write_register_window
@@ -164,10 +163,11 @@ def _run_invented(inputs: InventedInputs) -> InventedRun:
     if scratch.exists() or destination.exists():
         raise WorldRefusal("destination_exists")
     require_empty_destinations(scratch, destination)
-    frozen = prepare_invented_fit(inputs.fit) if inputs.fit is not None else None
+    if inputs.fit is not None:
+        verify_fidelity(inputs.fit.root, inputs.fit.frozen)
     scratch.mkdir(parents=True)
     try:
-        report, finished, fit_record = _steps(inputs, scratch, frozen)
+        report, finished, fit_record = _steps(inputs, scratch)
         record = _record(scratch, inputs.seed, finished, fit_record)
         (scratch / RECORD).write_text(
             json.dumps(record, sort_keys=True, indent=1) + "\n", encoding="utf-8"
@@ -191,7 +191,7 @@ def _require_invented(inputs: InventedInputs) -> None:
 
 
 def _steps(
-    inputs: InventedInputs, root: Path, frozen: FrozenFidelity | None
+    inputs: InventedInputs, root: Path
 ) -> tuple[LinkageReport, bool, dict[str, object] | None]:
     identifiers = identifier_mapping(inputs.registers, inputs.seed)
     december = build_december_stock(
@@ -252,10 +252,9 @@ def _steps(
         NationalityList(values=inputs.groups.keys),
     )
     fit_record = None
-    if inputs.fit is not None and frozen is not None:
+    if inputs.fit is not None:
         fit_record = evaluate_invented_fit(
             inputs.fit,
-            frozen,
             root,
             december,
             inputs.registers,
