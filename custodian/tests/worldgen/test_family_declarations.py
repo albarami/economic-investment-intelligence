@@ -627,6 +627,10 @@ WAYS_ROUND = {
         ),
         (),
     ),
+    "an admission alone in the pay evidence": (
+        lambda: _only(admissions=(INVENTED_MEAN,)),
+        (),
+    ),
     "an anchor of an unlisted consumer": (
         lambda: _only(
             selection=Selection(
