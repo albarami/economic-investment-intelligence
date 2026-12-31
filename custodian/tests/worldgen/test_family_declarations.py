@@ -2,6 +2,7 @@
 
 from dataclasses import fields, replace
 from decimal import Decimal
+from fractions import Fraction
 
 import pytest
 from custodian.tests.test_calibration_fit import cell, declaration
@@ -401,9 +402,9 @@ def test_existing_nationality_share_path_without_the_producer_declaration():
     assert fit.FitGapRow("NATIONALITY", "MISSING_METHOD") in result.gaps
 
 
-def _shares(plan, **handed):
+def _shares(plan, counts=(120, 280), **handed):
     """The outcome of a complete generic nationality family inside its limits."""
-    summary = _summary(plan, shares=(("NATIONALITY", ((120, 280),)),), **handed)
+    summary = _summary(plan, shares=(("NATIONALITY", (counts,)),), **handed)
     assert "NATIONALITY" not in {row.check_id for row in summary.checks}
     return {row.check_id: row.gap_reason for row in summary.gaps}["NATIONALITY"]
 
@@ -415,6 +416,8 @@ def test_a_valid_generic_nationality_family_never_replaces_the_draw_declaration(
     draw = dict(nationality_draw=families.declare_nationality_draw())
     plan = fit.prepare_fit(roster, (family,), **draw)
     assert _shares(plan, **draw) == "MISMATCHED_POPULATION"
+    # Far outside the limits: a count of another population proves no failure.
+    assert _shares(plan, (400, 0), **draw) == "MISMATCHED_POPULATION"
 
 
 def test_a_refusal_of_the_nationality_family_stands_before_the_gap():
@@ -549,8 +552,9 @@ def test_the_reader_knows_what_is_not_declared_before_it_reads(tmp_path):
         dict(public_size=object()),
         dict(matches=((*_match(), "MEANS", fit.SourcePolicy()),)),
         dict(pay="with admissions"),
+        dict(fixed=(fit.FixedEvidence("SIZE", (Fraction(1),), (Fraction(1),)),)),
     ],
-    ids=["nationality", "size", "match", "pay"],
+    ids=["nationality", "size", "match", "pay", "fixed"],
 )
 def test_values_of_a_family_without_declaration_stop_the_run(tmp_path, values):
     if "pay" in values:
@@ -679,7 +683,16 @@ def test_one_mean_twice_never_hides_another_one(declared_twice):
 def test_the_same_mean_twice_on_both_sides_is_a_named_gap():
     twice = (INVENTED_MEAN, INVENTED_MEAN)
     assert families.public_means_gap(_written(twice), twice) == "MISSING_DECLARATIONS"
+    assert families.public_means_gap(_written(twice[:1]), twice) == (
+        "MISSING_DECLARATIONS"
+    )
     assert families.public_means_gap(_written(twice[:1]), twice[:1]) is None
+
+
+def test_an_admission_changed_in_any_other_field_is_a_named_gap():
+    run = (replace(INVENTED_MEAN, confirmed=False),)
+    declared = _written((INVENTED_MEAN,))
+    assert families.public_means_gap(declared, run) == "MISSING_DECLARATIONS"
 
 
 def test_one_admission_in_two_forms_is_a_named_gap():
