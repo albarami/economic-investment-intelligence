@@ -31,6 +31,7 @@ from eii_custodian.publicdata.review.activity import (
     write_review_csv,
 )
 from eii_custodian.publicdata.review.activity_names import (
+    NAMES_FILE,
     NamesError,
     admit_batch_english_names,
 )
@@ -540,7 +541,7 @@ def _require_english_names(
     """Each signed code has a reviewed English name, asked before a file is written."""
     try:
         admit_batch_english_names(
-            contained(context.root, review).with_name("activity_names_en.csv"),
+            contained(context.root, review.with_name(NAMES_FILE)),
             tuple(row.code for row in context.inputs.spine.rows),
             tuple(row.label_en for row in context.inputs.classes),
             tuple(row.code for row in rows if row.reviewed_by_role.strip() != ""),

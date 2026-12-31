@@ -1048,7 +1048,7 @@ def write_invented_english_names(
 
     from eii_custodian.publicdata.review.activity_names import NAMES_COLUMNS
 
-    path = review.with_name("activity_names_en.csv")
+    path = review.with_name("activity_names.en.csv")
     held: dict[str, tuple[str, ...]] = {}
     if path.is_file():
         with path.open("r", encoding="utf-8", newline="") as handle:
@@ -1094,7 +1094,7 @@ class SpineEnglishNamesTest(unittest.TestCase):
 
         prepared = self.case.prepare()
         paths = self.case.returns(prepared)
-        names = self.case.review.with_name("activity_names_en.csv")
+        names = self.case.review.with_name("activity_names.en.csv")
         names.unlink()
         before = _snapshot_review_files(self.case.review)
         with self.assertRaisesRegex(Refusal, "^names_file_missing$"):
@@ -1107,7 +1107,7 @@ class SpineEnglishNamesTest(unittest.TestCase):
 
         prepared = self.case.prepare()
         paths = self.case.returns(prepared)
-        names = self.case.review.with_name("activity_names_en.csv")
+        names = self.case.review.with_name("activity_names.en.csv")
         lines = names.read_text(encoding="utf-8").splitlines(keepends=True)
         self.assertGreater(len(lines), 2)
         names.write_text("".join(lines[:-1]), encoding="utf-8")
@@ -1129,7 +1129,7 @@ class SpineEnglishNamesTest(unittest.TestCase):
             reason="reviewer_rejected",
         )
         write_review_csv(paths[1], audited)
-        self.case.review.with_name("activity_names_en.csv").unlink()
+        self.case.review.with_name("activity_names.en.csv").unlink()
         before = _snapshot_review_files(self.case.review)
         with self.assertRaisesRegex(Refusal, "^names_file_missing$"):
             self.case.assemble(prepared, paths, draw=draw)
@@ -1148,3 +1148,50 @@ class SpineEnglishNamesTest(unittest.TestCase):
         )
         self.case.assemble(prepared, paths)
         self.assertTrue((self.case.cache / "spine_review/invented-assembled").exists())
+
+    def test_a_names_file_that_is_a_link_is_refused_before_it_is_read(self) -> None:
+        from test_spine_refusals import commit_refusals
+
+        from spine_triage_io import Refusal
+
+        # Outside the cache, whose own check already refuses every link in it.
+        folder = self.case.root / "review"
+        folder.mkdir()
+        self.case.review.rename(folder / "activity_spine.csv")
+        self.case.baskets.rename(folder / "baskets.yaml")
+        self.case.review = folder / "activity_spine.csv"
+        self.case.baskets = folder / "baskets.yaml"
+        commit_refusals(self.case, [])
+        prepared = self.case.prepare()
+        paths = self.case.returns(prepared)
+        names = self.case.review.with_name("activity_names.en.csv")
+        with tempfile.TemporaryDirectory() as outside:
+            target = Path(outside) / "invented-names.csv"
+            target.write_bytes(names.read_bytes())
+            names.unlink()
+            names.symlink_to(target)
+            with patch(
+                "spine_review.admit_batch_english_names",
+                side_effect=AssertionError("reader reached"),
+            ):
+                with self.assertRaisesRegex(Refusal, "^input refused$"):
+                    self.case.assemble(prepared, paths)
+        self.assertFalse((self.case.cache / "spine_review/invented-assembled").exists())
+
+    def test_a_name_taken_away_after_the_assembly_stops_the_final_check(self) -> None:
+        from spine_review import finalise_check
+        from spine_triage_io import Refusal
+
+        prepared = self.case.prepare()
+        assembled = self.case.assemble(prepared, self.case.returns(prepared))
+        names = self.case.review.with_name("activity_names.en.csv")
+        lines = names.read_text(encoding="utf-8").splitlines(keepends=True)
+        names.write_text("".join(lines[:-1]), encoding="utf-8")
+        with self.assertRaisesRegex(Refusal, "^names_batch_code_missing$"):
+            finalise_check(
+                self.case.root,
+                prepared / "manifest.json",
+                assembled / "activity_spine.csv",
+                "invented-final",
+            )
+        self.assertFalse((self.case.cache / "spine_review/invented-final").exists())

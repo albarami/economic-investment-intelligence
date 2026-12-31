@@ -19,6 +19,7 @@ from eii_custodian.publicdata.review.activity import (
     FOOD_PREFIX,
     PLAYBOOK_CLASSES,
     SpineError,
+    audit_maker,
     decode_review_code,
 )
 
@@ -33,6 +34,10 @@ NAMES_COLUMNS = (
     "read_by_maker",
     "read_on",
 )
+# The dot in the stem keeps the file out of the names that the crosswalk of the
+# fetch may open, so that an edit here never reaches a fetch.
+NAMES_FILE = "activity_names.en.csv"
+_MODEL_REVIEW = "model review:"
 _ISO_DATE = re.compile(r"\A[0-9]{4}-[0-9]{2}-[0-9]{2}\Z")
 _MAKER = re.compile(r"\A[A-Za-z][A-Za-z0-9_-]*\Z")
 _REVIEW = Path(__file__).resolve().parents[4] / "publicdata" / "review"
@@ -63,15 +68,19 @@ class EnglishName:
 
 def names_path() -> Path:
     """Return the committed English-name file path."""
-    return _REVIEW / "activity_names_en.csv"
+    return _REVIEW / NAMES_FILE
 
 
 def read_english_names(
     path: Path,
     spine_codes: Collection[str],
-    class_titles: Sequence[str] | None = None,
+    class_titles: Sequence[str],
 ) -> tuple[EnglishName, ...]:
-    """Read the English-name file and refuse every malformed row."""
+    """Read the English-name file and refuse every malformed row.
+
+    The titles of the classes are asked for, so that no caller leaves out the
+    refusal of a class title in the place of a name.
+    """
     try:
         handle = path.open("r", encoding="utf-8", newline="")
     except OSError as error:
@@ -137,7 +146,7 @@ def _require_header(header: tuple[str, ...]) -> None:
 def _name_row(
     item: dict[str | None, str | None],
     spine_codes: Collection[str],
-    class_titles: Sequence[str] | None,
+    class_titles: Sequence[str],
 ) -> EnglishName:
     if set(item) != set(NAMES_COLUMNS) or None in item.values():
         raise NamesError("names_row_cells")
@@ -150,7 +159,11 @@ def _name_row(
         raise NamesError("names_name_empty")
     if _has_arabic_letter(name_en):
         raise NamesError("names_name_arabic")
-    if _plain(name_en) in {_plain(title) for title in class_titles or ()}:
+    if any(unicodedata.category(char).startswith("C") for char in name_en):
+        raise NamesError("names_name_invisible")
+    if not _has_latin_letter(name_en):
+        raise NamesError("names_name_empty")
+    if _plain(name_en) in {_plain(title) for title in class_titles}:
         raise NamesError("names_class_title")
     if values["source"].strip() == "":
         raise NamesError("names_source_missing")
@@ -188,14 +201,27 @@ def _code(token: str) -> str:
 
 
 def _plain(text: str) -> str:
-    return " ".join(text.casefold().split())
+    return " ".join(unicodedata.normalize("NFKC", text).casefold().split())
 
 
 def _maker(values: dict[str, str], who: str, reason: str) -> str:
     maker = values[who + "_maker"]
-    if values[who + "_role"].strip() == "" or _MAKER.fullmatch(maker) is None:
+    role = values[who + "_role"].strip()
+    if role == "" or _MAKER.fullmatch(maker) is None:
         raise NamesError(reason)
+    if role.casefold().startswith(_MODEL_REVIEW) and _role_maker(role) != (
+        maker.casefold()
+    ):
+        raise NamesError("names_role_maker")
     return maker.casefold()
+
+
+def _role_maker(role: str) -> str | None:
+    """Return the maker that a model role names, or None when it is malformed."""
+    try:
+        return audit_maker(role)
+    except SpineError:
+        return None
 
 
 def _require_date(value: str) -> None:
@@ -205,6 +231,14 @@ def _require_date(value: str) -> None:
         date.fromisoformat(value)
     except ValueError as error:
         raise NamesError("names_date_invalid") from error
+
+
+def _has_latin_letter(text: str) -> bool:
+    return any(
+        unicodedata.category(char).startswith("L")
+        and unicodedata.name(char, "").startswith("LATIN")
+        for char in unicodedata.normalize("NFKC", text)
+    )
 
 
 def _has_arabic_letter(text: str) -> bool:
