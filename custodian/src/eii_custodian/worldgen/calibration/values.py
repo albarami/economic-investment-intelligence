@@ -5,6 +5,7 @@ from __future__ import annotations
 from dataclasses import dataclass
 from decimal import Decimal
 from fractions import Fraction
+from types import MappingProxyType
 
 from eii_custodian.worldgen.employment.constants import MEDIAN_DIVISOR
 from eii_custodian.worldgen.employment.inputs import WorldRefusal
@@ -97,6 +98,34 @@ class DeclaredFormat:
     salary_rounding_unit: Decimal
     sha256: str
     further: tuple[TableDecl, ...] = ()
+    pay_declaration: object = None
+    pay_declaration_present: bool = False
+
+    def __post_init__(self) -> None:
+        object.__setattr__(self, "pay_declaration", self._freeze(self.pay_declaration))
+
+    @staticmethod
+    def _freeze(value: object) -> object:
+        """Detach JSON containers without adding a recursive parsing limit."""
+        pending: list[tuple[object, bool]] = [(value, False)]
+        frozen: dict[int, object] = {}
+        while pending:
+            current, ready = pending.pop()
+            if not isinstance(current, (dict, list)):
+                continue
+            if not ready:
+                pending.append((current, True))
+                children = current.values() if isinstance(current, dict) else current
+                pending.extend((item, False) for item in children)
+            elif isinstance(current, dict):
+                frozen[id(current)] = MappingProxyType(
+                    {key: frozen.get(id(item), item) for key, item in current.items()}
+                )
+            else:
+                frozen[id(current)] = tuple(
+                    frozen.get(id(item), item) for item in current
+                )
+        return frozen.get(id(value), value)
 
     def __repr__(self) -> str:
         return _hidden("DeclaredFormat")

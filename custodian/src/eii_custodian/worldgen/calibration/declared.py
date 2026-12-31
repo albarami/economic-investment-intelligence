@@ -45,7 +45,7 @@ def read_declaration(data: bytes) -> DeclaredFormat:
     if fault is not None or parsed is None:
         raise CalibrationError("declared_format_shape")
     further_raw = parsed.get("further_tables", [])
-    allowed = _REQUIRED_TOP | {"further_tables"}
+    allowed = _REQUIRED_TOP | {"further_tables", "pay_declaration"}
     if not _REQUIRED_TOP <= set(parsed) or not set(parsed) <= allowed:
         raise CalibrationError("declared_format_shape")
     further, missing_sha, missing_meta, shape = _further_tables(further_raw)
@@ -73,6 +73,8 @@ def read_declaration(data: bytes) -> DeclaredFormat:
         unit,
         hashlib.sha256(data).hexdigest(),
         further,
+        parsed.get("pay_declaration"),
+        "pay_declaration" in parsed,
     )
 
 
