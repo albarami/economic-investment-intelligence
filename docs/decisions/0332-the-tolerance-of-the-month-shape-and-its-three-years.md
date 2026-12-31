@@ -48,7 +48,7 @@ Check F19 compares the simulated visitors of each month of 2025 with the shape o
 
 - Until item 5 is met, F19 stays the gap `MISSING_TOLERANCE`, and box 8 of S4-T07 stays open.
 - After it, F19 can pass or fail. A pass says that the simulated year has the published shape within this tolerance, and no more. It is a calibration fit and no proof from data that was held back.
-- The figure of a single museum stays inside the function that reads the file.
+- No individual museum's count enters the generator. The function that reads the file gives the shape of all museums together, and nothing else leaves it.
 
 ## Alternatives
 
