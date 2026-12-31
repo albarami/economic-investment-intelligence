@@ -126,6 +126,7 @@
     "market.origin.ZAF": "South Africa",
     "market.sheet.missing_input": "Some of the figures needed for this entry are missing.",
     "market.sheet.chain_refused": "The source of this figure could not be verified.",
+    "market.sheet.source_missing": "This figure has no source file of its own, so it is not shown.",
     "market.sheet.period_incomplete": "The publication leaves this period incomplete.",
     "market.sheet.not_published": "No figure was published for this entry.",
     "market.sheet.no_shared_month": "There are no months to include on this basis.",

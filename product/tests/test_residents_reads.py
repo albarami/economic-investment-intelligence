@@ -2,8 +2,10 @@
 
 import logging
 import random
+from collections.abc import Callable, Mapping
 from dataclasses import replace
 from decimal import ROUND_HALF_UP, Decimal
+from typing import Any
 
 import pytest
 from product.tests.market_reads_support import M1, M2, M3
@@ -21,13 +23,16 @@ from product.tests.test_market_reads import mount_for
 from pydantic import ValidationError
 
 from eii_core.calc.residents_reads import age_entries, survey_entries
-from eii_core.facts import validate_chain
+from eii_core.facts import Fact, validate_chain
+from eii_product.api.results import PublicResult
+from eii_product.tools.fact_builder import build_published
 from eii_product.tools.public_context_tools import CARD_MODELS
 
 
-def test_t1_hand_totals_shares_order_and_bars():
+def test_t1_hand_totals_shares_order_and_bars() -> None:
     assert "residents_sheet" in CARD_MODELS
     result = answer()
+    assert result.payload is not None
     assert result.payload["period"] == "2025"
     years = entries(result, "country_year")
     assert [r["period"] for r in years] == [str(y) for y in range(2020, 2026)]
@@ -59,7 +64,7 @@ def test_t1_hand_totals_shares_order_and_bars():
     assert values(one, entries(one, "age"), "share_fact_id")[1] == Decimal("1.3")
 
 
-def test_t2_generated_exact_sums_shares_and_monotone_bars():
+def test_t2_generated_exact_sums_shares_and_monotone_bars() -> None:
     assert "residents_sheet" in CARD_MODELS
     rng = random.Random(26_122_026)
     for _ in range(12):
@@ -88,7 +93,7 @@ def test_t2_generated_exact_sums_shares_and_monotone_bars():
             assert max(r["bar"] for r in rows) == 1000
 
 
-def test_t2_fractional_rows_keep_exact_sums_and_shares_in_core():
+def test_t2_fractional_rows_keep_exact_sums_and_shares_in_core() -> None:
     rng = random.Random(26_122_026)
     for _ in range(12):
         tables = population_tables()
@@ -118,7 +123,7 @@ def test_t2_fractional_rows_keep_exact_sums_and_shares_in_core():
             assert max(r["bar"] for r in rows) == 1000
 
 
-def test_t3_missing_municipality_and_year_are_visible():
+def test_t3_missing_municipality_and_year_are_visible() -> None:
     assert "residents_sheet" in CARD_MODELS
     tables = population_tables()
     tables[TABLES[0]] = [
@@ -138,7 +143,7 @@ def test_t3_missing_municipality_and_year_are_visible():
         assert "fact_id" not in missing and "bar" not in missing
 
 
-def test_t4_newest_complete_age_year():
+def test_t4_newest_complete_age_year() -> None:
     assert "residents_sheet" in CARD_MODELS
     tables = population_tables()
     tables[TABLES[1]] = [
@@ -147,12 +152,11 @@ def test_t4_newest_complete_age_year():
         if (r["municipality_code"], r["period"], r["age_group"]) != (M2, "2024", "0")
     ]
     result = answer(ResidentsStore(tables))
+    assert result.payload is not None
     assert result.payload["age_period"] == "2023"
     assert {r["period"] for r in entries(result, "age")} == {"2023"}
-    assert (
-        answer(ResidentsStore(tables), municipality_code=M1).payload["age_period"]
-        == "2024"
-    )
+    local = answer(ResidentsStore(tables), municipality_code=M1)
+    assert local.payload is not None and local.payload["age_period"] == "2024"
 
 
 @pytest.mark.parametrize(
@@ -166,7 +170,9 @@ def test_t4_newest_complete_age_year():
     ],
 )
 @pytest.mark.parametrize("table,kind", [(TABLES[1], "age"), (TABLES[2], "age_sex")])
-def test_t5_invalid_age_partition_withholds_only_its_part(groups, table, kind):
+def test_t5_invalid_age_partition_withholds_only_its_part(
+    groups: tuple[str, ...], table: str, kind: str
+) -> None:
     assert "residents_sheet" in CARD_MODELS
     tables = population_tables()
     replacement = dict(zip(AGES, groups, strict=True))
@@ -180,7 +186,7 @@ def test_t5_invalid_age_partition_withholds_only_its_part(groups, table, kind):
     assert all(r["status"] == "OK" for r in entries(result, "country_year"))
 
 
-def test_t6_publications_and_employed_are_never_mixed():
+def test_t6_publications_and_employed_are_never_mixed() -> None:
     assert "residents_sheet" in CARD_MODELS
     tables = population_tables()
     for table in TABLES:
@@ -194,13 +200,14 @@ def test_t6_publications_and_employed_are_never_mixed():
     assert values(result, entries(result, "age"), "share_fact_id")[1] == Decimal("1.3")
 
 
-def test_t7_every_fact_chain_qualifiers_caveats_and_prepare_card():
+def test_t7_every_fact_chain_qualifiers_caveats_and_prepare_card() -> None:
     assert "residents_sheet" in CARD_MODELS
     store = ResidentsStore()
     for result in (answer(store), answer(store, municipality_code=M1)):
         mount = mount_for(store)
         mount.prepare_card(result)()
-        for entry in result.payload["entries"]:
+        assert result.payload is not None
+        for entry in entries(result):
             for key in ("fact_id", "share_fact_id"):
                 if key not in entry:
                     continue
@@ -228,10 +235,12 @@ def test_t7_every_fact_chain_qualifiers_caveats_and_prepare_card():
                 assert ("sex" in binding.qualifiers) == (entry["kind"] == "age_sex")
                 if "municipality_code" in entry or result.payload["municipality_code"]:
                     assert "whole_municipality" in fact.caveat_keys
-                    assert fact.geography["public_code"] == "municipality:" + (
+                    code = (
                         result.payload["municipality_code"]
                         or entry["municipality_code"]
                     )
+                    assert isinstance(code, str)
+                    assert fact.geography["public_code"] == "municipality:" + code
                 if (
                     entry["kind"] == "country_year"
                     or entry["kind"] == "age"
@@ -256,7 +265,7 @@ def test_t7_every_fact_chain_qualifiers_caveats_and_prepare_card():
 
 
 @pytest.mark.parametrize("missing", [TABLES[:1], TABLES[1:2], TABLES[2:], TABLES])
-def test_t8_missing_tables_stay_independent(missing):
+def test_t8_missing_tables_stay_independent(missing: tuple[str, ...]) -> None:
     assert "residents_sheet" in CARD_MODELS
     store = ResidentsStore()
     store.tables["release_manifest"] = [
@@ -277,9 +286,12 @@ def test_t8_missing_tables_stay_independent(missing):
                 assert all(r["status"] == "OK" for r in rows)
 
 
-def test_t8_refusals_are_closed_and_never_echo(caplog):
+def test_t8_refusals_are_closed_and_never_echo(
+    caplog: pytest.LogCaptureFixture,
+) -> None:
     assert "residents_sheet" in CARD_MODELS
     caplog.set_level(logging.DEBUG)
+    args: Mapping[str, object]
     for args in (
         {"municipality_code": "SYN-absent"},
         {"district": "SYN-district"},
@@ -291,7 +303,7 @@ def test_t8_refusals_are_closed_and_never_echo(caplog):
     ):
         with pytest.raises(ValueError, match=r"^INVALID_ARGUMENT$") as caught:
             try:
-                answer(**args)
+                answer(None, **args)
             except ValidationError:
                 raise ValueError("INVALID_ARGUMENT") from None
         assert all(
@@ -301,10 +313,11 @@ def test_t8_refusals_are_closed_and_never_echo(caplog):
         )
 
 
-def test_t10_sex_year_completeness_and_own_values():
+def test_t10_sex_year_completeness_and_own_values() -> None:
     assert "residents_sheet" in CARD_MODELS
     store = ResidentsStore()
     result = answer(store)
+    assert result.payload is not None
     assert result.payload["sex_period"] == "2023"
     rows = entries(result, "age_sex")
     assert [(r["age_group"], r["sex"]) for r in rows] == [
@@ -319,9 +332,11 @@ def test_t10_sex_year_completeness_and_own_values():
         != ("2023", M2, "0", "female")
     ]
     result = answer(store)
+    assert result.payload is not None
     assert result.payload["sex_period"] == "2022"
     assert {r["period"] for r in entries(result, "age_sex")} == {"2022"}
-    assert answer(store, municipality_code=M1).payload["sex_period"] == "2023"
+    local = answer(store, municipality_code=M1)
+    assert local.payload is not None and local.payload["sex_period"] == "2023"
     store.tables[TABLES[2]][0]["sex"] = "SYN-third"
     assert entries(answer(store), "age_sex") == [
         {"kind": "age_sex", "status": "NO_DATA", "reason_key": "table_form_unknown"}
@@ -342,7 +357,9 @@ def test_t10_sex_year_completeness_and_own_values():
 @pytest.mark.parametrize(
     "table,kind", tuple(zip(TABLES, ("country_year", "age", "age_sex"), strict=True))
 )
-def test_t8_bad_table_field_refuses_only_its_publication(table, kind, field, bad):
+def test_t8_bad_table_field_refuses_only_its_publication(
+    table: str, kind: str, field: str, bad: object
+) -> None:
     assert "residents_sheet" in CARD_MODELS
     tables = population_tables()
     tables[table][0][field] = bad
@@ -356,7 +373,7 @@ def test_t8_bad_table_field_refuses_only_its_publication(table, kind, field, bad
 @pytest.mark.parametrize(
     "table,kind", tuple(zip(TABLES, ("country_year", "age", "age_sex"), strict=True))
 )
-def test_t8_duplicates_empty_rows_and_missing_lineage(table, kind):
+def test_t8_duplicates_empty_rows_and_missing_lineage(table: str, kind: str) -> None:
     assert "residents_sheet" in CARD_MODELS
     store = ResidentsStore()
     store.tables[table].append(dict(store.tables[table][0]))
@@ -375,7 +392,7 @@ def test_t8_duplicates_empty_rows_and_missing_lineage(table, kind):
     assert all(r["reason_key"] == "chain_refused" for r in entries(answer(store), kind))
 
 
-def test_t8_no_complete_age_year_and_zero_denominator_are_not_filled():
+def test_t8_no_complete_age_year_and_zero_denominator_are_not_filled() -> None:
     assert "residents_sheet" in CARD_MODELS
     store = ResidentsStore()
     store.tables[TABLES[1]] = [
@@ -391,25 +408,26 @@ def test_t8_no_complete_age_year_and_zero_denominator_are_not_filled():
     ]
 
 
-def test_t7_existing_count_contract_and_partial_fact_failure_stay_closed(monkeypatch):
+def _without_share(**kw: Any) -> Fact | None:
+    return None if kw["metric_key"] == "residents_share" else build_published(**kw)
+
+
+def test_t7_existing_count_contract_and_partial_fact_failure_stay_closed(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
     assert "residents_sheet" in CARD_MODELS
     store = ResidentsStore()
     store.tables[TABLES[0]][0]["value"] = Decimal("0.25")
     assert entries(answer(store), "country_year")[0]["reason_key"] == "chain_refused"
     from eii_product.tools import residents_reads
 
-    original = residents_reads.build_published
-    monkeypatch.setattr(
-        residents_reads,
-        "build_published",
-        lambda **kw: None if kw["metric_key"] == "residents_share" else original(**kw),
-    )
+    monkeypatch.setattr(residents_reads, "build_published", _without_share)
     result = answer()
     assert all(r["reason_key"] == "chain_refused" for r in entries(result, "age"))
     assert all(f.lineage_ref != "lin_" + TABLES[1] for f in result.facts)
 
 
-def test_t7_orphan_fact_cannot_be_admitted():
+def test_t7_orphan_fact_cannot_be_admitted() -> None:
     assert "residents_sheet" in CARD_MODELS
     from dataclasses import replace
 
@@ -423,11 +441,14 @@ def test_t7_orphan_fact_cannot_be_admitted():
         raise AssertionError("An orphan fact requires chain_refused") from error
 
 
-def test_t8_direct_runner_validates_extra_fields_types_and_unknown_code(caplog):
+def test_t8_direct_runner_validates_extra_fields_types_and_unknown_code(
+    caplog: pytest.LogCaptureFixture,
+) -> None:
     assert "residents_sheet" in CARD_MODELS
     from eii_product.tools.residents_reads import run_residents
 
     caplog.set_level(logging.DEBUG)
+    args: Mapping[str, object]
     for args in (
         {"zone_code": "SYN-zone"},
         {"point": [1, 2]},
@@ -444,7 +465,7 @@ def test_t8_direct_runner_validates_extra_fields_types_and_unknown_code(caplog):
     assert "SYN-absent" not in caplog.text
 
 
-def test_t3_latest_survey_incomplete_and_tie_order():
+def test_t3_latest_survey_incomplete_and_tie_order() -> None:
     assert "residents_sheet" in CARD_MODELS
     store = ResidentsStore()
     store.tables[TABLES[0]] = [
@@ -456,6 +477,7 @@ def test_t3_latest_survey_incomplete_and_tie_order():
         if row["period"] == "2024":
             row["value"] = 10
     result = answer(store)
+    assert result.payload is not None
     assert result.payload["period"] == "2024"
     assert entries(result, "country_year")[-1]["reason_key"] == "period_incomplete"
     assert [r["municipality_code"] for r in entries(result, "municipality")] == [
@@ -465,7 +487,9 @@ def test_t3_latest_survey_incomplete_and_tie_order():
     ]
 
 
-def test_t7_partial_fact_and_missing_lineage_are_closed_results(monkeypatch):
+def test_t7_partial_fact_and_missing_lineage_are_closed_results(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
     assert "residents_sheet" in CARD_MODELS
     from eii_product.tools import residents_reads
 
@@ -480,12 +504,7 @@ def test_t7_partial_fact_and_missing_lineage_are_closed_results(monkeypatch):
             "Missing lineage requires a chain_refused entry"
         ) from error
     assert all(r["reason_key"] == "chain_refused" for r in entries(missing, "age"))
-    original = residents_reads.build_published
-    monkeypatch.setattr(
-        residents_reads,
-        "build_published",
-        lambda **kw: None if kw["metric_key"] == "residents_share" else original(**kw),
-    )
+    monkeypatch.setattr(residents_reads, "build_published", _without_share)
     try:
         result = answer()
     except IndexError as error:
@@ -495,7 +514,7 @@ def test_t7_partial_fact_and_missing_lineage_are_closed_results(monkeypatch):
     assert all(r["reason_key"] == "chain_refused" for r in entries(result, "age"))
 
 
-def test_t8_all_tables_absent_is_the_market_missing_envelope():
+def test_t8_all_tables_absent_is_the_market_missing_envelope() -> None:
     assert "residents_sheet" in CARD_MODELS
     store = ResidentsStore()
     store.tables["release_manifest"] = [
@@ -509,16 +528,11 @@ def test_t8_all_tables_absent_is_the_market_missing_envelope():
     }
 
 
-def test_t7_no_unpaired_age_fact_can_leave(monkeypatch):
+def test_t7_no_unpaired_age_fact_can_leave(monkeypatch: pytest.MonkeyPatch) -> None:
     assert "residents_sheet" in CARD_MODELS
     from eii_product.tools import residents_reads
 
-    original = residents_reads.build_published
-    monkeypatch.setattr(
-        residents_reads,
-        "build_published",
-        lambda **kw: None if kw["metric_key"] == "residents_share" else original(**kw),
-    )
+    monkeypatch.setattr(residents_reads, "build_published", _without_share)
     try:
         result = answer()
     except IndexError as error:
@@ -529,7 +543,7 @@ def test_t7_no_unpaired_age_fact_can_leave(monkeypatch):
     assert all(f.lineage_ref != "lin_" + TABLES[1] for f in result.facts)
 
 
-def test_t8_empty_code_has_two_independent_refusals():
+def test_t8_empty_code_has_two_independent_refusals() -> None:
     assert "residents_sheet" in CARD_MODELS
     from eii_product.tools.residents_reads import run_residents
 
@@ -537,7 +551,9 @@ def test_t8_empty_code_has_two_independent_refusals():
         run_residents(ResidentsStore(), {"municipality_code": ""})
 
 
-def _foreign(tables, chosen):
+def _foreign(
+    tables: dict[str, list[dict[str, Any]]], chosen: Callable[[dict[str, Any]], bool]
+) -> ResidentsStore:
     """The rows that `chosen` names stand under the source of the age table."""
     tables[TABLES[0]] = [
         dict(r, source_id="SYN-pop-age") if chosen(r) else r for r in tables[TABLES[0]]
@@ -545,11 +561,11 @@ def _foreign(tables, chosen):
     return ResidentsStore(tables)
 
 
-def _refused_survey(result):
-    rows = [r for r in result.payload["entries"] if r["kind"] not in ("age", "age_sex")]
+def _refused_survey(result: PublicResult) -> None:
+    rows = [r for r in entries(result) if r["kind"] not in ("age", "age_sex")]
     assert rows
     assert {(r["status"], r.get("reason_key")) for r in rows} == {
-        ("NO_DATA", "chain_refused")
+        ("NO_DATA", "source_missing")
     }
     assert not any("bar" in r or "fact_id" in r for r in rows)
     assert all(f.lineage_ref != "lin_" + TABLES[0] for f in result.facts)
@@ -558,7 +574,9 @@ def _refused_survey(result):
 
 
 @pytest.mark.parametrize("args", [{}, {"municipality_code": M1}])
-def test_t7_a_survey_under_another_registered_source_is_withheld(args):
+def test_t7_a_survey_under_another_registered_source_is_withheld(
+    args: dict[str, str],
+) -> None:
     store = _foreign(population_tables(), lambda row: True)
     assert "SYN-pop-age" in {r["source_id"] for r in store.tables["source_registry"]}
     result = answer(store, **args)
@@ -566,17 +584,17 @@ def test_t7_a_survey_under_another_registered_source_is_withheld(args):
     mount_for(store).prepare_card(result)()
 
 
-def test_t7_one_row_of_another_source_withholds_what_it_enters():
-    def row(r):
+def test_t7_one_row_of_another_source_withholds_what_it_enters() -> None:
+    def row(r: dict[str, Any]) -> bool:
         return (r["municipality_code"], r["period"]) == (M2, "2021")
 
     for args in ({}, {"municipality_code": M2}):
         result = answer(_foreign(population_tables(), row), **args)
-        for entry in result.payload["entries"]:
+        for entry in entries(result):
             if entry["kind"] in ("country_year", "year") and entry["period"] == "2021":
                 assert (entry["status"], entry.get("reason_key")) == (
                     "NO_DATA",
-                    "chain_refused",
+                    "source_missing",
                 )
                 assert not {"bar", "fact_id", "share_fact_id"} & entry.keys()
             else:
@@ -588,12 +606,14 @@ def test_t7_one_row_of_another_source_withholds_what_it_enters():
         }
         assert refused_ids == set()
     other = answer(_foreign(population_tables(), row), municipality_code=M1)
-    assert all(r["status"] == "OK" for r in other.payload["entries"])
+    assert all(r["status"] == "OK" for r in entries(other))
 
 
 @pytest.mark.parametrize("key", ["fact_id", "share_fact_id"])
 @pytest.mark.parametrize("wrong", [TABLES[0], TABLES[2]])
-def test_t7_the_admission_refuses_the_lineage_of_another_publication(key, wrong):
+def test_t7_the_admission_refuses_the_lineage_of_another_publication(
+    key: str, wrong: str
+) -> None:
     store = ResidentsStore()
     result = answer(store)
     chosen = entries(result, "age")[1][key]

@@ -183,6 +183,7 @@ def _emit(
             for slot in ("value", "share")
             if slot in row
         }
+        source_reason = None
         if evidence is not None:
             ref, lines, sources = evidence
             declared = [
@@ -194,9 +195,9 @@ def _emit(
             ):
                 if slot not in row:
                     continue
-                own = contributions[slot]
-                if figure_source_reason(own, declared) is not None:
-                    continue
+                source_reason = figure_source_reason(contributions[slot], declared)
+                if source_reason is not None:
+                    break
                 fact = build_published(
                     value=row[slot],
                     unit=unit,
@@ -225,7 +226,7 @@ def _emit(
                         if k not in ("bar", "from_age", "to_age")
                     },
                     "status": "NO_DATA",
-                    "reason_key": "chain_refused",
+                    "reason_key": source_reason or "chain_refused",
                 }
             )
             continue

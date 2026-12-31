@@ -5,6 +5,7 @@ import type {
   ResidentProgress,
   Retries,
 } from '../../../api/market-reads';
+import type { Reason } from '../../../api/sheets';
 import { datasetName, licenceName } from '../../../facts/source-words';
 import { FactChip, type ReferenceKind } from '../../../facts/FactChip';
 import type { SourceMetadata } from '../../../facts/types';
@@ -152,7 +153,7 @@ export type Entry =
 
 type SourceEntry =
   | (Extract<Entry, { status: 'OK' }> & { share_fact_id?: string })
-  | { status: 'NO_DATA' };
+  | { status: 'NO_DATA'; reason_key: Reason };
 
 export function canShow(d: Display, id: string) {
   return !d.residents || d.registry.resolve(id).status === 'ready';

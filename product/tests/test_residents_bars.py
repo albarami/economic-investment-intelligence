@@ -3,20 +3,24 @@
 from collections import defaultdict
 from decimal import ROUND_HALF_UP, Decimal
 from fractions import Fraction
+from typing import Any
 
 import pytest
+from product.tests.market_reads_support import M1, M3
 from product.tests.residents_reads_support import (
-    M1,
-    M3,
     TABLES,
     ResidentsStore,
     answer,
+    entries,
     population_tables,
 )
 
+from eii_product.store.protocol import EngineName
+from eii_product.tools.residents_reads import ResidentsResult
+
 ENGINES = ("embedded", "postgres")
 # table, the refused row, the question, how many entries of the card are withheld
-CASES = {
+CASES: dict[str, tuple[str, dict[str, str], str | None, int]] = {
     "country year": (TABLES[0], {"municipality_code": M3, "period": "2022"}, None, 1),
     "town year": (TABLES[0], {"municipality_code": M3, "period": "2022"}, M3, 1),
     "town of the last year": (
@@ -50,7 +54,14 @@ CASES = {
 }
 
 
-def served(engine, table, where, town, amount, source):
+def served(
+    engine: EngineName,
+    table: str,
+    where: dict[str, str],
+    town: str | None,
+    amount: int | Decimal,
+    source: str | None,
+) -> ResidentsResult:
     tables = population_tables()
     (row,) = [
         r for r in tables[table] if all(r[key] == part for key, part in where.items())
@@ -59,10 +70,14 @@ def served(engine, table, where, town, amount, source):
     if source is not None:
         row["source_id"] = source
     args = {"municipality_code": town} if town else {}
-    return answer(ResidentsStore(tables, engine), **args)
+    result = answer(ResidentsStore(tables, engine), **args)
+    assert isinstance(result, ResidentsResult)
+    return result
 
 
-def shown(result):
+def shown(
+    result: ResidentsResult,
+) -> list[tuple[dict[str, Any], list[tuple[object, str, tuple[str, ...]]]]]:
     """Every surviving entry in its order, with its amounts and its files."""
     facts = {f.fact_id: f for f in result.facts}
     return [
@@ -78,18 +93,20 @@ def shown(result):
                 if key in entry
             ],
         )
-        for entry in result.payload["entries"]
+        for entry in entries(result)
         if entry["status"] == "OK"
     ]
 
 
-def lengths_are_right(result):
+def lengths_are_right(result: ResidentsResult) -> None:
     """Each drawn length against the largest amount that is itself shown."""
     facts = {f.fact_id: f for f in result.facts}
     groups = defaultdict(list)
-    for entry in result.payload["entries"]:
+    for entry in entries(result):
         if entry["status"] == "OK":
-            amount = Fraction(facts[entry["fact_id"]].value)
+            value = facts[entry["fact_id"]].value
+            assert isinstance(value, Decimal)
+            amount = Fraction(value)
             groups[entry["kind"]].append((amount, entry["bar"]))
     assert groups
     for kind, pairs in groups.items():
@@ -102,15 +119,19 @@ def lengths_are_right(result):
 
 @pytest.mark.parametrize("engine", ENGINES)
 @pytest.mark.parametrize("name", CASES)
-def test_a_withheld_amount_moves_no_surviving_figure(engine, name):
+def test_a_withheld_amount_moves_no_surviving_figure(
+    engine: EngineName, name: str
+) -> None:
     table, where, town, withheld = CASES[name]
     seen = []
     for amount in (1, 5000, 90000):
         result = served(engine, table, where, town, amount, "SYN-undeclared")
-        gone = [e for e in result.payload["entries"] if e["status"] != "OK"]
+        gone = [e for e in entries(result) if e["status"] != "OK"]
         assert [(e["status"], e["reason_key"]) for e in gone] == [
-            ("NO_DATA", "chain_refused")
+            ("NO_DATA", "source_missing")
         ] * withheld
+        if name == "town of the last year":
+            assert [e["kind"] for e in gone] == ["country_year", "municipality"]
         assert all(not {"bar", "fact_id", "share_fact_id"} & e.keys() for e in gone)
         assert len(shown(result)) >= 2
         seen.append(shown(result))
@@ -119,35 +140,39 @@ def test_a_withheld_amount_moves_no_surviving_figure(engine, name):
 
 @pytest.mark.parametrize("engine", ENGINES)
 @pytest.mark.parametrize("name", CASES)
-def test_a_length_is_measured_against_a_shown_amount(engine, name):
+def test_a_length_is_measured_against_a_shown_amount(
+    engine: EngineName, name: str
+) -> None:
     table, where, town, _ = CASES[name]
     lengths_are_right(served(engine, table, where, town, 5000, "SYN-undeclared"))
 
 
 @pytest.mark.parametrize("engine", ENGINES)
-def test_an_amount_that_is_no_whole_count_gives_no_length_either(engine):
+def test_an_amount_that_is_no_whole_count_gives_no_length_either(
+    engine: EngineName,
+) -> None:
     table, where, town, _ = CASES["town of the last year"]
     result = served(engine, table, where, town, Decimal("5000.25"), None)
-    gone = [e for e in result.payload["entries"] if e["status"] != "OK"]
+    gone = [e for e in entries(result) if e["status"] != "OK"]
     assert [e["reason_key"] for e in gone] == ["chain_refused"] * 2
     lengths_are_right(result)
 
 
 @pytest.mark.parametrize("engine", ENGINES)
-def test_a_refused_part_of_a_whole_takes_every_age_with_it(engine):
+def test_a_refused_part_of_a_whole_takes_every_age_with_it(engine: EngineName) -> None:
     where = {"municipality_code": M3, "period": "2024", "age_group": "80 +"}
     for amount in (1, 5000):
         result = served(engine, TABLES[1], where, None, amount, "SYN-undeclared")
-        ages = [e for e in result.payload["entries"] if e["kind"] == "age"]
-        assert [e["reason_key"] for e in ages] == ["chain_refused"] * 4
+        ages = entries(result, "age")
+        assert [e["reason_key"] for e in ages] == ["source_missing"] * 4
         assert not any({"bar", "fact_id", "share_fact_id"} & e.keys() for e in ages)
         other = served(engine, TABLES[1], where, M1, amount, "SYN-undeclared")
-        assert all(e["status"] == "OK" for e in other.payload["entries"])
+        assert all(e["status"] == "OK" for e in entries(other))
 
 
 @pytest.mark.parametrize("engine", ENGINES)
 @pytest.mark.parametrize("name", CASES)
-def test_sound_rows_keep_their_lengths(engine, name):
+def test_sound_rows_keep_their_lengths(engine: EngineName, name: str) -> None:
     from eii_core.calc.residents_reads import age_entries, survey_entries
 
     table, where, town, _ = CASES[name]
@@ -160,7 +185,7 @@ def test_sound_rows_keep_their_lengths(engine, name):
     _, survey = survey_entries(tables[TABLES[0]], places, town)
     _, ages = age_entries(tables[TABLES[1]], places, sex=False)
     _, sexes = age_entries(tables[TABLES[2]], places, sex=True)
-    entries = result.payload["entries"]
-    assert all(e["status"] == "OK" for e in entries)
-    assert [e["bar"] for e in entries] == [e["bar"] for e in (*survey, *ages, *sexes)]
+    rows = entries(result)
+    assert all(e["status"] == "OK" for e in rows)
+    assert [e["bar"] for e in rows] == [e["bar"] for e in (*survey, *ages, *sexes)]
     lengths_are_right(result)

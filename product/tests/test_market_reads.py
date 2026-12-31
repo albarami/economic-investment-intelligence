@@ -49,8 +49,8 @@ def mount_for(store: InventedStore) -> MountedRelease:
     mount.answered = {}
     mount.artefact_lineages = {}
     mount.rows = {
-        "fact_lineage": store.tables["fact_lineage"],
-        "source_registry": store.tables["source_registry"],
+        "fact_lineage": tuple(store.tables["fact_lineage"]),
+        "source_registry": tuple(store.tables["source_registry"]),
     }
     mount.summary = lambda: {  # type: ignore[method-assign]
         "tables": [
@@ -402,7 +402,7 @@ def test_t8_refusals_do_not_repeat_the_sent_value(
     caplog: pytest.LogCaptureFixture,
 ) -> None:
     store = InventedStore()
-    cases = [
+    cases: list[tuple[str, dict[str, object]]] = [
         ("imports_sheet", {"goods": "not_a_closed_good"}),
         ("imports_sheet", {"goods": "medical_equipment", "extra": "SECRET-VALUE"}),
         ("imports_sheet", {"goods": 12}),

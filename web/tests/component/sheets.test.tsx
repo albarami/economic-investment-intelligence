@@ -35,6 +35,7 @@ const choices = (kind: string) =>
 const reasons = [
   'missing_input',
   'chain_refused',
+  'source_missing',
   'period_incomplete',
   'not_published',
   'no_shared_month',
@@ -82,6 +83,33 @@ function row(kind: string) {
 }
 
 for (const language of langs) {
+  it('explains each residents source refusal in ' + language, async () => {
+    const p = refused(ages);
+    p.payload.period = '2025';
+    Object.assign(p.entries[0]!, {
+      period: '2025',
+      reason_key: 'source_missing',
+    });
+    p.payload.age_period = '2024';
+    Object.assign(p.entries[1]!, {
+      period: '2024',
+      age_group: '0 +',
+      reason_key: 'chain_refused',
+    });
+    await show(p, ages, language);
+    expect(row('country_year')?.querySelector('.market-gap')?.textContent).toBe(
+      language === 'en'
+        ? 'This figure has no source file of its own, so it is not shown.'
+        : 'لا يوجد ملف مصدر خاص بهذا الرقم، لذلك لا يُعرض.',
+    );
+    expect(row('age')?.querySelector('.market-gap')?.textContent).toBe(
+      word(language, 'chain_refused'),
+    );
+    expect(word(language, 'source_missing')).not.toBe(
+      word(language, 'chain_refused'),
+    );
+    expect(panel().querySelector(chips)).toBeNull();
+  });
   it('T3 gives every closed reason its sentence in ' + language, () => {
     for (const reason of reasons) {
       const sentence = word(language, reason);
