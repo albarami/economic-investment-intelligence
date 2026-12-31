@@ -165,6 +165,9 @@ STOCK_ACTIVITY_KEY_LENGTH = 2
 # Document 05 section 16, hold-outs H2 and H3: the year of the accident counts,
 # the half-hours of a day, a profile as day type and season, the grid of the flow
 # cells and of the presence cells, years of four digits and the last day of one.
+# A calendar year is written with four digits.
+WRITTEN_YEAR_FIRST = 1000
+WRITTEN_YEAR_LAST = 9999
 HOLDOUT_ACCIDENT_YEAR = 2024
 HOLDOUT_HALF_HOURS = 48
 HOLDOUT_PROFILE_PARTS = 2

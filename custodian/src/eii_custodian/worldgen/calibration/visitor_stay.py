@@ -29,10 +29,10 @@ from eii_custodian.publicdata.series.stay_length import (
 from eii_custodian.worldgen.calibration.computed import ComputedRow
 from eii_custodian.worldgen.calibration.manifest import PublicAnchor
 from eii_custodian.worldgen.employment.constants import (
-    HOLDOUT_FIRST_YEAR,
-    HOLDOUT_LAST_YEAR,
     MONTHS_PER_YEAR,
     RECORD_PAIR,
+    WRITTEN_YEAR_FIRST,
+    WRITTEN_YEAR_LAST,
 )
 from eii_custodian.worldgen.sealed import json_object, valid_hash
 
@@ -60,7 +60,7 @@ def _whole(value: object) -> int:
 
 def _year(value: object) -> int:
     year = _whole(value)
-    if year < HOLDOUT_FIRST_YEAR or year > HOLDOUT_LAST_YEAR:
+    if year < WRITTEN_YEAR_FIRST or year > WRITTEN_YEAR_LAST:
         raise ValueError
     return year
 
@@ -121,7 +121,7 @@ def _reviewed(
     months: tuple[str, ...] = ()
     guests = nights = ""
     start: int | None = None
-    years = (HOLDOUT_FIRST_YEAR, HOLDOUT_FIRST_YEAR)
+    years = (WRITTEN_YEAR_FIRST, WRITTEN_YEAR_FIRST)
     try:
         if type(body) is not bytes:
             raise ValueError
