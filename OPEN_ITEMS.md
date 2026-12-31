@@ -11246,6 +11246,18 @@ FAILED product/tests/test_release_off_the_loop.py::test_a_chain_opened_beside_a_
 - THIRD RUN 2026-12-31, alone on a quiet machine: GREEN, ended 02:35, the same seed 1927097074 and the same commit: 4 passed, none failed, 783 s for the whole part, 40.3 per cent of its limit of 1,942 s. Its log holds no line for the runs "en" and "rest", so their seconds are not known.
 - AFTER THESE THREE RUNS: Earlier runs of the whole part in the last day took 1,123 to 1,671 s. This train changes no file under `web/`. No green run closes this item. The split of the run "rest" in two, each under the same limit and with every case kept, becomes a piece of its own for train twenty-one, owner lane two.
 
+## OI-608 — The turn from WorldRefusal to SwapRefusal, taken out, is noticed by crashes alone
+
+- ID: OI-608
+- TYPE: OPEN (test only)
+- RAISED BY: S4L1-ADDRAGAINRD.rv1 (Moonshot AI), 2026-12-31
+- CONCERNS: `custodian/src/eii_custodian/worldgen/adapters/residence_swap.py`, line 345, `raise SwapRefusal(str(refusal)) from refusal`
+- EVIDENCE: the line taken out whole on `623dcdb55d62`: 12 tests red, each by a TypeError, none at an assertion. With a wrong reason in place of the right one: 12 tests red at the assertion of the reason.
+- WHAT IT MEANS: no fault of the program is shown. The reader calls it a comment and no blocker for S4-T16 boxes 2 and 5 and S4-T05 box 17.
+- NEEDED: one test of the turn from WorldRefusal to SwapRefusal by itself, red at an assertion when the line is taken out.
+- CLOSES: when that test is on main with its planted fault.
+- OWNER: lead 3.
+
 ## OI-416 — Licence basis of `gis_address` is not confirmed
 
 - ID: OI-416

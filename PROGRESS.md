@@ -78409,3 +78409,53 @@ The fifth failure of `product/tests/test_release_off_the_loop.py`, a cancelled r
 | Still open | OI-601 (two tests that can fail by time alone; its five pairs of runs stand in the item), OI-606 (the page audit near its own limit; seen twice again here). |
 | A tick under challenge | S4-T04, box 5, "the name `presence_base` is not used", ticked with request 553. S4L2-PROOFST58RD.rv1 (Google, REJECTED, 31 December, on `b7517a3ba3a2`) found that the scan for the retired names reads seven folders and leaves `contracts/` out, so a contract could use the name again unseen. The contracts hold no such name today. The mend, one test file that adds the folder, is written, has no approval yet and is in no train. Until it is on main the tick stands under this challenge and counts as no new proof. |
 | Not claimed | No task finished, no gate and no release. No real record was read, no world was built. |
+
+## Train twenty of slice four: 12 commits (2026-12-31)
+
+| Read commit | Here | What | Read by |
+|---|---|---|---|
+| `0485ba409384` | `9d627f901d32` | test(s4): every field of the written homes entries is compared, the unit and the kind included (S4-T03) | S4L2-HOMEKEYSRD.rv1 (Google, APPROVED) |
+| `a8ec68c28740` | `665d14c77069` | docs(s4): index every decision record and check the index | S4L2-INDEXROWSRD.rv1 (Moonshot AI, APPROVED) |
+| `662f2967670d` | `06d4674dcfb9` | test(s4): the timing case has its command and its purpose, and a closed list names each case that no run collects (OI-590) | S4L2-HANDCASESRD.rv1 (Moonshot AI, APPROVED) |
+| `06f369ef4835` | `3a63a0dae236` | fix(s3): the release build says which closed cause stopped its sandbox, never a path (S3-T28, OI-591) | S3L3-REFCAUSERD.rv1 (Google, APPROVED) |
+| `623dcdb55d62` | `6eb80e62d422` | test(s4): each refusal of the address resolver is asked for alone (S4-T03, S4-T16, decision 0137) | S4L3-ADDRBOXRD.rv2 (Google; one criterion of it answered by S4L1-ADDRAGAINRD.rv1, Moonshot AI, APPROVED) |
+| `63e156fb928f` | `19843ead20ec` | style(s4): the three weather classes of the movement models stand before the shapes that name them (S4-T09) | S4L1-WEATHERPLACERD.rv1 (Google, APPROVED) |
+| `34e4a9f75c5e` | `227b934be6ea` | feat(s4): the typical heat of a season moves park trips within the day (S4-T09) | S4L2-WEATHERRD.rv1 on 2cdce5cebc55, S4L1-WEATHERPLACERD.rv1 on this form (Google, APPROVED) |
+| `7c99438fa3a3` | `6129404ef155` | test(s4): another seed gives other pay, not only other file numbers (S4-T15) | S4L3-PROOFFITRD.rv2 (OpenAI, APPROVED) |
+| `a3ba07f8aa08` | `bea5064f8036` | test(s4): the lower edge of the zone correlation passes, and the seal notices a changed tolerance reference (S4-T12) | S4L3-PROOFFITRD.rv2 (OpenAI, APPROVED) |
+| `8e7bcb076613` | `f29a84065eee` | feat(s4): the hourly check names its numerator, denominator and population before the fit (S4-T09, decision 0062) | S4L3-HOURDECLRD.rv1 on 40b4db8cbf00, one digest line recomputed (Google, APPROVED) |
+| `d8d92e0cfb69` | `ae6d57fae272` | test(s4): the fit asks a movement split for its method, denominator and population (S4-T09, decision 0062) | S4L3-HOURDECLRD.rv1 on c65a969d1c08, equal lines (Google, APPROVED) |
+| `305ba30ffdc2` | `fc0affeb9db8` | test(s4): a missing declaration of a fixed check is looked for as its gap row (S4-T12) | S4L3-PROOFROWRD.rv1 (Moonshot AI, APPROVED) |
+
+The changed lines of every commit are equal to those that were read, compared by program, with one exception that the join forces: the hourly declaration and the weather step both change `mobility/cache_admission.py`, and `calibration/fit.py` holds the SHA-256 of that file. The line of that digest was computed again on the joined file (`6cf412a595d3`); that one line was in no read before the join, so it got a read of its own: S4L1-PINLINERD.rv1 (Moonshot AI, APPROVED, 31 December, on `c234c2b294bd`), THE FORCED LINE: YES, three of three boxes TICK, no finding. The reader saw the digest with eight of its signs masked, as every bare run of eight digits is in a packet; that all 64 signs equal the SHA-256 of the file is shown by the program, not by the reader. The head that was read differs from this one in PROGRESS.md alone. `06f369ef4835` is code of slice three (the release build names the closed cause that stopped its sandbox); it travels here, and OI-591 closes when it is on main.
+
+**Six boxes are ticked.** Slice four 79 to 85 of 170; in all of TASKS.md 731 to 737.
+
+| Task | Box | First words | Reads | What the proof does not show |
+|---|---|---|---|---|
+| S4-T04 | 6 | no person, device or trajectory enters the release input | S4L2-NOPERSONRD.rv1, Google, on `0350f28af420` | every world in the tests is small and invented; the list of refused names has no word for a path, such a column falls at the closed header |
+| S4-T05 | 17 | Decision 0137 reproducibility acceptance | S4L3-ADDRBOXRD.rv2, Google; S4L1-ADDRAGAINRD.rv1, Moonshot AI | the refusal at line 345 of `residence_swap.py`, taken out whole, is noticed by 12 crashes (TypeError) and by no assertion; with a wrong reason it is red at the assertion in 12 tests. The missing test is OI-608 |
+| S4-T09 | 5 | the generator reads the weather only as typical hourly profiles by season | S4L2-WEATHERRD.rv1 and S4L1-WEATHERPLACERD.rv1, both Google | small invented worlds; the second read judged the place of three classes, not the step again |
+| S4-T13 | 6 | each family of checks that this task feeds has its written declaration | S4L3-GENDERDECLRD.rv3, Google, on `27f4b1d17240` | one of seven criteria failed, on the words of unit, numerator and denominator; the reader calls it not blocking and no word was changed |
+| S4-T16 | 2 | no real address is reproduced | S4L3-ADDRBOXRD.rv2, Google; S4L1-ADDRAGAINRD.rv1, Moonshot AI | the refusal at line 345 of `residence_swap.py`, taken out whole, is noticed by 12 crashes (TypeError) and by no assertion; with a wrong reason it is red at the assertion in 12 tests. The missing test is OI-608 |
+| S4-T16 | 5 | Decision 0137 source-swap acceptance | S4L3-ADDRBOXRD.rv2, Google; S4L1-ADDRAGAINRD.rv1, Moonshot AI | the refusal at line 345 of `residence_swap.py`, taken out whole, is noticed by 12 crashes (TypeError) and by no assertion; with a wrong reason it is red at the assertion in 12 tests. The missing test is OI-608 |
+
+**The weather step on the new order.** Train nineteen changed the order of the classes in `mobility/models.py`, so the approved commit met a conflict there. Three classes were moved before the class that names them, with equal text; the step itself has the changed lines that were read.
+
+**The two faults planted again.** S4L3-ADDRBOXRD.rv2 found one of its criteria not met: two faults were red by a crash. They were planted again on `623dcdb55d62`; both files are byte-equal here. On the joined commits, 31 December: without a fault 128 passed, exit 0; line 345 with a wrong reason 12 red, line 361 with a wrong reason 10 red, every one of them at an assertion and none by a crash.
+
+**Remarks on the reads, said openly.**
+
+- S4L1-WEATHERPLACERD.rv1 (Google, APPROVED, 31 December, on `34e4a9f75c5e`): the weather step is unchanged after three classes were moved; four of four criteria met, no finding. Disclosed: the check of the reads counts line 44 of two papers, `2-move-new-place` and `3-move-old-place`, as cited and not opened. Line 44 is the bare END line of each; the reader opened both papers whole. The other places of its 11 citations are proved opened.
+- S4L1-ADDRAGAINRD.rv1 (Moonshot AI, Kimi by Abacus, APPROVED with comments, 31 December, on `e27404c7689b`): both faults planted again are red at the assertion of the reason, 12 and 10 tests, no crash. Its box 3 is OPEN on one point: line 345 taken out whole is red by 12 TypeErrors alone and by no assertion; "a comment, not a blocker for the three boxes". Disclosed: the client glued its first sentence before the word APPROVED. None of its 15 citations runs past the end of a paper; two mentions of `test_residence_swap_address.py:95` are the place of the failure printed in the paper `again`, not an opened place, and were judged by hand.
+- S4L3-PROOFFITRD.rv2 (OpenAI, APPROVED with comments, 31 December, on `a3ba07f8aa08`, which holds both commits of proofs): no blocker. Its comments are on the table of evidence: fault N19 is red by a StopIteration and does not count as noticed, and some older rows name no witness. Lead 3 corrects the table; no tick rests on this train for those boxes.
+- S4L3-HOURDECLRD.rv1 (Google) approved the hourly declaration on `c65a969d1c08`, 7 of 7, no finding; it read the lines and ran no test.
+- S4L3-PROOFROWRD.rv1 (Moonshot AI) approved `305ba30ffdc2` with two comments that change no result: the name of the test promises more than its last assertion checks, and the assertion does not ask that the gap row stands only once.
+
+**A tick under challenge.** S4-T04, box 5, the name `presence_base` is not used: the scan for the retired names leaves `contracts/` out. The mend is written and not in this train. No new proof is counted for it.
+
+**The hourly declaration ticks no box.** The hourly check and the movement splits now name numerator, denominator and population before the fit (S4L3-HOURDECLRD.rv1). The box of S4-T09 asks for every family of checks; those for cars, buses and municipalities have no valid approval, so it stays open.
+
+**Left out.** The run of the invented world and its commits, on which the hourly declaration was first written; the run of the finished producers (S4L3-WORLDRUNRD.rv4, REJECTED); the declarations of the visitor months, the patient visits and the shares of the municipalities (S4L3-DECLTHREERD.rv3, REJECTED); the companies without a published activity, not read yet.
+
+No task is finished by this, and no gate and no release is claimed. No real record was read, no world was built.
