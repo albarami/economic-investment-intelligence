@@ -7,7 +7,7 @@
 | Owner | The owner |
 | Amends | Proposed text for decision 0241 item 9 and its item 2 field list, only for the pay block; TASKS.md S4-T03, the pay-declaration box; document 05 SYN-28 |
 | Purpose | Propose a closed form for the pay declaration before the first pay step. No rule in force changes here. |
-| Read first | Decision 0241 items 2, 7, 8 and 9; decision 0051 items 3, 4, 6 and 7; TASKS.md S4-T03; document 05 SYN-28 |
+| Read first | Decision 0241 items 2, 7, 8 and 9; decision 0051 items 3, 4, 6 and 7; decision 0317 items 1 to 7; TASKS.md S4-T03; document 05 SYN-28 |
 
 ## Context
 
@@ -57,11 +57,21 @@ The code references below describe the base, not an implemented change.
      This does not convert a unit or admit a new unit. `PayFormat` and
      `spread_series` keep their existing `QAR/month` check. It does not say
      that net minus basic is an allowance.
-   - `absent_group_rule` has the single word `refuse`. This keeps decision
-     0051 item 3: an absent or suppressed required group stops with
-     `PAY_SPREAD_UNAVAILABLE`. No neighbouring group or pooled percentile
-     supplies it. A second word needs an accepted decision first. No draft
-     about absent groups supplies that authority. An unknown word refuses.
+   - `absent_group_rule` has one of two words. An unknown word refuses.
+     `refuse` keeps decision 0051 item 3 as it stands: an absent or
+     suppressed required group stops with `PAY_SPREAD_UNAVAILABLE`.
+     `nearest_wider_group_assumed` stands for decision 0317 items 1 to 7,
+     which carry the direction of 30 December 2026: a wholly absent group
+     takes the spread of the nearest wider group that the table supplies,
+     in that record's one order, and each such use carries the internal mark
+     `ASSUMED` of its item 5.
+
+     Under both words a present group with a missing measure, or with an
+     empty or suppressed amount, still refuses. No neighbouring group and
+     no pooled percentile supplies a spread. The word selects the rule. It
+     names no wider group and confirms none. With no wider group named in a
+     confirmed form, an absent group stops with `PAY_SPREAD_UNAVAILABLE`,
+     as in case C09 of decision 0317.
 
    For each field separately, `role` must be exactly `build_observer` or
    `build_advisor`. This is the proposed closed role list, not a grant of
@@ -151,10 +161,11 @@ The code references below describe the base, not an implemented change.
 
 7. **Before use.** Another maker must read this proposal independently.
    It must be accepted, and the invented examples below must be green,
-   before one line of product code follows it. The later code also needs
-   green invented cases for every branch here, with planted guards,
-   the digest boundary and the two pay-row boundaries. This paper's small
-   example reader is only a reading aid. It proves no product behaviour.
+   before one line of product code follows it. Decision 0317 must be
+   accepted with it or before it, because one of its words stands for it.
+   The later code also needs green invented cases for every branch here,
+   with planted guards, the digest boundary and the two pay-row boundaries.
+   This paper's small example reader is only a reading aid. It proves no product behaviour.
    Whether the real declaration can carry these words is NOT KNOWN here.
    No real declaration was opened. No approval or confirmation is claimed.
 
@@ -167,10 +178,12 @@ passes. It is not a build or fit pass.
 
 The invented index has only `invented-pay-confirmation`. For each field in
 item 2 it carries that field's allowed word, role `build_observer` and date
-`2026-12-30`. This index is not a real confirmation record or an accepted
-record. Only the reading aid uses it. All table cases start from `whole`
-and change only the stated input. The three bad JSON texts replace that
-case in the table; they do not add a second change.
+`2026-12-30`. For absent_group_rule that word is `refuse`; in the case
+rule_wider alone the index carries `nearest_wider_group_assumed`. This index
+is not a real confirmation record or an accepted record. Only the reading
+aid uses it. All table cases start from `whole` and change only the stated
+input. The three bad JSON texts replace that case in the table; they do not
+add a second change.
 
 | case | what the block says | what the build does |
 |---|---|---|
@@ -182,6 +195,8 @@ case in the table; they do not add a second change.
 | percentile_unknown | percentile_method has invented_method | `PAY_DECLARATION_INVALID` |
 | meaning_unknown | net_meaning has invented_meaning | `PAY_DECLARATION_INVALID` |
 | rule_unknown | absent_group_rule has invented_fallback | `PAY_DECLARATION_INVALID` |
+| rule_wider | absent_group_rule has nearest_wider_group_assumed, and its record carries that word | `PASS` |
+| rule_wider_unmatched | absent_group_rule has nearest_wider_group_assumed, but its record carries refuse | `PAY_DECLARATION_INVALID` |
 | block_extra | Block has an extra key | `PAY_DECLARATION_INVALID` |
 | field_extra | net_meaning has an extra key | `PAY_DECLARATION_INVALID` |
 | confirmation_extra | net_meaning confirmation has an extra key | `PAY_DECLARATION_INVALID` |
@@ -286,7 +301,7 @@ Exact old words:
 Exact new words:
 
 ```text
-[ ] before the first pay step the one adjacent declaration of the calibration set holds the top-level pay_declaration block of decision 0318 items 1 to 4: percentile_method is as_tabulated, net_meaning is monthly_basic_plus_allowances_plus_overtime_minus_deductions and absent_group_rule is refuse, each with a closed role, a date no later than the build and a record carrying its confirmation; before any pay row is used a missing or invalid block refuses with that record's closed code, repeated fields keep declared_format_shape, and no value stands in a message; _prepare checks it after PAY_DECLARED_FORMAT and before require_fit, and a stock with the old declaration digest is refused and built again (decision 0051 items 1 to 8, decision 0241 item 9);
+[ ] before the first pay step the one adjacent declaration of the calibration set holds the top-level pay_declaration block of decision 0318 items 1 to 4: percentile_method is as_tabulated, net_meaning is monthly_basic_plus_allowances_plus_overtime_minus_deductions and absent_group_rule is refuse or nearest_wider_group_assumed, the second under decision 0317 items 1 to 7 with its internal mark ASSUMED at every use, each with a closed role, a date no later than the build and a record carrying its confirmation; before any pay row is used a missing or invalid block refuses with that record's closed code, repeated fields keep declared_format_shape, and no value stands in a message; _prepare checks it after PAY_DECLARED_FORMAT and before require_fit, and a stock with the old declaration digest is refused and built again (decision 0051 items 1 to 8, decision 0241 item 9);
 ```
 
 ### Document 05 at SYN-28
@@ -302,6 +317,10 @@ Before any pay row is used, the one adjacent declaration must pass the pay_decla
 
 - This proposal's confirmation roles need acceptance. Their names grant no
   new right to read a file. The present private-file limits win throughout.
+- Decision 0317 items 2 and 7 ask that the declaration name each supplied
+  wider group and its scope in a confirmed form. This block has no field for
+  that. A separate accepted decision must admit one before a wider group is
+  used; the word alone lifts no refusal.
 - The real declaration's ability to state these words is unknown. No value
   or source estimator is inferred from it.
 - The later builder must wire the immutable block, confirmation index and
@@ -320,6 +339,8 @@ Before any pay row is used, the one adjacent declaration must pass the pay_decla
   and the confirmations that remain separate.
 - [Decision 0051](0051-the-december-pay-reference.md), items 3, 4, 6 and 7
   and open item A2, for absent groups, pay units, fit and the December seam.
+- [Decision 0317](0317-a-pay-group-that-the-table-does-not-hold.md), items 1
+  to 7 and case C09, for the wider group, its order and the mark `ASSUMED`.
 - [TASKS.md](../../TASKS.md), S4-T03, amendment "placement of the open rows,
   2026-12-25"; [document 05](../05_SYNTHETIC_WORLD_AND_SIMULATION.md), SYN-28.
 - [declared.py](../../custodian/src/eii_custodian/worldgen/calibration/declared.py),
