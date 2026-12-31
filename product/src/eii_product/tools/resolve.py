@@ -54,6 +54,8 @@ _SOURCES = frozenset({"gazetteer", "activity_spine"})
 _MATCHES = frozenset({"exact", "normalised"})
 _ADMINISTRATIVE = frozenset({"municipality", "zone", "district"})
 _PLACE_KINDS = _ADMINISTRATIVE | {"landmark", "building", "station", "place", "gateway"}
+_EN_MUNICIPALITY_WORD = normalise("Municipality")
+_AR_MUNICIPALITY_WORD = normalise("بلدية")
 _WITHIN_FIELDS = frozenset({"label_en", "label_ar", "source_id"})
 _COMMON_FIELDS = frozenset(
     {"kind", "key", "label_en", "label_ar", "source", "match", "source_id"}
@@ -338,7 +340,10 @@ def _matched(release_id: str, parsed: _Parsed, index: ResolveIndex) -> ResolveRe
         )
     inside = _prefer_named_places(inside, parsed.text, index)
     distinct = _distinct_places(inside, index)
-    offered = sorted(distinct, key=_rank)[:_CANDIDATE_CAP]
+    rows = _rows_by_shown_names(index.places)
+    offered = sorted(
+        distinct, key=lambda candidate: _rank(candidate, parsed.text, rows)
+    )[:_CANDIDATE_CAP]
     _locate_namesakes(offered, index)
     payload: dict[str, object] = {"candidates": offered}
     require_payload(payload)
@@ -454,6 +459,8 @@ def _collect(
     if parsed.kind in {"place", "both"}:
         for place in index.places:
             match = _best(parsed.text, (place.name_en, place.name_ar, *place.aliases))
+            if match is None and _municipality_short_met(parsed.text, place):
+                match = "normalised"
             if match is None or _has_label_digit(place.name_en, place.name_ar):
                 continue
             if not (place.name_en.strip() or place.name_ar.strip()):
@@ -521,13 +528,82 @@ def _best(text: str, labels: tuple[str, ...]) -> str | None:
     return found
 
 
-def _rank(candidate: Mapping[str, object]) -> tuple[int, int, str]:
+def _folded_words(text: str) -> tuple[str, ...]:
+    return tuple(normalise(text).split())
+
+
+def _short_remainder(
+    words: tuple[str, ...], kind_word: str, *, last: bool
+) -> tuple[str, ...] | None:
+    if len(words) < 2:
+        return None
+    if last:
+        if words[-1] != kind_word:
+            return None
+        rest = words[:-1]
+    else:
+        if words[0] != kind_word:
+            return None
+        rest = words[1:]
+    return rest or None
+
+
+def _municipality_short_met(text: str, place: _Place) -> bool:
+    if place.kind != "municipality":
+        return False
+    query = _folded_words(text)
+    if not query:
+        return False
+    english = _short_remainder(
+        _folded_words(place.name_en), _EN_MUNICIPALITY_WORD, last=True
+    )
+    arabic = _short_remainder(
+        _folded_words(place.name_ar), _AR_MUNICIPALITY_WORD, last=False
+    )
+    return query == english or query == arabic
+
+
+def _rows_by_shown_names(
+    places: tuple[_Place, ...],
+) -> dict[tuple[str, str, str], _Place]:
+    """Index each place by the key and names of that very row."""
+    return {(place.key, place.name_en, place.name_ar): place for place in places}
+
+
+def _whole_name_met(
+    text: str,
+    candidate: Mapping[str, object],
+    rows: Mapping[tuple[str, str, str], _Place],
+) -> bool:
+    label_en = cast(str, candidate["label_en"])
+    label_ar = cast(str, candidate["label_ar"])
+    if candidate["kind"] == "place":
+        key = candidate["key"]
+        if type(key) is not str:
+            raise PayloadError(INVALID_ARGUMENT)
+        place = rows.get((key, label_en, label_ar))
+        labels: tuple[str, ...] = (
+            (label_en, label_ar)
+            if place is None
+            else (place.name_en, place.name_ar, *place.aliases)
+        )
+    else:
+        labels = (label_en, label_ar)
+    return _best(text, labels) is not None
+
+
+def _rank(
+    candidate: Mapping[str, object],
+    text: str,
+    rows: Mapping[tuple[str, str, str], _Place],
+) -> tuple[int, int, int, str]:
     match = 0 if candidate["match"] == "exact" else 1
+    whole = 0 if _whole_name_met(text, candidate, rows) else 1
     kind = 0 if candidate["kind"] == "place" else 1
     key = candidate["key"]
     if type(key) is not str:
         raise PayloadError(INVALID_ARGUMENT)
-    return (match, kind, key)
+    return (match, whole, kind, key)
 
 
 def _land_points(

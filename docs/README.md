@@ -303,6 +303,7 @@ S3-T28 operation reconciliation: [0072](decisions/0072-loopback-activation-and-r
 | [0304](decisions/0304-the-source-panel-links-to-the-publishers-page.md) | The source panel links to the publisher's page when the checked table supplies one | Proposed, 2026-12-29 |
 | [0314](decisions/0314-the-years-of-the-museum-shape-follow-one-rule.md) | The years that form the monthly shape of museum visits: complete years only, without 2022 and documented closure years, at least three, else a stated gap; fixed before any run | Proposed, 2026-12-30; the owner gave the rule (ruling L-7330 item 1) |
 | [0315](decisions/0315-four-boxes-of-slice-four-are-split.md) | Four boxes of slice four are split word for word: what needs a released movement figure goes to S5-T09, what needs the search goes to S6-T38; no clause is lost and no box is ticked (S4-T04, S4-T08, S4-T20) | Accepted, 2026-12-30 |
+| [0316](decisions/0316-a-municipality-is-found-by-its-short-name.md) | A municipality is found by its short name: the published name without the word for its kind, compared after folding; the entry keeps the published names | Proposed, 2026-12-30 |
 
 | [0061](decisions/0061-public-routes-of-slice-s3.md) | Public routes of slice S3, class method and bounded session shapes | Proposed, 2026-11-19; pass 1 only |
 | [0301](decisions/0301-the-source-entry-of-a-release-names-its-publisher-title-and-basis.md) | The source entry of a release names its publisher, its title and its licence basis: eight fields, the same contract version, null only for a source that nobody published |

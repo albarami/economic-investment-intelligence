@@ -1370,3 +1370,393 @@ def test_t8_nonfinite_point_is_withheld():
         "geometry text refused",
         None,
     )
+
+
+# Decision 0316: invented municipality rows. Labels hold no digit.
+_SHORT_EN = "SYN Harbor"
+_SHORT_AR_HEH = "الميناءه"
+_SHORT_AR_TEH = "الميناءة"
+_MUNI_EN = "SYN Harbor Municipality"
+_MUNI_AR_HEH = "بلدية الميناءه"
+_MUNI_AR_TEH = "بلدية الميناءة"
+_MUNI_KEY = "municipality:SYN-1"
+
+
+def _kind_row(key, en, ar="", kind="municipality", **kwargs):
+    row = _named_row(key, en, ar, **kwargs)
+    return (row[0], kind, *row[2:])
+
+
+def _muni_table(*places):
+    rows = _empty()
+    rows["resolve_gazetteer"] = places
+    return rows
+
+
+def _one_municipality(**kwargs):
+    return _kind_row(_MUNI_KEY, _MUNI_EN, _MUNI_AR_HEH, **kwargs)
+
+
+@pytest.mark.parametrize(
+    "text,lang,name_en,name_ar",
+    [
+        (_SHORT_EN, "en", _MUNI_EN, _MUNI_AR_HEH),
+        ("  SYN Harbor  ", "en", _MUNI_EN, _MUNI_AR_HEH),
+        ("SYN  Harbor", "en", "SYN  Harbor  Municipality", _MUNI_AR_HEH),
+        ("syn harbor", "en", _MUNI_EN, _MUNI_AR_HEH),
+        (_SHORT_AR_HEH, "ar", _MUNI_EN, _MUNI_AR_HEH),
+        (_SHORT_AR_TEH, "ar", _MUNI_EN, _MUNI_AR_TEH),
+        (_SHORT_AR_TEH, "ar", _MUNI_EN, _MUNI_AR_HEH),
+        ("  الميناءه  ", "ar", _MUNI_EN, _MUNI_AR_HEH),
+        (_SHORT_AR_HEH, "ar", _MUNI_EN, "بلدية  الميناءه"),
+        ("مرفا  الميناءه", "ar", _MUNI_EN, "بلدية  مرفا  الميناءه"),
+    ],
+)
+def test_municipality_short_name_is_found(text, lang, name_en, name_ar):
+    rows = _muni_table(_kind_row(_MUNI_KEY, name_en, name_ar))
+    _store, result = _run(rows, _request(text, lang))
+    assert result.status == "OK"
+    assert _keys(result) == [_MUNI_KEY]
+    candidate = result.payload["candidates"][0]
+    assert candidate["label_en"] == name_en
+    assert candidate["label_ar"] == name_ar
+    assert candidate["match"] == "normalised"
+    assert candidate["place_kind"] == "municipality"
+    assert candidate["key"] == _MUNI_KEY
+    assert candidate["source_id"] == "bnd_hdx"
+
+
+@pytest.mark.parametrize(
+    "text,lang,expected_match",
+    [
+        (_MUNI_EN, "en", "exact"),
+        (_MUNI_AR_HEH, "ar", "exact"),
+        ("syn harbor municipality", "en", "normalised"),
+        (_MUNI_AR_TEH, "ar", "normalised"),
+    ],
+)
+def test_municipality_full_name_stays(text, lang, expected_match):
+    rows = _muni_table(_one_municipality())
+    _store, result = _run(rows, _request(text, lang))
+    assert result.status == "OK"
+    assert _keys(result) == [_MUNI_KEY]
+    candidate = result.payload["candidates"][0]
+    assert candidate["label_en"] == _MUNI_EN
+    assert candidate["label_ar"] == _MUNI_AR_HEH
+    assert candidate["match"] == expected_match
+
+
+@pytest.mark.parametrize(
+    "text,lang,district_ar",
+    [
+        ("syn harbor", "en", _SHORT_AR_HEH),
+        ("SYN Harbor", "en", _SHORT_AR_HEH),
+        (_SHORT_AR_HEH, "ar", _SHORT_AR_HEH),
+        (_SHORT_AR_TEH, "ar", _SHORT_AR_TEH),
+        (_SHORT_AR_HEH, "ar", _SHORT_AR_TEH),
+        (_SHORT_AR_TEH, "ar", _SHORT_AR_HEH),
+    ],
+)
+def test_district_stands_before_municipality_of_the_same_short_name(
+    text, lang, district_ar
+):
+    district_key = "district:SYN-1"
+    rows = _muni_table(
+        _kind_row(district_key, _SHORT_EN, district_ar, kind="district"),
+        _one_municipality(),
+    )
+    _store, result = _run(rows, _request(text, lang))
+    assert result.status == "OK"
+    assert _keys(result) == [district_key, _MUNI_KEY]
+
+
+@pytest.mark.parametrize("kind", ["station", "zone"])
+@pytest.mark.parametrize(
+    "lang,text,whole_ar",
+    [("en", "syn harbor", _SHORT_AR_HEH), ("ar", _SHORT_AR_TEH, _SHORT_AR_HEH)],
+)
+def test_whole_normalised_name_stands_before_municipality_short_name(
+    kind, lang, text, whole_ar
+):
+    whole_key = f"{kind}:SYN-1"
+    rows = _muni_table(
+        _kind_row(whole_key, _SHORT_EN, whole_ar, kind=kind),
+        _one_municipality(),
+    )
+    _store, result = _run(rows, _request(text, lang))
+    assert result.status == "OK"
+    assert _keys(result)[0] == whole_key
+    assert _MUNI_KEY in _keys(result)
+    matches = {item["key"]: item["match"] for item in result.payload["candidates"]}
+    assert matches[whole_key] == "normalised"
+    assert matches[_MUNI_KEY] == "normalised"
+
+
+@pytest.mark.parametrize("kind", ["district", "zone", "landmark"])
+@pytest.mark.parametrize(
+    "text,lang,name_en,name_ar",
+    [
+        (_SHORT_EN, "en", _MUNI_EN, _MUNI_AR_HEH),
+        (_SHORT_AR_HEH, "ar", _MUNI_EN, _MUNI_AR_HEH),
+    ],
+)
+def test_other_kinds_have_no_short_name(kind, text, lang, name_en, name_ar):
+    rows = _muni_table(
+        _kind_row(f"{kind}:SYN-1", name_en, name_ar, kind=kind),
+    )
+    _store, result = _run(rows, _request(text, lang))
+    assert result.status == "NO_DATA"
+    assert result.payload is None
+
+
+@pytest.mark.parametrize(
+    "name_en,name_ar,text,lang",
+    [
+        ("SYN Municipality Harbor", _MUNI_AR_HEH, "SYN Harbor", "en"),
+        ("Municipality SYN Harbor", _MUNI_AR_HEH, "SYN Harbor", "en"),
+        (_MUNI_EN, "الميناءه بلدية", _SHORT_AR_HEH, "ar"),
+        (_MUNI_EN, "ميناء بلدية الميناءه", _SHORT_AR_HEH, "ar"),
+    ],
+)
+def test_kind_word_elsewhere_gives_no_short_name(name_en, name_ar, text, lang):
+    rows = _muni_table(_kind_row(_MUNI_KEY, name_en, name_ar))
+    _store, result = _run(rows, _request(text, lang))
+    assert result.status == "NO_DATA"
+    assert result.payload is None
+
+
+@pytest.mark.parametrize(
+    "text,lang",
+    [("Municipality", "en"), ("بلدية", "ar"), ("بلديه", "ar")],
+)
+def test_kind_word_alone_is_not_a_short_name(text, lang):
+    rows = _muni_table(_one_municipality())
+    _store, result = _run(rows, _request(text, lang))
+    assert result.status == "NO_DATA"
+    only = _muni_table(_kind_row(_MUNI_KEY, "Municipality", "بلدية"))
+    _store, found = _run(only, _request(text, lang))
+    assert found.status == "OK"
+    assert _keys(found) == [_MUNI_KEY]
+    candidate = found.payload["candidates"][0]
+    assert candidate["label_en"] == "Municipality"
+    assert candidate["label_ar"] == "بلدية"
+
+
+def test_unknown_word_stays_no_data():
+    rows = _muni_table(_one_municipality())
+    _store, result = _run(rows, _request("SYN-unknown"))
+    assert result.status == "NO_DATA"
+    assert result.payload is None
+
+
+def test_municipality_without_a_point_is_not_offered_by_short_name():
+    rows = _muni_table(_one_municipality(lon=None, lat=None))
+    _store, result = _run(rows, _request(_SHORT_EN))
+    assert result.status == "NO_DATA"
+    assert result.payload is None
+
+
+@pytest.mark.parametrize(
+    "text,lang",
+    [(_SHORT_EN, "en"), (_SHORT_AR_HEH, "ar")],
+)
+def test_municipality_is_offered_when_districts_hold_the_short_name(text, lang):
+    districts = tuple(
+        _kind_row(
+            f"district:SYN-{letter}",
+            f"{_SHORT_EN} {letter.upper()}",
+            f"{_SHORT_AR_HEH} {letter}",
+            kind="district",
+        )
+        for letter in "abcdef"
+    )
+    rows = _muni_table(*districts, _one_municipality())
+    _store, result = _run(rows, _request(text, lang))
+    assert result.status == "OK"
+    assert _MUNI_KEY in _keys(result)
+    candidate = next(
+        item for item in result.payload["candidates"] if item["key"] == _MUNI_KEY
+    )
+    assert candidate["label_en"] == _MUNI_EN
+    assert candidate["label_ar"] == _MUNI_AR_HEH
+    assert candidate["match"] == "normalised"
+
+
+@pytest.mark.parametrize(
+    "name_en,name_ar,text,lang",
+    [
+        ("SYN Intermunicipality", _MUNI_AR_HEH, "SYN", "en"),
+        (_MUNI_EN, "وبلدية الميناءه", _SHORT_AR_HEH, "ar"),
+    ],
+)
+def test_kind_word_inside_another_word_is_not_taken_off(name_en, name_ar, text, lang):
+    rows = _muni_table(_kind_row(_MUNI_KEY, name_en, name_ar))
+    _store, result = _run(rows, _request(text, lang))
+    assert result.status == "NO_DATA"
+    assert result.payload is None
+
+
+# Repair of S3L2-DOHASEARCH.b1: a withdrawn place keeps its rank beside
+# others of the same name. Keys come from the closed list of decision 0248.
+_WITHDRAWN_KEY = "landmark:0"
+_WITHDRAWN_DISTRICT = "district:QAT001069812"
+_WITHDRAWN_EN = "INVENTED City"
+_WITHDRAWN_AR = "مدينة مسحوبة"
+_WITHDRAWN_ALIAS = "INVENTED Alias"
+_WITHDRAWN_ALIAS_AR = "اسم ثان مسحوب"
+_DISTRICT_EN = "INVENTED District"
+_DISTRICT_AR = "حي مسحوب"
+_OTHER_KEYS = (
+    "zone:zzz-a",
+    "zone:zzz-b",
+    "zone:zzz-c",
+    "zone:zzz-d",
+    "zone:zzz-e",
+)
+
+
+def _withdrawn_row(**kwargs):
+    return _kind_row(
+        _WITHDRAWN_KEY,
+        _WITHDRAWN_EN,
+        _WITHDRAWN_AR,
+        kind="landmark",
+        aliases=f"{_WITHDRAWN_ALIAS}; {_WITHDRAWN_ALIAS_AR}",
+        **kwargs,
+    )
+
+
+def _district_row():
+    return _kind_row(
+        _WITHDRAWN_DISTRICT,
+        _DISTRICT_EN,
+        _DISTRICT_AR,
+        kind="district",
+        lon=Decimal(".02"),
+    )
+
+
+def _same_name_zone(key, index, *, name_ar):
+    return _kind_row(
+        key,
+        _WITHDRAWN_EN,
+        name_ar,
+        kind="zone",
+        lon=Decimal(index) / 100,
+    )
+
+
+def _withdrawn_table(*others):
+    # The district stands before the withdrawn row, as the closed list keeps it.
+    return _muni_table(_district_row(), _withdrawn_row(), *others)
+
+
+def test_withdrawn_place_stands_before_one_other_of_the_same_whole_name():
+    other = _same_name_zone(_OTHER_KEYS[0], 3, name_ar="منطقة أخرى أ")
+    _store, result = _run(_withdrawn_table(other), _request(_WITHDRAWN_EN))
+    assert result.status == "OK"
+    assert _keys(result) == [_WITHDRAWN_DISTRICT, _OTHER_KEYS[0]]
+
+
+def test_withdrawn_place_stands_before_five_others_of_the_same_whole_name():
+    others = tuple(
+        _same_name_zone(key, index, name_ar=f"منطقة أخرى {letter}")
+        for index, (key, letter) in enumerate(zip(_OTHER_KEYS, "أبتثج", strict=True), 3)
+    )
+    _store, result = _run(_withdrawn_table(*others), _request(_WITHDRAWN_EN))
+    assert result.status == "OK"
+    assert _keys(result) == [
+        _WITHDRAWN_DISTRICT,
+        _OTHER_KEYS[0],
+        _OTHER_KEYS[1],
+        _OTHER_KEYS[2],
+        _OTHER_KEYS[3],
+    ]
+
+
+@pytest.mark.parametrize(
+    "text,lang",
+    [("invented city", "en"), (_WITHDRAWN_AR, "ar")],
+)
+def test_withdrawn_place_keeps_rank_in_other_case_and_in_arabic(text, lang):
+    others = tuple(
+        _same_name_zone(key, index, name_ar=_WITHDRAWN_AR)
+        for index, key in enumerate(_OTHER_KEYS, 3)
+    )
+    _store, result = _run(_withdrawn_table(*others), _request(text, lang))
+    assert result.status == "OK"
+    assert _keys(result) == [
+        _WITHDRAWN_DISTRICT,
+        _OTHER_KEYS[0],
+        _OTHER_KEYS[1],
+        _OTHER_KEYS[2],
+        _OTHER_KEYS[3],
+    ]
+
+
+def test_withdrawn_place_met_by_second_name_stands_before_one_other():
+    other = _kind_row(
+        _OTHER_KEYS[0],
+        _WITHDRAWN_ALIAS,
+        "منطقة الاسم الثاني",
+        kind="zone",
+        lon=Decimal(".03"),
+    )
+    _store, result = _run(_withdrawn_table(other), _request(_WITHDRAWN_ALIAS))
+    assert result.status == "OK"
+    assert _keys(result) == [_WITHDRAWN_DISTRICT, _OTHER_KEYS[0]]
+    assert result.payload["candidates"][0]["label_en"] == _WITHDRAWN_EN
+
+
+def test_withdrawn_place_stands_before_municipality_of_the_same_short_name():
+    municipality = _kind_row(
+        _MUNI_KEY,
+        f"{_WITHDRAWN_EN} Municipality",
+        f"بلدية {_WITHDRAWN_AR}",
+    )
+    _store, result = _run(_withdrawn_table(municipality), _request("invented city"))
+    assert result.status == "OK"
+    assert _keys(result) == [_WITHDRAWN_DISTRICT, _MUNI_KEY]
+    matches = {item["key"]: item["match"] for item in result.payload["candidates"]}
+    assert matches[_WITHDRAWN_DISTRICT] == "normalised"
+    assert matches[_MUNI_KEY] == "normalised"
+
+
+class _CountedPlaces(tuple):
+    """Count each pass over the table of places."""
+
+    def __new__(cls, rows):
+        counted = super().__new__(cls, rows)
+        counted.passes = 0
+        return counted
+
+    def __iter__(self):
+        self.passes += 1
+        return super().__iter__()
+
+
+def _place_passes(rows, text):
+    store = Rows(rows)
+    context = ResolveContext(PACKAGED)
+    index = context.index_for(store)
+    counted = _CountedPlaces(index.places)
+    context._indexes[id(store)] = dataclasses.replace(index, places=counted)
+    result = resolve(store, _request(text), context)
+    return counted.passes, result
+
+
+def test_place_table_passes_do_not_grow_with_the_candidates():
+    one = _muni_table(_place("SYN-one", "SYN-crowd"))
+    many = _muni_table(
+        *(
+            _place(f"SYN-{index:02d}", "SYN-crowd", lon=Decimal(index) / 100)
+            for index in range(40)
+        )
+    )
+    one_passes, one_result = _place_passes(one, "SYN-crowd")
+    many_passes, many_result = _place_passes(many, "SYN-crowd")
+    assert one_result.status == "OK"
+    assert many_result.status == "OK"
+    assert len(_keys(one_result)) == 1
+    assert len(_keys(many_result)) == 5
+    assert many_passes == one_passes
