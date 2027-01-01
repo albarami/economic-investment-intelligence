@@ -411,6 +411,48 @@ def test_t4_a_replaced_folder_stays_and_the_word_is_cleanup(
     assert _listing(moved) == []
 
 
+def test_t4_an_empty_folder_of_another_under_the_name_stays(tmp_path: Path) -> None:
+    """An empty folder would go at once if only its name were asked for."""
+    parent = _parent(tmp_path)
+    ctx = work_folder(parent)
+    folder = ctx.__enter__()
+    _write(folder, PART, [LINE_A])
+    held = _held_name(parent)
+    held.rename(tmp_path / "moved-away")
+    held.mkdir()
+    identity = _identity(held)
+    _refusal(lambda: ctx.__exit__(None, None, None), "WORK_CLEANUP")
+    assert _identity(held) == identity
+
+
+def test_t4_no_part_is_made_in_a_folder_that_was_moved_away(tmp_path: Path) -> None:
+    parent = _parent(tmp_path)
+    ctx = work_folder(parent)
+    folder = ctx.__enter__()
+    moved = tmp_path / "moved-away"
+    _held_name(parent).rename(moved)
+    _refusal(lambda: folder.new_part(PART), "WORK_LOST")
+    assert _listing(moved) == []
+    _refusal(lambda: ctx.__exit__(None, None, None), "WORK_CLEANUP")
+
+
+def test_t4_a_folder_exchanged_before_its_opening_is_not_used(tmp_path: Path) -> None:
+    parent = _parent(tmp_path)
+    real = module.open_made_folder
+    theirs: list[Path] = []
+
+    def exchanged(above: int, name: str) -> tuple[int, tuple[int, int]]:
+        (parent / name).rename(tmp_path / "ours")
+        (parent / name).mkdir(mode=0o700)
+        theirs.append(parent / name)
+        return real(above, name)
+
+    with patch.object(module, "open_made_folder", exchanged):
+        error = _refusal(lambda: work_folder(parent).__enter__(), "WORK_LOST")
+    assert getattr(error, "__notes__", None) == ["WORK_CLEANUP"]
+    assert theirs[0].is_dir()
+
+
 def test_t4_a_foreign_file_stays_and_ours_are_gone(tmp_path: Path) -> None:
     parent = _parent(tmp_path)
     ctx = work_folder(parent)
@@ -599,7 +641,7 @@ def test_t5_a_failed_opening_with_a_failed_cleanup_is_not_silent(
 
     with patch("os.open", opened), patch("os.rmdir", kept):
         error = _refusal(lambda: work_folder(parent).__enter__(), "WORK_IO")
-    assert error.__notes__ == ["WORK_CLEANUP"]
+    assert getattr(error, "__notes__", None) == ["WORK_CLEANUP"]
     assert len(_listing(parent)) == 1
 
 
@@ -739,6 +781,7 @@ def test_t8_a_part_that_grows_while_it_is_read_stops_the_reading(
                 nonlocal given_out
                 for line in folder.read_part(PART):
                     given_out += 1
+                    assert given_out <= 3
                     with path.open("ab") as more:
                         more.write(line + b"\n")
 
@@ -863,6 +906,22 @@ def test_drop_part_removes_only_that_part(tmp_path: Path) -> None:
         assert _read(folder, "other") == [LINE_B]
         held = _held_name(parent)
         assert not (held / PART).exists()
+
+
+def test_a_part_that_could_not_be_dropped_is_not_read_again(tmp_path: Path) -> None:
+    parent = _parent(tmp_path)
+    with work_folder(parent) as folder:
+        _write(folder, PART, [LINE_A])
+
+        def kept(*_args: Any, **_kwargs: Any) -> None:
+            raise OSError(5, "invented unlink fault")
+
+        with patch("os.unlink", kept):
+            _refusal(lambda: folder.drop_part(PART), "WORK_CLEANUP")
+        assert _part_path(parent).is_file()
+        _refusal(lambda: _read(folder, PART), "WORK_PART")
+        folder.drop_part(PART)
+        assert _listing(_held_name(parent)) == []
 
 
 def test_descriptor_is_the_held_folder(tmp_path: Path) -> None:

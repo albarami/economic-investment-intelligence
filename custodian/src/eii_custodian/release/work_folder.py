@@ -425,7 +425,8 @@ class WorkFolder:
                 lines += len(whole)
                 yield from whole
             told = (part.lines, part.nbytes, part.digest)
-            if rest or (lines, nbytes, hasher.hexdigest()) != told:
+            # The hash covers a last line without its end as well.
+            if (lines, nbytes, hasher.hexdigest()) != told:
                 _refuse("WORK_PART")
             if not _asked(lambda: _the_same(folder, descriptor, part), "WORK_PART"):
                 _refuse("WORK_PART")
