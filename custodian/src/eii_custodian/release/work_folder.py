@@ -442,23 +442,28 @@ class PartWriter(_Single):
         """One line without a line end in it."""
         part = self._part
         self._folder._not_released()
-        if (
-            part.ended
-            or part.failed
-            or not isinstance(text, (bytes, bytearray))
-            or any(mark in text for mark in _FORBIDDEN_IN_LINE)
-        ):
-            # A line that came too late is missing as well, so the part is not whole.
-            part.fail()
-            _refuse("WORK_PART")
+        fits = not (part.ended or part.failed)
+        # Failed before the input is looked at, and whole again only when the line
+        # is taken: whatever stops in between, no shortened part is read.
         part.failed = True
-        part.waiting += text
-        part.waiting += _LINE_END
-        part.lines += 1
-        part.longest = max(part.longest, len(text))
-        if len(part.waiting) >= BUFFER:
-            self._write()
-        part.failed = False
+        try:
+            # Plain bytes only: another class would answer with code of its own.
+            if (
+                not fits
+                or type(text) not in (bytes, bytearray)
+                or any(mark in text for mark in _FORBIDDEN_IN_LINE)
+            ):
+                _refuse("WORK_PART")
+            part.waiting += text
+            part.waiting += _LINE_END
+            part.lines += 1
+            part.longest = max(part.longest, len(text))
+            if len(part.waiting) >= BUFFER:
+                self._write()
+            part.failed = False
+        finally:
+            if part.failed:
+                part.fail()
 
     def _write(self) -> None:
         """Write what waits. The part has failed until all of it is written."""
@@ -769,14 +774,21 @@ class WorkFolder(_Single):
 
         A caller that closed it by mistake may have another file under that number
         by now, or the same folder opened anew. That is not ours and stays open.
+        Only the look at the lent number itself can show that it was closed. An
+        error of the comparison shows nothing, so it is told as a failure.
         """
-        if self._lent.number >= 0:
+        number = self._lent.number
+        if number >= 0:
             try:
-                ours = self._lent_is_ours()
+                info = os.fstat(number)
             except OSError as error:
                 if error.errno != errno.EBADF:
                     raise
                 ours = False
+            else:
+                ours = identity_of(info) == self._identity and _one_opening(
+                    self._held.number, number
+                )
             if not ours:
                 self._lent.number = -1
         return self._lent.let_go()

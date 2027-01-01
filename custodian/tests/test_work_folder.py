@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import copy
+import errno
 import fcntl
 import hashlib
 import os
@@ -410,6 +411,61 @@ def test_t3_a_refused_line_ends_the_part_also_when_it_was_caught(
         _refusal(lambda: body(folder), "WORK_PART")
         _refusal(lambda: _read(folder, PART), "WORK_PART")
     assert _listing(parent) == []
+
+
+class _Closed(bytes):
+    """Bytes that cannot be looked into: the question itself raises."""
+
+    __contains__ = None  # type: ignore[assignment]
+
+
+class _Broken(bytes):
+    """Bytes whose own code stops the writer."""
+
+    def __contains__(self, _key: object) -> bool:
+        raise KeyboardInterrupt
+
+
+@pytest.mark.parametrize("before", ([], [LINE_A]))
+@pytest.mark.parametrize(
+    "bad",
+    (_Closed(b"a"), _Broken(b"a"), _Closed()),
+    ids=("closed", "broken", "closed and empty"),
+)
+def test_l2_an_input_that_cannot_be_looked_into_ends_the_part(
+    tmp_path: Path, before: list[bytes], bad: bytes
+) -> None:
+    """Whatever it raises and whoever catches it: no shortened part is whole."""
+    parent = _parent(tmp_path)
+
+    def body(folder: WorkFolder) -> None:
+        with folder.new_part(PART) as writer:
+            for line in before:
+                writer.line(line)
+            _refusal(lambda: writer.line(bad), "WORK_PART")
+
+    with work_folder(parent) as folder:
+        _refusal(lambda: body(folder), "WORK_PART")
+        _refusal(lambda: _read(folder, PART), "WORK_PART")
+
+
+def test_l2_a_line_that_stops_half_way_ends_the_part(tmp_path: Path) -> None:
+    """The line was looked at and is good; what comes after it fails."""
+    parent = _parent(tmp_path)
+
+    def short(*_args: object) -> int:
+        raise MemoryError("invented")
+
+    def body(folder: WorkFolder) -> None:
+        with folder.new_part(PART) as writer:
+            writer.line(LINE_A)
+            with patch.object(module, "max", short, create=True):
+                assert type(_caught(lambda: writer.line(LINE_A))) is MemoryError
+            assert not writer._part.waiting
+
+    with work_folder(parent) as folder:
+        _refusal(lambda: body(folder), "WORK_PART")
+        _refusal(lambda: _read(folder, PART), "WORK_PART")
 
 
 def test_t3_a_failed_writer_leaves_nothing_to_read(tmp_path: Path) -> None:
@@ -2019,6 +2075,33 @@ def test_d3_a_lent_number_that_cannot_be_asked_is_told(tmp_path: Path) -> None:
     os.close(lent)
 
 
+@pytest.mark.parametrize("at", (1, 2))
+def test_l1_a_lock_that_cannot_be_asked_is_no_proof_that_a_number_is_closed(
+    tmp_path: Path, at: int
+) -> None:
+    """The lent number was looked at and is open. Only the comparison fails."""
+    parent = _parent(tmp_path)
+    ctx = work_folder(parent)
+    folder = ctx.__enter__()
+    lent, real, calls = folder.descriptor, fcntl.flock, 0
+
+    def lost(descriptor: int, how: int) -> None:
+        nonlocal calls
+        calls += 1
+        if calls == at:
+            raise OSError(errno.EBADF, "invented bad descriptor")
+        real(descriptor, how)
+
+    there = _stat_of(lent)
+    with patch("fcntl.flock", lost):
+        _refusal(folder.release, "WORK_CLEANUP")
+    assert calls == at
+    assert _stat_of(lent) == there
+    _refusal(folder.release, "WORK_CLEANUP")
+    _refusal(lambda: ctx.__exit__(None, None, None), "WORK_CLEANUP")
+    os.close(lent)
+
+
 def _bare(tmp_path: Path) -> list[Any]:
     """Wrong lists over a place that lies apart: as a list of it, it is taken."""
     place = tmp_path / "private"
@@ -2214,6 +2297,22 @@ def test_d8_a_finished_part_is_known_by_its_own_bytes(
         told = (part.digest, part.nbytes, part.lines)
         assert told == (hashlib.sha256(expected).hexdigest(), len(expected), len(lines))
         assert _part_path(parent).read_bytes() == expected
+
+
+def test_l3_lines_that_could_not_be_written_go_at_once(tmp_path: Path) -> None:
+    """Asked inside the block, before the end of the writer clears them as well."""
+
+    def full(_descriptor: int, _data: Any) -> int:
+        raise OSError(28, "invented full disk")
+
+    def body(folder: WorkFolder) -> None:
+        with folder.new_part(PART) as writer:
+            with patch("os.write", full), patch.object(module._Part, "fail"):
+                _refusal(lambda: writer.line(b"x" * module.BUFFER), "WORK_IO")
+                assert not writer._part.waiting
+
+    with work_folder(_parent(tmp_path)) as folder:
+        _refusal(lambda: body(folder), "WORK_PART")
 
 
 @pytest.mark.parametrize("how", ("raised", "refused line", "full disk", "released"))
