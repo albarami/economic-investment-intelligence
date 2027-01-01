@@ -161,6 +161,7 @@ def write_wage_feed(
                 register_months=tuple(register_months), release_window=WINDOW[:-1]
             ),
             nationality_groups,
+            work_parent=scratch.parent,
         )
         if report.verdict == "pass":
             _seal(scratch, destination)

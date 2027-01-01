@@ -84,6 +84,7 @@ def write_employment_feed(
             gender_declaration=gender_declaration,
         ),
         nationality_groups,
+        work_parent=scratch.parent,
     )
     if report.verdict == "pass":
         _seal(scratch, destination)

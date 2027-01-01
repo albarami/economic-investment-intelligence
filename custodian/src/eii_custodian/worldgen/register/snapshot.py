@@ -13,6 +13,7 @@ from pathlib import Path
 
 from eii_custodian.conformance.feed import check_feed
 from eii_custodian.conformance.models import FeedDependencies
+from eii_custodian.conformance.readers import sha256_file
 from eii_custodian.conformance.report import Report
 from eii_custodian.conformance.rules_register import activity_row_reason
 from eii_custodian.conformance.schema_check import load_schema
@@ -511,18 +512,16 @@ def _checked(
         cell_catalogue,
         FeedDependencies(card_numbers=card_numbers(registers)),
         nationality_groups,
+        work_parent=scratch.parent,
     )
 
 
 def _seal(scratch: Path, destination: Path) -> None:
-    digests = {
-        path.name: hashlib.sha256(path.read_bytes()).hexdigest()
-        for path in scratch.iterdir()
-    }
+    digests = {path.name: sha256_file(path) for path in scratch.iterdir()}
     try:
         shutil.copytree(scratch, destination)
         for name, digest in digests.items():
-            if hashlib.sha256((destination / name).read_bytes()).hexdigest() != digest:
+            if sha256_file(destination / name) != digest:
                 raise WorldRefusal("seal_hash")
     except (OSError, WorldRefusal):
         if destination.exists():

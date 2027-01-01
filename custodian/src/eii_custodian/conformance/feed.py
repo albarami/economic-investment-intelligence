@@ -2,12 +2,18 @@
 
 import calendar
 import json
+import os
 import re
-from collections.abc import Mapping, Sequence
+import secrets
+import shutil
+import sys
+from collections.abc import Iterator, Mapping, Sequence
+from contextlib import closing, contextmanager
 from decimal import Decimal, InvalidOperation
 from pathlib import Path
 from typing import Any, cast
 
+from eii_custodian.conformance import readers
 from eii_custodian.conformance.constants import (
     ADDED_COLUMN,
     AS_OF_DATE_CONTRACTS,
@@ -51,9 +57,11 @@ from eii_custodian.conformance.locate import PathRefusal, resolve_inside, under_
 from eii_custodian.conformance.marker import (
     MARKER_KEYS,
     MISSING_AT,
+    CsvFileMarker,
+    check_csv_file,
     check_file,
     check_level,
-    check_rows,
+    check_row,
 )
 from eii_custodian.conformance.models import FeedDependencies, NationalityList
 from eii_custodian.conformance.nationality import resolve_nationality_groups
@@ -61,15 +69,14 @@ from eii_custodian.conformance.quality import share_exceeds
 from eii_custodian.conformance.readers import (
     ParquetReader,
     ReadFailure,
-    read_table,
     sha256_file,
 )
 from eii_custodian.conformance.report import Report, refuse, scrub
-from eii_custodian.conformance.rules_employment import check_employment
-from eii_custodian.conformance.rules_mobility import check_mobility
-from eii_custodian.conformance.rules_register import check_register
-from eii_custodian.conformance.rules_residence import check_residence
-from eii_custodian.conformance.rules_wages import check_wages
+from eii_custodian.conformance.rows_employment import EmploymentRows
+from eii_custodian.conformance.rows_mobility import MobilityRows
+from eii_custodian.conformance.rows_register import RegisterRows
+from eii_custodian.conformance.rows_residence import ResidenceRows
+from eii_custodian.conformance.rows_wages import WageRows
 from eii_custodian.conformance.schema_check import (
     gender_structure_reason,
     header_names,
@@ -83,9 +90,17 @@ from eii_custodian.conformance.schema_check import (
 from eii_custodian.conformance.tally import Tally
 
 REFERENCE_PERIOD = re.compile(r"^[0-9]{4}-(0[1-9]|1[0-2])(/[0-9]{4}-(0[1-9]|1[0-2]))?$")
+FEED_BATCH = 1024
+_PARQUET_INSTANT = re.compile(
+    r"^([0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2})\.[0-9]+Z$"
+)
+_TIMESTAMP_TYPES = frozenset({"TIMESTAMPTZ", "TIMESTAMPWITHTIMEZONE"})
+_WORK_MODE = 0o700
+_WORK_PREFIX = ".feed-keys-"
 
 Row = dict[str, str]
 Json = dict[str, Any]
+RowChecker = EmploymentRows | MobilityRows | RegisterRows | ResidenceRows | WageRows
 
 
 def check_feed(
@@ -96,6 +111,8 @@ def check_feed(
     cell_catalogue: Path | None,
     dependencies: FeedDependencies | None = None,
     nationality_groups: Sequence[str] | None = None,
+    *,
+    work_parent: Path | None = None,
 ) -> Report:
     """Check one source bundle. The report names rules and counts only."""
     supplied = dependencies or FeedDependencies()
@@ -114,44 +131,56 @@ def check_feed(
     if manifest is None:
         return _finish(tally, ())
     adapter = str(manifest.get("adapter", ""))
-    with ParquetReader() as reader:
-        tables, headers = _tables(bundle, contract, manifest, adapter, tally, reader)
     reference_period = str(manifest.get("reference_period", ""))
-    tally.at(Step.COVERAGE, 0)
-    coverage_months = read_coverage(
-        bundle, tally, contract, reference_period, manifest, supplied.gender_status
-    )
-    tally.at(Step.CATALOGUE, 0)
-    catalogue = _catalogue(cell_catalogue, tally)
-    tally.at(Step.REGISTER_NUMBERS, 0)
-    if supplied.card_numbers is not None:
-        if adapter == SYNTHETIC_ADAPTER:
-            main_numbers: frozenset[str] | None = supplied.card_numbers.commerce
-            fc_numbers: frozenset[str] | None = supplied.card_numbers.centre
+    with _work_folder(work_parent) as folder:
+        tally.at(Step.COVERAGE, 0)
+        coverage_months = read_coverage(
+            bundle, tally, contract, reference_period, manifest, supplied.gender_status
+        )
+        tally.at(Step.CATALOGUE, 0)
+        catalogue = _catalogue(cell_catalogue, tally)
+        tally.at(Step.REGISTER_NUMBERS, 0)
+        if supplied.card_numbers is not None:
+            if adapter == SYNTHETIC_ADAPTER:
+                main_numbers: frozenset[str] | None = supplied.card_numbers.commerce
+                fc_numbers: frozenset[str] | None = supplied.card_numbers.centre
+            else:
+                main_numbers = fc_numbers = None
+                tally.once("DAT-12", "MISSING_REGISTER_FILE")
         else:
-            main_numbers = fc_numbers = None
-            tally.once("DAT-12", "MISSING_REGISTER_FILE")
-    else:
-        main_numbers = read_registration_numbers(register_file)
-        fc_numbers = read_registration_numbers(fc_register_file)
-    _semantics(
-        contract,
-        adapter,
-        tables,
-        headers,
-        supplied,
-        nationality,
-        catalogue,
-        main_numbers,
-        fc_numbers,
-        coverage_months,
-        reference_period,
-        tally,
-    )
-    for name, rows in tables.items():
-        tally.at(Step.MARKERS, TABLE_ORDINALS[name])
-        check_rows(tally, contract, name, rows, adapter, manifest)
-    _quarantine(tables, tally)
+            main_numbers = read_registration_numbers(register_file)
+            fc_numbers = read_registration_numbers(fc_register_file)
+        checker = _checker(
+            contract,
+            supplied,
+            nationality,
+            adapter,
+            catalogue,
+            coverage_months,
+            reference_period,
+            folder,
+        )
+        try:
+            with ParquetReader() as reader:
+                counts = _walk_feeds(
+                    bundle,
+                    contract,
+                    manifest,
+                    adapter,
+                    tally,
+                    reader,
+                    folder,
+                    checker,
+                    main_numbers,
+                    fc_numbers,
+                    reference_period,
+                )
+                if checker is not None:
+                    checker.end(tally)
+            _quarantine(counts, tally)
+        finally:
+            if checker is not None:
+                checker.close()
     forbidden = tuple(
         token
         for token in (*_numbers(main_numbers), *_numbers(fc_numbers))
@@ -238,73 +267,6 @@ def _adapter_rejected(value: object) -> bool:
     return folded == SYNTHETIC_ADAPTER and value != SYNTHETIC_ADAPTER
 
 
-def _tables(
-    bundle: Path,
-    contract: str,
-    manifest: Json,
-    adapter: str,
-    tally: Tally,
-    reader: ParquetReader,
-) -> tuple[dict[str, tuple[Row, ...]], dict[str, tuple[str, ...]]]:
-    tally.at(Step.FILE_LIST, 0)
-    listed = _listed(manifest, tally)
-    tables: dict[str, tuple[Row, ...]] = {}
-    headers: dict[str, tuple[str, ...]] = {}
-    expected = CONTRACT_TABLES[contract]
-    named = {str(item.get("name")) for item in listed}
-    allowed = {"feed_manifest.json", "coverage.json"}
-    extra = False
-    seen_names: set[str] = set()
-    for item in listed:
-        item_name = str(item.get("name", ""))
-        if item_name not in expected or item_name in seen_names:
-            extra = True
-        seen_names.add(item_name)
-    for name in expected:
-        tally.at(Step.FILES, TABLE_ORDINALS[name])
-        if name not in named:
-            tally.once("DAT-09", "MISSING_FILE")
-        path, located = _locate(bundle, name, listed, tally)
-        if located is not None:
-            check_level(
-                tally,
-                contract,
-                located,
-                manifest,
-                "DAT-09",
-                "MANIFEST_INVALID",
-                level="table",
-            )
-        if path is not None:
-            allowed.add(path.name)
-        if path is None:
-            continue
-        try:
-            header, rows, physical = read_table(path, reader)
-        except ReadFailure as exc:
-            rule_id = "DAT-09" if exc.reason == "MISSING_FILE" else "DAT-08"
-            tally.once(rule_id, exc.reason)
-            continue
-        check_file(tally, contract, path, rows, manifest, reader)
-        headers[name] = header
-        schema = load_schema(contract, name)
-        if physical:
-            _parquet_types(schema, header, physical, tally)
-        _columns(contract, name, header, adapter, tally)
-        if not _header_ok(tally, header, schema, path.suffix):
-            continue
-        tables[name] = rows
-        if located is not None:
-            _hash_and_count(tally, path, located, len(rows))
-    tally.at(Step.EXTRA_FILES, 0)
-    for entry in bundle.iterdir():
-        if entry.name not in allowed:
-            extra = True
-    if extra:
-        tally.once("DAT-09", "EXTRA_FILE")
-    return tables, headers
-
-
 def _listed(manifest: Json, tally: Tally) -> tuple[Json, ...]:
     raw = manifest.get("tables")
     if not isinstance(raw, list):
@@ -345,12 +307,17 @@ def _locate(
     return None, None
 
 
+def _header_matches(header: tuple[str, ...], schema: Mapping[str, Any]) -> bool:
+    expected = header_names(cast(dict[str, Any], schema))
+    added = ADDED_COLUMN.get(str(schema.get("$id", "")))
+    return header in (expected, tuple(name for name in expected if name != added))
+
+
 def _header_ok(
     tally: Tally, header: tuple[str, ...], schema: Mapping[str, Any], suffix: str
 ) -> bool:
     expected = header_names(cast(dict[str, Any], schema))
-    added = ADDED_COLUMN.get(str(schema.get("$id", "")))
-    if header in (expected, tuple(name for name in expected if name != added)):
+    if _header_matches(header, schema):
         return True
     same_names = set(header) == set(expected) and len(header) == len(expected)
     reason = (
@@ -413,67 +380,6 @@ def _catalogue(path: Path | None, tally: Tally) -> dict[str, tuple[str, str]] | 
     return catalogue
 
 
-def _semantics(
-    contract: str,
-    adapter: str,
-    tables: dict[str, tuple[Row, ...]],
-    headers: dict[str, tuple[str, ...]],
-    dependencies: FeedDependencies,
-    nationality: NationalityList,
-    catalogue: dict[str, tuple[str, str]] | None,
-    main_numbers: frozenset[str] | None,
-    fc_numbers: frozenset[str] | None,
-    coverage_months: tuple[tuple[str, str], ...],
-    reference_period: str,
-    tally: Tally,
-) -> None:
-    for name, rows in tables.items():
-        ordinal = TABLE_ORDINALS[name]
-        tally.at(Step.SEMANTICS, 2 * ordinal)
-        schema = load_schema(contract, name)
-        _columns(contract, name, headers.get(name, ()), adapter, tally)
-        repaired = 0
-        for index, row in enumerate(rows):
-            for defect in row_errors(schema, row):
-                tally.hit("DAT-08", _schema_reason(defect), name, index)
-            for field in PERIOD_FIELDS[name]:
-                if row.get(field, "") == "":
-                    tally.hit("DAT-05", "NO_REFERENCE_PERIOD", name, index)
-            _omission(tally, schema, name, index, row)
-            repaired += _identifiers(tally, name, index, row, main_numbers, fc_numbers)
-        # A movement table holds no identifier and has no reason: a column of one
-        # there is refused under DAT-61, and nothing of it is counted.
-        reason = SPELLING_REPAIRED_REASONS.get(name)
-        if repaired and reason is not None:
-            tally.note("DAT-02", reason, repaired)
-        tally.at(Step.SEMANTICS, 2 * ordinal + 1)
-        _grain(tally, name, rows)
-    _periods(tally, contract, tables, reference_period)
-    if contract == "business_register.v1":
-        check_register(tally, tables, dependencies, nationality, catalogue)
-    elif contract == "employment.v1":
-        check_employment(
-            tally,
-            tables.get("employment_spell", ()),
-            dependencies,
-            nationality,
-            adapter,
-        )
-    elif contract == "wages.v1":
-        check_wages(
-            tally,
-            tables.get("salary_file", ()),
-            tables.get("salary_record", ()),
-            dependencies,
-            coverage_months,
-            reference_period,
-        )
-    elif contract == "residence.v1":
-        check_residence(tally, tables.get("residence", ()), catalogue)
-    elif contract == "mobility.v1":
-        check_mobility(tally, tables, catalogue, nationality)
-
-
 def _attribute_tokens(contract: str, table: str, header: tuple[str, ...]) -> set[str]:
     if contract not in PERSON_CONTRACTS:
         return set()
@@ -522,63 +428,6 @@ def _calendar_date(value: str) -> tuple[int, int, int] | None:
     if day not in range(1, calendar.monthrange(year, month)[1] + 1):
         return None
     return year, month, day
-
-
-def _periods(
-    tally: Tally,
-    contract: str,
-    tables: dict[str, tuple[Row, ...]],
-    reference_period: str,
-) -> None:
-    """A feed holds every month of its period, and no row lies outside it."""
-    tally.at(Step.PERIODS, 0)
-    if contract not in PERIOD_MONTH_CONTRACTS:
-        return
-    if span_reversed(reference_period):
-        tally.once("DAT-05", "PERIOD_REVERSED")
-        return
-    span = span_months(reference_period)
-    if not span:
-        return
-    present: dict[str, set[str]] = {}
-    for name, rows in tables.items():
-        tally.at(Step.PERIODS, TABLE_ORDINALS[name])
-        months = present.setdefault(name, set())
-        for index, row in enumerate(rows):
-            for field in PERIOD_FIELDS[name]:
-                value = row.get(field, "")
-                if value == "":
-                    continue
-                month = value[:7]
-                if MONTH.fullmatch(month) is None:
-                    continue
-                months.add(month)
-                if month not in span:
-                    tally.hit("DAT-05", "PERIOD_OUTSIDE", name, index)
-                if contract in AS_OF_DATE_CONTRACTS and field == "as_of_date":
-                    parsed = _calendar_date(value)
-                    if (
-                        parsed is not None
-                        and parsed[2] != calendar.monthrange(parsed[0], parsed[1])[1]
-                    ):
-                        tally.hit("DAT-05", "AS_OF_NOT_MONTH_END", name, index)
-    tally.at(Step.PERIODS_END, 0)
-    for _name, months in present.items():
-        if any(month not in months for month in span):
-            tally.once("DAT-05", "PERIOD_MONTH_MISSING")
-
-
-def _grain(tally: Tally, name: str, rows: tuple[Row, ...]) -> None:
-    """One row per declared grain key (document 03 section 6 table grains)."""
-    fields = GRAIN_KEYS.get(name)
-    if fields is None:
-        return
-    rule_id = "DAT-61" if name in MOBILITY_GRAIN_TABLES else "DAT-20"
-    log = KeyLog()
-    for index, row in enumerate(rows):
-        log.add(tuple(row.get(field, "") for field in fields), index)
-    for index in repeated(log):
-        tally.hit(rule_id, "DUPLICATE_GRAIN", name, index)
 
 
 def _schema_reason(defect: str) -> str:
@@ -665,15 +514,396 @@ def _identifiers(
     return repaired
 
 
-def _quarantine(tables: dict[str, tuple[Row, ...]], tally: Tally) -> None:
-    for ordinal, (name, rows) in enumerate(tables.items()):
-        tally.at(Step.QUARANTINE, TABLE_ORDINALS.get(name, ordinal))
-        marked = tally.marked(name)
-        if rows and share_exceeds(marked, len(rows), QUARANTINE_LIMIT):
-            tally.once("DAT-10", "QUARANTINE_THRESHOLD")
-
-
 def _numbers(values: frozenset[str] | None) -> tuple[str, ...]:
     if values is None:
         return ()
     return tuple(values)
+
+
+@contextmanager
+def _work_folder(parent: Path | None) -> Iterator[int | None]:
+    """Make a private work folder, or yield none so keys wait in memory."""
+    if parent is None:
+        yield None
+        return
+    folder = parent / f"{_WORK_PREFIX}{secrets.token_hex(8)}"
+    os.mkdir(folder, _WORK_MODE)
+    os.chmod(folder, _WORK_MODE)
+    descriptor = os.open(folder, os.O_RDONLY | os.O_DIRECTORY | os.O_CLOEXEC)
+    try:
+        yield descriptor
+    finally:
+        problem = sys.exc_info()[1]
+        try:
+            os.close(descriptor)
+        except OSError:
+            if problem is None:
+                raise
+        try:
+            shutil.rmtree(folder)
+        except OSError:
+            if problem is None:
+                raise
+
+
+def _checker(
+    contract: str,
+    dependencies: FeedDependencies,
+    nationality: NationalityList,
+    adapter: str,
+    catalogue: dict[str, tuple[str, str]] | None,
+    coverage_months: tuple[tuple[str, str], ...],
+    reference_period: str,
+    folder: int | None,
+) -> RowChecker | None:
+    """The row check of this contract, ready before the first row."""
+    if contract == "business_register.v1":
+        return RegisterRows(dependencies, nationality, catalogue, work_folder=folder)
+    if contract == "employment.v1":
+        return EmploymentRows(dependencies, nationality, adapter, work_folder=folder)
+    if contract == "wages.v1":
+        return WageRows(
+            dependencies,
+            coverage_months,
+            reference_period,
+            work_folder=folder,
+        )
+    if contract == "residence.v1":
+        return ResidenceRows(catalogue, work_folder=folder)
+    if contract == "mobility.v1":
+        return MobilityRows(catalogue, nationality, work_folder=folder)
+    return None
+
+
+def _walk_feeds(
+    bundle: Path,
+    contract: str,
+    manifest: Json,
+    adapter: str,
+    tally: Tally,
+    reader: ParquetReader,
+    folder: int | None,
+    checker: RowChecker | None,
+    main_numbers: frozenset[str] | None,
+    fc_numbers: frozenset[str] | None,
+    reference_period: str,
+) -> dict[str, int]:
+    """Read each table once, then say the period reasons that need every table."""
+    tally.at(Step.FILE_LIST, 0)
+    listed = _listed(manifest, tally)
+    expected = CONTRACT_TABLES[contract]
+    named = {str(item.get("name")) for item in listed}
+    allowed = {"feed_manifest.json", "coverage.json"}
+    extra = False
+    seen_names: set[str] = set()
+    for listed_item in listed:
+        item_name = str(listed_item.get("name", ""))
+        if item_name not in expected or item_name in seen_names:
+            extra = True
+        seen_names.add(item_name)
+    counts: dict[str, int] = {}
+    present: dict[str, set[str]] = {}
+    for name in expected:
+        tally.at(Step.FILES, TABLE_ORDINALS[name])
+        if name not in named:
+            tally.once("DAT-09", "MISSING_FILE")
+        path, item = _locate(bundle, name, listed, tally)
+        if item is not None:
+            check_level(
+                tally,
+                contract,
+                item,
+                manifest,
+                "DAT-09",
+                "MANIFEST_INVALID",
+                level="table",
+            )
+        if path is not None:
+            allowed.add(path.name)
+        if path is None:
+            continue
+        kept = _walk_table(
+            contract,
+            name,
+            path,
+            item,
+            manifest,
+            adapter,
+            tally,
+            reader,
+            folder,
+            checker,
+            main_numbers,
+            fc_numbers,
+            reference_period,
+            present,
+        )
+        if kept is not None:
+            counts[name] = kept
+    tally.at(Step.EXTRA_FILES, 0)
+    for entry in bundle.iterdir():
+        if entry.name not in allowed:
+            extra = True
+    if extra:
+        tally.once("DAT-09", "EXTRA_FILE")
+    _period_end(tally, contract, present, reference_period)
+    return counts
+
+
+def _walk_table(
+    contract: str,
+    name: str,
+    path: Path,
+    item: Json | None,
+    manifest: Json,
+    adapter: str,
+    tally: Tally,
+    reader: ParquetReader,
+    folder: int | None,
+    checker: RowChecker | None,
+    main_numbers: frozenset[str] | None,
+    fc_numbers: frozenset[str] | None,
+    reference_period: str,
+    present: dict[str, set[str]],
+) -> int | None:
+    """Walk one table in batches. A break says only the read failure."""
+    ordinal = TABLE_ORDINALS[name]
+    draft = tally.draft()
+    grain = KeyLog(folder)
+    marker = CsvFileMarker()
+    schema = load_schema(contract, name)
+    rows_read = 0
+    repaired = 0
+    header: tuple[str, ...] = ()
+    physical: tuple[str, ...] = ()
+    try:
+        stream = _open_batches(path, reader, FEED_BATCH)
+        with closing(stream) as batches:
+            header, physical = next(batches)
+            header_ok = _header_matches(header, schema)
+            for batch in batches:
+                if path.suffix == ".parquet":
+                    _today_instants(batch, header, physical)
+                for row in batch:
+                    if path.suffix == ".csv":
+                        marker.add(row)
+                    if header_ok:
+                        repaired += _judge_row(
+                            contract,
+                            name,
+                            rows_read,
+                            row,
+                            schema,
+                            draft,
+                            checker,
+                            grain,
+                            main_numbers,
+                            fc_numbers,
+                            reference_period,
+                            present,
+                        )
+                        draft.at(Step.MARKERS, ordinal)
+                        check_row(
+                            draft, contract, name, rows_read, row, adapter, manifest
+                        )
+                    rows_read += 1
+                batch.clear()
+    except ReadFailure as exc:
+        grain.close()
+        if checker is not None:
+            checker.forget(name)
+        present.pop(name, None)
+        tally.at(Step.FILES, TABLE_ORDINALS[name])
+        rule_id = "DAT-09" if exc.reason == "MISSING_FILE" else "DAT-08"
+        tally.once(rule_id, exc.reason)
+        return None
+    except BaseException:
+        grain.close_beside_error()
+        raise
+    draft.at(Step.FILES, TABLE_ORDINALS[name])
+    if path.suffix == ".parquet":
+        check_file(draft, contract, path, (), manifest, reader)
+    else:
+        check_csv_file(draft, contract, marker, manifest)
+    if physical:
+        _parquet_types(schema, header, physical, draft)
+    _columns(contract, name, header, adapter, draft)
+    if not _header_ok(draft, header, schema, path.suffix):
+        grain.close()
+        if checker is not None:
+            checker.forget(name)
+        present.pop(name, None)
+        tally.take(draft)
+        return None
+    if item is not None:
+        _hash_and_count(draft, path, item, rows_read)
+    _table_end(draft, contract, name, header, adapter, repaired, grain)
+    tally.at(Step.MARKERS, ordinal)
+    tally.take(draft)
+    present.setdefault(name, set())
+    return rows_read
+
+
+def _open_batches(path: Path, reader: ParquetReader, size: int) -> Any:
+    if path.suffix == ".parquet":
+        return reader.batches(path, size)
+    if path.suffix == ".csv":
+        return readers.csv_batches(path, size)
+    raise ReadFailure("FORMAT")
+
+
+def _today_instants(
+    batch: list[Row], header: tuple[str, ...], physical: tuple[str, ...]
+) -> None:
+    """Spell Parquet instants as today's whole-table reader does."""
+    stamps = [
+        name
+        for name, declared in zip(header, physical, strict=False)
+        if declared.upper().replace(" ", "") in _TIMESTAMP_TYPES
+    ]
+    if not stamps:
+        return
+    for row in batch:
+        for name in stamps:
+            matched = _PARQUET_INSTANT.fullmatch(row.get(name, ""))
+            if matched is not None:
+                row[name] = matched.group(1) + "Z"
+
+
+def _judge_row(
+    contract: str,
+    name: str,
+    index: int,
+    row: Row,
+    schema: Mapping[str, Any],
+    draft: Tally,
+    checker: RowChecker | None,
+    grain: KeyLog,
+    main_numbers: frozenset[str] | None,
+    fc_numbers: frozenset[str] | None,
+    reference_period: str,
+    present: dict[str, set[str]],
+) -> int:
+    """Schema, periods, omissions, identifiers and grain, then the row check.
+
+    It gives back how many identifiers of the row were read in a repaired spelling.
+    """
+    ordinal = TABLE_ORDINALS[name]
+    draft.at(Step.SEMANTICS, 2 * ordinal)
+    for defect in row_errors(cast(dict[str, Any], schema), row):
+        draft.hit("DAT-08", _schema_reason(defect), name, index)
+    for field in PERIOD_FIELDS[name]:
+        if row.get(field, "") == "":
+            draft.hit("DAT-05", "NO_REFERENCE_PERIOD", name, index)
+    _omission(draft, schema, name, index, row)
+    repaired = _identifiers(draft, name, index, row, main_numbers, fc_numbers)
+    _grain_row(grain, name, index, row)
+    _period_row(draft, contract, name, index, row, reference_period, present)
+    if checker is not None:
+        checker.row(draft, name, index, row)
+    return repaired
+
+
+def _period_row(
+    tally: Tally,
+    contract: str,
+    name: str,
+    index: int,
+    row: Row,
+    reference_period: str,
+    present: dict[str, set[str]],
+) -> None:
+    """A feed holds every month of its period, and no row lies outside it."""
+    if contract not in PERIOD_MONTH_CONTRACTS:
+        return
+    if span_reversed(reference_period):
+        return
+    span = span_months(reference_period)
+    if not span:
+        return
+    months = present.setdefault(name, set())
+    tally.at(Step.PERIODS, TABLE_ORDINALS[name])
+    for field in PERIOD_FIELDS[name]:
+        value = row.get(field, "")
+        if value == "":
+            continue
+        month = value[:7]
+        if MONTH.fullmatch(month) is None:
+            continue
+        months.add(month)
+        if month not in span:
+            tally.hit("DAT-05", "PERIOD_OUTSIDE", name, index)
+        if contract in AS_OF_DATE_CONTRACTS and field == "as_of_date":
+            parsed = _calendar_date(value)
+            if (
+                parsed is not None
+                and parsed[2] != calendar.monthrange(parsed[0], parsed[1])[1]
+            ):
+                tally.hit("DAT-05", "AS_OF_NOT_MONTH_END", name, index)
+
+
+def _period_end(
+    tally: Tally,
+    contract: str,
+    present: dict[str, set[str]],
+    reference_period: str,
+) -> None:
+    tally.at(Step.PERIODS, 0)
+    if contract not in PERIOD_MONTH_CONTRACTS:
+        return
+    if span_reversed(reference_period):
+        tally.once("DAT-05", "PERIOD_REVERSED")
+        return
+    span = span_months(reference_period)
+    if not span:
+        return
+    tally.at(Step.PERIODS_END, 0)
+    for months in present.values():
+        if any(month not in months for month in span):
+            tally.once("DAT-05", "PERIOD_MONTH_MISSING")
+
+
+def _table_end(
+    tally: Tally,
+    contract: str,
+    name: str,
+    header: tuple[str, ...],
+    adapter: str,
+    repaired: int,
+    grain: KeyLog,
+) -> None:
+    """What a table says once its last row was judged."""
+    ordinal = TABLE_ORDINALS[name]
+    tally.at(Step.SEMANTICS, 2 * ordinal)
+    _columns(contract, name, header, adapter, tally)
+    # A movement table holds no identifier and has no reason: a column of one
+    # there is refused under DAT-61, and nothing of it is counted.
+    reason = SPELLING_REPAIRED_REASONS.get(name)
+    if repaired and reason is not None:
+        tally.note("DAT-02", reason, repaired)
+    tally.at(Step.SEMANTICS, 2 * ordinal + 1)
+    _grain_end(tally, name, grain)
+
+
+def _grain_row(log: KeyLog, name: str, index: int, row: Mapping[str, str]) -> None:
+    fields = GRAIN_KEYS.get(name)
+    if fields is not None:
+        log.add(tuple(row.get(field, "") for field in fields), index)
+
+
+def _grain_end(tally: Tally, name: str, log: KeyLog) -> None:
+    """One row per declared grain key (document 03 section 6 table grains)."""
+    if name not in GRAIN_KEYS:
+        log.close()
+        return
+    rule_id = "DAT-61" if name in MOBILITY_GRAIN_TABLES else "DAT-20"
+    for index in repeated(log):
+        tally.hit(rule_id, "DUPLICATE_GRAIN", name, index)
+
+
+def _quarantine(counts: dict[str, int], tally: Tally) -> None:
+    for ordinal, (name, rows) in enumerate(counts.items()):
+        tally.at(Step.QUARANTINE, TABLE_ORDINALS.get(name, ordinal))
+        marked = tally.marked(name)
+        if rows and share_exceeds(marked, rows, QUARANTINE_LIMIT):
+            tally.once("DAT-10", "QUARANTINE_THRESHOLD")

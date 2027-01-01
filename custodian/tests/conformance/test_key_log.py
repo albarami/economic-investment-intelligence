@@ -16,6 +16,7 @@ from typing import Never
 import pytest
 from hypothesis import example, given, settings
 from hypothesis import strategies as st
+from walk_support import grain
 
 from eii_custodian.conformance import feed, key_log
 from eii_custodian.conformance.key_log import KeyLog, KeyLogFailure, repeated, walk
@@ -1451,7 +1452,7 @@ def test_a_tab_in_a_key_is_not_the_same_text_in_two_fields() -> None:
         {"legal_entity_id": "a\tb", "as_of_date": "c"},
         {"legal_entity_id": "a", "as_of_date": "b\tc"},
     )
-    assert _grain_said(feed._grain, "legal_entity", rows) == ([], set())
+    assert _grain_said(grain, "legal_entity", rows) == ([], set())
 
 
 GRAIN_ROWS = st.lists(
@@ -1475,4 +1476,4 @@ GRAIN_ROWS = st.lists(
 def test_the_grain_answers_as_before(
     name: str, rows: tuple[dict[str, str], ...]
 ) -> None:
-    assert _grain_said(feed._grain, name, rows) == _grain_said(_old_grain, name, rows)
+    assert _grain_said(grain, name, rows) == _grain_said(_old_grain, name, rows)

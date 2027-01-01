@@ -58,7 +58,14 @@ def write_residence_feed(
     _write_documents(scratch, counts, seed)
     unread = scratch / "no-number-file"
     report = check_feed(
-        scratch, CONTRACT, unread, unread, cell_catalogue, FeedDependencies(), ()
+        scratch,
+        CONTRACT,
+        unread,
+        unread,
+        cell_catalogue,
+        FeedDependencies(),
+        (),
+        work_parent=scratch.parent,
     )
     if report.verdict == "pass":
         _seal(scratch, destination)

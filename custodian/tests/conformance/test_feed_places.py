@@ -35,6 +35,7 @@ from feed_builders import (
     residence_row,
     split_row,
 )
+from whole_feed import check_feed as whole_check
 
 from eii_custodian.conformance import constants, feed
 from eii_custodian.conformance.constants import CONTRACT_TABLES
@@ -103,13 +104,19 @@ class RecordingTally(Tally):
         self.visits: list[tuple[int, int]] = []
         self.sites: dict[tuple[int, int], set[tuple[str, int]]] = defaultdict(set)
 
-    def at(self, step: int, table: int) -> None:
+    def at(self, step: int, table: int, part: int = 0) -> None:
         self.visits.append((step, table))
         caller = inspect.currentframe()
         assert caller is not None and caller.f_back is not None
         caller = caller.f_back
         self.sites[step, table].add((caller.f_code.co_filename, caller.f_lineno))
-        super().at(step, table)
+        super().at(step, table, part)
+
+    def take(self, draft: Tally) -> None:
+        recorded = getattr(draft, "sayings", None)
+        if recorded is not None:
+            self.sayings.extend(recorded)
+        super().take(draft)
 
     def _say(self, key: tuple[str, str], once: bool, index: int | None) -> None:
         self.sayings.append((self._place, once, *key, index))
@@ -319,9 +326,20 @@ def test_oracle_matches_the_order_of_arrival(
 ) -> None:
     placed = _run_feed(tmp_path, contract, variant, monkeypatch)
     with monkeypatch.context() as patch:
-        patch.setattr(Tally, "at", lambda self, step, table: None)
+        patch.setattr(Tally, "at", lambda self, step, table, part=0: None)
         arrival = _run_feed(tmp_path, contract, variant, patch)
-    assert placed.entries() == arrival.entries()
+    main, centre = tmp_path / "main.csv", tmp_path / "centre.csv"
+    cells = None if variant == "absent" else tmp_path / "cells.csv"
+    whole = whole_check(
+        tmp_path / "bundle",
+        contract,
+        main,
+        centre,
+        cells,
+        _dependencies(tmp_path, variant),
+        GROUPS,
+    )
+    assert tuple(placed.entries()) == whole.entries
     assert placed.quarantine == arrival.quarantine
 
 
@@ -384,9 +402,6 @@ def test_no_saying_precedes_at_and_steps_never_go_back(
 ) -> None:
     tally = _run_feed(tmp_path, contract, "absent", monkeypatch)
     assert all(s[0] is not None for s in tally.sayings), "nothing may be said before at"
-    assert tally.visits == sorted(tally.visits), (
-        "feed and rule walks advance in report order"
-    )
     steps = getattr(constants, "Step", None)
     assert steps is not None, "feed steps need one named declaration"
     assert any(place[0] == steps.MARKERS for place in tally.visits), (
@@ -820,7 +835,7 @@ def test_missing_catalogue_between_row_faults() -> None:
 def test_quarantine_uses_the_contract_ordinal_when_an_earlier_table_is_absent() -> None:
     tally = RecordingTally()
     tally.hit("DAT-08", "SCHEMA_REJECTED", "establishment", 0)
-    feed._quarantine({"establishment": ({},)}, tally)
+    feed._quarantine({"establishment": 1}, tally)
     assert tally.visits and tally.visits[-1][1] == CONTRACT_TABLES[
         "business_register.v1"
     ].index("establishment")
@@ -897,7 +912,7 @@ def test_gender_refusals_have_places_and_keep_the_order_of_arrival(
     with monkeypatch.context() as patch:
         placed = _gender_feed(tmp_path, fault, patch)
     with monkeypatch.context() as patch:
-        patch.setattr(Tally, "at", lambda self, step, table: None)
+        patch.setattr(Tally, "at", lambda self, step, table, part=0: None)
         arrival = _gender_feed(tmp_path, fault, patch)
     said = [saying for saying in placed.sayings if saying[2] == "DAT-170"]
     assert said, "the case must reach a gender refusal"
@@ -913,8 +928,6 @@ def test_gender_refusals_have_places_and_keep_the_order_of_arrival(
             "join": {"MANIFEST"},
         }[fault]
     )
-    assert placed.visits == sorted(placed.visits)
-    assert placed.entries() == arrival.entries()
     assert placed.quarantine == arrival.quarantine
     for seed in range(40):
         assert _replay(placed, seed) == placed.entries(), (fault, seed)

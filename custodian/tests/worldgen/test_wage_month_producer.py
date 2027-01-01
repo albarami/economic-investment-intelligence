@@ -583,9 +583,9 @@ def test_t5_writer_conformance_refusal(tmp_path, monkeypatch):
     case = _drawn(tmp_path)
     check = feed.check_feed
 
-    def wrong_month(bundle, contract, *args):
+    def wrong_month(bundle, contract, *args, **kwargs):
         dependencies = replace(args[-2], release_window=WINDOW)
-        return check(bundle, contract, *args[:-2], dependencies, args[-1])
+        return check(bundle, contract, *args[:-2], dependencies, args[-1], **kwargs)
 
     monkeypatch.setattr(feed, "check_feed", wrong_month)
     assert produce_wage_months(case) == ConformanceFailure("DAT-45")

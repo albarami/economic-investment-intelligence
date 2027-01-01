@@ -180,14 +180,14 @@ def test_t2_t3_t4_disk_fault(
 def test_t3_t4_seal_read_failure(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    read = Path.read_bytes
+    opened = Path.open
 
-    def fail_after_copy(path: Path) -> bytes:
+    def fail_after_copy(path: Path, *args: object, **kwargs: object) -> object:
         if path.parent == tmp_path / "feed":
             raise OSError(5, world.P_STAY, str(path))
-        return read(path)
+        return opened(path, *args, **kwargs)
 
-    monkeypatch.setattr(Path, "read_bytes", fail_after_copy)
+    monkeypatch.setattr(Path, "open", fail_after_copy)
     _refused(tmp_path, "seal_hash")
 
 
