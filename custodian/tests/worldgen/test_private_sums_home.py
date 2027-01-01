@@ -1335,8 +1335,9 @@ def test_v6_the_three_files_of_the_present_fixture_keep_their_bytes(
     _december(tmp_path, record)
     files = _files(tmp_path / "stock")
     # december.json names the manifest, the record of the build and a sum over
-    # itself. Each is today's; with those of that day laid back, every other byte is
-    # the pinned one.
+    # itself. Each is today's; with those of that day laid back, and without the one
+    # count that the register reader tells since then (decision 0245, here zero),
+    # every other byte is the pinned one.
     body = files["stock/december.json"]
     sidecar = json.loads(body)
     assert body == stock._canonical(sidecar)
@@ -1344,6 +1345,7 @@ def test_v6_the_three_files_of_the_present_fixture_keep_their_bytes(
     assert closing == hashlib.sha256(stock._canonical(sidecar)).hexdigest()
     identity = {"build_identity_sha256": record.build_identity_sha256}
     assert sidecar["input_record"] == identity
+    assert sidecar["counts"].pop("pending_activity") == 0
     manifest = stock_inputs(tmp_path)[2].sha256
     assert sidecar["input_hashes"]["manifest"] == manifest
     sidecar["input_hashes"]["manifest"] = MANIFEST_BEFORE

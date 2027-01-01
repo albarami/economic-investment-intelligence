@@ -312,6 +312,7 @@ def test_dat24_keeps_its_base_and_threshold(tmp_path):
             activity_text=None,
             section=None,
             cell=None,
+            cell_gap="no_point",
         )
     )
     args = month_args(tmp_path, tuple(rows))
@@ -384,6 +385,8 @@ def _activity_stock_inputs(tmp_path, monkeypatch):
 def test_missing_unmapped_pending_and_dormant_have_no_jobs(tmp_path, monkeypatch):
     from decimal import Decimal
 
+    from custodian.tests.test_worldgen_stock import stock_record
+
     from eii_custodian.worldgen.employment.stock import (
         build_december_stock,
         select_employers,
@@ -415,7 +418,10 @@ def test_missing_unmapped_pending_and_dormant_have_no_jobs(tmp_path, monkeypatch
     assert counts["drawn_dormant"] == 5
     assert dormant.isdisjoint(row.key for row in registers.rows[1:7]), dormant
     result = build_december_stock(
-        *args, seed="SYN-activity-stock", destination=tmp_path / "stock"
+        *args,
+        seed="SYN-activity-stock",
+        destination=tmp_path / "stock",
+        input_record=stock_record(args[1]),
     )
     assert result.stock
     without_activity = {row.key for row in registers.rows if row.section is None}
