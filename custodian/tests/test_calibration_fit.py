@@ -399,7 +399,8 @@ def test_perfect_open_families_never_pass():
         needed_role="invented",
     )
     gaps = {r.check_id: r.gap_reason for r in summary.gaps}
-    assert gaps["F19"] == gaps["F21"] == gaps["X1"] == "MISSING_TOLERANCE"
+    assert gaps["F19"] == "MISSING_DECLARATIONS"
+    assert gaps["F21"] == gaps["X1"] == "MISSING_TOLERANCE"
     assert (
         gaps["INTERNATIONAL_VISITORS"] == gaps["OTHER_CORRELATIONS"] == "MISSING_METHOD"
     )

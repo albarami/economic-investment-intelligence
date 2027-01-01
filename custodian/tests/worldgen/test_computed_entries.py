@@ -338,6 +338,8 @@ def test_parsed_manifest_without_source_keys_is_unchanged_from_base():
         assert document.pop(key)["status"] == "ASSUMED"
     for entry in document.values():
         entry.pop("source_keys", None)
+    # Decision 0332 wrote the years of one entry later.
+    assert document["mob.visitor_month_shape"].pop("complete_years")
     # One figure of this text was corrected later; nothing else may differ.
     hours = document["mob.weekly_hours_by_activity"]
     assert hours["rule"].count("accommodation and food 47.89,") == 1

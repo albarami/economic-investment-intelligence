@@ -194,7 +194,7 @@ def test_visitor_declaration_words_and_lineage(visitor_input) -> None:
         "public visits of the complete years, each year a row of twelve shares; "
         "simulated visitor presence by month of the simulated year"
     )
-    assert _visitor_outcome(declaration) == "MISSING_TOLERANCE"
+    assert _visitor_outcome(declaration) == "MISSING_INPUT"
     with pytest.raises(FrozenInstanceError):
         declaration.year = 2030
 
@@ -290,7 +290,7 @@ def test_wrong_health_identity_is_spec_missing(health_input, name: str) -> None:
     "years, expected",
     [
         ((2031, 2032), "UNSUPPORTED_COVERAGE"),
-        (YEARS, "MISSING_TOLERANCE"),
+        (YEARS, "MISSING_INPUT"),
     ],
 )
 def test_year_coverage_never_passes(visitor_input, years, expected: str) -> None:
@@ -456,7 +456,7 @@ def test_generated_years_preserve_identity_and_never_pass(visitor_input, years) 
     assert declaration.years == years
     assert _visitor_outcome(declaration) in {
         "UNSUPPORTED_COVERAGE",
-        "MISSING_TOLERANCE",
+        "MISSING_INPUT",
     }
 
 
@@ -486,6 +486,9 @@ def declared(visitor_input, health_input) -> dict[str, object]:
 
 
 ROWS = {"visitor_months": "F19", "health_presence": "X1"}
+# What each check still lacks once its declaration is sound: decision 0332 wrote
+# the number of F19, and nobody has written a number for X1.
+LACKS = {"F19": "MISSING_INPUT", "X1": "MISSING_TOLERANCE"}
 
 
 def _summary(plan, **handed):
@@ -502,15 +505,13 @@ def _summary(plan, **handed):
 def test_the_fit_reads_both_declarations_and_passes_neither(declared) -> None:
     summary = _summary(fit.prepare_fit(fit.load_roster(), **declared), **declared)
     gaps = {row.check_id: row.gap_reason for row in summary.gaps}
-    assert {check: gaps.get(check) for check in ROWS.values()} == {
-        check: "MISSING_TOLERANCE" for check in ROWS.values()
-    }
+    assert {check: gaps.get(check) for check in ROWS.values()} == LACKS
     assert not {row.check_id for row in summary.checks} & set(ROWS.values())
 
 
 @pytest.mark.parametrize(
     ("years", "expected"),
-    [(YEARS[:2], "UNSUPPORTED_COVERAGE"), (YEARS, "MISSING_TOLERANCE")],
+    [(YEARS[:2], "UNSUPPORTED_COVERAGE"), (YEARS, "MISSING_INPUT")],
 )
 def test_the_fit_asks_for_its_own_smallest_number_of_years(
     visitor_input, years, expected
@@ -533,7 +534,7 @@ def test_the_fit_names_a_declaration_with_an_empty_word(declared, name, word) ->
     summary = _summary(fit.prepare_fit(fit.load_roster(), **short), **short)
     gaps = {row.check_id: row.gap_reason for row in summary.gaps}
     assert {check: gaps.get(check) for check in ROWS.values()} == {
-        check: "MISSING_DECLARATIONS" if key == name else "MISSING_TOLERANCE"
+        check: "MISSING_DECLARATIONS" if key == name else LACKS[check]
         for key, check in ROWS.items()
     }
 

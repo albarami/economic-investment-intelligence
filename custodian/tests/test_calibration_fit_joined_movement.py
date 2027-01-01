@@ -312,6 +312,7 @@ def test_hourly_swap_missing_fit_evidence_keeps_named_gaps(tmp_path):
         == gaps["MOVEMENT_NATIONALITY"]
         == "MISSING_DECLARATIONS"
     )
-    assert gaps["F19"] == gaps["F21"] == "MISSING_TOLERANCE"
+    assert gaps["F19"] == "MISSING_DECLARATIONS"
+    assert gaps["F21"] == "MISSING_TOLERANCE"
     assert gaps["INTERNATIONAL_VISITORS"] == "MISSING_METHOD"
     assert not summary.complete and not summary.checks

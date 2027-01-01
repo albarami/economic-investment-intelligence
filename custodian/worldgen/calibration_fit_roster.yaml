@@ -448,7 +448,7 @@
         "owner.F19.number"
       ],
       "tolerance_source": "roster",
-      "gap": "MISSING_TOLERANCE"
+      "gap": "MISSING_DECLARATIONS"
     },
     {
       "check_id": "F20",

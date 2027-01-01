@@ -1826,7 +1826,7 @@ def require_fit_acceptance(summary: FitSummary) -> None:
 
 
 # Frozen from the joined input before implementation; never refresh to pass.
-ROSTER_DIGEST = "2268930fcfb82f0dd44f0ab7e443768f1e79440297080995edd31a6dfd9046a9"
+ROSTER_DIGEST = "8a20405eb6d885b92d0ce5f232b46b2b14a5803749dcdd66d89bdc188ee3df7b"
 CONTROL_DIGESTS = MappingProxyType(
     {
         "core/src/eii_core/calc/exact.py": "59cbce165016f2aca9b0d7a9a1b294efd3679b64881751a45019e0b0909b10f9",

@@ -2,7 +2,7 @@
 
 | | |
 |---|---|
-| Status | Proposed, 2026-12-31. Both advisors have said yes to the number. The record itself is not accepted: the read by a maker other than its writer is missing. The number is written into no manifest, scorecard or test before item 5 is met |
+| Status | Proposed, 2026-12-31. Both advisors have said yes to the number. A reader of another maker than the writer (OpenAI) approved the record on 2027-01-01. With that, item 5 is met, and the number is written as item 6 says. The record is accepted when it comes to main |
 | Date | 2026-12-31 |
 | Owner | Lead 1 |
 | Decided by | The observer and the main advisor said yes to the number and the years on 2026-12-31. The observer set two conditions, items 3 and 4. The main advisor's yes covers the number for exactly this file and nothing more |
@@ -40,14 +40,14 @@ Check F19 compares the simulated visitors of each month of 2025 with the shape o
 5. **When it may be written.** Three things come first:
    - the yes of both advisors to the number: given on 2026-12-31;
    - the authority for it. Decision 0314 says that the owner approves the number as before. The owner gave a direction on 2026-12-30, 19:29 Qatar time. Its words are not repeated here: they stand in the main advisor's signed note of that hour, SHA-256 beginning `4df6b5060a47`, and ruling L-7387 records their use for this number. The main advisor takes that direction to cover this number, and no more than this number;
-   - the read of this record by a maker other than its writer: still missing.
+   - the read of this record by a maker other than its writer: approved on 2027-01-01.
 6. **How it is written.** In one change inside S4-T12: the field for the years in the manifest with its gate, the number in the scorecard, the row of document 05 and the test of item 4. The gate over the manifest is not loosened for anything else.
 7. **If the file changes.** The number belongs to the hash above. Another file needs another run and another record.
 
 ## Consequences
 
-- Until item 5 is met, F19 stays the gap `MISSING_TOLERANCE`, and box 8 of S4-T07 stays open.
-- After it, F19 can pass or fail. A pass says that the simulated year has the published shape within this tolerance, and no more. It is a calibration fit and no proof from data that was held back.
+- Until item 5 was met, F19 stayed the gap `MISSING_TOLERANCE`, and box 8 of S4-T07 stayed open.
+- Now the number stands. F19 stays a gap under other words until a full build hands over the year of its simulated visitors: `MISSING_DECLARATIONS` without the written declaration, `MISSING_INPUT` with it. Then it can pass or fail. A pass says that the simulated year has the published shape within this tolerance, and no more. It is a calibration fit and no proof from data that was held back.
 - No individual museum's count enters the generator. The function that reads the file gives the shape of all museums together, and nothing else leaves it.
 
 ## Alternatives

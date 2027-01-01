@@ -1,13 +1,13 @@
 calibration:
   - identifier: F19
     target: largest monthly difference
-    # decision0062.value7.loo_median_gap; numeric tolerance remains open.
+    # decision0062.value7.loo_median_gap; the number and its years: decision 0332.
     kind: calibration_fit
     source_anchors:
       - source_id: S37
         section: "### 12.8 Visitors: level, municipal share and season"
       - section: "## 9. Raking to published margins and the fidelity report"
-    tolerance: null
+    tolerance: "891549565257038/25922592791532855"
     year: 2025
     classification: "calibration fit, not a hold-out"
   - identifier: F20

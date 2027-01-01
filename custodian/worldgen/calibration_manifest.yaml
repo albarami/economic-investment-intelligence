@@ -248,6 +248,7 @@
     Each month's share of its year in visits summed over venues after the
     crosswalk, mean over the complete years. Values are computed at build
     time from the hashed public cache.
+  complete_years: [2015, 2023, 2024]
 "mob.visitor_share_by_municipality":
   status: ANCHORED
   source_ids: ["S39"]
