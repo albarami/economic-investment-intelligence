@@ -159,6 +159,15 @@ function Reach({
   );
 }
 
+function partTitle(language: Language, key: Part['key']) {
+  return text(
+    language,
+    key === 'multiple'
+      ? 'layers.name.zone_electricity_growth'
+      : `pick.${key}.title`,
+  );
+}
+
 function PartSection({ part, language }: { part: Part; language: Language }) {
   return (
     <section
@@ -166,7 +175,7 @@ function PartSection({ part, language }: { part: Part; language: Language }) {
       data-slot={part.key}
       data-empty={part.empty || undefined}
     >
-      <h2>{text(language, `pick.${part.key}.title`)}</h2>
+      <h2>{partTitle(language, part.key)}</h2>
       {part.notes.map((key) => (
         <p className="place-note" key={key}>
           {text(language, key)}
@@ -288,7 +297,7 @@ function ComparePart({
   ] as const;
   return (
     <section className="place-part" data-slot={key}>
-      <h2>{text(language, `pick.${key}.title`)}</h2>
+      <h2>{partTitle(language, key)}</h2>
       {notes.map((note) => (
         <p className="place-note" key={note}>
           {text(language, note)}

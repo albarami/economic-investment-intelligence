@@ -40,10 +40,12 @@ from eii_core.layer_text import (
 from eii_core.reasons import closed_code
 from eii_product.api.building_heights import ReleasedBuildingHeights
 from eii_product.api.public_layers import (
+    GUIDE_BOUNDS,
     MONTH_KEY,
     LayerRead,
     _arabic_name,
     _sale_features,
+    guide_range,
     segments,
 )
 from eii_product.api.release import _project_sources
@@ -111,6 +113,9 @@ PLACE_TABLES = {
 # A sale row without a positive deal count has no figure; it is no broken chain.
 _ROW_WITHOUT_FIGURE = "sale_count_missing"
 Credit = tuple[str, str | None]
+# The places of the four facts of one range in its entry, by the land layer's own
+# table: both ends per square metre, then both as published per square foot.
+RANGE_IDS = tuple(bound[at] for at in (0, 2) for bound in GUIDE_BOUNDS)
 
 
 @dataclass(frozen=True)
@@ -653,8 +658,12 @@ class _Spot:
         part = self._prices(key, rows, used)
         ids = [
             item[field]
-            for item in part["items"]
-            for field in ("fact_id", "published_fact_id")
+            for entries, fields in (
+                (part["items"], ("fact_id", "published_fact_id")),
+                (part.get("ranges", ()), RANGE_IDS),
+            )
+            for item in entries
+            for field in fields
             if item[field] is not None
         ]
         name = self._named("district", key, by_key[key])
@@ -670,12 +679,13 @@ class _Spot:
     def _prices(
         self, key: str, rows: Sequence[Mapping[str, Any]], used: set[Credit]
     ) -> dict[str, Any]:
-        """The newest single prices. Keep the published unit beside the conversion."""
+        """The newest single prices and ranges. Keep the published unit beside
+        the conversion, and both ends of a range or neither."""
         table = "pub_land_price"
         newest = newest_period(str(row["period"]) for row in rows)
         items: list[dict[str, Any]] = []
+        ranges: list[dict[str, Any]] = []
         withheld: list[dict[str, str]] = []
-        ranged = False
         for row in rows:
             if row["period"] != newest:
                 continue
@@ -683,10 +693,27 @@ class _Spot:
             if basis not in ("per_ft2", "per_m2"):
                 withheld.append({"reason_key": "price_basis_unknown"})
                 continue
+            # Decision 0239 requires a single price alone or a complete range.
+            low, high = row["guide_price_low"], row["guide_price_high"]
+            single = row["guide_price"] is not None
+            if (single and (low is not None or high is not None)) or (
+                not single and (low is None or high is None or not 0 < low < high)
+            ):
+                withheld.append({"reason_key": "guide_price_form_invalid"})
+                continue
             used.add((table, str(row["source_id"])))
-            # Decision 0239: a released null single price requires both bounds.
             if row["guide_price"] is None:
-                ranged = True
+                # The land layer's own function makes the four facts of a range.
+                ends = guide_range(self.read, row)
+                if ends is None:
+                    raise ValueError(self.read.withheld[-1]["reason_key"])
+                ranges.append(
+                    {
+                        "use_category": row["use_category"],
+                        "price_basis": basis,
+                        **{slot: ends.get(slot) for slot in RANGE_IDS},
+                    }
+                )
                 continue
             code = "district:" + key
             named = {"use_category": row["use_category"], "price_basis": basis}
@@ -725,12 +752,13 @@ class _Spot:
                     "published_fact_id": published.fact_id if published else None,
                 }
             )
-        more = {"withheld": withheld} if withheld else {}
-        if not items and withheld:
+        more: dict[str, Any] = {"ranges": ranges} if ranges else {}
+        if withheld:
+            more["withheld"] = withheld
+        if not items and not ranges and withheld:
             return _part(NO_COVERAGE, "row_withheld", items=[], **more)
-        if not items:
-            reason = "range_published" if ranged else "no_single_price_here"
-            return _part(NONE_HERE, reason, items=[])
+        if not items and not ranges:
+            return _part(NONE_HERE, "no_single_price_here", items=[])
         return _part(COVERED, None, items=items, **more)
 
     def _sales(self, district: Mapping[str, Any], used: set[Credit]) -> dict[str, Any]:

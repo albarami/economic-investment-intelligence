@@ -244,6 +244,23 @@ def test_stock_first_calculation_requires_cancellations_lineage():
             "Licence cancellations without flagged months",
             "إلغاء الرخص دون الأشهر المحددة",
         ),
+        (
+            "size_employees_per_establishment",
+            "Employees per establishment",
+            "متوسط عدد الموظفين لكل منشأة",
+        ),
+        (
+            "transit_users_year",
+            "Monthly users as the publisher counts them, summed over the year",
+            "مجموع أعداد المستخدمين كما يحصيهم الناشر في كل شهر من السنة",
+        ),
+        (
+            "transit_users_change",
+            "Change in monthly users as the publisher counts them, "
+            "against the same month one year before",
+            "التغير في عدد المستخدمين الشهريين كما يحصيهم الناشر، "
+            "مقارنةً بالشهر نفسه من العام السابق",
+        ),
     ],
 )
 def test_source_labels_name_the_geography_and_unit(key, english, arabic):

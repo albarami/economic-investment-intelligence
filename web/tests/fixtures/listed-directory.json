@@ -233,7 +233,8 @@
               "termsWords": "INVENTED zone terms",
               "termsReadOn": "2026-01-20",
               "retrievalDate": "2026-02-03",
-              "sha256": "cdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcd"
+              "sha256": "cdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcd",
+              "publisherPage": null
             }
           ],
           "binding": {
@@ -268,7 +269,8 @@
               "termsWords": "INVENTED zone terms",
               "termsReadOn": "2026-01-20",
               "retrievalDate": "2026-02-03",
-              "sha256": "cdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcd"
+              "sha256": "cdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcd",
+              "publisherPage": null
             }
           ],
           "binding": {
@@ -301,7 +303,8 @@
               "termsWords": "INVENTED zone terms",
               "termsReadOn": "2026-01-20",
               "retrievalDate": "2026-02-03",
-              "sha256": "cdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcd"
+              "sha256": "cdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcd",
+              "publisherPage": null
             }
           ],
           "binding": {
@@ -337,7 +340,8 @@
               "termsWords": "INVENTED zone terms",
               "termsReadOn": "2026-01-20",
               "retrievalDate": "2026-02-03",
-              "sha256": "cdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcd"
+              "sha256": "cdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcd",
+              "publisherPage": null
             }
           ],
           "binding": {
@@ -370,7 +374,8 @@
               "termsWords": "INVENTED zone terms",
               "termsReadOn": "2026-01-20",
               "retrievalDate": "2026-02-03",
-              "sha256": "cdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcd"
+              "sha256": "cdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcd",
+              "publisherPage": null
             }
           ],
           "binding": {
@@ -612,7 +617,8 @@
               "termsWords": "INVENTED zone terms",
               "termsReadOn": "2026-01-20",
               "retrievalDate": "2026-02-03",
-              "sha256": "cdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcd"
+              "sha256": "cdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcd",
+              "publisherPage": null
             },
             {
               "sourceId": "src-invented",
@@ -625,7 +631,8 @@
               "termsWords": "INVENTED terms of this receipt",
               "termsReadOn": "2026-04-05",
               "retrievalDate": "2026-01-02",
-              "sha256": "abababababababababababababababababababababababababababababababab"
+              "sha256": "abababababababababababababababababababababababababababababababab",
+              "publisherPage": null
             }
           ],
           "binding": {
@@ -660,7 +667,8 @@
               "termsWords": "INVENTED zone terms",
               "termsReadOn": "2026-01-20",
               "retrievalDate": "2026-02-03",
-              "sha256": "cdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcd"
+              "sha256": "cdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcd",
+              "publisherPage": null
             }
           ],
           "binding": {
@@ -693,7 +701,8 @@
               "termsWords": "INVENTED zone terms",
               "termsReadOn": "2026-01-20",
               "retrievalDate": "2026-02-03",
-              "sha256": "cdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcd"
+              "sha256": "cdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcd",
+              "publisherPage": null
             }
           ],
           "binding": {
@@ -726,7 +735,8 @@
               "termsWords": "INVENTED zone terms",
               "termsReadOn": "2026-01-20",
               "retrievalDate": "2026-02-03",
-              "sha256": "cdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcd"
+              "sha256": "cdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcd",
+              "publisherPage": null
             },
             {
               "sourceId": "src-invented",
@@ -739,7 +749,8 @@
               "termsWords": "INVENTED terms of this receipt",
               "termsReadOn": "2026-04-05",
               "retrievalDate": "2026-01-02",
-              "sha256": "abababababababababababababababababababababababababababababababab"
+              "sha256": "abababababababababababababababababababababababababababababababab",
+              "publisherPage": null
             }
           ],
           "binding": {

@@ -9,6 +9,7 @@ from pydantic import Field, ValidationError, field_validator
 from eii_core.calc.residents_reads import (
     age_entries,
     no_data,
+    repeated_since,
     shown_bars,
     survey_entries,
 )
@@ -258,12 +259,14 @@ def run_residents(store: ReleaseStore, args: Mapping[str, Any]) -> PublicResult:
     if not any(table in held for table, _, _ in PUBLICATIONS):
         return _missing("residents_sheet", store)
     periods = []
+    since = []
     entries = []
     facts = []
     bindings: dict[str, tuple[str, ...]] = {}
     for table, query, kind in PUBLICATIONS:
         if table not in held:
             periods.append("")
+            since.append("")
             entries.append(
                 no_data(
                     "year" if chosen and kind == "country_year" else kind,
@@ -272,6 +275,7 @@ def run_residents(store: ReleaseStore, args: Mapping[str, Any]) -> PublicResult:
             )
             continue
         rows = _read(store, query)
+        first = ""
         if kind == "country_year":
             try:
                 period, raw = survey_entries(rows, municipalities, chosen)
@@ -281,11 +285,13 @@ def run_residents(store: ReleaseStore, args: Mapping[str, Any]) -> PublicResult:
                     [no_data("year" if chosen else kind, "table_form_unknown")],
                 )
         else:
-            period, raw = age_entries(
-                rows, [chosen] if chosen else municipalities, sex=kind == "age_sex"
-            )
+            places, split = [chosen] if chosen else municipalities, kind == "age_sex"
+            period, raw = age_entries(rows, places, sex=split)
+            if period:
+                first = repeated_since(rows, places, period, sex=split)
         part, emitted = _emit(store, table, raw, chosen, rows, municipalities, bindings)
         periods.append(period)
+        since.append(first)
         entries.extend(part)
         facts.extend(emitted)
     return ResidentsResult(
@@ -297,6 +303,8 @@ def run_residents(store: ReleaseStore, args: Mapping[str, Any]) -> PublicResult:
             period=periods[0],
             age_period=periods[1],
             sex_period=periods[2],
+            age_since=since[1],
+            sex_since=since[2],
             entries=entries,
         ),
         facts=tuple(facts),

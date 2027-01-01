@@ -1,8 +1,8 @@
 /** One display menu and reset action across all scenes. */
 import { Glyph, Identity } from '../atlas/Identity';
-import { useContext, useId, useState, type Ref } from 'react';
+import { useId, useState, type Ref } from 'react';
 import { direction, text, type Language } from '../i18n';
-import { AddressCameraContext, AddressSearch } from '../controls/AddressSearch';
+import { AddressSearch } from '../controls/AddressSearch';
 
 export type Theme = 'dark' | 'light';
 
@@ -43,8 +43,7 @@ export function TopBar({
   opening?: boolean;
 }) {
   const [displayOpen, setDisplayOpen] = useState(false);
-  const id = useId();
-  const scopeId = useContext(AddressCameraContext) ? undefined : id;
+  const scopeId = useId();
   const glyph = paused ? 'play' : 'pause';
   // With Reset free each other part is held alone; otherwise the whole bar is.
   const held = inert && resetFree ? true : undefined;
@@ -99,11 +98,9 @@ export function TopBar({
                     {text(language, 'atlas.list')}
                   </button>
                 </AddressSearch>
-                {scopeId && (
-                  <span id={scopeId} hidden>
-                    {text(language, 'atlas.scope')}
-                  </span>
-                )}
+                <span id={scopeId} hidden>
+                  {text(language, 'atlas.scope')}
+                </span>
               </div>
             )}
             <div

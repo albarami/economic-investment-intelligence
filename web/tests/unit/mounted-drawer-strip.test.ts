@@ -157,10 +157,35 @@ it('starts it below the floating bar of the opening, by that bar’s measured lo
   ).toBe(`calc(var(${edge}, calc(${inset} + ${button})) + var(--eii-space-4))`);
 });
 
+// What the drawer does inside itself, at every width: its head stays in sight
+// while its text scrolls. Neither rule gives the drawer itself another place.
+const INSIDE = [DRAWER, `${DRAWER} > .drawer-top`];
+
+/** Every rule of the source drawer but the two of INSIDE. */
+function placingRules(): Placed[] {
+  return rules.filter(
+    (rule) => rule.selector.includes(DRAWER) && !INSIDE.includes(rule.selector),
+  );
+}
+
+it('keeps the head of the source drawer in sight, by its own two rules and no property that moves the drawer', () => {
+  const inside = rules.filter((rule) => INSIDE.includes(rule.selector));
+  expect(inside.map((rule) => [rule.selector, rule.media])).toEqual([
+    [DRAWER, null],
+    [`${DRAWER} > .drawer-top`, null],
+  ]);
+  expect(Array.from(inside[0]!.style)).toEqual([
+    'padding-block-start',
+    'scroll-padding-block-start',
+  ]);
+  expect(declared(`${DRAWER} > .drawer-top`, 'position')).toBe('sticky');
+  expect(declared(`${DRAWER} > .drawer-top`, 'inset-block-start')).toBe('0px');
+});
+
 it('moves the drawer on laptop and wall only, and leaves it a fixed sheet that ends at the window and scrolls', () => {
   // Every rule that places the source drawer: by the row that holds it on
   // the area page, by its own upper edge in the opening.
-  const placing = rules.filter((rule) => rule.selector.includes(DRAWER));
+  const placing = placingRules();
   expect(
     placing.map((rule) => [rule.selector, Array.from(rule.style)]),
   ).toEqual([
@@ -219,7 +244,7 @@ it('frees Reset in the shell by the very condition that lowers the drawer in the
   )?.[1];
   expect(query, 'the query of that state').toBeDefined();
   // The stylesheet places the drawer under that condition and no other.
-  const placing = rules.filter((rule) => rule.selector.includes(DRAWER));
+  const placing = placingRules();
   expect(placing.length).toBeGreaterThan(0);
   expect([...new Set(placing.map((rule) => rule.media))]).toEqual([query]);
 });

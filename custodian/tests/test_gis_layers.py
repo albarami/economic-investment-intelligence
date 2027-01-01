@@ -19,6 +19,7 @@ from hypothesis import strategies as st
 
 import h3
 from eii_custodian.publicdata.additions.common import Coverage
+from eii_custodian.publicdata.fetch import registry
 from eii_custodian.publicdata.fetch.registry import load_registry
 from eii_custodian.publicdata.fetch.report import coverage_count_line, pin_share_line
 from eii_custodian.publicdata.fetch.transport import Response
@@ -69,10 +70,19 @@ def test_gis_registry_rows_match_the_reviewed_fields() -> None:
         if declaration is None and key == "gis_locator":
             assert entry.kind == "https_file" and entry.extension == "json", key
             continue
-        if declaration is None:
+        held_layers = getattr(registry, "HELD_LAYERS", {})
+        if declaration is None and key in held_layers:
+            # A held layer has no declaration of its own: its row must equal
+            # the one layer of that service that its holder's declaration reads.
+            holder, path = held_layers[key]
+            held = declaration_for(holder)
+            assert held is not None, key
+            (layer,) = [item for item in held.layers if item.service_path == path]
+        elif declaration is None:
             assert entry.skip_reason or entry.kind == "citation_only", key
             continue
-        layer = declaration.layers[0]
+        else:
+            layer = declaration.layers[0]
         assert urlsplit(entry.url).path == layer.service_path, key
         assert entry.layer == layer.layer_id, key
         assert [name for name, _ in entry.columns] == [
@@ -566,12 +576,17 @@ def test_district_numbers_that_differ_fail() -> None:
         raise AssertionError("differing district numbers stored")
 
 
+# Invented service paths of the two health sources, by their source key.
+_HEALTH_SERVICES = {"gis_phcc": "/SYN/CENTRES", "gis_phcc_areas": "/SYN/AREAS"}
+
+
 def test_health_rows_split_a_centre_from_a_catchment() -> None:
     """J22: the layers publish no period, so it is null with a coverage note."""
     result = health_rows(
         [
             {
                 "layer_name": "PHCC.PHCC_LOCATION_2026",
+                "service_path": "/SYN/CENTRES",
                 "geometry": "point",
                 "features": [
                     {
@@ -585,6 +600,7 @@ def test_health_rows_split_a_centre_from_a_catchment() -> None:
             },
             {
                 "layer_name": "PHCC.PHCC_CATCHMENT_2026_Q",
+                "service_path": "/SYN/AREAS",
                 "geometry": "polygon",
                 "features": [
                     {
@@ -596,7 +612,8 @@ def test_health_rows_split_a_centre_from_a_catchment() -> None:
                     }
                 ],
             },
-        ]
+        ],
+        _HEALTH_SERVICES,
     )
     rows = result.rows
     assert {row["feature_kind"] for row in rows} == {"centre", "catchment"}
@@ -608,7 +625,7 @@ def test_health_rows_split_a_centre_from_a_catchment() -> None:
         for note in result.coverage
     ] == ["COVERAGE gis_phcc period_not_published 2"]
     require_release_columns(rows)
-    assert health_rows([]).coverage == ()
+    assert health_rows([], _HEALTH_SERVICES).coverage == ()
 
 
 def test_context_has_no_release_table() -> None:

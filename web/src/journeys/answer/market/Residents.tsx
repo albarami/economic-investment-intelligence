@@ -6,7 +6,7 @@ import {
 import { text } from '../../../i18n';
 import type { AnswerPartProps } from '../contract';
 import { municipalityOf } from './choices';
-import { Read, Reference, type Display } from './Market';
+import { canShow, Read, Reference, type Display } from './Market';
 import { Line, Section, TownPicker, townName, Year } from './Sheet';
 
 function Subject({ row, d }: { row: Resident; d: Display }) {
@@ -27,6 +27,38 @@ function Subject({ row, d }: { row: Resident; d: Display }) {
   return row.kind === 'country_year' ? text(d.language, 'market.qatar') : null;
 }
 
+/**
+ * Shown only when the release compared every cell and found the same figures,
+ * and beside a count or a share of the table whose source is there.
+ */
+function Repeated({
+  since,
+  rows,
+  d,
+}: {
+  since: string;
+  rows: Resident[];
+  d: Display;
+}) {
+  const known = rows.filter((r) => r.status === 'OK');
+  const shown = [
+    ...known.map((r) => r.fact_id),
+    ...known.flatMap((r) => r.share_fact_id ?? []),
+  ].find((id) => canShow(d, id));
+  if (!since || !shown) return null;
+  return (
+    <p className="market-remark" data-repeated-since="">
+      {text(d.language, 'market.sheet.repeatedSince')}{' '}
+      <Reference
+        d={d}
+        value={since}
+        kind="calendar_year"
+        row={{ status: 'OK', fact_id: shown }}
+      />
+    </p>
+  );
+}
+
 export function ResidentsPart(props: AnswerPartProps) {
   const { asked, language, onOpen } = props;
   const town = municipalityOf(asked);
@@ -43,7 +75,7 @@ export function ResidentsPart(props: AnswerPartProps) {
         language={language}
         onOpen={onOpen}
       >
-        {({ entries }, d) => (
+        {({ entries, age_since, sex_since }, d) => (
           <div className="market-sheet">
             {(['survey', 'municipalities', 'age', 'age_sex'] as const).map(
               (section) => {
@@ -60,6 +92,19 @@ export function ResidentsPart(props: AnswerPartProps) {
                     d={d}
                     rows={rows}
                     title={text(language, `market.sheet.${section}`)}
+                    remark={
+                      <Repeated
+                        since={
+                          section === 'age'
+                            ? age_since
+                            : section === 'age_sex'
+                              ? sex_since
+                              : ''
+                        }
+                        rows={rows}
+                        d={d}
+                      />
+                    }
                   >
                     {rows.map((r) => (
                       <Line

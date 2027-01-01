@@ -104,7 +104,11 @@ function panelDetails(
         for (const bound of guideLimits(state)) {
           if (id !== bound.id && id !== bound.published) continue;
           return {
-            district: { name: zone.name_segments, use: state.use_category },
+            district: {
+              name: zone.name_segments,
+              arabic: zone.name_ar,
+              use: state.use_category,
+            },
             guide:
               bound.published && state.price_basis === 'per_ft2'
                 ? { publishedId: bound.published, divisor: state.price_divisor }

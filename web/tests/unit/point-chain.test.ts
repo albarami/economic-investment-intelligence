@@ -388,3 +388,103 @@ describe('T13 the chain of a figure of the pressed spot', () => {
     for (const fact of own) expect(groups.has(fact)).toBe(false);
   });
 });
+
+describe('T6 the two electricity bindings belong only to the holding zone', () => {
+  const point = 'ranked_ratio';
+  const layer = 'electricity_growth_class';
+  function proof(
+    metric: string,
+    method: string | undefined,
+    expected = point,
+    qualifiers: Row = {},
+    table = 'pub_zone_utility',
+  ) {
+    const book = new Book(AREA);
+    const id = book.add(table, expected, 1.3, 'ratio', '2025');
+    const fact = book.facts[0]!;
+    const chain = book.chains.get(id)!;
+    if (method === undefined) delete chain.method_key;
+    else chain.method_key = method;
+    Object.assign(chain.binding as Row, { metricKey: metric, qualifiers });
+    serve(book);
+    return settle(
+      loadRegistryInput(
+        [fact],
+        new Map([[fact, { key: id, metricKey: expected }]]),
+        'point',
+      ),
+    );
+  }
+
+  it.each([
+    [point, 'zone_electricity', { utility: 'electricity' }],
+    [layer, undefined, {}],
+  ] as const)(
+    'T6 opens %s with its own binding',
+    async (metric, method, qualifiers) => {
+      const outcome = await proof(metric, method, point, qualifiers);
+      expect(outcome.ok).toBe(true);
+      if (!outcome.ok) return;
+      expect(outcome.input.facts[0]!.metricKey).toBe(metric);
+      expect(outcome.input.lineages[0]!.methodKey).toBe(method);
+      expect(outcome.input.lineages[0]!.tableName).toBe('pub_zone_utility');
+    },
+  );
+
+  const refused = { ok: false, reason: 'chain_refused' };
+  it.each([
+    [point, undefined],
+    [point, 'published_figure'],
+    [layer, 'zone_electricity'],
+    [layer, 'published_figure'],
+    ['other', undefined],
+  ] as const)('T6 refuses the wrong pair %s and %s', async (metric, method) => {
+    expect(await proof(metric, method)).toEqual(refused);
+  });
+
+  it.each([
+    [point, 'zone_electricity'],
+    [layer, undefined],
+  ] as const)('T6 refuses %s on another figure', async (metric, method) => {
+    expect(
+      await proof(metric, method, 'parcel_area', {}, 'pub_parcel'),
+    ).toEqual(refused);
+    expect(await proof(metric, method, 'parcel_area')).toEqual(refused);
+  });
+  it('T6 refuses the electricity method alone on a parcel', async () => {
+    expect(
+      await proof(
+        'parcel_area',
+        'zone_electricity',
+        'parcel_area',
+        {},
+        'pub_parcel',
+      ),
+    ).toEqual(refused);
+  });
+  it('T6 refuses the outline as the table for the growth', async () => {
+    expect(await proof(point, 'zone_electricity', point, {}, 'zone')).toEqual(
+      refused,
+    );
+  });
+  it.each([
+    [point, 'zone_electricity', { utility: 'water' }],
+    [point, 'zone_electricity', { utility: 'electricity', hour: 'eleven' }],
+    [point, 'zone_electricity', { sex: 'male' }],
+    [layer, undefined, { utility: 'electricity' }],
+    [layer, undefined, { hour: 'eleven' }],
+    ['parcel_area', 'published_figure', { utility: 'electricity' }],
+  ] as const)(
+    'T6 refuses unrelated qualifiers on %s (%j, %j)',
+    async (metric, method, qualifiers) => {
+      expect(
+        await proof(
+          metric,
+          method,
+          metric === 'parcel_area' ? metric : point,
+          qualifiers,
+        ),
+      ).toEqual(refused);
+    },
+  );
+});

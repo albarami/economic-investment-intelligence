@@ -1,3 +1,4 @@
+import { useId } from 'react';
 import { text, type Language, type StringKey } from '../i18n';
 import {
   datasetName,
@@ -14,6 +15,7 @@ export function splitSource({
   kind,
   inputClass,
   datasetOrPage,
+  publisherPage,
   licenceOrTerms,
   retrievalDate,
   sha256,
@@ -24,6 +26,7 @@ export function splitSource({
     kind,
     inputClass,
     datasetOrPage,
+    publisherPage,
     licenceOrTerms,
     retrievalDate,
     sha256,
@@ -34,6 +37,7 @@ export function splitSource({
 export function Pair({
   label,
   value,
+  valueId,
   recordId,
   language,
   kind = 'published_text',
@@ -41,6 +45,7 @@ export function Pair({
 }: {
   label: string;
   value: string;
+  valueId?: string;
   recordId: string;
   language: Language;
   kind?: ReferenceKind;
@@ -49,7 +54,7 @@ export function Pair({
   return (
     <span className="chain-pair">
       <span className="chain-label">{label}</span>
-      <bdi className="chain-value">
+      <bdi className="chain-value" id={valueId}>
         {word ? (
           <span
             data-credit-word={word}
@@ -160,11 +165,15 @@ export function SourceCredit({
 
 type Citation = Pick<
   SourceMetadata,
-  'sourceId' | 'datasetOrPage' | 'licenceOrTerms' | 'retrievalDate'
+  | 'sourceId'
+  | 'datasetOrPage'
+  | 'licenceOrTerms'
+  | 'retrievalDate'
+  | 'publisherPage'
 > & { credit: SourceCreditFields };
 
 // Publisher notices are quotations. Digits and document identifiers stay in
-// a reference chip. The host policy permits no new outbound links.
+// a reference chip. Only the lineage answer supplies the panel's page link.
 const notices = new Map([
   [
     'places_fsq',
@@ -205,6 +214,7 @@ export function distinctCredits<T extends Citation>(
       publisher,
       noticeFor(source.sourceId),
       extra?.(source),
+      source.publisherPage,
       datasetTitle(source),
       datasetName(language, source),
       source.credit.licenceBasis,
@@ -229,6 +239,8 @@ export function CitationFields({
   language: Language;
 }) {
   const { sourceId: recordId, credit } = source;
+  const id = useId();
+  const page = inPanel && source.publisherPage;
   const props = { recordId, language };
   const notice = noticeFor(recordId);
   const attribution = source.licenceOrTerms === 'CC-BY-4.0';
@@ -238,8 +250,23 @@ export function CitationFields({
       <Pair
         label={text(language, 'drawer.dataset')}
         value={datasetName(language, source)}
+        valueId={page ? id : undefined}
         {...props}
       />
+      {page && (
+        <a
+          className="publisher-page"
+          href={page}
+          target="_blank"
+          rel="noopener noreferrer"
+          aria-labelledby={`${id}-link ${id} ${id}-tab`}
+        >
+          <span id={`${id}-link`}>{text(language, 'credits.landingPage')}</span>
+          <span id={`${id}-tab`} className="visually-hidden">
+            {text(language, 'credits.newTab')}
+          </span>
+        </a>
+      )}
       <Pair
         label={text(language, 'drawer.licence')}
         value={licenceName(language, source.licenceOrTerms)}

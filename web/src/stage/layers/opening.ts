@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useReducer, useState } from 'react';
+import { useCallback, useEffect, useMemo, useReducer, useState } from 'react';
 import { loadPublicLayer } from '../../api/public-layer';
 import {
   inputRelease,
@@ -83,7 +83,16 @@ function openingView(results: Results) {
 }
 
 export type OpeningPoint = ReturnType<typeof openingView>['points'][number];
-export type OpeningView = NonNullable<ReturnType<typeof useOpeningLayers>>;
+type Preview = { id: string; press: () => void };
+export type OpeningView = ReturnType<typeof openingView> & {
+  revision: number;
+  selected: OpeningPoint | undefined;
+  select: (id: string | null) => void;
+  preview?: OpeningPoint;
+  pressPreview?: () => void;
+  showPreview?: (preview: Preview) => void;
+  stopPreview?: () => void;
+};
 
 export function useOpeningLayers(active: boolean) {
   // Pressing even the same result again must move the camera and focus its card.
@@ -94,6 +103,8 @@ export function useOpeningLayers(active: boolean) {
     }),
     { id: null, revision: 0 },
   );
+  const [highlight, showPreview] = useState<Preview | null>(null);
+  const stopPreview = useCallback(() => showPreview(null), []);
   const [results, setResults] = useState<Results>({});
   useEffect(() => {
     if (!active) return;
@@ -138,5 +149,18 @@ export function useOpeningLayers(active: boolean) {
     id === null
       ? undefined
       : search.points.find((point) => point.feature.feature_id === id);
-  return { ...search, selected, select, revision };
+  // Never draw a preview whose checked point has disappeared.
+  const preview =
+    highlight &&
+    search.points.find((point) => point.feature.feature_id === highlight.id);
+  return {
+    ...search,
+    selected,
+    select,
+    revision,
+    preview: preview ?? undefined,
+    pressPreview: highlight?.press,
+    showPreview,
+    stopPreview,
+  };
 }

@@ -863,11 +863,9 @@ def _hotels(
             value = _decimal(row["value"])
             values.append(value)
             pending.append((entry, value))
-    scale = (
-        OCCUPANCY_SCALE
-        if indicator == "occupancy"
-        else max(values, default=Decimal("0"))
-    )
+    # A published occupancy can pass 100 percent; the scale then ends at it.
+    least = OCCUPANCY_SCALE if indicator == "occupancy" else Decimal("0")
+    scale = max([least, *values])
     unit = "percent" if indicator == "occupancy" else "qar"
     metric = {
         "occupancy": "hotel_occupancy",

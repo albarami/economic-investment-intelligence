@@ -6,7 +6,7 @@ import json
 from collections.abc import Callable
 
 import pytest
-from custodian.tests.test_gis_layers import _grid, _point, _square
+from custodian.tests.test_gis_layers import _HEALTH_SERVICES, _grid, _point, _square
 from custodian.tests.test_gis_layers_survivors import _any, _refusal
 from custodian.tests.test_gis_paged import _qars_feature
 
@@ -28,13 +28,15 @@ from eii_custodian.publicdata.gis import layers as subject
         (lambda: subject.rail_rows([{"layer_id": 3}]), "rail layer"),
         (
             lambda: subject.health_rows(
-                [{"layer_name": None, "geometry": "point", "features": []}]
+                [{"layer_name": None, "geometry": "point", "features": []}],
+                _HEALTH_SERVICES,
             ),
             "health layer",
         ),
         (
             lambda: subject.health_rows(
-                [{"layer_name": "SYN", "geometry": "line", "features": []}]
+                [{"layer_name": "SYN", "geometry": "line", "features": []}],
+                _HEALTH_SERVICES,
             ),
             "health layer",
         ),

@@ -24,6 +24,16 @@ type = "decimal(12,2)"
 nullable = true
 
 [[tables.columns]]
+name = "guide_price_low"
+type = "decimal(12,2)"
+nullable = true
+
+[[tables.columns]]
+name = "guide_price_high"
+type = "decimal(12,2)"
+nullable = true
+
+[[tables.columns]]
 name = "price_basis"
 type = "string"
 nullable = false

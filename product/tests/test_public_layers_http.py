@@ -6,11 +6,23 @@ from decimal import Decimal
 from pathlib import Path
 
 import pytest
+from hypothesis import HealthCheck, example, given, settings
+from hypothesis import strategies as st
 from product.tests.public_layer_render_fixture import seed_contract_rows
+from product.tests.test_public_layers_arabic_names import (
+    _PIECES,
+    ABSENT,
+    ADMITTED,
+    PAGE_BLANK,
+    REFUSED,
+    _may_be_shown,
+)
 from product.tests.test_tools_http import service as service
+from pydantic import ValidationError
 
 from eii_core.facts import Fact, fact_id, validate_chain
-from eii_product.api.public_layers import LayerRead, land
+from eii_core.layer_text import _key_published_text_refusal
+from eii_product.api.public_layers import LayerRead, land, segments
 from h3 import get_resolution, int_to_str
 
 PUBLIC_KEYS = (
@@ -284,7 +296,7 @@ def test_land_response_without_arabic_names_is_unchanged(service):
     )
 
 
-@pytest.mark.parametrize("invalid", ["حي مخترع 7", "حي مخترع \u0667", "   "])
+@pytest.mark.parametrize("invalid", ["حي مخترع \u0667", "   "])
 def test_land_omits_unusable_arabic_names_and_keeps_english(service, invalid):
     store = service[2]
     for district in store.tables["district"]:
@@ -297,6 +309,211 @@ def test_land_omits_unusable_arabic_names_and_keeps_english(service, invalid):
     for row in [*layer["features"], *layer["not_ranked"]]:
         assert "name_ar" not in row
         assert row["name_segments"] == [{"kind": "plain", "text": "INVENTED-Aster"}]
+
+
+# An invented Arabic name for each district of the fixture, none with a digit.
+_DISTRICT_NAMES = {
+    letter: "حي مخترع " + word
+    for letter, word in zip(
+        "abcdefghij", "ألف باء جيم دال هاء واو زاي حاء طاء ياء".split(), strict=True
+    )
+}
+# A district's Arabic name that holds a digit and may travel (document 03, DAT-155).
+_NUMBERED = {**ADMITTED, "digits in two places": "7 {name} 12"}
+# The code of the present rule for each text that it does not let travel.
+_RULE_REFUSES = {
+    "arabic-indic digit": "published_text_form",
+    "persian digit": "published_text_form",
+    "space after": "published_text_form",
+    "space before": "published_text_form",
+    "eight digits": "published_text_identifier",
+    "eleven digits": "published_text_identifier",
+    "longer than a chip": "published_text_length",
+    "western beside arabic-indic": "published_text_character",
+    "direction mark": "published_text_character",
+    "line break": "published_text_character",
+}
+
+
+def _reference(value, record):
+    """A published text that holds a digit, as one reference of its record."""
+    return [
+        {
+            "kind": "reference",
+            "referenceKind": "published_text",
+            "value": value,
+            "recordId": record,
+        }
+    ]
+
+
+def _named_rows(layer, collection):
+    """Each row of one list: its district letter, the record of its names, the row."""
+    for row in layer[collection]:
+        record = row["district_code" if collection == "not_ranked" else "feature_id"]
+        letter = record.rsplit("-" if collection == "not_ranked" else ":", 1)[1]
+        yield letter, record, row
+
+
+def _rule_code(published):
+    """The code of the present rule for a text, or None where it has none."""
+    try:
+        return _key_published_text_refusal(published)
+    except ValidationError as error:
+        # The rule raises what it does not withhold; this is its own code, unprojected.
+        (detail,) = error.errors(include_input=False)
+        return str(detail["ctx"]["error"])
+
+
+def test_land_sends_an_arabic_name_with_a_western_digit_and_keeps_english(service):
+    """The Western digit case of the test above, with its demand turned."""
+    store = service[2]
+    for district in store.tables["district"]:
+        district.update(name_en="INVENTED-Aster", name_ar="حي مخترع 7")
+    body = _guide_answer(
+        service, [store.tables["pub_land_price"][0], _range_row(store)]
+    )
+    layer = body["payload"]["layers"][0]
+    assert layer["features"] and layer["not_ranked"]
+    for collection in ("features", "not_ranked"):
+        for _letter, record, row in _named_rows(layer, collection):
+            assert row["name_segments"] == [{"kind": "plain", "text": "INVENTED-Aster"}]
+            assert row.get("name_ar") == _reference("حي مخترع 7", record)
+
+
+@pytest.mark.parametrize("collection", ["features", "not_ranked"])
+@pytest.mark.parametrize("form", sorted(_NUMBERED))
+def test_land_arabic_name_with_a_digit_is_a_reference_of_the_same_record(
+    service, collection, form
+):
+    client, _, store, _ = service
+    english, published = {}, {}
+    for district in store.tables["district"]:
+        letter = district["district_key"].rsplit("-", 1)[1]
+        english[letter] = "INVENTED " + letter.upper() + " 7"
+        published[letter] = _NUMBERED[form].format(name=_DISTRICT_NAMES[letter])
+        district.update(name_en=english[letter], name_ar=published[letter])
+    layer = client.get("/api/layers/land_prices").json()["payload"]["layers"][0]
+    seen = set()
+    for letter, record, row in _named_rows(layer, collection):
+        seen.add(letter)
+        assert row["name_segments"] == _reference(english[letter], record)
+        # The published name to the letter, on the record of the English name.
+        assert row.get("name_ar") == _reference(published[letter], record)
+    assert seen == set(_DISTRICT_NAMES)
+
+
+def _guide_where_b_publishes(service, published):
+    """The guide's answer where district b alone publishes this Arabic name."""
+    client, _, store, _ = service
+    for district in store.tables["district"]:
+        letter = district["district_key"].rsplit("-", 1)[1]
+        district["name_ar"] = published if letter == "b" else _DISTRICT_NAMES[letter]
+    response = client.get("/api/layers/land_prices")
+    assert response.status_code == 200
+    return response.json()
+
+
+def _check_b_keeps_its_english_name_alone(service, published):
+    body = _guide_where_b_publishes(service, published)
+    layer = body["payload"]["layers"][0]
+    for collection in ("features", "not_ranked"):
+        seen = set()
+        for letter, _record, row in _named_rows(layer, collection):
+            seen.add(letter)
+            if letter == "b":
+                # The field names alone: a failure here prints no refused text.
+                fields = sorted(row)
+                assert "name_ar" not in fields
+                assert row["name_segments"] == [
+                    {"kind": "plain", "text": "INVENTED-district-b"}
+                ]
+            else:
+                assert row.get("name_ar") == [
+                    {"kind": "plain", "text": _DISTRICT_NAMES[letter]}
+                ]
+        # The layer is there, with every district in both lists.
+        assert seen == set(_DISTRICT_NAMES)
+    # Nothing else moves: it is the answer of a district that publishes no name.
+    assert body == _guide_where_b_publishes(service, None)
+
+
+@pytest.mark.parametrize("absent", sorted(ABSENT))
+def test_land_district_without_an_arabic_name_keeps_its_english_name(service, absent):
+    published = ABSENT[absent]
+    # No rule holds a blank back: it is left out because it is no name.
+    assert not isinstance(published, str) or _rule_code(published) is None
+    _check_b_keeps_its_english_name_alone(service, published)
+
+
+@pytest.mark.parametrize("form", sorted(_RULE_REFUSES))
+def test_land_arabic_name_that_the_rule_refuses_is_left_out(service, form):
+    assert _RULE_REFUSES.keys() == REFUSED.keys()
+    published = REFUSED[form].format(name=_DISTRICT_NAMES["b"])
+    assert _rule_code(published) == _RULE_REFUSES[form]
+    _check_b_keeps_its_english_name_alone(service, published)
+
+
+@settings(
+    max_examples=150,
+    deadline=None,
+    suppress_health_check=[HealthCheck.function_scoped_fixture],
+)
+@given(
+    published=st.lists(
+        st.one_of(
+            st.none(),
+            st.text(alphabet=_PIECES, max_size=12),
+            st.text(max_size=30),
+            st.integers(min_value=195, max_value=205).map(lambda n: "م" * n + "7"),
+        ),
+        min_size=10,
+        max_size=10,
+    )
+)
+@example(published=["حي مخترع 7"] * 10)
+@example(
+    published=[
+        "²",
+        "\x1c",
+        "\x85\u00a0",
+        "\ufeffم",
+        None,
+        "7",
+        "\u0667",
+        "7\u0667",
+        " 7",
+        "م" * 200 + "7",
+    ]
+)
+def test_land_any_published_arabic_name_is_carried_whole_or_not_at_all(
+    service, published
+):
+    client, _, store, _ = service
+    names = {}
+    for district, name in zip(store.tables["district"], published, strict=True):
+        district["name_ar"] = name
+        names[district["district_key"].rsplit("-", 1)[1]] = name
+    layer = client.get("/api/layers/land_prices").json()["payload"]["layers"][0]
+    for collection in ("features", "not_ranked"):
+        seen = set()
+        for letter, record, row in _named_rows(layer, collection):
+            seen.add(letter)
+            name = names[letter]
+            if (
+                isinstance(name, str)
+                and any(not c.isspace() and c != "\ufeff" for c in name)
+                and _may_be_shown(name)
+                # A raised two is a numeral that no reference can carry.
+                and not any(c.isdigit() and not c.isdecimal() for c in name)
+            ):
+                # Never corrected, cut or taken from another district.
+                assert row.get("name_ar") == segments(name, record)
+                # A name that is carried is never one the page would call blank.
+                assert any(c not in PAGE_BLANK for c in name)
+            else:
+                assert "name_ar" not in row
+        assert seen == set(names)
 
 
 def test_land_price_classes_use_unrounded_published_values(service):

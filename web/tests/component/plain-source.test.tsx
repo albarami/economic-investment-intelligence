@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { readFileSync } from 'node:fs';
-import { cleanup, fireEvent, render } from '@testing-library/react';
+import { cleanup, fireEvent, render, within } from '@testing-library/react';
 import ts from 'typescript';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { PublicContextCard } from '../../src/cards/PublicContextCard';
@@ -10,7 +10,10 @@ import { formatFactValue } from '../../src/facts/formatters';
 import { SourceChainDrawer } from '../../src/facts/SourceChainDrawer';
 import { SourceCredit } from '../../src/facts/SourceCredit';
 import type { RegistryInput } from '../../src/facts/types';
-import { text, type Language } from '../../src/i18n';
+import * as i18n from '../../src/i18n';
+import type { Language } from '../../src/i18n';
+import arabic from '../../src/i18n/ar.json';
+import english from '../../src/i18n/en.json';
 import { AnswerShell } from '../../src/shell/AnswerShell';
 import { FALLBACK_SLOTS } from '../../src/stage/buildings3d';
 import { PublicLayers } from '../../src/stage/layers/PublicLayers';
@@ -34,6 +37,7 @@ import { contextInput, contextPayloads } from '../fixtures/public-context';
 
 afterEach(cleanup);
 
+const { text } = i18n;
 const example = makeSource({
   licenceBasis: 'owner_decision',
   licenceOrTerms: 'not_stated',
@@ -42,9 +46,10 @@ const example = makeSource({
 const version = 'internal-version';
 const record = 'fea-invented-record';
 const outlineMethod = 'invented.boundary';
-function figure(metric: string, source = example) {
+function figure(metric: string, source = example, indicator?: string) {
   const input = completeInput();
   input.facts[0]!.metricKey = metric;
+  if (indicator) input.facts[0]!.qualifiers = { indicator, period: '2024' };
   input.sources = [source];
   Object.assign(input.lineages[0]!, {
     methodVersion: version,
@@ -370,8 +375,112 @@ const metrics = [
   ...ranges.map((row) => row.metric),
 ];
 
+it('keeps both publisher link keys pending Arabic review', () => {
+  for (const catalogue of [english, arabic])
+    expect(catalogue.strings['credits.newTab']).toBeTruthy();
+  expect(arabic.review).toMatchObject({
+    'credits.landingPage': 'pending-native-review',
+    'credits.newTab': 'pending-native-review',
+  });
+});
+
 describe.each(['en', 'ar'] as const)('source language %s', (language) => {
   const ar = language === 'ar';
+  it('speaks the new tab wording supplied by the catalogue', () => {
+    const tab = ar ? 'تنبيه تجريبي' : 'Sample tab notice';
+    const lookup = vi
+      .spyOn(i18n, 'text')
+      .mockImplementation((lang, key) =>
+        lang === language && key === 'credits.newTab' ? tab : text(lang, key),
+      );
+    try {
+      const input = figure('parcel_area', {
+        ...example,
+        publisherPage: 'https://publisher.invalid/guide',
+      });
+      const panel = drawer(language, input);
+      const words = text(language, 'credits.landingPage');
+      expect(
+        within(panel).queryByRole('link', {
+          name: [words, example.datasetOrPage, tab].join(' '),
+        }),
+      ).not.toBeNull();
+    } finally {
+      lookup.mockRestore();
+    }
+  });
+
+  it('T7 opens the named dataset in a new tab without a referrer', () => {
+    const page = 'https://publisher.invalid/guide';
+    const input = figure('parcel_area', { ...example, publisherPage: page });
+    const panel = drawer(language, input);
+    const row = panel.querySelector('[data-part="source"]')!;
+    expect(row.querySelectorAll('a')).toHaveLength(1);
+    const words = ar
+      ? 'صفحة الناشر لهذه البيانات'
+      : 'Publisher’s page for this data';
+    const tab = ar ? 'تُفتح في علامة تبويب جديدة' : 'Opens in a new tab';
+    const link = within(row as HTMLElement).getByRole('link');
+    expect(link.querySelector('span:not(.visually-hidden)')?.textContent).toBe(
+      words,
+    );
+    expect(link.querySelector('.visually-hidden')?.textContent).toBe(tab);
+    expect(
+      within(row as HTMLElement).getByRole('link', {
+        name: [words, 'Sample page of counts', tab].join(' '),
+      }),
+    ).toBe(link);
+    expect(link.textContent).toContain(words);
+    expect(link.previousElementSibling?.textContent).toContain(
+      example.datasetOrPage,
+    );
+    expect(link.getAttribute('href')).toBe(page);
+    expect(link.getAttribute('target')).toBe('_blank');
+    expect(link.getAttribute('rel')?.split(' ')).toEqual(
+      expect.arrayContaining(['noopener', 'noreferrer']),
+    );
+    expect(link.closest('[dir]')?.getAttribute('dir')).toBe(
+      language === 'ar' ? 'rtl' : 'ltr',
+    );
+    expect(row.textContent).not.toContain(page);
+    link.focus();
+    expect(document.activeElement).toBe(link);
+  });
+
+  it('T7 leaves no gap for a null page', () => {
+    const panel = drawer(
+      language,
+      figure('parcel_area', { ...example, publisherPage: null }),
+    );
+    const row = panel.querySelector('[data-part="source"]')!;
+    expect(row.querySelector('a, [data-missing]')).toBeNull();
+    const ordinary = drawer(language, figure('parcel_area'));
+    expect(row.innerHTML).toEqual(
+      ordinary.querySelector('[data-part="source"]')!.innerHTML,
+    );
+  });
+
+  it('T8 keeps equal credits on different pages separate', () => {
+    const pages = [
+      'https://publisher.invalid/a',
+      'https://publisher.invalid/b',
+    ];
+    const input = figure('parcel_area');
+    input.sources = [...pages, pages[0]!].map((publisherPage, index) => ({
+      ...example,
+      sourceId: 'invented/' + index,
+      publisherPage,
+    }));
+    input.lineages[0]!.sourceIds = input.sources.map((row) => row.sourceId);
+    const panel = drawer(language, input);
+    expect(panel.querySelectorAll('[data-part="source"]')).toHaveLength(2);
+    expect(
+      [...panel.querySelectorAll('[data-part="source"] a')].map((a) =>
+        a.getAttribute('href'),
+      ),
+    ).toEqual(pages);
+  });
+
   it('N1 mirrors the browser contracts for layer and brief panels', () => {
     for (const input of [completeInput(), originInput(true, false)]) {
       const root = drawer(language, input);
@@ -1150,6 +1259,47 @@ describe.each(['en', 'ar'] as const)('source language %s', (language) => {
       ['add the published counts', 'paid workers included'],
       ['نجمع الأعداد المنشورة', 'للعاملين بأجر'],
     ],
+    [
+      'transit_users',
+      ['monthly count', 'across Qatar', 'add'],
+      ['العدد الشهري', 'قطر', 'نجمع'],
+    ],
+    [
+      'transit_users_year',
+      ['monthly counts', 'calendar year'],
+      ['الأعداد الشهرية', 'السنة الميلادية'],
+    ],
+    [
+      'transit_users_change',
+      [
+        'relative change',
+        'same month',
+        'previous year',
+        'earlier count as the base',
+      ],
+      ['التغير المئوي', 'الشهر نفسه', 'السنة السابقة'],
+    ],
+    [
+      'size_establishments',
+      ['sites', 'size group'],
+      ['مواقع العمل', 'فئة حجم'],
+    ],
+    ['size_employees', ['employees', 'size group'], ['الموظفين', 'فئة حجم']],
+    [
+      'size_establishments_share',
+      ['divide', 'all establishments', 'same activity'],
+      ['نقسم', 'المنشآت', 'النشاط نفسه'],
+    ],
+    [
+      'size_employees_share',
+      ['divide', 'all employees', 'same activity'],
+      ['نقسم', 'الموظفين', 'النشاط نفسه'],
+    ],
+    [
+      'size_employees_per_establishment',
+      ['divide', 'employees', 'establishments'],
+      ['نقسم', 'الموظفين', 'المنشآت'],
+    ],
   ] as const)('explains %s in its source panel', (metric, enWords, arWords) => {
     const method = drawer(language, figure(metric)).querySelector(
       '[data-part="method-words"]',
@@ -1160,6 +1310,45 @@ describe.each(['en', 'ar'] as const)('source language %s', (language) => {
       text(language, 'pick.method.published_figure'),
     );
   });
+  it.each([
+    [
+      'venue_visits',
+      'patient_visits',
+      ['patient visits', 'health centre', 'year'],
+      ['زيارات المرضى', 'مركز صحي', 'السنة'],
+    ],
+    [
+      'venue_visits',
+      'visitors',
+      ['visitors', 'museum', 'twelve', 'month'],
+      ['الزوار', 'المتحف', 'اثني عشر', 'شهر'],
+    ],
+    [
+      'venue_visits_change',
+      'patient_visits',
+      ['relative change', 'year before', 'patient visits'],
+      ['التغير المئوي', 'السنة السابقة', 'زيارات المرضى'],
+    ],
+    [
+      'venue_visits_change',
+      'visitors',
+      ['relative change', 'year before', 'visitors'],
+      ['التغير المئوي', 'السنة السابقة', 'الزوار'],
+    ],
+  ] as const)(
+    'T9 explains %s for %s in its source panel',
+    (metric, indicator, enWords, arWords) => {
+      const method = drawer(
+        language,
+        figure(metric, example, indicator),
+      ).querySelector('[data-part="method-words"]')?.textContent;
+      for (const word of ar ? arWords : enWords)
+        expect(method ?? '', metric + indicator).toContain(word);
+      expect(method).not.toContain(
+        text(language, 'pick.method.published_figure'),
+      );
+    },
+  );
   it('distinguishes one municipality from Qatar for residents', () => {
     const input = figure('residents_count');
     const fact = input.facts[0]!.fact;

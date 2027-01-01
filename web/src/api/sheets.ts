@@ -1,8 +1,9 @@
-/** Closed entry variants of the three publication cards. No client aggregation. */
+/** Closed entry variants of the publication cards. No client aggregation. */
 import {
   activities,
   check,
   load,
+  same,
   MONTH,
   municipalities,
   YEAR,
@@ -39,6 +40,11 @@ export type Reason =
   | 'age_groups_unknown'
   | 'table_form_unknown'
   | 'no_workers_published'
+  | 'no_earlier_month'
+  | 'no_earlier_year'
+  | 'size_class_unknown'
+  | 'unit_unconfirmed'
+  | 'no_denominator'
   | 'workers_differ';
 
 type Entry<R extends Reason = Exclude<Reason, 'source_missing'>> =
@@ -102,6 +108,9 @@ export type Residents = {
   period: string;
   age_period: string;
   sex_period: string;
+  /** First year with the very same published count, or empty. */
+  age_since: string;
+  sex_since: string;
   municipality_code: Town | null;
   entries: Resident[];
 };
@@ -133,7 +142,12 @@ function months(value: unknown) {
 }
 const absent = 'NO_DATA';
 /** A publication can withhold a whole part without naming a period. */
-function rows(raw: unknown, kinds: readonly string[], untyped = false) {
+function rows(
+  raw: unknown,
+  kinds: readonly string[],
+  untyped = false,
+  dimension?: 'mode' | 'band' | 'venue_key',
+) {
   check(Array.isArray(raw) && raw.length, 'entries');
   const seen = new Set<string>();
   return raw.map((r: Row) => {
@@ -154,6 +168,7 @@ function rows(raw: unknown, kinds: readonly string[], untyped = false) {
       r.occupation,
       r.age_group,
       r.sex,
+      dimension && r[dimension],
     ]);
     check(!seen.has(key), 'duplicate_row');
     seen.add(key);
@@ -356,6 +371,8 @@ function residents(raw: unknown, code: Town | undefined, claims: Claims) {
     'period',
     'age_period',
     'sex_period',
+    'age_since',
+    'sex_since',
     'entries',
   ]);
   check(body.municipality_code === (code ?? null), 'selection');
@@ -364,6 +381,15 @@ function residents(raw: unknown, code: Town | undefined, claims: Claims) {
       (y) => y === '' || year(y),
     ),
     'years',
+  );
+  check(
+    (
+      [
+        [body.age_since, body.age_period],
+        [body.sex_since, body.sex_period],
+      ] as const
+    ).every(([since, shown]) => since === '' || (year(since) && year(shown))),
+    'since',
   );
   for (const r of rows(body.entries, Object.keys(populations))) {
     const kind = r.kind as Resident['kind'];
@@ -572,5 +598,554 @@ export function loadPay(occupation?: Occupation) {
   );
   return load('pay_sheet', { occupation }, (raw, claims) =>
     salaries(raw, occupation, claims),
+  );
+}
+
+export const modes = ['bus', 'metro', 'tram'] as const;
+export type Mode = (typeof modes)[number];
+export const sizeActivities = ['551', '561', '562', '563'] as const;
+type SizeActivity = (typeof sizeActivities)[number];
+const bands = ['under_10', '10_or_more'] as const;
+const surveyTable = 'sec_hr_size';
+type Gap = Extract<Entry, { status: 'NO_DATA' }> & { kind?: never };
+export type Rider = Entry & {
+  kind: 'all_modes' | 'mode' | 'month' | 'year' | 'change';
+  period: string;
+  mode?: Mode | null;
+  against?: string;
+  flag?: 'far_from_neighbours' | null;
+};
+export type SizeRow = Entry & {
+  kind: 'size' | 'year' | 'per_establishment';
+  period: string | null;
+  band?: (typeof bands)[number];
+  establishments_share_fact_id?: string;
+  employees_share_fact_id?: string;
+};
+
+function closedSheet(r: Row, empty: boolean) {
+  check(r.status === absent && empty, 'closed_sheet');
+  shape(r, [], ['missing_input', 'table_form_unknown']);
+}
+
+// The wire includes a row even for an unpublished period. Check calendar
+// adjacency only, never interpolate values or reconstruct a missing row.
+function ordered(list: Row[], monthly: boolean) {
+  let prior: string | undefined;
+  for (const { period } of list) {
+    check(
+      typeof period === 'string' && (monthly ? month(period) : year(period)),
+      'period_order',
+    );
+    if (prior) {
+      const next = new Date(
+        prior + (monthly ? '-01' : '-01-01') + 'T00:00:00Z',
+      );
+      next.setUTCMonth(next.getUTCMonth() + (monthly ? 1 : 12));
+      check(next.toISOString().startsWith(period + '-'), 'period_order');
+    }
+    prior = period;
+  }
+}
+
+/** Visit rows may skip a year or month the publisher omitted. */
+function rising(list: Row[], monthly: boolean) {
+  let prior: string | undefined;
+  for (const { period } of list) {
+    check(
+      typeof period === 'string' && (monthly ? month(period) : year(period)),
+      'period_order',
+    );
+    if (prior) check(period > prior, 'period_order');
+    prior = period;
+  }
+}
+
+const riderMetrics = {
+  all_modes: 'transit_users',
+  month: 'transit_users',
+  mode: 'transit_users',
+  year: 'transit_users_year',
+  change: 'transit_users_change',
+};
+
+function riderRow(r: Row, claims: Claims) {
+  const change = r.kind === 'change';
+  const total = r.kind === 'all_modes';
+  const annual = r.kind === 'year';
+  const fields = [
+    'period',
+    ...(total ? [] : ['mode']),
+    ...(change ? ['against'] : []),
+  ];
+  const reason = change
+    ? 'no_earlier_month'
+    : total || annual
+      ? 'period_incomplete'
+      : 'not_published';
+  shape(
+    r,
+    fields,
+    ['chain_refused', reason],
+    change ? ['flag'] : ['flag', 'bar'],
+  );
+  if (r.status === absent) return;
+  check(r.flag === null || r.flag === 'far_from_neighbours', 'flag');
+  claims.push({
+    id: text(r.fact_id),
+    table: 'pub_transit_monthly',
+    source: 'transit_monthly',
+    metric: riderMetrics[r.kind as Rider['kind']],
+    unit: change ? 'percent' : 'count',
+    period: text(r.period),
+    qualifiers: { mode: (r.mode ?? 'all') as string },
+    caveats: [
+      ...(annual || total || change ? ['calculated'] : []),
+      ...(r.flag ? [r.flag] : []),
+    ],
+  });
+}
+
+type Riders = {
+  mode: Mode | null;
+  first: string;
+  last: string;
+  entries: (Rider | Gap)[];
+};
+function riders(raw: unknown, mode: Mode | null, claims: Claims) {
+  const body = closed(raw, ['mode', 'first', 'last', 'entries']);
+  check(body.mode === mode, 'selection');
+  const kind = mode ? 'month' : 'all_modes';
+  const list = rows(
+    body.entries,
+    [kind, ...(mode ? [] : ['mode']), 'year', 'change'],
+    true,
+    'mode',
+  );
+  if (list[0]!.kind === undefined) {
+    closedSheet(list[0]!, body.first === '' && body.last === '');
+    return body as Riders;
+  }
+  for (const r of list) riderRow(r, claims);
+  const series = list.filter((r) => r.kind === kind);
+  const years = list.filter((r) => r.kind === 'year');
+  const split = mode ? [] : modes;
+  check(
+    series.length &&
+      same(
+        list.map((r) => r.kind),
+        [
+          ...series.map(() => kind),
+          ...split.map(() => 'mode'),
+          ...years.map(() => 'year'),
+          'change',
+        ],
+      ),
+    'structure',
+  );
+  ordered(series, true);
+  check(
+    month(body.first) &&
+      body.first === series[0]!.period &&
+      body.last === series.at(-1)!.period,
+    'span',
+  );
+  const calendar = [...new Set(series.map((r) => text(r.period).slice(0, 4)))];
+  check(
+    same(
+      years.map((r) => r.period),
+      calendar,
+    ),
+    'year_order',
+  );
+  for (const [i, r] of list.entries()) {
+    if (r.kind !== 'all_modes')
+      check(
+        r.mode === (r.kind === 'mode' ? split[i - series.length] : mode),
+        'mode',
+      );
+    if (r.kind === 'mode' || r.kind === 'change')
+      check(r.period === body.last, 'last_month');
+  }
+  const last = text(body.last);
+  const against = list.at(-1)!.against;
+  check(
+    typeof against === 'string' &&
+      /^\d{4}-\d\d$/.test(against) &&
+      against.slice(4) === last.slice(4) &&
+      Number(last.slice(0, 4)) - Number(against.slice(0, 4)) === 1,
+    'against',
+  );
+  return body as Riders;
+}
+
+const sizeMetrics = {
+  sites: 'size_establishments',
+  employees: 'size_employees',
+  sitesShare: 'size_establishments_share',
+  employeesShare: 'size_employees_share',
+  mean: 'size_employees_per_establishment',
+};
+
+function sizeRow(r: Row, activity: SizeActivity, claims: Claims) {
+  const band = r.kind === 'size';
+  const ratio = r.kind === 'per_establishment';
+  const extras = band
+    ? ['establishments_share_fact_id', 'employees_share_fact_id']
+    : [];
+  const reasons: Reason[] = [
+    'chain_refused',
+    'period_incomplete',
+    'unit_unconfirmed',
+    'no_denominator',
+    'size_class_unknown',
+  ];
+  if (r.kind === 'year') reasons.push('not_published');
+  shape(
+    r,
+    band ? ['period', 'band'] : ['period'],
+    reasons,
+    ratio ? [] : ['exact_fact_id', 'bar', ...extras],
+  );
+  if (r.status === absent) return;
+  const base = {
+    table: 'pub_establishment_size',
+    source: surveyTable,
+    period: text(r.period),
+    qualifiers: {
+      activity,
+      size_class: band ? text(r.band) : 'all',
+      table_code: surveyTable,
+    },
+  } as const;
+  function claim(
+    field: string,
+    measure: keyof typeof sizeMetrics,
+    unit: string,
+    calculated = true,
+  ) {
+    claims.push({
+      ...base,
+      id: text(r[field]),
+      metric: sizeMetrics[measure],
+      unit,
+      caveats: calculated ? ['calculated', 'named_table'] : ['named_table'],
+    });
+  }
+  if (ratio) claim('fact_id', 'mean', 'ratio');
+  else {
+    claim('fact_id', 'sites', 'count', !band);
+    claim('exact_fact_id', 'employees', 'count', !band);
+    if (band) {
+      claim('establishments_share_fact_id', 'sitesShare', 'percent');
+      claim('employees_share_fact_id', 'employeesShare', 'percent');
+    }
+  }
+}
+
+type Sizes = {
+  table_code: typeof surveyTable | null;
+  activity: SizeActivity | null;
+  period: string | null;
+  entries: (SizeRow | Gap)[];
+};
+
+/** The server rejects an unknown unit or grouping for the entire pair.
+ * Otherwise its bands and ratio refer to the last complete survey year. */
+function consistentGaps(list: Row[], years: Row[], period: unknown) {
+  const whole = list.find(
+    (r) =>
+      r.reason_key === 'unit_unconfirmed' ||
+      r.reason_key === 'size_class_unknown',
+  );
+  if (whole)
+    return (
+      list.every((r) => r.reason_key === whole.reason_key) &&
+      (whole.reason_key !== 'size_class_unknown' || period === null)
+    );
+  if (list.every((r) => r.reason_key === 'chain_refused')) return true;
+  const complete = years.filter(
+    (r) =>
+      r.reason_key !== 'period_incomplete' && r.reason_key !== 'not_published',
+  );
+  return (
+    (complete.at(-1)?.period ?? null) === period &&
+    list.every(
+      (r) =>
+        r.kind === 'year' ||
+        (r.reason_key === 'period_incomplete') === (period === null),
+    )
+  );
+}
+
+function sizes(raw: unknown, activity: SizeActivity, claims: Claims) {
+  const body = closed(raw, ['table_code', 'activity', 'period', 'entries']);
+  const list = rows(
+    body.entries,
+    ['size', 'year', 'per_establishment'],
+    true,
+    'band',
+  );
+  if (list[0]!.kind === undefined) {
+    closedSheet(
+      list[0]!,
+      body.period === null &&
+        body.activity === null &&
+        body.table_code === null,
+    );
+    return body as Sizes;
+  }
+  check(
+    body.table_code === surveyTable && body.activity === activity,
+    'selection',
+  );
+  for (const r of list) sizeRow(r, activity, claims);
+  const years = list.filter((r) => r.kind === 'year');
+  check(
+    years.length &&
+      same(
+        list.map((r) => r.kind),
+        ['size', 'size', ...years.map(() => 'year'), 'per_establishment'],
+      ),
+    'structure',
+  );
+  check(
+    same(
+      list.slice(0, 2).map((r) => r.band),
+      bands,
+    ),
+    'band',
+  );
+  ordered(years, false);
+  check(
+    (body.period === null
+      ? !claims.length
+      : years.some((r) => r.period === body.period)) &&
+      list.every((r) => r.kind === 'year' || r.period === body.period),
+    'size_period',
+  );
+  check(consistentGaps(list, years, body.period), 'survey_gap');
+  return body as Sizes;
+}
+
+export function loadRiders(mode?: Mode) {
+  check(mode === undefined || modes.includes(mode), 'request');
+  return load('transit_sheet', mode ? { mode } : {}, (raw, claims) =>
+    riders(raw, mode ?? null, claims),
+  );
+}
+export function loadSizes(activity: SizeActivity) {
+  check(sizeActivities.includes(activity), 'request');
+  return load(
+    'business_size_sheet',
+    { table_code: surveyTable, activity },
+    (raw, claims) => sizes(raw, activity, claims),
+  );
+}
+
+export const visitKinds = ['health_centres', 'museums'] as const;
+export type VisitKind = (typeof visitKinds)[number];
+const visitMetrics = {
+  venue: 'venue_visits',
+  year: 'venue_visits',
+  month: 'venue_visits',
+  change: 'venue_visits_change',
+};
+const visitForms = {
+  health_centres: {
+    prefix: 'venue:visits_phcc:',
+    indicator: 'patient_visits',
+    source:
+      'visits_phcc/phcc-patient-visits-by-health-center-and-region' as const,
+    monthly: false,
+  },
+  museums: {
+    prefix: 'venue:visits_museum:',
+    indicator: 'visitors',
+    source:
+      'visits_museum/visitors-of-museums-and-exhibition-by-month-and-museum' as const,
+    monthly: true,
+  },
+};
+const VISIT_KEY = /^venue:[a-z0-9_]+:[1-9][0-9]{0,5}$/;
+const VISIT_KEY_MAX = 64;
+export type VisitRow = Entry & {
+  kind: 'venue' | 'year' | 'month' | 'change';
+  period: string;
+  venue_key?: string;
+  name_en?: string;
+  name_ar?: string | null;
+  region?: string | null;
+  against?: string;
+  note: 'name_may_continue' | null;
+};
+type Visits = {
+  kind: VisitKind;
+  venue_key: string | null;
+  first: string;
+  last: string;
+  period: string;
+  entries: (VisitRow | Gap)[];
+};
+
+/** The server's own form of a key, and no longer than it accepts. A key with the
+ * word of the other kind is none. */
+export function visitKey(kind: VisitKind, value: unknown): value is string {
+  return (
+    typeof value === 'string' &&
+    value.length <= VISIT_KEY_MAX &&
+    VISIT_KEY.test(value) &&
+    visitKinds.every(
+      (other) => other === kind || !value.startsWith(visitForms[other].prefix),
+    )
+  );
+}
+
+function visitNote(value: unknown) {
+  check(value === null || value === 'name_may_continue', 'note');
+}
+
+function visitRow(
+  r: Row,
+  kind: VisitKind,
+  venue: string | null,
+  claims: Claims,
+) {
+  const form = visitForms[kind];
+  const listed = r.kind === 'venue';
+  const change = r.kind === 'change';
+  const fields = listed
+    ? ['venue_key', 'name_en', 'name_ar', 'region', 'period', 'note']
+    : ['period', 'note', ...(change ? ['against'] : [])];
+  const reasons: Reason[] = change
+    ? ['chain_refused', 'no_earlier_year']
+    : [
+        'chain_refused',
+        'period_incomplete',
+        'not_published',
+        'no_earlier_year',
+      ];
+  shape(r, fields, reasons, change ? [] : ['bar']);
+  visitNote(r.note);
+  // Without one whole year a museum has months only: the server names no year.
+  const yearless =
+    form.monthly &&
+    r.period === '' &&
+    r.status === absent &&
+    ((listed && r.reason_key === 'period_incomplete') ||
+      (change && r.against === '' && r.reason_key === 'no_earlier_year'));
+  check(
+    yearless ||
+      (listed || change || r.kind === 'year'
+        ? year(r.period)
+        : month(r.period)),
+    'period_order',
+  );
+  if (listed) {
+    check(visitKey(kind, r.venue_key), 'venue_key');
+    check(typeof r.name_en === 'string' && r.name_en.trim() !== '', 'name');
+    check(
+      r.name_ar === null ||
+        (typeof r.name_ar === 'string' && r.name_ar.trim() !== ''),
+      'name',
+    );
+    check(
+      r.region === null ||
+        (typeof r.region === 'string' && r.region.trim() !== ''),
+      'region',
+    );
+  }
+  if (change)
+    check(
+      yearless ||
+        (year(r.against) && Number(r.period) - Number(r.against) === 1),
+      'against',
+    );
+  if (r.status === absent) return;
+  const place = listed ? text(r.venue_key) : venue!;
+  const summed = form.monthly && (listed || r.kind === 'year');
+  claims.push({
+    id: text(r.fact_id),
+    table: 'pub_venue_visits',
+    source: form.source,
+    metric: visitMetrics[r.kind as VisitRow['kind']],
+    unit: change ? 'percent' : 'count',
+    period: text(r.period),
+    place,
+    qualifiers: { indicator: form.indicator },
+    caveats: change || summed ? ['calculated'] : [],
+  });
+}
+
+function visits(
+  raw: unknown,
+  kind: VisitKind,
+  venue: string | null,
+  claims: Claims,
+) {
+  const body = closed(raw, [
+    'kind',
+    'venue_key',
+    'first',
+    'last',
+    'period',
+    'entries',
+  ]);
+  check(body.kind === kind && body.venue_key === venue, 'selection');
+  const listed = venue === null;
+  const kinds = listed
+    ? ['venue']
+    : visitForms[kind].monthly
+      ? ['year', 'month', 'change']
+      : ['year', 'change'];
+  const list = rows(
+    body.entries,
+    kinds,
+    true,
+    listed ? 'venue_key' : undefined,
+  );
+  if (list[0]!.kind === undefined) {
+    closedSheet(
+      list[0]!,
+      body.first === '' && body.last === '' && body.period === '',
+    );
+    return body as Visits;
+  }
+  for (const r of list) visitRow(r, kind, venue, claims);
+  if (listed) {
+    check(
+      (body.period === '' || year(body.period)) &&
+        list.every((r) => r.kind === 'venue' && r.period === body.period),
+      'structure',
+    );
+    return body as Visits;
+  }
+  const years = list.filter((r) => r.kind === 'year');
+  const months = list.filter((r) => r.kind === 'month');
+  check(
+    years.length &&
+      same(
+        list.map((r) => r.kind),
+        [...years.map(() => 'year'), ...months.map(() => 'month'), 'change'],
+      ) &&
+      body.period === '',
+    'structure',
+  );
+  rising(years, false);
+  if (months.length) rising(months, true);
+  check(!visitForms[kind].monthly || months.length, 'structure');
+  check(visitForms[kind].monthly || months.length === 0, 'structure');
+  const change = list.at(-1)!;
+  check(change.kind === 'change', 'structure');
+  return body as Visits;
+}
+
+export function loadVisits(kind: VisitKind, venue_key?: string) {
+  check(visitKinds.includes(kind), 'request');
+  check(venue_key === undefined || visitKey(kind, venue_key), 'request');
+  return load(
+    'visits_sheet',
+    venue_key ? { kind, venue_key } : { kind },
+    (raw, claims) => visits(raw, kind, venue_key ?? null, claims),
   );
 }

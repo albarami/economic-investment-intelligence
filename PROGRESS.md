@@ -78786,3 +78786,126 @@ Three faults were planted against the two edits. A key taken out of the shared l
 **Not claimed.** No task finished, no gate and no release. No value of the simulated world changes. The world build stays shut. OI-606 stays open.
 
 **Not run when this was written.** The three page audits in a real browser on the new runs, which the hosted checks do; the hosted checks and the whole test on the head that holds this entry.
+
+## Release sixteen, first request: the join (2027-01-01)
+
+Base: `1103af5f05a2`, the head of request 566 (train twenty-two of slice four). Lead 1 joined it; Claude (Anthropic) is the maker of the join. The pieces were joined before, on 30 and 31 December, and stand here with the server and page of release fifteen beneath them. The card of visits comes in a second request that changes no file under `custodian/`.
+
+The third column names the last read of each piece and the maker of the reader, not of the builder. The early commits were read under their older numbers. Three reads confirm that the numbers changed and the lines did not: S3L2-SIXTEENJOINRD.rv1 (Moonshot AI), S4L3-SIXTEENMOVERD.rv1 and S4L3-SIXTEENREADRD.rv1 (both OpenAI), all APPROVED.
+
+| Commits here | What | Last read, APPROVED |
+|---|---|---|
+| `d1b3dfb5`, `875418315e48`, `99011d4d` | the service areas of the health centres name their own dataset (S2-T19) | S3L2-HEALTHAREARD.rv3 (Google) |
+| `4ab4ca83` | the held references name their records without the word of a file link (S2-T19) | S3L1-R16LINKNAMERD.rv1 (Google) |
+| `0caa1c06` | two texts of the source link, two of the guide and three labels in formal wording (S3-T39) | S3L2-TABWORDSRD.rv2 (Moonshot AI) |
+| `e1619fa7`, `b531fced`, `2429f292` | the cards of riders of public transport and of sizes of workplaces, with the publisher's names (S3-T38, S6-T03, S7-T07) | S3L2-PAGEFIGURESRD.rv3 (Moonshot AI); S3L2-PAGETESTSRD.rv1 (OpenAI) |
+| `23f59ba8`, `92c45c9b`, `f7c2fa69` | the search by building numbers no longer waits for an outside map (S3-T31) | S3L2-SEARCHSWITCHRD.rv3 (Moonshot AI) |
+| `74d84ffa`, `1ba4f9d3`, `0b87c73e` | two compared places, tests only (S3-T31, S3-T33) | S3L2-COMPAREPAIRRD.rv2 (Moonshot AI) |
+| `651919b7`, `696c07c4` | monthly asking rents are read strictly (S6-T40, box 9 in part) | S3L2-RENTMEDIANSRD.rv2 (OpenAI) |
+| `58471be0`, `37b36123` | an Arabic district name comes with its numbers (S3-T12) | S3L2-LANDNUMBERSRD.rv2 (Moonshot AI) |
+| `77dd51fc`, `decaf20c` | a visit that never came back makes room for a new one (S3-T46) | S3L2-VISITSBACKRD.rv1, S3L2-VISITSBACKMORERD.rv2 (OpenAI) |
+| `ae642444` | the health warnings of the service reach a bounded file (S3-T28, OPS-39) | S3L2-HEALTHLINERD.rv1 (Moonshot AI) |
+| `bbb37efb`, `206a4180`, `d1beeb96` | each naming slot of a pressed place holds its own figure (S3-T40) | S3L2-NAMEDFACTRD.rv4 (Google) |
+| `4005f579`, `96bf788f`, `2e37629b` | both ends of a published range of guide prices, server (S3-T40) | S3L2-RANGEPOINTRD.rv3 (OpenAI); S3L2-RANGEGROUNDRD.rv1 (Moonshot AI) |
+| `db3d9275`, `c85e1e26` | the same range and the growth of a zone on the card | S3L2-RANGEZONERD.rv3 (Moonshot AI) |
+| `2104cf8b`, `916609c7`, `4d15f44b` | the words over the guide prices are checked apart from their maker (S3-T40) | S3L2-PRICEAPARTRDC.rv2 (Google) |
+| `996a9d6a`, `94764fe2`, `6050eae1` | choose a place by its name while typing (S3-T31, S3-T39) | S3L2-CHOOSENAMERD.rv2 (Moonshot AI) |
+| `15d3641a`, `32b7ccdb` | the search field stays in view over the keyboard of a phone (S3-T31, S3-T35) | S3L1-PHONEPRESSRD.rv1 (OpenAI) |
+| `cc702e9f` | the opening audit runs in four launches (S3-T10) | S3L2-AUDITFOURRD.rv1 (Moonshot AI) |
+| `f3feed79` | one test case in a file of its own (S3-T40) | S3L3-HERESPLITRD.rv4 (Google) |
+| `cbd009f2`, `bfb6c418`, `2722e6c4` | recorded answers and the two cards on the page of release fifteen | S3L1-FORCED16KRD.rv2 (Moonshot AI) |
+| `def216c4`, `f91ef65c`, `2b066278`, `ed32f57d`, `4bbb88ba` | one new receipt for the census night, for release sixteen alone (S3-T28, decision 0321) | S3L1-CENSUSKEYRD.rv1 (OpenAI) |
+| `35dd777c`, `8672c060` | a municipality is found by its short name (S3-T39, decision 0316) | S3L3-DOHASEARCHRD.rv2 (OpenAI) |
+| `8b161292`, `aa3bb2c5` | a key for the plain map layers on the phone (S3-T39, S3-T40) | S3L3-PAGEFOURRD.rv1 (Moonshot AI) |
+| `3e3ab4cc`, `2fc3f6d2`, `964828a3` | the start check and the mount read all table files on one reader (S3-T28) | S3L3-ONEREADERRD.rv4 (Google) |
+| `793348e3` | the recorded card answers follow the words of the server on main | S4L2-THREECARDSRD.rv2 (Google) |
+| `6f978e4e`, `6d44c703`, `294648d9` and the commit after this table's first form | the age cards say since when the source repeats its count (S3-T39) | S4L2-AGEREMARKRD.rv3 (OpenAI), on `742c9ac79c95` |
+
+**Not read by another maker when this was written.** The first group goes to a read of its own, the others to the read of the join:
+
+- `c45b4d14`, `2f30e352`, `6907c0dd`, `f14ffb7b`: small and short windows, the guide's missing and done marks, and the link to the publisher's own page with decision 0304. Their builder's maker is OpenAI. Their read was planned on 30 December and never came back; I found this while writing this table, on 1 January. S3L2-SIXTEENJOINRD.rv1 saw only how `f14ffb7b` was joined. A read by a maker other than OpenAI and Anthropic comes before the merge.
+- `48cbd05f`, `457f82ef`: two small corrections after a read, the table of publisher pages and a list of test names.
+- `cd876d11`, the commit that refuses an empty or a repeated declared key (OI-593), with its test file.
+- `d1d5baa6`, `96ecbeaa`, `6a08530b`, the sentence on the joined view in decision 0321 item 5, and this record: made for the join.
+
+**The remark of the age cards.** S4L2-AGEREMARKRD.rv1 and rv2 (OpenAI) were both REJECTED, and both findings were right. The first: the remark stood before any source had come, and its words said more than equal figures prove. The second: a share alone, with every count unreachable, showed no remark. Two repairs of the second were made at the same time, one here (`294648d9`) and one in lane two. The one of lane two was read and APPROVED, so its lines stand here now in place of mine; only the pinned sum of the recorded answers is the one of the join, because those answers carry the field of decision 0304. 119 passed. With the shares taken out again exactly the new case is red, in both languages. Its one Arabic sentence waits for a signature and is shown as pending until then.
+
+**The publisher pages, decision 0304 item 6.** On 1 January lead 1 opened each of the 279 different addresses once. 274 came back as a page. Three, of figshare, the Humanitarian Data Exchange and NASA, answered 202 with an empty page to a program; that a browser shows them is not proven here. One, the ministry's list of awarded tenders, sends an incomplete certificate chain; with the missing public certificate added it came back as a page. One, `places_fsq`, is a listing of files and no page to read: it leaves the table, with its reason in the test's list of exceptions. 278 addresses remain.
+
+**The registry.** Against the commit of the assembly on hand, `3910cbf343c9`, 907 sources are common. In a field that a receipt carries exactly one differs, `census_hh_type_2020` in `release_tables`, as decision 0321 says. One note differs that no receipt carries, and one source is new without a receipt of its own. This is repeated on the exact merge commit before anything is written.
+
+**The key check, a fault of mine on the way.** Its first form took the checker's own module into the release build. A guard refused it, 38 cases red: that import runs code that a writer of the release may not run. The guard is unchanged; the check now takes the keys from the catalogue.
+
+**Runs on this machine.** On the head with the key check: every custodian test file that builds a release, in three parts: 505, 822 and 1,041 passed. The guard of the write places: 336 passed. The new test file: 98 passed. On `294648d9`: the two test files of the cards, 213 passed. On the head before: the test files under `custodian/tests` that the join changes, 1,287 passed; product, in two groups, 892 and 760 passed; core 136 passed. ruff, the formatter, mypy, the document check, the tree check, and for the page types, lint, format and build: exit 0.
+
+**No box is ticked.** The boxes of release sixteen are ticked after the looks at the installed release.
+
+**Not claimed.** No release, no gate, no finished task. The data of release sixteen are not assembled; that needs merged code.
+
+**Not run when this was written.** The whole test and the hosted checks on the head that holds this entry.
+
+### After the read of the join (2027-01-01)
+
+**Three reads of the page commits, on `ca419800`:** S3L1-PAGESMALLRD.rv1, S3L1-PAGEGUIDERD.rv1 and S3L1-PAGESOURCERD.rv1 (Google), all APPROVED. They cover `c45b4d14`, `2f30e352`, `6907c0dd`, `f14ffb7b`, `48cbd05f` and `457f82ef`, which stood above as not read.
+
+**The read of the join, S3L1-JOINSIXTEENRD.rv2 (OpenAI): REJECTED.** Two findings, both in the new key check: it left two tables out by name, so a new faulty row in them passed; and it returned without a word when a table lacked one of its key columns. Everything else of the join passed.
+
+**Two findings of a visitor, `d937d800f768`:** S3L1-LINKBARRD.rv1 (OpenAI), APPROVED. Its remark: for one case, the absent row, the first valid red run came after the code was written. That red run was made on the code before the repair at 01:04 and fails at `web/tests/component/sheets.test.tsx`, lines 285 to 287.
+
+**Repaired in the commit that holds this entry:** no table is left out, a missing key column is refused, and exactly the reviewed rows of two tables pass. The figures and the comparison with the release before stand in OI-593. Three faults planted in the new check: a table skipped by name, 22 cases red; a silent return without a key column, 93 red; the number compared without the values, 5 red; restored, 210 passed.
+
+**What the stricter check asked of the tests.** Many invented tables had no key columns. They now carry them. The tests of the draft's form (`test_release_spec_draft.py`) draw columns that belong to no table; there the check is switched off, and it has its own tests at both places of the build.
+
+**Two faults of the join that the wider run found; neither comes from the key check.**
+
+- Two invented titles lacked their marker, `INVENTED-`; `test_public_cards_fixture.py` found it. With the marker the invented release has other bytes and another number, so the recorded answers made from it changed (`product/tests/release_answer_bytes.py`, two sums in `test_source_pages.py`). Shown before they were written: with the old number and the old fact number put back, both answers equal the old ones byte for byte; the two sums return with the old titles, and the two answers differ in nothing but these numbers.
+- The browser test `web/tests/audit/mounted-release.mjs` had not followed decision 0304 (`f14ffb7b`): it did not load the check of the publisher's page and read the row with the reader of the other routes. It now reads it as the page does. Its refusal of an unknown field stays.
+
+**Runs on this machine, on the files of this commit:** the 54 custodian test files that build a release or import its helpers: 5,163 passed (804, 295, 1,984 and 2,080). The 30 product test files that import the invented release: 1,449 passed, 1 skipped, 13 failed; eight of the 13 while the titles were being changed under the run, five in the browser test. After both repairs those two files again, with `test_source_pages.py`, `test_store_not_on_the_loop.py`, `test_sheet_answers.py` and `test_answers_in_a_thread.py`: 118 passed, none failed. Of the scripts tests, three files that hold the invented release: 70 passed. ruff, the formatter and mypy: exit 0. After the change of the two titles, the custodian files that use that invented release and the whole folder of conformance tests ran once more: 3,357 passed, none failed. The complete test runs on the merge result.
+
+### After the read of the head (2027-01-01)
+
+**The read of the head, S3L1-HEADSIXTEENRD.rv1 (OpenAI), on `9ae3dc756600`: REJECTED.** Two blocking findings, both in the card of visits.
+
+- The card named its two sources by invented words. The release carries the registered keys `visits_phcc/phcc-patient-visits-by-health-center-and-region` and `visits_museum/visitors-of-museums-and-exhibition-by-month-and-museum`, so no real visit figure would have been shown.
+- A museum without one whole year was refused, although the server answers it.
+
+**Repaired in the commit that holds this entry.** The server and the page know the registered keys. An empty year is accepted for a museum without a whole year, and its months are shown with their gaps. Also repaired, from the remarks of the same read: the common year opens its source; a venue is asked for only when the list of its own kind holds its key, of at most 64 characters; the name comes from that row of the list, and digits in a name stand in a reference chip; the key check makes a digest of faulty rows only for the two tables that have reviewed rows, so a repeated key beside a geometry is named as a repeated key; the tests switch the key check off only for invented forms without keys, and each planted fault names its exact refusal.
+
+**Measured on the real release fifteen, read only.** Before the repair: no figure, and all 64 venues withheld. After it: 34 figures of health centres and 10 of museums, year 2024, and all 64 venues open (35 and 29). One health centre and 19 museums have no published figure for that year and say so. The page's own reader accepts all 66 answers with their 1,028 source chains. No venue of that release lacks a whole year, so this case is proved on invented data only.
+
+**Recorded answers.** 15 cases before, 17 now: two added. In five cases only the source key changed, in all others nothing. The invented release now carries the registered keys and has another number. The bytes of four answers in `test_source_pages.py` and `release_answer_bytes.py` follow it: with the old release, area and fact numbers put back they equal the old ones byte for byte, compared before they were written.
+
+**Planted faults, one at a time, each file restored and compared.** Digest of every faulty row: 1 red, `test_a_repeated_key_beside_geometry_is_named_as_a_repeated_key`. Of the 263 cases of the two page test files: source known by its first word, 13 red; no bound of length, 1; no empty year, 11; venue read without the list, 2; year without its row, 4; digits as plain text, 5; label of years kept, 2; empty list without names, 2.
+
+**Two corrections of the entry above.**
+
+- "Everything else of the join passed" is wrong. S3L1-JOINSIXTEENRD.rv2 also carried a remark that did not block: earlier reads and local runs were reported without their returns and logs, and the planted fault of the age remark was reported without its failing assertion and line.
+- The reader was told of four failures in the browser test. They were five, all in `test_mounted_browser.py`: `test_visible_layer_credits[series]`, `test_residential_sales_credit[dated]` and `[pending]`, `test_annual_sales_credit` and `test_built_browser_uses_mounted_http`. The entry above says five and is right.
+
+**Runs on this machine, on the files of this commit.** Each group below is every test file that reaches the changed files. Product: 3,959 tests ran and 1 was skipped; 3,950 passed and 9 failed, 8 in `test_release_off_the_loop.py` and `test_layer_and_point_bytes` in `test_source_pages.py`. All nine compare the recorded bytes of the former invented release. After the recorded bytes were replaced as told above, these two files and two more that use the same bytes ran again: 100 passed. Custodian: 679 passed in the two changed test files and 2,197 in 35 further files. Scripts: 181 tests of 16 unittest files, 218 of the pytest files and 258 of the three with live and end-to-end forms, all passed. Page: 302 passed in three component files, 32 in the browser test of the card in both languages; type check, lint, formatting and the build are clean. `ruff` and `mypy` (1,038 files) are clean.
+
+**Left for after the opening, when they become open rows:** the long function of the visits card and the long test beside it; the helpers that `visits.spec.ts` and `riders-sizes.spec.ts` both hold. **Not run on this commit:** the complete test and the hosted checks. They run on the merge result.
+
+### After the guard parts on the merge result (2027-01-01)
+
+**The three guard parts on `b3c9e69ef9c8`, seed 2248850463:** part 1, 1,762 passed and 2 failed; part 2, 1,448 passed and 1 failed; part 3, 1,847 passed and 2 failed. All five failures come from changes of this release. The three parts had not run whole on any earlier head of this release; the entries above name the single guard files that had.
+
+**Five tests, four causes, all repaired in the commit that holds this entry. No guard is loosened.**
+
+- `test_real_tree_static_passes` and `test_real_tree_forbids_gateway_in_core`: the test `product/tests/test_point_here_http.py` imported custodian code by itself. It now takes the writer from the shared invented release, `scripts/tests/public_release_fixture.py`, as the other product tests do. The boundary check is unchanged.
+- `test_T9_tracked_senders_have_closed_reasons`: `scripts/tests/test_health_lines.py` ends its own child and stood on no list. It has its line in the closed list of senders, with one of the existing reasons.
+- `test_all_new_tests_run_with_both_store_drivers_denied`: since the start check reads all table files on one reader, a unit test with invented tables reached the real store driver. Opening and closing that reader is now one named function of the start check, `table_reader`; the unit tests put an empty one in its place, and the driver stays denied. What the start check reads and compares is unchanged.
+- `test_unit_lists_match_reviewed_pins`: the two unit words `patientVisits` and `visitors` of the card of visits stood in both languages and not on the reviewed list. Exactly these two names join it. The comparison stays an equality. The checks after it in the same test, which had not run on that head, pass.
+
+**Runs on the repaired text, before the commit.** The type check is clean in 1,038 files, and ruff is clean in 736 files. The direct checks and every test file that touches the changed code:
+
+| Files | Result |
+|---|---|
+| `product/tests/test_point_here_http.py` | 243 passed |
+| the two start-check files of the release readers, the health lines and the list of senders | 68 passed, 270 subtests |
+| the ten files of the release load of S3-T28 and the two import-boundary files | 232 passed, 720 subtests |
+| six product files of the start and the mounted stores | 226 passed |
+| `scripts/tests/test_fact_unit_parity.py`, whole | 3 passed |
+
+**Not run when this was written.** The complete test and the hosted checks on the head that holds this entry.

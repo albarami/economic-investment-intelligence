@@ -321,7 +321,7 @@ function serve() {
         sourceIds: [file(month)],
         inputClasses: ['public'],
       },
-      sources: [source(month)],
+      sources: [{ ...source(month), publisherPage: null }],
       binding: { metricKey, presentation: 'ordinary', qualifiers: {} },
     });
   });

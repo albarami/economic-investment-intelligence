@@ -7,6 +7,22 @@ import { matchQuestion } from '../../src/journeys/question-match';
 
 const cards = [
   {
+    key: 'transit_users',
+    tool: 'transit_sheet',
+    topic: 'opening.transport',
+    from: 'planned_rail',
+    en: ['bus passengers', 'public transport users', 'metro ridership'],
+    ar: ['ركاب الترام', 'مستخدمي النقل العام', 'ركاب الحافلات'],
+  },
+  {
+    key: 'activity_profile',
+    tool: 'business_size_sheet',
+    topic: 'opening.hotels',
+    from: 'national_pay',
+    en: ['large is the market', 'spread by size'],
+    ar: ['حجم سوق', 'ملف سوق'],
+  },
+  {
     key: 'licences_issued_cancelled',
     tool: 'licence_changes',
     topic: 'opening.shop',
@@ -42,7 +58,31 @@ const cards = [
     ],
     ar: ['الأجر حسب المهنة', 'متوسط الأجر الشهري', 'الأجور حسب المهنة'],
   },
+  {
+    key: 'venue_visits',
+    tool: 'visits_sheet',
+    topic: 'opening.healthcare',
+    from: 'health_cover',
+    en: ['museum visits', 'visits of health centres', 'museum'],
+    ar: ['زيارات المتاحف', 'زيارات المراكز الصحية', 'متحف'],
+  },
 ];
+
+it('T8 offers published visits in healthcare and hotels', () => {
+  expect(
+    groups
+      .filter(([, keys]) => keys.some((k) => k === 'venue_visits'))
+      .map(([topic]) => topic),
+  ).toEqual(['opening.hotels', 'opening.healthcare']);
+});
+
+it('T8 offers establishment sizes only in relevant topics', () => {
+  expect(
+    groups
+      .filter(([, keys]) => keys.some((k) => k === 'activity_profile'))
+      .map(([topic]) => topic),
+  ).toEqual(['opening.hotels', 'opening.market', 'opening.client']);
+});
 
 it.each(cards)(
   'T1 offers $key by topic, words and follow-up',
@@ -92,6 +132,7 @@ it('T1 keeps the other subjects and whole words when a phrase gains a prefix or 
   }
   for (const card of cards) {
     const row = list.questions.find((q) => q.question_key === card.key)!;
+    expect(row, card.key).toBeDefined();
     for (const phrase of new Set([
       ...card.en,
       ...card.ar,

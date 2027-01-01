@@ -6,11 +6,11 @@ function expectCreditText(actual, expected, sourceId, field) {
   assert.equal(actual, expected, `${sourceId}.${field}`);
 }
 
-function expectClosedCredit(sourceRow, wire) {
+function expectClosedCredit(readSource, wire) {
   const label = `${wire.sourceId}.extraCredit`;
-  assert.deepEqual({ ...sourceRow(wire) }, wire, `${label} valid source`);
+  assert.deepEqual({ ...readSource(wire) }, wire, `${label} valid source`);
   assert.throws(
-    () => sourceRow({ ...wire, extraCredit: 'INVENTED' }),
+    () => readSource({ ...wire, extraCredit: 'INVENTED' }),
     { name: 'Error', message: 'chain_refused' },
     `${label} chain_refused`,
   );
@@ -947,11 +947,18 @@ async function checkProjection(wire) {
   const least = await load('facts/least-real.ts', {});
   const registry = await load('facts/registry.ts', { './least-real': least });
   const edition = await load('api/edition.ts', {});
-  const { sourceRow } = await load('api/release.ts', {
+  // Only its check of a publisher's page is used here; that needs no import.
+  const mapCredits = await load('stage/map-credits.ts', {
+    '../facts/formatters': {},
+    '../i18n': {},
+    './layers/checks': {},
+  });
+  const { lineageSource } = await load('api/release.ts', {
     '../facts/registry': registry,
+    '../stage/map-credits': mapCredits,
     './edition': edition,
   });
-  expectClosedCredit(sourceRow, wire);
+  expectClosedCredit(lineageSource, wire);
 }
 
 function armExtraCredit(page, wire) {

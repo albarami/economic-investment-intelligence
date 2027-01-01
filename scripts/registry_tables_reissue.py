@@ -36,10 +36,13 @@ TABLES_KEYS = {
     "places_ovt/part-00014": "release_tables",
     "bnd_geob": "release_tables",
     "bnd_hdx": "release_tables",
+    "census_hh_type_2020": "release_tables",
     "sec_hr_comp_occ": "columns",
     "util_water": "columns",
     "hotel_segment": "columns",
 }
+CENSUS_KEY = "census_hh_type_2020"
+CENSUS_TABLES = ["pub_census_night_people"]
 CHECK_KEYS = TABLES_KEYS.keys() | {"bldg_ovt", "places_fsq/copy"}
 
 
@@ -86,6 +89,11 @@ def _prepare(cache: Path, entry: Entry, identity: str) -> Reissue | str:
             return f"refused:columns_unproved:{failure.check}:{column}"
         value = [{"name": name, "type": kind} for name, kind in entry.columns]
     else:
+        if entry.key == CENSUS_KEY and (
+            held.sidecar.get("release_tables") != []
+            or list(entry.release_tables) != CENSUS_TABLES
+        ):
+            return "refused:release_tables"
         value = list(entry.release_tables)
     side = dict(held.sidecar, **{reason: value})
     if reason := receipt_disagreement(entry, side, observed_periods=periods):

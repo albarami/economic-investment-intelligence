@@ -72,7 +72,6 @@
     "atlas.later.residents_per_place": "The page cannot yet show residents per listed place. That comparison needs matching boundaries for both counts.",
     "atlas.later.licences": "The active licence count covers cafés, restaurants, hypermarkets and medical equipment in the listed municipalities. Change the activity or municipality to see a covered group.",
     "atlas.later.licence_density": "We have counts of active licences and municipal populations. A later update can compare licences per resident, with a date for each count.",
-    "atlas.later.activity_profile": "We have counts of establishments and employees by activity and size for a later update. They describe the businesses in a market without measuring demand.",
     "atlas.later.setup_steps": "We have the investment agency’s pages on company setup and incentives for a later update. Requirements for a particular activity still need checking.",
     "atlas.later.national_pay": "Average monthly pay by occupation covers all of Qatar.",
     "atlas.later.citizens_by_sector": "We have national figures for economically active Qataris and non-Qataris by occupation and activity for a later update. These figures describe the labour force.",
@@ -97,7 +96,7 @@
     "atlas.later.utility_capacity": "We know of no published source for spare grid capacity at a proposed connection. The map shows how electricity use has changed across the zone.",
     "atlas.later.household_purchases": "Household purchases have yet to be linked to this page. We have household counts by zone for a later update. Those counts cannot show what families bought.",
     "atlas.later.company_revenue": "A company’s turnover would need a published report for that business. This page gives no estimate for a named competitor.",
-    "atlas.later.health_cover": "We have annual visits by health centre for a later update. Visit counts cannot tell us how many people have health insurance.",
+    "atlas.later.health_cover": "Visit counts cannot tell us how many people have health insurance.",
     "atlas.later.hiring": "We have figures on Qatari jobseekers by education for a later update. A count of open positions by occupation needs separate vacancy records.",
     "atlas.later.plots_for_sale": "Current offers of land for sale are unavailable. A guide price alone cannot establish whether a plot is on the market.",
     "atlas.later.activity_fit": "There is no assessment yet of which activities suit this site. Nearby listings alone cannot establish permitted uses.",
@@ -185,7 +184,7 @@
     "atlas.question.growth_signals": "What signs of growth can I check near a proposed site?",
     "atlas.question.residents_per_place": "Which districts have more residents per pharmacy?",
     "atlas.question.licence_density": "Which areas have more café licences per resident?",
-    "atlas.question.activity_profile": "How large is the market in Qatar for my line of business?",
+    "atlas.question.activity_profile": "How many establishments and employees are there in my line of business in Qatar?",
     "atlas.question.setup_steps": "What steps would I need to open a company in Qatar?",
     "atlas.question.national_pay": "How does average pay in Qatar vary by occupation group?",
     "atlas.question.citizens_by_sector": "How does the Qatari share of jobs vary by role and sector?",
@@ -219,6 +218,7 @@
     "atlas.scope": "Place search covers names on this map.",
     "atlas.question.licences_issued_cancelled": "How many licences were issued or cancelled in my sector?",
     "atlas.later.licences_issued_cancelled": "Choose a trade for the figures on licences issued and cancelled. The publisher marks the record of issues as incomplete.",
+    "atlas.moreNames": "More names match. Type more letters to narrow the list.",
     "atlas.whichPlace": "Which place do you mean?",
     "atlas.confirmPlace": "Did you mean this?",
     "atlas.guide.absent": "Commercial prices are unavailable here. Choose another use to see its guide prices.",
@@ -252,6 +252,8 @@
     "atlas.compare.residents": "Compare district populations",
     "atlas.compare.hotels": "Compare hotel listings by district",
     "atlas.legend.more": "Method and table",
-    "atlas.siteStep": "Choose a site on the map or by name"
+    "atlas.siteStep": "Choose a site on the map or by name",
+    "atlas.question.transit_users": "How many users do Qatar’s buses, metro and tram record each month?",
+    "atlas.question.venue_visits": "How many visits do museums and health centres in Qatar record?"
   }
 }

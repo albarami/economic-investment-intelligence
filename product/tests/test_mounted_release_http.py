@@ -4,6 +4,7 @@ import json
 from decimal import Decimal
 from pathlib import Path
 
+import duckdb
 import pytest
 from product.tests.public_http_support import Client
 from public_release_fixture import build_fixture
@@ -31,12 +32,16 @@ def loaded(tmp_path_factory):
 
 def load_cards(folder, identity):
     checked = check_release(folder)
-    rows = {
-        entry["name"]: _parquet_rows(
-            folder / entry["file"], checked.schemas[entry["name"]]
-        )
-        for entry in checked.document["tables"]
-    }
+    reader = duckdb.connect()
+    try:
+        rows = {
+            entry["name"]: _parquet_rows(
+                folder / entry["file"], checked.schemas[entry["name"]], reader
+            )
+            for entry in checked.document["tables"]
+        }
+    finally:
+        reader.close()
     rows["release_manifest"] = manifest_rows(checked.document)
     connection = _RecordingPostgres(rows, names=tuple(rows), columns=checked.schemas)
     assert (
@@ -262,6 +267,9 @@ def test_mounted_range_opens_each_bound(unasked, monkeypatch, extra_use):
 
 @pytest.mark.parametrize("key", PUBLIC_LAYER_KEYS)
 def test_emitted_fact_chain_comes_from_loaded_rows(mounted, key):
+    pages = json.loads(
+        Path("product/src/eii_product/api/source_pages.json").read_text()
+    )
     client, store, rows = mounted
     body = client.get("/api/layers/" + key).json()
     assert body["facts"]
@@ -297,6 +305,7 @@ def test_emitted_fact_chain_comes_from_loaded_rows(mounted, key):
                 termsReadOn=original["terms_read_on"],
                 retrievalDate=str(original["retrieved_on"]),
                 sha256=original["sha256"],
+                publisherPage=pages.get(source["sourceId"].split("/")[0]),
             )
         assert chain["binding"]["metricKey"]
         assert "value" not in chain["binding"]
@@ -755,6 +764,7 @@ BUSY_CHAIN_KEYS = {
     "/sources[]/termsReadOn",
     "/sources[]/retrievalDate",
     "/sources[]/sha256",
+    "/sources[]/publisherPage",
     "/binding",
     "/binding/metricKey",
     "/binding/presentation",
@@ -1235,7 +1245,10 @@ def test_price_ground_stores(loaded, mounted):
         assert all(r[-2] and r[-1] == "meets" for r in result.rows)
 
 
-@pytest.mark.parametrize("missing", ["geometry", "outline_meets_district"])
+@pytest.mark.parametrize(
+    "missing",
+    ["geometry", "outline_meets_district", "guide_price_low", "guide_price_high"],
+)
 def test_old_price_ground_refused(tmp_path, missing):
     from dataclasses import replace
 
@@ -1255,6 +1268,38 @@ def test_old_price_ground_refused(tmp_path, missing):
             for t in tables
         )
 
-    build_fixture(tmp_path, cards=True, change=old)
+    # A release of singles can omit a bound without dropping half a range.
+    build_fixture(tmp_path, cards=not missing.startswith("guide_price_"), change=old)
+    with pytest.raises(ReleaseRefusal, match=r"^release_incomplete$"):
+        check_release(tmp_path)
+
+
+@pytest.mark.parametrize("bound", ["guide_price_low", "guide_price_high"])
+@pytest.mark.parametrize(
+    "change",
+    [{"logical_type": "decimal(12,4)"}, {"nullable": False}],
+    ids=["type", "required"],
+)
+def test_altered_price_bound_refused(tmp_path, bound, change):
+    from dataclasses import replace
+
+    from eii_product.store.release_check import ReleaseRefusal
+
+    def altered(tables):
+        # Use the intact range so even a required bound has a value.
+        return tuple(
+            replace(
+                t,
+                columns=tuple(
+                    replace(c, **change) if c.name == bound else c for c in t.columns
+                ),
+                rows=tuple(r for r in t.rows if r["guide_price"] is None),
+            )
+            if t.name == "pub_land_price"
+            else t
+            for t in tables
+        )
+
+    build_fixture(tmp_path, cards=True, change=altered)
     with pytest.raises(ReleaseRefusal, match=r"^release_incomplete$"):
         check_release(tmp_path)

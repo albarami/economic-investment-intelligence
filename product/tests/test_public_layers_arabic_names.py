@@ -254,7 +254,9 @@ def test_any_published_text_is_carried_whole_or_not_at_all(service, key, publish
         assert feature["name_segments"] == [
             {"kind": "plain", "text": "INVENTED-Dahlia"}
         ]
-        if visible and _may_be_shown(published):
+        # A raised two is a numeral that no reference can carry.
+        lone = any(c.isdigit() and not c.isdecimal() for c in published)
+        if visible and not lone and _may_be_shown(published):
             # Never corrected: the segments hold the text as the row holds it.
             assert feature.get("name_ar") == segments(published, "fea-" + "d" * 16)
             # A name that is carried is never one the page would call blank.

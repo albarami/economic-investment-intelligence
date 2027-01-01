@@ -372,6 +372,8 @@
     "opening.fontsUnavailable": "The interface fonts are unavailable. Reload when the local assets are ready.",
     "layers.select": "Map layer",
     "layers.key.zoomIn": "Zoom in to see them separately.",
+    "layers.key.property_prices": "Shading marks districts with sales records. It shows neither rank nor sales amount.",
+    "layers.key.construction_pipeline": "Shading marks municipalities with permit records. It shows neither rank nor permit count.",
     "layers.sources.more": "More source lines",
     "layers.unavailable": "This map layer is unavailable.",
     "story.activityLabel": "Activity",
@@ -401,7 +403,8 @@
     "credits.wsf3d.publisher": ", German Aerospace Center (DLR), CC BY ",
     "credits.wsf3d.copyright": " Copyright DLR, edition released in ",
     "credits.wsf3d.yearBasis": "The year in this credit is the year in which the publisher released this edition. The publisher names no year of production.",
-    "credits.landingPage": "Landing page",
+    "credits.landingPage": "Publisher’s page for this data",
+    "credits.newTab": "Opens in a new tab",
     "credits.heights.refused": "Fallback building heights are not drawn: their credit is missing.",
     "buildings.estimates": "Heights are estimates.",
     "buildings.shadowEstimated": "Shadows are drawn from estimated heights.",
@@ -523,6 +526,12 @@
     "pick.method.saleLayer": "We take the median of recorded sale prices for each district, period and property group.",
     "drawer.termsDate": "Terms date",
     "unit.qar_per_month": "QAR per month",
-    "unit.paidWorkers": "paid workers"
+    "unit.paidWorkers": "paid workers",
+    "unit.users": "users",
+    "unit.establishments": "establishments",
+    "unit.employees": "employees",
+    "unit.employeesPerSite": "employees per establishment",
+    "unit.patientVisits": "patient visits",
+    "unit.visitors": "visitors"
   }
 }

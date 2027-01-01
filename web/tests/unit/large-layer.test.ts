@@ -23,7 +23,7 @@ function reply(fact: Fact, metricKey: string) {
       lineageId: fact.lineage_ref,
       releaseId: fact.release_id,
     }),
-    sources: [source],
+    sources: [{ ...source, publisherPage: null }],
     binding: { metricKey, presentation: 'ordinary', qualifiers: {} },
   };
 }
@@ -145,7 +145,7 @@ for (const key of Object.keys(responses) as (keyof typeof responses)[]) {
         releaseId,
       }),
     );
-    const sources = [makeSource()];
+    const sources = [{ ...makeSource(), publisherPage: null }];
     expect(await fixture(key)).toStrictEqual({
       payload,
       input: {
@@ -448,7 +448,10 @@ it.each(['lineage', 'source'] as const)(
     layer.features.pop();
     const next = chains.get(facts[1]!.fact_id)!;
     if (kind === 'lineage') next.lineage.method = 'INVENTED-other';
-    else next.sources = [makeSource({ publisher: 'INVENTED-other' })];
+    else
+      next.sources = [
+        { ...makeSource({ publisher: 'INVENTED-other' }), publisherPage: null },
+      ];
     serve(body, chains);
     await expect(loadPublicLayer('public_places')).rejects.toThrow(
       /^chain_refused$/,

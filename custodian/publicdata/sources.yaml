@@ -25986,7 +25986,8 @@ sources:
     skip_reason: ''
     extension: json
     layer: 1
-    basis_note: 'B2: also Vector/PHCC_CATCHMENT_2026_Q/MapServer layer 1; per-layer declarations in gis_layer_fields.yaml.'
+    basis_note: 'B2: also Vector/PHCC_CATCHMENT_2026_Q/MapServer layer 1; per-layer declarations in gis_layer_fields.yaml.
+      That layer is the source gis_phcc_areas; it is held in this body.'
   - key: gis_poi_comm
     refetch: {value: none, reason: frequency_unconfirmed}
     source_id: gis_poi_comm
@@ -28437,6 +28438,53 @@ sources:
     period_field: "sit=row;form=year_text;field=year"
     basis_note: "Period rule year_text: every exported year value is four-digit text (S2-T08 part B source review, mismatch 2; custodian/publicdata/review/s2_t08_source_review.yaml)."
 # END S2-T19 sources
+# The service areas of the health centres: a row of its own, outside the S2-T19 block,
+# held in the body of gis_phcc (HELD_LAYERS in fetch/registry.py).
+  - key: gis_phcc_areas
+    refetch: {value: none, reason: frequency_unconfirmed}
+    source_id: gis_phcc_areas
+    slug: ''
+    kind: paged_layer
+    title_en: PHCC_CATCHMENT_2026_Q
+    publisher: national GIS centre
+    licence_id: "not_stated"
+    licence_basis: owner_decision
+    decision_record: '0026'
+    fetch_host: services.gisqatar.org.qa
+    url: https://services.gisqatar.org.qa/server/rest/services/Vector/PHCC_CATCHMENT_2026_Q/MapServer
+    terms_url: https://www.gisqatar.org.qa/ar/home
+    terms_words: © جميع الحقوق محفوظة 2024 @ CGIS Qatar
+    terms_read_on: '2026-11-27'
+    landing_url: https://services.gisqatar.org.qa/server/rest/services/Vector/PHCC_CATCHMENT_2026_Q/MapServer
+    nightly_live_fetch: true
+    public_splits: []
+    commit_allowed: false
+    release_tables:
+    - pub_health_centre
+    caveat_keys: []
+    columns:
+    - name: HC_CODE
+      type: string
+    - name: ENAME
+      type: string
+    - name: ANAME
+      type: string
+    - name: NAME
+      type: string
+    - name: HC_REGION
+      type: integer
+    - name: REGION_NAM
+      type: string
+    - name: DIST_KEY
+      type: integer
+    - name: SHAPE
+      type: object
+    reconciliation: none
+    skip_reason: held_with_gis_phcc
+    extension: json
+    layer: 1
+    basis_note: 'Never fetched by itself: its one layer is read with gis_phcc and held in that body, whose receipt
+      covers it (HELD_LAYERS in fetch/registry.py); per-layer declarations in gis_layer_fields.yaml under gis_phcc.'
   - key: gis_municipalities
     refetch: {value: none, reason: frequency_unconfirmed}
     source_id: gis_municipalities

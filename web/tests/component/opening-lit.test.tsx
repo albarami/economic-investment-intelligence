@@ -177,8 +177,8 @@ function clearMap(root: ParentNode) {
     text('en', 'stage.attribution'),
   );
   expect(root.querySelector('[data-missing-layer]')).toBeNull();
-  expect(screen.queryAllByRole('searchbox')).toHaveLength(1);
-  expect(screen.getByRole('searchbox')).toHaveProperty('value', '');
+  expect(screen.queryAllByRole('combobox')).toHaveLength(1);
+  expect(screen.getByRole('combobox')).toHaveProperty('value', '');
   expect(root.querySelectorAll('[data-question]')).toHaveLength(3);
   expect(
     root.querySelector('.buildings-legend,.layer-inspector,.sheet-toggle'),
@@ -214,7 +214,7 @@ it('starts light unless dark was requested', async () => {
 
 it('offers one field and three examples, with all destinations in topics', async () => {
   const root = await mount();
-  expect(screen.queryAllByRole('searchbox')).toHaveLength(1);
+  expect(screen.queryAllByRole('combobox')).toHaveLength(1);
   expect(
     root.querySelector(
       '[data-journey],[data-fragment="opening_electricity_unavailable"]',
@@ -252,17 +252,24 @@ for (const [question, layer] of Object.entries({
   });
 
 function search(root: ParentNode, query: string) {
-  const field = screen.getByRole('searchbox');
+  const field = screen.getByRole('combobox');
   fireEvent.change(field, { target: { value: query } });
   fireEvent.submit(field.closest('form')!);
   expect(root.querySelector('[data-choice]')).toBeNull();
   return [...root.querySelectorAll<HTMLElement>('[data-local-hit]')];
 }
 
+function pressMark(root: ParentNode, hit: Element) {
+  fireEvent.pointerMove(hit);
+  const mark = root.querySelector('[data-mark]');
+  expect(mark).not.toBeNull();
+  fireEvent.click(mark!);
+}
+
 function choose(root: ParentNode, key: Key, query = `INVENTED-${key}`) {
   const hits = search(root, query);
   expect(hits).toHaveLength(1);
-  fireEvent.click(hits[0]!);
+  pressMark(root, hits[0]!);
 }
 
 function onePlace(root: ParentNode, key: Key, language: Language = 'en') {
@@ -348,7 +355,7 @@ it('T3 choosing the same result again restores its camera and card focus', async
   camera.mockClear();
   const [hit] = search(root, 'INVENTED-health_centres');
   hit!.focus();
-  fireEvent.click(hit!);
+  pressMark(root, hit!);
   expect(camera).toHaveBeenCalledWith({ longitude: 1, latitude: 2 });
   expect(document.activeElement).toBe(
     root.querySelector('.opening-feature [data-close]'),
@@ -365,7 +372,7 @@ it('T4 Escape after zoom returns to the field and clears the place', async () =>
   fireEvent.keyDown(zoom, { key: 'Escape' });
   expect(root.querySelector('.opening-feature')).toBeNull();
   clearMap(root);
-  expect(document.activeElement).toBe(screen.getByRole('searchbox'));
+  expect(document.activeElement).toBe(screen.getByRole('combobox'));
 });
 
 for (const action of ['Close', 'Escape'])
@@ -397,7 +404,7 @@ for (const action of ['Close', 'Escape'])
     if (action === 'Escape') fireEvent.keyDown(chain, { key: 'Escape' });
     else fireEvent.click(close);
     clearMap(root);
-    expect(document.activeElement).toBe(screen.getByRole('searchbox'));
+    expect(document.activeElement).toBe(screen.getByRole('combobox'));
   });
 
 for (const scene of ['card', 'health_centres', 'planned_rail', 'guided'])
@@ -406,7 +413,7 @@ for (const scene of ['card', 'health_centres', 'planned_rail', 'guided'])
     if (scene === 'card') {
       choose(root, 'rail_plan');
       expect(root.querySelector('.opening-feature')).not.toBeNull();
-      fireEvent.change(screen.getByRole('searchbox'), {
+      fireEvent.change(screen.getByRole('combobox'), {
         target: { value: 'INVENTED' },
       });
     } else {
@@ -467,7 +474,7 @@ async function checkMissing(root: ParentNode, missing: readonly Key[]) {
     await act(async () => {});
     missingLists(root, missing);
   }
-  const field = screen.getByRole('searchbox');
+  const field = screen.getByRole('combobox');
   fireEvent.change(field, { target: { value: 'changed' } });
   missingLists(root, []);
   if (good.length) {
@@ -476,7 +483,7 @@ async function checkMissing(root: ParentNode, missing: readonly Key[]) {
     missingLists(root, []);
   }
   expect(root.querySelector('.stage-host')).not.toBeNull();
-  expect(screen.queryAllByRole('searchbox')).toHaveLength(1);
+  expect(screen.queryAllByRole('combobox')).toHaveLength(1);
 }
 
 for (const missing of [keys.slice(0, 1), keys.slice(1), keys])
@@ -675,7 +682,7 @@ it.each(['en', 'ar'] as const)(
     const root = await mount();
     const request = vi.fn(async () => new Response(null, { status: 404 }));
     vi.stubGlobal('fetch', request);
-    const field = screen.getByRole('searchbox');
+    const field = screen.getByRole('combobox');
     const name =
       language === 'en' ? 'INVENTED-health_centres' : arabic.health_centres;
     fireEvent.change(field, { target: { value: name } });
@@ -683,7 +690,7 @@ it.each(['en', 'ar'] as const)(
     expect(request).not.toHaveBeenCalled();
     const hit = root.querySelector('[data-local-hit]');
     expect(hit).not.toBeNull();
-    fireEvent.click(hit!);
+    pressMark(root, hit!);
     onePlace(root, 'health_centres', language);
     expect(request).not.toHaveBeenCalled();
     fireEvent.change(field, { target: { value: 'SYN?NoName' } });

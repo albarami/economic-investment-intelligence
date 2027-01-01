@@ -6,7 +6,14 @@
  * WebKit drops from an unmarked list. Each step brings forward the existing
  * control of its scene (showGuidedStep).
  */
+import { useContext, useId } from 'react';
+import type { PlaceCandidate } from '../api/areas';
 import { text, type Language } from '../i18n';
+import { LayerHiddenContext } from '../stage/layers/large-map';
+import { usePort } from '../state/area-actions';
+import { useArea } from '../state/store';
+import { CandidateName } from './CandidateName';
+import { sitePlace } from './PublicStory';
 
 /** Scenes the mounted Public shell provides; no later-slice scene is a step. */
 const PROVIDED = ['place', 'area', 'layers', 'answer'] as const;
@@ -69,16 +76,76 @@ function openList(select: HTMLSelectElement): void {
   }
 }
 
+function Move({
+  label,
+  hint,
+  onMove,
+}: {
+  label: string;
+  hint?: string;
+  onMove: () => void;
+}) {
+  const id = useId();
+  return (
+    <button
+      type="button"
+      aria-label={label}
+      aria-describedby={hint ? id : undefined}
+      onClick={onMove}
+    >
+      <span>
+        {label}
+        {hint && (
+          <span className="guided-route" id={id}>
+            {hint}
+          </span>
+        )}
+      </span>
+    </button>
+  );
+}
+
 export function GuidedStory({
   language,
   step,
+  named,
+  answered,
   onStep,
 }: {
   language: Language;
   step: number;
+  named: PlaceCandidate | null;
+  answered: boolean;
   onStep: (step: number) => void;
 }) {
   const current = GUIDED_STEPS[step]!;
+  const area = useArea();
+  const place = sitePlace(named, area.presented);
+  const map = usePort();
+  const hidden = useContext(LayerHiddenContext);
+  // Progress describes what is on the page, independently of Back and Next.
+  const done = {
+    place: !!place,
+    area: !!area.presented?.showLayers,
+    layers: !hidden && !!area.filtered?.layers.some((layer) => layer.visible),
+    answer: answered,
+  };
+  const choosing = !place && !done.area;
+  const labels = {
+    place: text(language, 'guided.step.place'),
+    area: place ? (
+      <>
+        {text(language, 'guide.around')}{' '}
+        <CandidateName language={language} names={place} />
+      </>
+    ) : choosing && current.key === 'area' ? (
+      text(language, map ? 'guide.draw' : 'guide.byName')
+    ) : (
+      text(language, 'guide.area')
+    ),
+    layers: text(language, 'guide.map'),
+    answer: text(language, 'guided.step.answer'),
+  };
   return (
     <nav
       className="guided-story"
@@ -87,6 +154,9 @@ export function GuidedStory({
       aria-label={text(language, 'guided.label')}
     >
       <p className="guided-title">{text(language, 'opening.guided')}</p>
+      {current.key === 'place' && (
+        <p className="guided-scope">{text(language, 'guide.scope')}</p>
+      )}
       <ol role="list">
         {GUIDED_STEPS.map((item, index) => (
           <li
@@ -94,20 +164,41 @@ export function GuidedStory({
             data-step={item.key}
             aria-current={index === step ? 'step' : undefined}
           >
-            {text(language, `guided.step.${item.key}`)}
+            <span
+              className="guided-mark"
+              role="img"
+              data-done={done[item.key]}
+              aria-label={text(
+                language,
+                done[item.key] ? 'guide.done' : 'guide.open',
+              )}
+            />
+            {labels[item.key]}
           </li>
         ))}
       </ol>
       <div className="guided-moves">
         {step > 0 ? (
-          <button type="button" onClick={() => onStep(step - 1)}>
-            {text(language, 'guided.back')}
-          </button>
+          <Move
+            label={text(language, 'guided.back')}
+            hint={
+              choosing && current.key === 'area'
+                ? text(language, 'guide.start')
+                : undefined
+            }
+            onMove={() => onStep(step - 1)}
+          />
         ) : null}
         {step < GUIDED_STEPS.length - 1 ? (
-          <button type="button" onClick={() => onStep(step + 1)}>
-            {text(language, 'guided.next')}
-          </button>
+          <Move
+            label={text(language, 'guided.next')}
+            hint={
+              map && choosing && current.key === 'place'
+                ? text(language, 'guide.spot')
+                : undefined
+            }
+            onMove={() => onStep(step + 1)}
+          />
         ) : null}
       </div>
     </nav>

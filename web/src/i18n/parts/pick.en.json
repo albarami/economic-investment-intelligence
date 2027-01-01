@@ -52,6 +52,11 @@
     "pick.station.title": "Planned station",
     "pick.station.line": "The nearest station of the published rail plan is this far from the chosen point",
     "pick.station.planned": "The station is planned. The plan does not say that it is open.",
+    "pick.zone.whole": "For the whole zone",
+    "pick.zone.border": "This point lies on a border between zones.",
+    "pick.zone.no_zone": "This point lies outside the published zones.",
+    "pick.zone.no_coverage": "Zone boundaries are unavailable here.",
+    "pick.unit.times": "×",
     "pick.municipality.title": "Municipality",
     "pick.municipality.where": "in the whole municipality",
     "pick.municipality.licences": "Active licences added over all activities",
@@ -114,6 +119,18 @@
     "pick.gap.price_outlines_meet": "Published price areas meet at this point, so no price is shown.",
     "pick.district.priceFor": "This price is published for {district}.",
     "pick.district.disagree": "Two published outlines of {district} disagree. Its sales are published without an outline and cannot be assigned to this spot.",
-    "pick.district.salesMap": "Sales of a district are not drawn where two published outlines of it disagree."
+    "pick.district.salesMap": "Sales of a district are not drawn where two published outlines of it disagree.",
+    "pick.method.transitMonth": "We show the publisher’s monthly count for each mode across Qatar. For the combined count we add the figures for buses, the metro and the tram.",
+    "pick.method.transitYear": "We add the monthly counts for a complete calendar year. A user can appear in several months.",
+    "pick.method.transitChange": "We show the relative change from the same month of the previous year, using that earlier count as the base.",
+    "pick.method.surveySites": "The survey counts work sites in each size group. We add the groups for the activity’s annual total.",
+    "pick.method.surveyEmployees": "The survey counts employees in each size group. We add the groups for the activity’s annual total.",
+    "pick.method.surveySiteShare": "We divide the group’s establishments by all establishments in the same activity and year.",
+    "pick.method.surveyEmployeeShare": "We divide the group’s employees by all employees in the same activity and year.",
+    "pick.method.surveyMean": "We divide the total number of employees by the number of establishments in the same activity and year.",
+    "pick.method.patientVisits": "The publisher counts patient visits at each health centre for the year.",
+    "pick.method.museumVisitors": "The publisher counts visitors at each museum or exhibition by month. A year is the sum of its twelve published months.",
+    "pick.method.patientVisitsChange": "We show the relative change in patient visits from the year before, using that earlier count as the base.",
+    "pick.method.museumVisitorsChange": "We show the relative change in visitors from the year before, using that earlier count as the base."
   }
 }

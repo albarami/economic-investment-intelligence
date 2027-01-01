@@ -361,11 +361,36 @@ export function MountedPublicShell({
     // From an answer the list is a turn of its own, and Back leads back.
     if (!openList()) setScene('area');
   }
-  /** The area scene opens with that place chosen; an area chosen before goes. */
+  // A second press keeps the card heading. Bring its new offer into reach.
+  const focusOffer = useRef(false);
+  useLayoutEffect(() => {
+    if (focusOffer.current && area.second?.phase === 'offered')
+      app.current
+        ?.querySelector<HTMLButtonElement>('[data-action="second-compare"]')
+        ?.focus();
+    focusOffer.current = false;
+  }, [area.second]);
+  function preparePlace() {
+    focusOffer.current = !!area.choice?.answer;
+    opening?.select(null);
+    // A submitted area still owns a drawing tool. An answered pin stays for comparison.
+    if (area.presented && !area.choice) leaveArea();
+  }
+  /** Only the service can supply the position of a reviewed name. */
   function openPlace(place: PlaceCandidate) {
-    leaveArea();
-    setNamed(place);
-    setScene('area');
+    preparePlace();
+    const arabic = place.label_ar.trim()
+      ? [{ kind: 'plain' as const, text: place.label_ar }]
+      : undefined;
+    pressPlace(
+      { kind: 'key', placeKey: place.key },
+      {
+        name: place.label_en.trim()
+          ? [{ kind: 'plain', text: place.label_en }]
+          : (arabic ?? []),
+        nameAr: arabic,
+      },
+    );
   }
   function closeOpeningPlace() {
     opening?.select(null);
@@ -656,7 +681,7 @@ export function MountedPublicShell({
                 }
                 onUse={(point) => {
                   const [longitude, latitude] = point.position;
-                  opening.select(null);
+                  preparePlace();
                   pressPlace(
                     { kind: 'pin', pin: { longitude, latitude } },
                     {
@@ -746,6 +771,8 @@ export function MountedPublicShell({
                   <GuidedStory
                     language={language}
                     step={guided}
+                    named={held?.named === undefined ? named : held.named}
+                    answered={!!currentStory?.cards.length}
                     onStep={setGuided}
                   />
                 ) : null}

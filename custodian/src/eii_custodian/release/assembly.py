@@ -17,6 +17,7 @@ from eii_core.manifest import ColumnSpec, canonical_json_chunks
 from eii_core.reasons import reason
 from eii_custodian.release.approval import approval_reason
 from eii_custodian.release.cancelled_flags import refuse_cancelled_faults
+from eii_custodian.release.declared_keys import refuse_key_faults
 from eii_custodian.release.layer_withholding import PATH as WITHHOLDING_PATH
 from eii_custodian.release.layer_withholding import (
     has_layer_coverage,
@@ -157,6 +158,7 @@ def build(cache: Path, destination: Path) -> str:
                 raise ValueError
             table = TableWrite(item["name"], columns, rows)
             refuse_cancelled_faults(table)
+            refuse_key_faults(table)
             tables.append(table)
     except (ValueError, KeyError, TypeError) as error:
         raise ValueError(reason(error, "assembly_input_refused")) from None

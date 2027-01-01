@@ -9,6 +9,7 @@ import {
   type ResolveAnswer,
   type ResolveCandidate,
 } from '../api/areas';
+import type { NameList } from '../controls/NameOptions';
 import { Publisher, ViewCredit } from '../facts/ViewCredit';
 import type { SourceRow } from '../facts/types';
 import { text, type Language } from '../i18n';
@@ -96,47 +97,71 @@ function PlaceLine({
   );
 }
 
-/** The entries, each by its name, and then the credit of every source. */
-export function ListedCandidates<C extends ResolveCandidate>({
+type Choices<C extends ResolveCandidate> = Listed<C> & {
+  language: Language;
+  onSelect: (candidate: C) => void;
+};
+
+/** Both pickers use the same names, disambiguation lines, question and credits. */
+export function listedNames<C extends ResolveCandidate>({
   language,
   candidates,
   sources,
   onSelect,
-}: Listed<C> & {
-  language: Language;
-  onSelect: (candidate: C) => void;
-}) {
+}: Choices<C>): NameList {
+  return {
+    confirmation: candidates.length ? (
+      <p role="status" data-place-confirm="">
+        {text(
+          language,
+          candidates.length === 1 ? 'atlas.confirmPlace' : 'atlas.whichPlace',
+        )}
+      </p>
+    ) : undefined,
+    options: candidates.map((candidate) => ({
+      key: candidate.key,
+      choose: () => onSelect(candidate),
+      label: (
+        <>
+          <CandidateName language={language} names={candidate} />
+          <PlaceLine
+            language={language}
+            candidate={candidate}
+            candidates={candidates}
+            sources={sources}
+          />
+        </>
+      ),
+    })),
+    credits: (
+      <>
+        {sources.map((source) => (
+          <ViewCredit
+            key={source.sourceId}
+            source={source}
+            language={language}
+          />
+        ))}
+      </>
+    ),
+  };
+}
+
+export function ListedCandidates<C extends ResolveCandidate>(
+  props: Choices<C>,
+) {
+  const { confirmation, options, credits } = listedNames(props);
   return (
     <>
-      {candidates.length > 0 && (
-        <p role="status" data-place-confirm="">
-          {text(
-            language,
-            candidates.length === 1 ? 'atlas.confirmPlace' : 'atlas.whichPlace',
-          )}
-        </p>
-      )}
+      {confirmation}
       <div className="picker-results">
-        {candidates.map((candidate) => (
-          <button
-            type="button"
-            key={candidate.key}
-            data-candidate={candidate.key}
-            onClick={() => onSelect(candidate)}
-          >
-            <CandidateName language={language} names={candidate} />
-            <PlaceLine
-              language={language}
-              candidate={candidate}
-              candidates={candidates}
-              sources={sources}
-            />
+        {options.map(({ key, label, choose }) => (
+          <button type="button" key={key} data-candidate={key} onClick={choose}>
+            {label}
           </button>
         ))}
       </div>
-      {sources.map((source) => (
-        <ViewCredit key={source.sourceId} source={source} language={language} />
-      ))}
+      {credits}
     </>
   );
 }

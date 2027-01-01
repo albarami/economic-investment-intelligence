@@ -6,6 +6,12 @@
     "reason": "Selects a category from the choices just listed."
   },
   {
+    "key": "guide.scope",
+    "language": "ar",
+    "word": "واحد",
+    "reason": "The tour explores a single site. No source figure is given."
+  },
+  {
     "key": "market.millions",
     "language": "ar",
     "word": "ملايين",
@@ -238,5 +244,47 @@
     "language": "ar",
     "word": "واحد",
     "reason": "Single-price display mode as opposed to a range."
+  },
+  {
+    "key": "market.sheet.under_10",
+    "language": "en",
+    "word": "ten",
+    "reason": "Names the publisher’s size group. It gives no survey figure."
+  },
+  {
+    "key": "market.sheet.under_10",
+    "language": "ar",
+    "word": "عشر",
+    "reason": "Names the publisher’s size group. It gives no survey figure."
+  },
+  {
+    "key": "market.sheet.10_or_more",
+    "language": "en",
+    "word": "ten",
+    "reason": "Names the publisher’s size group. It gives no survey figure."
+  },
+  {
+    "key": "market.sheet.10_or_more",
+    "language": "ar",
+    "word": "عشر",
+    "reason": "Names the publisher’s size group. It gives no survey figure."
+  },
+  {
+    "key": "pick.method.museumVisitors",
+    "language": "en",
+    "word": "twelve",
+    "reason": "A museum year is the sum of its twelve published months."
+  },
+  {
+    "key": "pick.method.museumVisitors",
+    "language": "ar",
+    "word": "اثني",
+    "reason": "Stem of الاثني عشر in the museum-year sum of published months."
+  },
+  {
+    "key": "pick.method.museumVisitors",
+    "language": "ar",
+    "word": "عشر",
+    "reason": "A museum year is the sum of its twelve published months."
   }
 ]

@@ -72,7 +72,6 @@
     "atlas.later.residents_per_place": "لا يتوفر بعد عدد السكان لكل مكان مُدرج في الدليل. تتطلّب المقارنة توحيد حدود المنطقة عند عدّ السكان والأماكن.",
     "atlas.later.licences": "تشمل أعداد الرخص السارية المقاهي والمطاعم ومتاجر الهايبرماركت والمعدات الطبية في البلديات المدرجة. يمكن تغيير النشاط أو البلدية لعرض فئة مشمولة.",
     "atlas.later.licence_density": "لدينا أعداد الرخص السارية وسكان البلديات. يمكن في تحديث لاحق مقارنة عدد الرخص بالنسبة إلى عدد السكان، مع بيان تاريخ كلّ منهما.",
-    "atlas.later.activity_profile": "لدينا أعداد المنشآت والعاملين حسب النشاط والحجم لعرضها في تحديث لاحق. تصف هذه الأعداد المنشآت العاملة في السوق ولا تقيس حجم الطلب.",
     "atlas.later.setup_steps": "لدينا صفحات عن تأسيس الشركات والحوافز من الجهة المعنيّة بترويج الاستثمار لعرضها في تحديث لاحق. وتبقى متطلبات كل نشاط بحاجة إلى تحقّق.",
     "atlas.later.national_pay": "يشمل متوسط الأجر الشهري حسب المهنة قطر بأكملها.",
     "atlas.later.citizens_by_sector": "لدينا بيانات وطنية عن القطريين وغير القطريين النشطين اقتصاديًا حسب المهنة والنشاط لعرضها في تحديث لاحق. وهي تصف القوى العاملة.",
@@ -97,7 +96,7 @@
     "atlas.later.utility_capacity": "لا نعرف مصدرًا منشورًا يبيّن السعة المتاحة في الشبكة لتوصيلة جديدة. تُظهر الخريطة كيف تغيّر استهلاك الكهرباء في المنطقة بأكملها.",
     "atlas.later.household_purchases": "لم تُربط بيانات مشتريات الأسر بهذه الصفحة بعد. لدينا أعداد الأسر حسب المنطقة لعرضها في تحديث لاحق، ولا تبيّن هذه الأعداد ما اشترته الأسر.",
     "atlas.later.company_revenue": "يتطلّب عرض إيرادات شركة بعينها تقريرًا منشورًا عنها. ولا تقدّم الصفحة تقديرًا لإيرادات منافس بالاسم.",
-    "atlas.later.health_cover": "لدينا أعداد الزيارات السنوية لكل مركز صحي لعرضها في تحديث لاحق. ولا تبيّن أعداد الزيارات عدد المشمولين بالتأمين الصحي الخاص.",
+    "atlas.later.health_cover": "لا تبيّن أعداد الزيارات عدد المشمولين بالتأمين الصحي الخاص.",
     "atlas.later.hiring": "لدينا بيانات عن الباحثين عن عمل من القطريين حسب المستوى التعليمي لعرضها في تحديث لاحق. ويتطلّب عدّ الشواغر حسب المهنة بيانات الوظائف الشاغرة نفسها.",
     "atlas.later.plots_for_sale": "لا تتوفر عروض بيع الأراضي الحالية. السعر الاسترشادي وحده لا يبيّن إن كانت الأرض معروضة للبيع.",
     "atlas.later.activity_fit": "لا يتوفر بعد تقييم لمدى ملاءمة الأنشطة لهذا الموقع. أماكن الجوار المدرجة في الدليل لا تحدّد الاستخدامات المسموح بها.",
@@ -185,7 +184,7 @@
     "atlas.question.growth_signals": "ما مؤشرات النمو التي يمكن تتبّعها قرب موقع مقترح؟",
     "atlas.question.residents_per_place": "في أي الأحياء يرتفع عدد السكان لكل صيدلية؟",
     "atlas.question.licence_density": "أين تكثر تراخيص المقاهي قياسًا بعدد السكان؟",
-    "atlas.question.activity_profile": "ما حجم سوق نشاطي في قطر؟",
+    "atlas.question.activity_profile": "كم عدد المنشآت والموظفين في مجال عملي في قطر؟",
     "atlas.question.setup_steps": "ما الخطوات اللازمة لتأسيس شركة في قطر؟",
     "atlas.question.national_pay": "كيف يختلف متوسط الأجر في قطر بين المجموعات المهنية؟",
     "atlas.question.citizens_by_sector": "كيف تختلف نسبة القطريين بين العاملين حسب المهنة والقطاع؟",
@@ -219,6 +218,7 @@
     "atlas.scope": "يشمل البحث أسماء الأماكن الواردة في الخريطة.",
     "atlas.question.licences_issued_cancelled": "كم رخصة صدرت أو أُلغيت في مجال عملي؟",
     "atlas.later.licences_issued_cancelled": "تظهر أرقام الرخص الصادرة والملغاة عند اختيار النشاط. وينبّه المصدر إلى نقص بيانات الإصدار.",
+    "atlas.moreNames": "تطابق هذه الأحرف أسماء أخرى. أضف أحرفًا لتضييق البحث.",
     "atlas.whichPlace": "أي مكان تقصد؟",
     "atlas.confirmPlace": "هل تقصد هذا المكان؟",
     "atlas.guide.absent": "لا تتوفّر هنا أسعار الاستخدام التجاري. يمكن اختيار استخدام آخر للاطلاع على أسعاره الاسترشادية.",
@@ -252,7 +252,9 @@
     "atlas.compare.residents": "المقارنة بين أعداد السكان في الأحياء",
     "atlas.compare.hotels": "المقارنة بين الفنادق المدرجة حسب الحي",
     "atlas.legend.more": "المنهج والجدول",
-    "atlas.siteStep": "اختيار موقع على الخريطة أو بالاسم"
+    "atlas.siteStep": "اختيار موقع على الخريطة أو بالاسم",
+    "atlas.question.transit_users": "كم يبلغ عدد مستخدمي الحافلات والمترو والترام في قطر كل شهر؟",
+    "atlas.question.venue_visits": "كم عدد الزيارات التي تسجلها المتاحف والمراكز الصحية في قطر؟"
   },
   "review": {
     "atlas.map.country": "pending-native-review",
@@ -327,7 +329,6 @@
     "atlas.later.residents_per_place": "pending-native-review",
     "atlas.later.licences": "pending-native-review",
     "atlas.later.licence_density": "pending-native-review",
-    "atlas.later.activity_profile": "pending-native-review",
     "atlas.later.setup_steps": "pending-native-review",
     "atlas.later.national_pay": "pending-native-review",
     "atlas.later.citizens_by_sector": "pending-native-review",
@@ -474,6 +475,7 @@
     "atlas.scope": "pending-native-review",
     "atlas.question.licences_issued_cancelled": "pending-native-review",
     "atlas.later.licences_issued_cancelled": "pending-native-review",
+    "atlas.moreNames": "pending-native-review",
     "atlas.whichPlace": "pending-native-review",
     "atlas.confirmPlace": "pending-native-review",
     "atlas.guide.absent": "pending-native-review",
@@ -507,6 +509,8 @@
     "atlas.compare.residents": "pending-native-review",
     "atlas.compare.hotels": "pending-native-review",
     "atlas.legend.more": "pending-native-review",
-    "atlas.siteStep": "pending-native-review"
+    "atlas.siteStep": "pending-native-review",
+    "atlas.question.transit_users": "pending-native-review",
+    "atlas.question.venue_visits": "pending-native-review"
   }
 }

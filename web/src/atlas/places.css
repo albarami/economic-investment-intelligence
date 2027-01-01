@@ -300,6 +300,8 @@
 }
 @media (min-width: 768px) and (min-height: 501px) {
   .atlas[data-opening-scene='opening'] .brief-column:has(.place-card) {
-    padding-block-start: clamp(84px, 10dvh, 160px);
+    /* Reserve the brand's space outside the scrolling column. */
+    margin-block-start: clamp(84px, 10dvh, 160px);
+    padding-block-start: var(--eii-space-2);
   }
 }

@@ -788,7 +788,8 @@ describe('shell', () => {
       // wait for native review again.
       // Eleven structured address strings passed model review.
       // Four image and button labels changed to upper and lower.
-    ).toHaveLength(237 + 18 + 2 - 1 - 9 - 9 + 11 - 4);
+      // The publisher link changed and awaits review again.
+    ).toHaveLength(237 + 18 + 2 - 1 - 9 - 9 + 11 - 4 - 1);
     for (const key of [
       'chip.open',
       'layers.chain.action',

@@ -379,11 +379,13 @@ function Figure({
   const label =
     guide?.publishedId === factId
       ? text(language, 'layers.guide.published')
-      : title && fact.label_en === 'Published layer value'
-        ? title
-        : language === 'ar'
-          ? fact.label_ar
-          : fact.label_en;
+      : electricity(resolution)
+        ? text(language, 'layers.name.zone_electricity_growth')
+        : title && fact.label_en === 'Published layer value'
+          ? title
+          : language === 'ar'
+            ? fact.label_ar
+            : fact.label_en;
   return (
     <div className="drawer-block">
       <p data-part="label">{label}</p>
@@ -530,15 +532,19 @@ function PanelPeriod({
   );
 }
 
-function panelCredits({ resolution, language, primary }: ChainProps) {
+export function figureSources(resolution: Ready) {
   // Both utility queries select electricity only. Keep the complete verified
   // table lineage, including water, out of this display projection.
   const powerOnly =
     electricity(resolution) &&
     resolution.lineage.sourceIds.includes('util_elec');
-  const sources = resolution.sources.filter(
+  return resolution.sources.filter(
     (source) => !(powerOnly && source.sourceId === 'util_water'),
   );
+}
+
+function panelCredits({ resolution, language, primary }: ChainProps) {
+  const sources = figureSources(resolution);
   const first = sources.find((source) => source.sourceId === primary);
   const ordered = first
     ? [first, ...sources.filter((source) => source !== first)]

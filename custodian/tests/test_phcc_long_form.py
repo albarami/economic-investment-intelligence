@@ -25,6 +25,7 @@ from custodian.tests.test_census_long_form import (
     restore_census_people_declaration,
     restore_dated_event_declaration,
     restore_grid_cell_declaration,
+    restore_health_areas_row,
     restore_weekly_property_count_2026_12_18,
     restore_weekly_property_counts_2026_12_18,
 )
@@ -239,6 +240,7 @@ def test_n1_exact_registry_shape_and_unchanged_other_rows() -> None:
     restore_grid_cell_declaration(current)
     restore_dated_event_declaration(current)
     restore_census_people_declaration(current)
+    restore_health_areas_row(current)
     old = deepcopy(current)
     restore_weekly_property_counts_2026_12_18(current)
     restore_weekly_property_counts_2026_12_18(old)

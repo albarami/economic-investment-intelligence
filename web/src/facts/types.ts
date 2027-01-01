@@ -55,9 +55,10 @@ export interface SourceCreditFields {
   termsReadOn?: string | null;
 }
 
-/** Metadata shared by the eleven-field mounted and height citations. */
+/** Registry metadata. Only a mounted fact lineage supplies publisherPage. */
 export interface SourceMetadata {
   publisher: string;
+  publisherPage?: string | null;
   sourceId: string;
   kind: SourceKind;
   inputClass: InputClass;
@@ -148,6 +149,9 @@ export interface FactBinding {
     height_source?: string;
     /** The one centre or station of a distance of the pressed spot. */
     feature_key?: string;
+    /** What a visits figure counts, and the period of its entry. */
+    indicator?: string;
+    period?: string;
   }>;
   rangeLowId?: string;
   rangeHighId?: string;

@@ -15,6 +15,7 @@ from pathlib import Path
 from typing import Any
 
 import pytest
+import yaml
 from hypothesis import assume, given
 from hypothesis import strategies as st
 from product.tests.market_reads_support import (
@@ -64,6 +65,9 @@ HEALTH = {"kind": "health_centres"}
 MUSEUMS = {"kind": "museums"}
 # The fifteen museum keys that may be one venue under two or three spellings.
 FIFTEEN = (1, 2, 3, 4, 5, 6, 12, 13, 17, 18, 21, 22, 27, 30, 31)
+SOURCES = (
+    Path(__file__).resolve().parents[2] / "custodian" / "publicdata" / "sources.yaml"
+)
 CROSSWALK = (
     Path(__file__).resolve().parents[2]
     / "custodian"
@@ -1048,6 +1052,37 @@ def test_t8_a_key_of_another_word_in_the_form_of_the_contract_is_read() -> None:
 
 
 # T9: both stores, the closed lists and the words.
+
+
+def test_t9_the_sources_are_the_registered_keys() -> None:
+    """The word in a venue key is not the key of the source: the release holds
+    the registered key in its rows and in its chain."""
+    assert SOURCES.is_file()
+    registered = {
+        row["key"]
+        for row in yaml.safe_load(SOURCES.read_text(encoding="utf-8"))["sources"]
+        if TABLE in row["release_tables"]
+    }
+    assert registered == {visit_reads.SOURCE_HEALTH, visit_reads.SOURCE_MUSEUM}
+    assert (visit_reads.SOURCE_HEALTH, visit_reads.SOURCE_MUSEUM) == (
+        SOURCE_HEALTH,
+        SOURCE_MUSEUM,
+    )
+
+
+@pytest.mark.parametrize("engine", ["embedded", "postgres"])
+@pytest.mark.parametrize(
+    ("args", "word", "rows"),
+    [(HEALTH, "visits_phcc", t1_centres), (MUSEUMS, "visits_museum", t1_museums)],
+)
+def test_t9_the_bare_word_of_a_source_has_no_chain(
+    engine: str, args: dict[str, str], word: str, rows: Any
+) -> None:
+    held = card(store_with(rows(), engine=engine), args)
+    assert held.status == "OK"
+    bare = card(store_with(rows(source_id=word), engine=engine), args)
+    assert (bare.status, bare.facts) == ("NO_DATA", ())
+    assert {row["reason_key"] for row in bare.payload["entries"]} == {"chain_refused"}
 
 
 def test_t9_both_stores_and_the_closed_lists() -> None:

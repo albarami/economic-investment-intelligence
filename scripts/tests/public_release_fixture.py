@@ -93,8 +93,10 @@ PAY_GROUPS = (
 )
 # The table of visits has one publication for each kind of venue (visits card).
 VISITS_TABLE = "pub_venue_visits"
-VISITS_MUSEUM_SOURCE = "visits_museum"
-VISITS_HEALTH_SOURCE = "visits_phcc"
+VISITS_MUSEUM_SOURCE = (
+    "visits_museum/visitors-of-museums-and-exhibition-by-month-and-museum"
+)
+VISITS_HEALTH_SOURCE = "visits_phcc/phcc-patient-visits-by-health-center-and-region"
 WAGE_COLUMN = "value"
 WAGE_RAW = Decimal("9876543210123456.98765432101234567")
 # Document 04 names access_score_grid on the worldpop_qat_2020 registry row, so
@@ -303,13 +305,34 @@ def _opening_map(table: TableWrite) -> TableWrite:
 
     Each named point holds an invented Arabic name beside its English one,
     except one centre, whose row publishes none. The line publishes none.
+    The ten invented districts keep their price outlines apart, so that a
+    press on the land meets the outline of district a alone.
     """
+    if table.name == SIZE_TABLE:
+        # Only the opening uses the restaurant choice of the closed page.
+        return TableWrite(
+            table.name,
+            table.columns,
+            tuple({**row, "activity_key": "561"} for row in table.rows),
+        )
     if table.name == "pub_census_zone":
         # The unit that the build writes; a press on the map reads the residents.
         return TableWrite(
             table.name,
             table.columns,
             tuple({**row, "unit": "persons"} for row in table.rows),
+        )
+    if table.name == "pub_land_price":
+        # The generic row of ``fixture_tables`` names none of the ten districts.
+        return TableWrite(
+            table.name,
+            table.columns,
+            tuple(
+                {**row, "geometry": _land_price_outline(str(row["district_key"]))}
+                if str(row["district_key"])[-1] in _LAND_PRICE_DISTRICTS
+                else row
+                for row in table.rows
+            ),
         )
     if table.name not in {"pub_health_centre", "pub_rail_plan"}:
         return table
@@ -871,8 +894,9 @@ def _square() -> bytes:
 
 
 # The point tests press RING and NORTH near (0.52, 0.14) on the point-zones
-# release. District a keeps the shared square there; every other district's
-# price outline sits in the far corner so that place holds one price outline.
+# release, and the browser tests press the land of the opening release. District
+# a keeps the shared square there; every other district's price outline sits in
+# the far corner so that such a place holds one price outline.
 _LAND_PRICE_DISTRICTS = "abcdefghij"
 _PRESS_PRICE_DISTRICT = "a"
 _AWAY_PRICE_ORIGIN = 2.2
@@ -1190,6 +1214,8 @@ _VIEW_CREDITS = {
     "src-activity-spine": ("owner_decision", "INVENTED spine terms", "pending"),
 }
 _VIEW_SOURCE_TEXT = {
+    SIZE_SOURCE: ("INVENTED-survey office", "INVENTED-hotels and restaurants"),
+    TRANSIT_SOURCE: ("INVENTED-transport office", "INVENTED-monthly users"),
     "gis_landmarks": ("INVENTED gazetteer publisher", "INVENTED gazetteer dataset"),
     "src-activity-spine": ("INVENTED spine publisher", "INVENTED spine dataset"),
     "roads_osm": ("INVENTED roads publisher", "INVENTED roads dataset"),

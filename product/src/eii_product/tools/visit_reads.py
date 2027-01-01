@@ -42,8 +42,8 @@ TOOL = "visits_sheet"
 TABLE = "pub_venue_visits"
 # The registered source of each kind of venue. Both stand under the one table,
 # and a figure of one kind never rests on the source of the other.
-SOURCE_HEALTH = "visits_phcc"
-SOURCE_MUSEUM = "visits_museum"
+SOURCE_HEALTH = "visits_phcc/phcc-patient-visits-by-health-center-and-region"
+SOURCE_MUSEUM = "visits_museum/visitors-of-museums-and-exhibition-by-month-and-museum"
 # `fact_id` of a figure: a whole count of visits as the publisher printed it,
 # or the exact sum of the twelve published months of one year.
 VISITS_METRIC = "venue_visits"
@@ -79,10 +79,14 @@ _KEY = re.compile(r"venue:([a-z0-9_]+):([1-9][0-9]{0,5})")
 
 @dataclass(frozen=True)
 class _Form:
-    """What the table holds for one kind of venue, and the one source of it."""
+    """What the table holds for one kind of venue, and the one source of it.
+
+    `word` stands in the venue keys only; `source` is the registered key.
+    """
 
     venue_kind: str
     indicator: str
+    word: str
     source: str
     monthly: bool
 
@@ -90,10 +94,14 @@ class _Form:
 # The closed pairing of a kind with its stored kind, its indicator, its source
 # and the form of its keys and periods.
 FORMS: dict[str, _Form] = {
-    "health_centres": _Form("health_centre", "patient_visits", SOURCE_HEALTH, False),
-    "museums": _Form("museum_or_exhibition", "visitors", SOURCE_MUSEUM, True),
+    "health_centres": _Form(
+        "health_centre", "patient_visits", "visits_phcc", SOURCE_HEALTH, False
+    ),
+    "museums": _Form(
+        "museum_or_exhibition", "visitors", "visits_museum", SOURCE_MUSEUM, True
+    ),
 }
-_SOURCES = frozenset(form.source for form in FORMS.values())
+_WORDS = frozenset(form.word for form in FORMS.values())
 
 
 class VisitsInput(ClosedInput):
@@ -152,7 +160,7 @@ def _number(key: object, form: _Form) -> int | None:
     """The number of a venue key of this kind; None when the key is not in the
     form of the contract, or carries the word of the other kind's publication."""
     found = _KEY.fullmatch(key) if type(key) is str else None
-    if found is None or found[1] in _SOURCES - {form.source}:
+    if found is None or found[1] in _WORDS - {form.word}:
         return None
     return int(found[2])
 

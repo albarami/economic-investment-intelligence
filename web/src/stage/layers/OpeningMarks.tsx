@@ -27,31 +27,60 @@ function positionMark(
   const { x, y } = handle.project({ longitude, latitude });
   mark.style.transform = `translate(${x}px,${y}px) translate(-50%,-50%)`;
   const label = mark.querySelector<HTMLElement>('.mark-name')!;
-  const box = label.getBoundingClientRect();
-  const frame = root.getBoundingClientRect();
-  const show =
-    box.left >= Math.max(frame.left, 0) &&
-    box.right <= Math.min(frame.right, window.innerWidth) &&
-    box.top >= frame.top &&
-    box.bottom <= frame.bottom &&
-    ![...root.ownerDocument.querySelectorAll(controls)].some((node) =>
-      overlaps(box, node.getBoundingClientRect()),
-    );
-  label.style.opacity = show ? '1' : '0';
+  label.style.opacity = visible(root, label.getBoundingClientRect())
+    ? '1'
+    : '0';
 }
 
 const controls = '.answer-sheet,.opening-legend,.opening-camera,.topbar';
+
+function visible(root: HTMLElement, box: DOMRect) {
+  const frame = root.getBoundingClientRect();
+  return (
+    box.left >= Math.max(frame.left, 0) &&
+    box.right <= Math.min(frame.right, window.innerWidth) &&
+    box.top >= Math.max(frame.top, 0) &&
+    box.bottom <= Math.min(frame.bottom, window.innerHeight) &&
+    ![...root.ownerDocument.querySelectorAll(controls)].some((node) =>
+      overlaps(box, node.getBoundingClientRect()),
+    )
+  );
+}
+
+/** Projection is local to this frame. A point behind the sheet is out of sight. */
+function inSight(root: HTMLElement, handle: MapHandle, point: OpeningPoint) {
+  const frame = root.getBoundingClientRect();
+  const [longitude, latitude] = point.position;
+  const { x, y } = handle.project({ longitude, latitude });
+  const mark = root.querySelector<HTMLElement>('[data-mark]')!;
+  const box = new DOMRect(
+    frame.left + x - mark.offsetWidth / 2,
+    frame.top + y - mark.offsetHeight / 2,
+    mark.offsetWidth,
+    mark.offsetHeight,
+  );
+  return visible(root, box);
+}
 
 export function OpeningMarks({
   point,
   language,
   handle,
-}: Props & { handle: MapHandle }) {
+  onPreviewPress,
+}: Props & { handle: MapHandle; onPreviewPress?: () => void }) {
   const root = useRef<HTMLDivElement>(null);
   const [longitude, latitude] = point.position;
+  const preview = !!onPreviewPress;
+  const selected = useRef<OpeningPoint>(undefined);
   useLayoutEffect(() => {
+    if (preview) {
+      if (inSight(root.current!, handle, point)) return;
+    } else {
+      if (selected.current === point) return;
+      selected.current = point;
+    }
     handle.camera?.({ longitude, latitude });
-  }, [handle, longitude, latitude]);
+  }, [handle, longitude, latitude, point, preview]);
   useLayoutEffect(() => {
     const element = root.current!;
     const update = () => positionMark(element, point, handle);
@@ -75,11 +104,18 @@ export function OpeningMarks({
         type="button"
         dir="ltr"
         data-mark={point.key}
-        onClick={(event) =>
-          event.currentTarget
-            .closest('.shell')
-            ?.querySelector<HTMLButtonElement>('.opening-feature [data-close]')
-            ?.focus()
+        onMouseDown={(event) => {
+          if (preview) event.preventDefault();
+        }}
+        onClick={
+          onPreviewPress ??
+          ((event) =>
+            event.currentTarget
+              .closest('.shell')
+              ?.querySelector<HTMLButtonElement>(
+                '.opening-feature [data-close]',
+              )
+              ?.focus())
         }
       >
         <OpeningSign health={point.key === 'health_centres'} />
