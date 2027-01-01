@@ -25,7 +25,8 @@ for its key logs, one handle for each
 open writer, one handle for each open reader (a part may have several), and
 one handle for each part from its making until nothing of it is left, so that
 its inode cannot be reused and rows under another name are seen. Each of them is
-written down before it is opened, so an interruption in between is told. The
+written down before it is opened, so an interruption in between is told; one
+that comes while the chain above is pinned is always told, as nobody knows. The
 release closes them all; a reader that is still held then gives no further line.
 
 An input is known by its path after links and by what it is, its device and
@@ -37,6 +38,7 @@ nothing of that input.
 from __future__ import annotations
 
 import errno
+import fcntl
 import hashlib
 import os
 import re
@@ -207,6 +209,22 @@ def name_stands(folder: int, name: str, identity: tuple[int, int]) -> bool | Non
     return identity_of(info) == identity
 
 
+def _one_opening(ours: int, other: int) -> bool:
+    """Whether two numbers on one folder stand for one and the same opening.
+
+    Device and inode say only that it is the same folder. A lock belongs to the
+    opening: the second number takes it again when it is a copy of the first, and
+    is refused when the folder was opened anew. That our own number cannot take
+    the lock is an error, for then nothing is known.
+    """
+    fcntl.flock(ours, fcntl.LOCK_EX | fcntl.LOCK_NB)
+    try:
+        fcntl.flock(other, fcntl.LOCK_EX | fcntl.LOCK_NB)
+    except BlockingIOError:
+        return False
+    return True
+
+
 def only_this_user(above: pinned.Target, *, from_root: bool = False) -> None:
     """Refuse a place where another account could exchange a name.
 
@@ -360,7 +378,7 @@ def _identities(places: Sequence[Path]) -> list[tuple[int, int]]:
 
 def _require_part_name(name: object) -> None:
     """Asked before any look into the parts: a name may be of any type."""
-    if not isinstance(name, str) or not NAME_RULE.fullmatch(name):
+    if type(name) is not str or not NAME_RULE.fullmatch(name):
         _refuse("WORK_PART")
 
 
@@ -390,11 +408,13 @@ class _Part(_Single):
     hasher: Any = field(default_factory=hashlib.sha256)
 
     def fail(self) -> None:
-        """A part that failed once is never whole again."""
+        """A part that failed once is never whole again, and keeps no line."""
         self.failed, self.ready = True, False
+        self.waiting.clear()
 
     def let_go(self) -> bool:
-        """Close every handle, whatever the one before it did."""
+        """Close every handle, whatever the one before it did. No line stays."""
+        self.waiting.clear()
         handles = (self.writer, self.keeper, *self.readers)
         return all([handle.let_go() for handle in handles])
 
@@ -422,13 +442,16 @@ class PartWriter(_Single):
         """One line without a line end in it."""
         part = self._part
         self._folder._not_released()
-        if part.ended or part.failed:
+        if (
+            part.ended
+            or part.failed
+            or not isinstance(text, (bytes, bytearray))
+            or any(mark in text for mark in _FORBIDDEN_IN_LINE)
+        ):
+            # A line that came too late is missing as well, so the part is not whole.
+            part.fail()
             _refuse("WORK_PART")
         part.failed = True
-        if not isinstance(text, (bytes, bytearray)):
-            _refuse("WORK_PART")
-        if any(mark in text for mark in _FORBIDDEN_IN_LINE):
-            _refuse("WORK_PART")
         part.waiting += text
         part.waiting += _LINE_END
         part.lines += 1
@@ -440,13 +463,13 @@ class PartWriter(_Single):
     def _write(self) -> None:
         """Write what waits. The part has failed until all of it is written."""
         part = self._part
-        waiting = bytes(part.waiting)
         part.failed = True
+        waiting = bytes(part.waiting)
+        part.waiting.clear()
         self._folder._alive()
         _asked(lambda: _write_all(part.writer.number, waiting), "WORK_IO")
         part.hasher.update(waiting)
         part.nbytes += len(waiting)
-        part.waiting.clear()
         part.failed = False
 
     def __enter__(self) -> PartWriter:
@@ -541,9 +564,18 @@ class WorkFolder(_Single):
         """A second handle on the folder, lent to the key logs of a step.
 
         The folder is used and removed by a handle of its own. So a caller that
-        closes this number by mistake loses this number and nothing else.
+        closes this number by mistake loses this number and nothing else. Asked
+        again after that, it refuses: the number may be another folder by then.
         """
+        self._alive()
         return self._lent.number
+
+    def _lent_is_ours(self) -> bool:
+        """Whether the lent number is still our folder in our own opening."""
+        number = self._lent.number
+        return identity_of(os.fstat(number)) == self._identity and _one_opening(
+            self._held.number, number
+        )
 
     def _make(self) -> None:
         above, name = self._pin.parent, self._name
@@ -572,7 +604,7 @@ class WorkFolder(_Single):
                 self._identity is not None
                 and name_stands(self._pin.parent, self._name, self._identity) is True
                 and identity_of(os.fstat(self._held.number)) == self._identity
-                and identity_of(os.fstat(self._lent.number)) == self._identity
+                and self._lent_is_ours()
             )
 
         if not _asked(stands, "WORK_LOST"):
@@ -733,15 +765,14 @@ class WorkFolder(_Single):
         return stands is True
 
     def _lent_gone(self) -> bool:
-        """Close the lent handle while its number is still the folder.
+        """Close the lent handle while its number is still our opening.
 
         A caller that closed it by mistake may have another file under that number
-        by now. That file is not ours and stays open.
+        by now, or the same folder opened anew. That is not ours and stays open.
         """
-        number = self._lent.number
-        if number >= 0:
+        if self._lent.number >= 0:
             try:
-                ours = identity_of(os.fstat(number)) == self._identity
+                ours = self._lent_is_ours()
             except OSError as error:
                 if error.errno != errno.EBADF:
                     raise
@@ -826,8 +857,8 @@ def _pinned(
         unclosed = first is not error
     if isinstance(first, (OSError, ValueError)):
         _refuse("WORK_PLACE", noted=unclosed)
-    if unclosed:
-        _tell(first)
+    # Anything else may have come between an opening and the note of its number.
+    _tell(first)
     raise first
 
 
