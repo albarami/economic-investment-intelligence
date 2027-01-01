@@ -11618,3 +11618,16 @@ FAILED product/tests/test_release_off_the_loop.py::test_a_chain_opened_beside_a_
 - PROOF WANTED: the test passes beside a whole test, and a planted import of a store driver still turns it red.
 - CLOSES: when that change is on main, read by another maker. A green second run alone does not close it.
 - OWNER: lead 2.
+
+## OI-618 — The feed check of the register changed, and its mutation run is owed
+
+- ID: OI-618
+- TYPE: OPEN (an owed run; no fault is shown)
+- RAISED BY: lead 2, 2027-01-01
+- CONCERNS: `custodian/src/eii_custodian/conformance/feed.py`, `rules_register.py` and `rows_register.py`, decision 0339
+- EVIDENCE: the three programs changed after their last mutation run. Fifteen planted faults of the repair turn a test red. One explained mutant in `scripts/mutation_explained.toml` still quotes the older lines of `_header_ok`.
+- WHAT IT MEANS: the written explanations hold for the older lines; a survivor in the new lines would not be known.
+- NEEDED: the mutation run of the three programs, alone on the machine, and the entry brought to the present lines.
+- PROOF WANTED: no survivor without an explanation.
+- CLOSES: with that run on main. Planted faults alone do not close it.
+- OWNER: lead 2.

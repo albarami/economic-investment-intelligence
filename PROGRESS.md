@@ -79103,3 +79103,22 @@ Base: `ca69f8e21050f25d3b7968ddd2bb8bbb0998484c`. Lane two joined the pieces; Cl
 **Named, not done.** The scan for the retired names does not read the CSV headers under the contracts; its reader found none of the names there today. The test of the tolerance takes the fraction also inside a longer number. Document 05 does not yet say that printed noughts count. The balance of the half hours has a stated limit: the rounding over a full world of many small flows needs a check of its own. The third source of the confirmed sizes has no held copy, and the start refuses it.
 
 **Not claimed.** No task finished, no gate and no release. No value of the simulated world is claimed. No private table was read; every count in a test is invented.
+
+## What joined the three trains after their first whole test (2027-01-01)
+
+Base: `e02030bd41cb`, the three trains behind request 569 with the sixteenth. Its whole test found one true fault, and this section is the answer to it and brings one more read piece.
+
+**The fault.** `scripts/tests/test_contract_history_guard.py`, `test_the_contracts_hold_against_the_version_before`, was red: the activity mark of decision 0245 had changed the register contract in a way that refused feeds which were valid before. Neither side could see it alone: the mark stood in the third train, the guard came with the sixteenth. The result stays as it was, 1,463 passed and 1 failed in that part, and nothing was waived.
+
+| Read commit | Here | What | Built by | Read by |
+|---|---|---|---|---|
+| `7b6699fa3e1a`, `35eb52f80468` | `e9d24e3a8a6a`, `807fe2fe0897` | a register feed from before the activity mark stays valid, and a feed marks all of its activity rows or none (row 2350, DAT-120, decision 0339) | Claude, lane two | S4L2-OLDROWSRD.rv3 (OpenAI, APPROVED on the last, five comments) |
+| no read of its own | `adef9c61aabb` | the one entry that classifies the changed text of the register contract: minor, by the ruling MAIN-0339 of the main advisor of the build; no owner's signature is claimed | Claude, lane two | the confirmation of this joined head |
+| `84dafd896993` and its five commits before | the same commits, behind the merge `f399b1da425c` | families are placed and homes are sorted by pay on public anchors, and each handed value is checked at the door (S4-T03) | Claude, lane two | S4L2-HOMESCLOSERD.rv2 (Google, APPROVED on the last, no finding) |
+| `859931e3f4a4` | `384eada9bed9` | the grid guard names the file of the family homes, which compares one source name and reads no grid (S4-T03) | Claude, lane two | S4L2-OLDROWSTWORD.rv1 (OpenAI, APPROVED) |
+
+**Runs.** The contract guard ran alone and first on the joined head with the entry: 146 tests, none red. Before that, 375 test files ran on the repair; the contract guard was the one red result that belonged to the tree. Nine lists had met missing tools in a fresh clone; they were run again whole with the tools and are green. Fifteen planted faults of the repair each turned a test red. With the family homes joined, the grid guard was red in one of its fifty tests, for it did not know their file; with its one new line all fifty are green. The whole test on this exact head follows, and its result is recorded outside this commit.
+
+**Corrected.** The entry of the third train above names S4L2-JOINRD25.rv1 as the read of the join, for the box of F19. That read was prepared and never started. Its place is taken by the confirmation of this joined head. The box rests until then on S4L2-F19WRITERD.rv1 alone.
+
+**Named, not done.** The five comments on the old feeds are built and read (S4L2-OLDROWSTWORD.rv1, OpenAI, APPROVED) and travel with the next train. The mutation run over the three changed programs of the feed check is owed (OI-618).
