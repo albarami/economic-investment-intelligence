@@ -1,11 +1,12 @@
-"""S4-T02 (SYN-15, DAT-12): the persons that the generators number.
+"""S4-T02 (SYN-15, DAT-12): the persons and groups that the generator numbers.
 
 The December stock numbers its workers and the walk through the months numbers
 those who come later. Each number in each file that they, the homes and the pay
 write has the pinned form, and none is a number of the register: of a company, an
 establishment or a legal entity. The register and the walk are invented. Its
-column of groups is there and empty, as in the register program, so nothing is
-shown about the numbers of groups. A case turns red when this window gets one.
+column of groups is there and empty, as document 03 section 6.1 requires of the
+register program. The generator's own group sequence is checked separately.
+A case turns red when this window gets a group.
 """
 
 from __future__ import annotations
@@ -15,6 +16,13 @@ import re
 from pathlib import Path
 
 import pytest
+from custodian.tests.conformance.builders import ESTABLISHMENT, PERSON
+from custodian.tests.conformance.feed_builders import (
+    catalogue,
+    legal_entity,
+    register_feed,
+    registers,
+)
 from custodian.tests.test_worldgen_stock import stock_inputs
 from custodian.tests.worldgen.test_month_spells import world
 from custodian.tests.worldgen.test_window_linkage import (
@@ -23,11 +31,16 @@ from custodian.tests.worldgen.test_window_linkage import (
     invented_walk,
 )
 
+from eii_custodian.conformance import check_feed
+from eii_custodian.conformance.identifiers import classify
+from eii_custodian.conformance.models import FeedDependencies, RegisterMonth
+from eii_custodian.worldgen.employment.identifiers import IdentifierSequence
 from eii_custodian.worldgen.employment.stock import build_december_stock
 
 # SYN, the kind and eight signs, without the four letters that read as a digit or
 # as another letter. Written here, so that a change of the program is seen.
 FORM = re.compile(r"SYN-P-[0-9A-HJKMNP-TV-Z]{8}")
+GROUP_FORM = re.compile(r"SYN-G-[0-9A-HJKMNP-TV-Z]{6}")
 OF_THE_REGISTER = (
     "registration_number",
     "establishment_id",
@@ -36,6 +49,53 @@ OF_THE_REGISTER = (
 )
 TWO_LETTERS = re.compile(r"[A-Z].*[A-Z]")
 LONG_RUN = re.compile(r"\d{5}")
+
+
+@pytest.mark.parametrize("seed", ["SYN-group-alpha", "SYN-group-beta"])
+def test_the_group_sequence_has_the_pinned_form(seed: str) -> None:
+    sequence = IdentifierSequence(seed, "G")
+    values = [sequence.next() for _ in range(1000)]
+    assert len(set(values)) == 1000
+    assert [value for value in values if GROUP_FORM.fullmatch(value) is None] == []
+    assert [body for body in bodies(set(values)) if not TWO_LETTERS.search(body)] == []
+    assert [body for body in bodies(set(values)) if LONG_RUN.search(body)] == []
+
+
+def test_a_register_group_passes_and_a_person_in_its_place_is_refused(
+    tmp_path: Path,
+) -> None:
+    main, centre = registers(tmp_path)
+    cells = catalogue(tmp_path)
+    group = IdentifierSequence("SYN-group-register", "G").next()
+    dependencies = FeedDependencies(
+        register_months=(
+            RegisterMonth(
+                "2026-01",
+                establishment_ids=frozenset({ESTABLISHMENT}),
+                linked_groups=frozenset({frozenset({ESTABLISHMENT})}),
+            ),
+        )
+    )
+    for folder, value in (("group", group), ("person", PERSON)):
+        bundle = register_feed(
+            tmp_path / folder, legal_rows=[legal_entity(group_id=value)]
+        )
+        report = check_feed(
+            bundle, "business_register.v1", main, centre, cells, dependencies
+        )
+        if folder == "group":
+            assert report.verdict == "pass", report.text()
+        else:
+            assert report.verdict == "refuse"
+            assert "IDENTIFIER_KIND" in {entry.reason for entry in report.entries}
+
+
+@pytest.mark.parametrize("value", ["P-K7Q2M9XD", "SYN-P-K7Q2M9XD-extra"])
+def test_a_person_without_the_start_or_with_a_fourth_part_is_refused(
+    value: str,
+) -> None:
+    assert classify("P", PERSON) is None
+    assert classify("P", value) == "IDENTIFIER_KIND"
 
 
 def column(root: Path, name: str) -> dict[str, set[str]]:
