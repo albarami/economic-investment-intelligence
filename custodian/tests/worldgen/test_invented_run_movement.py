@@ -395,7 +395,7 @@ def ready_movement(root: Path, monkeypatch, **changes: object) -> InventedInputs
 @pytest.fixture(scope="module")
 def ready(tmp_path_factory) -> InventedInputs:
     with pytest.MonkeyPatch.context() as patch:
-        # The assumed entries are not written yet. Only a test may say so.
+        # Rooms and guests have their record (decision 0334); invented values stand in.
         narrowed = partial(movement_request, refused_keys=NARROWED)
         patch.setattr(invented_movement, "movement_request", narrowed)
         yield ready_movement(tmp_path_factory.mktemp("move-run"), patch)
@@ -976,12 +976,16 @@ def test_guard_called_step_still_named_as_not_called(world):
     assert "vehicle_trips" not in world.record["steps_not_called"]
 
 
-def test_the_unwritten_entries_still_refuse_outside_a_test(
+def test_an_entry_without_a_record_still_refuses_outside_a_test(
     ready, tmp_path, monkeypatch
 ):
     """The step itself narrows nothing: with the real producer it refuses."""
     monkeypatch.setattr(invented_movement, "movement_request", movement_request)
-    inputs = again(ready, tmp_path)
+    manifest = tmp_path / "one-entry-too-many.yaml"
+    text = ready.movement.visitor_manifest.read_text("utf-8")
+    manifest.write_text(text + "name.min_edit_distance: 1\n", "utf-8")
+    movement = replace(ready.movement, visitor_manifest=manifest)
+    inputs = again(ready, tmp_path, movement=movement)
     with pytest.raises(MobilityRefusal) as refused:
         run_invented(inputs)
     assert refused.value.reason == "s1_value_written"
