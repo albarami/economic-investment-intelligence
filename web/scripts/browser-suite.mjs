@@ -3,9 +3,10 @@ import { spawnSync } from 'node:child_process';
 import path from 'node:path';
 import { test } from 'node:test';
 
-// The opening proofs are four sequential runs: the audit cases whose title
-// holds the word en, the remaining audit cases, and the end-to-end proofs of
-// the opening and of the pressed place.
+// The opening proofs are five sequential runs: the audit is in three because
+// the remaining cases after the word en ran past the 600 s limit; those
+// remaining cases split by the word dark, then the other remaining cases,
+// and the end-to-end proofs of the opening and of the pressed place.
 // On 23 December the build machine took 314 s for 54 audit cases, and the
 // hosted machine stopped that one audit run at 600 s. On 24 December the
 // build machine took 439 s for 82 audit cases. Each run keeps its own 600 s

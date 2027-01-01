@@ -293,6 +293,26 @@ def test_t2_december_files_do_not_move(tmp_path: Path) -> None:
         ).hexdigest()
         sidecar.pop("sha256")
 
+        # Check the new source metadata's lineage before the historical projection.
+        manifest = yaml.safe_load(MANIFEST.read_bytes())
+        keys = (
+            "emp.dormant_share",
+            "emp.financial_centre_jobs",
+            "emp.pooled_spread",
+            "emp.input_activity_mix",
+        )
+        declared = {key: manifest[key] for key in keys}
+        current = json.dumps(declared, sort_keys=True, separators=(",", ":")).encode()
+        assert (
+            sidecar["input_hashes"]["manifest"] == hashlib.sha256(current).hexdigest()
+        )
+        historical = {
+            key: {name: value for name, value in row.items() if name != "source_keys"}
+            for key, row in declared.items()
+        }
+        before = json.dumps(historical, sort_keys=True, separators=(",", ":")).encode()
+        assert hashlib.sha256(current).hexdigest() != hashlib.sha256(before).hexdigest()
+        sidecar["input_hashes"]["manifest"] = hashlib.sha256(before).hexdigest()
         sidecar["sha256"] = hashlib.sha256(_canonical(sidecar)).hexdigest()
         return {
             "december_stock.csv": hashlib.sha256(stock_bytes).hexdigest(),

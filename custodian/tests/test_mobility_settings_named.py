@@ -16,6 +16,7 @@ from hypothesis import strategies as st
 from eii_custodian.mobility.inputs import load_split_rule
 from eii_custodian.mobility.models import S1_UNWRITTEN, MobilityRefusal
 from eii_custodian.mobility.visitors import read_summer_window, visitor_entry_keys
+from eii_custodian.worldgen.calibration.computed import COMPUTED
 
 ROOT = Path(__file__).resolve().parents[2]
 DOCUMENT = ROOT / "docs/05_SYNTHETIC_WORLD_AND_SIMULATION.md"
@@ -443,3 +444,19 @@ def test_exact_share_scaling(percent: int) -> None:
     fraction = quantity(f"{percent}%", share=True)
     assert fraction * Decimal(100) == Decimal(percent)
     assert quantity(str(fraction)) == fraction
+
+
+def test_declared_computed_entries_equal_their_closed_rows(manifest: dict) -> None:
+    declared = {row.key: row for row in COMPUTED}
+    for key, entry in manifest.items():
+        if "computed_by" not in entry:
+            continue
+        assert key in declared
+        row = declared[key]
+        assert entry["status"] == "ANCHORED"
+        assert entry["computed_by"] == row.computed_by
+        assert entry["computed_version"] == row.version
+        assert entry["source_keys"] == list(row.source_keys)
+        assert entry["source_ids"] == list(row.source_ids)
+        assert entry["unit"] == row.unit
+        assert callable(row.function)
