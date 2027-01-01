@@ -189,7 +189,7 @@ def test_a_handed_homes_error_escapes_unchanged(ready, tmp_path, caller):
         assert nothing_left(inputs)
 
 
-def test_only_the_invented_caller_imports_steps_and_build_stays_closed():
+def test_only_two_callers_import_steps_and_build_stays_closed():
     root = repository_root(Path(__file__))
     importers = set()
     for folder in ("core", "custodian", "gateway", "product", "scripts", "evals"):
@@ -213,7 +213,11 @@ def test_only_the_invented_caller_imports_steps_and_build_stays_closed():
                     for name in names
                 ):
                     importers.add(path.relative_to(root).as_posix())
-    assert importers == {"custodian/src/eii_custodian/worldgen/invented_run.py"}
+    # The second one is the door that holds the opened files against the identity.
+    assert importers == {
+        "custodian/src/eii_custodian/worldgen/invented_run.py",
+        "custodian/src/eii_custodian/worldgen/run_start.py",
+    }
     assert build.unfinished_world_producers() == (
         "WORLD_EMPLOYMENT_MONTHLY_UNFINISHED",
         "WORLD_WAGES_PART_B_UNFINISHED",
