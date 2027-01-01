@@ -42,6 +42,7 @@ from eii_custodian.worldgen.employment.month_producer import (
 from eii_custodian.worldgen.employment.spells import SpellWalk
 from eii_custodian.worldgen.employment.stock import build_december_stock
 from eii_custodian.worldgen.fidelity import verify_fidelity
+from eii_custodian.worldgen.input_record import UnsignedInputRecord
 from eii_custodian.worldgen.invented_fit import (
     InventedFit,
     evaluate_invented_fit,
@@ -119,6 +120,8 @@ class InventedInputs:
     register writer does; the record then says that it is unfinished.
     `policy` and `homes` are functions of the walk: they name every person of the
     24 months, and those identifiers exist only once the walk is drawn.
+    `input_record` is the one home of the raw sums of the handed tables (decision
+    0241 item 8): the steps compare with it, and the run writes none of them.
     """
 
     registers: RegisterInputs
@@ -129,6 +132,7 @@ class InventedInputs:
     size_mapping: Path
     groups: WorkerGroups
     lineage: Mapping[str, Mapping[str, str]]
+    input_record: UnsignedInputRecord
     interim_register: bool
     rates: FlowRates
     titles: Mapping[str, str]
@@ -221,6 +225,7 @@ def _steps(
         inputs.lineage,
         seed=inputs.seed,
         destination=root / "stock",
+        input_record=inputs.input_record,
     )
     eligible = replace(
         inputs.registers,
@@ -284,6 +289,7 @@ def _steps(
             reference,
             employers,
             policy,
+            inputs.input_record,
         )
     return linked, window.finished, fit_record, trips
 
@@ -309,6 +315,7 @@ def _homes_and_pay(
         employers=employers,
         policy=policy,
         destination=root / "pay-reference",
+        input_record=inputs.input_record,
         seed=inputs.seed,
     )
     wages = WageMonthInputs(

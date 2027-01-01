@@ -63,6 +63,7 @@ RUN_KEYS = (
     "seed",
     "employers",
     "policy",
+    "input_record",
 )
 
 
@@ -159,6 +160,7 @@ def inputs_of(root: Path, monkeypatch, **changes: object) -> InventedInputs:
             size_mapping=mapping,
             groups=groups,
             lineage=lineage,
+            input_record=pay["input_record"],
             interim_register=False,
             rates=rates("0.05", "0.05", "0.5"),
             titles={"1": "SYN Weaver"},

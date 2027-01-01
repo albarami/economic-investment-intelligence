@@ -1316,7 +1316,11 @@ def test_v6_a_text_whose_written_form_holds_no_sum_is_copied_as_before(
 
 
 # V6: the SHA-256 of the three files of the present fixture, taken on the code
-# before this change from these inputs and this seed.
+# before this change from these inputs and this seed. Since then the manifest got
+# entries, the input record got a member and a version, and the declaration of the
+# invented set got its confirmed pay words.
+MANIFEST_BEFORE = "6b28d0069f18c2dd60f18bd41e9cdcdf68dabfbfb87a1a76e086110a05808ddb"
+RECORD_BEFORE = "633e12375601e5d37ac852af09429d9d5799e13678a3974cfe898aa1a6619dd1"
 FILES_BEFORE = {
     "december.json": "0266bc3861cfe694a04c754c7dad9a263ab78eb8234ea8f31d4fceba0e595334",
     "december_salary_targets.csv": ROWS_BEFORE["december_salary_targets.csv"],
@@ -1327,8 +1331,25 @@ FILES_BEFORE = {
 def test_v6_the_three_files_of_the_present_fixture_keep_their_bytes(
     tmp_path: Path,
 ) -> None:
-    _december(tmp_path, _record())
+    record = _record()
+    _december(tmp_path, record)
     files = _files(tmp_path / "stock")
+    # december.json names the manifest, the record of the build and a sum over
+    # itself. Each is today's; with those of that day laid back, every other byte is
+    # the pinned one.
+    body = files["stock/december.json"]
+    sidecar = json.loads(body)
+    assert body == stock._canonical(sidecar)
+    closing = sidecar.pop("sha256")
+    assert closing == hashlib.sha256(stock._canonical(sidecar)).hexdigest()
+    identity = {"build_identity_sha256": record.build_identity_sha256}
+    assert sidecar["input_record"] == identity
+    manifest = stock_inputs(tmp_path)[2].sha256
+    assert sidecar["input_hashes"]["manifest"] == manifest
+    sidecar["input_hashes"]["manifest"] = MANIFEST_BEFORE
+    sidecar["input_record"] = {"build_identity_sha256": RECORD_BEFORE}
+    sidecar["sha256"] = hashlib.sha256(stock._canonical(sidecar)).hexdigest()
+    files["stock/december.json"] = stock._canonical(sidecar)
     assert {
         name.removeprefix("stock/"): hashlib.sha256(body).hexdigest()
         for name, body in files.items()

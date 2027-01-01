@@ -249,8 +249,12 @@ def test_forbidden_stock_fields(tmp_path, field):
 
 
 def test_every_other_sector_of_the_contract_is_refused(tmp_path):
+    inputs = stock_inputs(tmp_path)
     result = build_december_stock(
-        *stock_inputs(tmp_path), seed="SYN-seed", destination=tmp_path / "out"
+        *inputs,
+        seed="SYN-seed",
+        destination=tmp_path / "out",
+        input_record=stock_record(inputs[1]),
     )
     register_keys = {
         row["establishment_id"]: row["registration_number"] for row in result.stock

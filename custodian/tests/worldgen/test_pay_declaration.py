@@ -12,6 +12,7 @@ from types import SimpleNamespace
 
 import pytest
 from custodian.tests.test_worldgen_wages_guards import fixture
+from custodian.tests.worldgen.test_input_record import build as build_record
 from hypothesis import example, given
 from hypothesis import strategies as st
 
@@ -20,6 +21,7 @@ from eii_custodian.worldgen.calibration.declared import read_declaration
 from eii_custodian.worldgen.calibration.further import FurtherTable
 from eii_custodian.worldgen.calibration.values import CalibrationError, ColumnDecl
 from eii_custodian.worldgen.employment.inputs import WorldRefusal
+from eii_custodian.worldgen.input_record import CALIBRATION_ROLES
 from eii_custodian.worldgen.wages import reference
 from eii_custodian.worldgen.wages.levels import PayFormat, spread_series
 from eii_custodian.worldgen.wages.pay_declaration import (
@@ -508,12 +510,24 @@ def test_exact_byte_digest_and_old_stock_refusal(monkeypatch, tmp_path):
     assert old.sha256 == hashlib.sha256(old_bytes).hexdigest()
     assert new.sha256 == hashlib.sha256(new_bytes).hexdigest()
     assert old.sha256 != new.sha256
-    stock = SimpleNamespace(sidecar={"input_hashes": {"declared_format": old.sha256}})
-    monkeypatch.setattr(reference, "read_december_stock", lambda *_: stock)
+    # The record of the stock holds the sum of the old declaration, and it alone.
+    record = build_record(
+        calibration_set=tuple(
+            (role, ("/calibration/declaration", old.sha256))
+            if role == "declaration"
+            else (role, "absent")
+            for role in sorted(CALIBRATION_ROLES)
+        ),
+        groups="absent",
+    )
+    monkeypatch.setattr(
+        reference, "read_december_stock", lambda *_, **__: SimpleNamespace()
+    )
     assert_refusal(
         lambda: reference._prepare(
             stock_folder=tmp_path,
             register_keys={},
+            input_record=record,
             employers=(),
             policy=None,
             further=None,

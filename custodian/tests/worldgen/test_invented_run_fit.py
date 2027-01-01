@@ -86,6 +86,7 @@ def config(ready, tmp_path_factory):
         spec=declarations["spec"],
         admissions=declarations["admissions"],
         declared=pay["declared"],
+        pay_map=pay["pay_map"],
     )
 
 

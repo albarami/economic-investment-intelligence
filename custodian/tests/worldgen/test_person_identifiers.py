@@ -23,7 +23,7 @@ from custodian.tests.conformance.feed_builders import (
     register_feed,
     registers,
 )
-from custodian.tests.test_worldgen_stock import stock_inputs
+from custodian.tests.test_worldgen_stock import stock_inputs, stock_record
 from custodian.tests.worldgen.test_month_spells import world
 from custodian.tests.worldgen.test_window_linkage import (
     Window,
@@ -148,7 +148,12 @@ def window(tmp_path_factory) -> Window:
 def test_the_workers_of_december_have_the_pinned_form(tmp_path: Path) -> None:
     inputs = stock_inputs(tmp_path)
     made = tmp_path / "december"
-    stock = build_december_stock(*inputs, seed="SYN-seed", destination=made).stock
+    stock = build_december_stock(
+        *inputs,
+        seed="SYN-seed",
+        destination=made,
+        input_record=stock_record(inputs[1]),
+    ).stock
     written = column(made, "person_id")
     persons = {row["person_id"] for row in stock}
     assert len(persons) == len(stock)

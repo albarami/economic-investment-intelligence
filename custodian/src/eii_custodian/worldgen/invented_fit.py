@@ -11,11 +11,13 @@ from eii_custodian.worldgen import fit_inputs as assembling
 from eii_custodian.worldgen.calibration import fit
 from eii_custodian.worldgen.calibration.fit_report import report_document
 from eii_custodian.worldgen.calibration.further import FurtherInputs
+from eii_custodian.worldgen.calibration.relations import PayMap
 from eii_custodian.worldgen.calibration.sandbox import SandboxGrant
 from eii_custodian.worldgen.calibration.selection import Selection, SourceChain
 from eii_custodian.worldgen.calibration.values import CalibrationError, DeclaredFormat
 from eii_custodian.worldgen.employment.stock import StockResult
 from eii_custodian.worldgen.fidelity import FrozenFidelity
+from eii_custodian.worldgen.input_record import UnsignedInputRecord
 from eii_custodian.worldgen.register.reader import RegisterInputs
 from eii_custodian.worldgen.sealed import SealedWorldError, error_code
 from eii_custodian.worldgen.wages.coverage import CoveragePolicy, Employer
@@ -49,6 +51,7 @@ class InventedFit:
     spec: FitSpec | None
     admissions: tuple[MeanAdmission, ...] | None
     declared: DeclaredFormat | None
+    pay_map: PayMap | None
     public_rows: Sequence[Mapping[str, object]] | None = None
     zone_rows: Sequence[Mapping[str, object]] | None = None
     people_source: SourceChain | None = None
@@ -81,6 +84,7 @@ def evaluate_invented_fit(
     pay: PayResult,
     employers: tuple[Employer, ...],
     policy: CoveragePolicy,
+    input_record: UnsignedInputRecord,
 ) -> dict[str, object]:
     """Assemble only when fidelity asks, using this run's in-memory products."""
 
@@ -104,6 +108,8 @@ def evaluate_invented_fit(
             spec=inputs.spec,
             admissions=inputs.admissions,
             declared=inputs.declared,
+            pay_map=inputs.pay_map,
+            input_record=input_record,
             pay_checks=plan.pay_checks,
             nationality_draw=plan.nationality_draw,
             public_size_declaration=plan.public_size_declaration,

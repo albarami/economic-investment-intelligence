@@ -6,6 +6,7 @@ from types import SimpleNamespace
 
 import pytest
 from custodian.tests.test_calibration_fit import pay_evidence
+from custodian.tests.test_worldgen_wages_guards import fixture
 from custodian.tests.worldgen.fit_people_support import _source
 from custodian.tests.worldgen.test_fit_inputs import (
     OTHER_STOCK_HASH,
@@ -16,17 +17,21 @@ from custodian.tests.worldgen.test_fit_inputs import (
     _pay,
     _pay_check,
     _public_rows,
+    _record,
     _register,
     _run,
     _selection,
     _stock,
 )
+from custodian.tests.worldgen.test_input_record import build as build_record
 from hypothesis import given
 from hypothesis import strategies as st
 
 from eii_custodian.worldgen import fit_inputs as assembling
 from eii_custodian.worldgen.calibration import fit
 from eii_custodian.worldgen.calibration.fit import CalibrationFitError
+from eii_custodian.worldgen.input_record import CALIBRATION_ROLES
+from eii_custodian.worldgen.wages.reference import private_inputs_digest
 
 
 def _refused(code="FIT_INPUT", **change):
@@ -46,17 +51,66 @@ def _pay_hash(**change):
     return pay
 
 
-@pytest.mark.parametrize("stock", [_stock(), None], ids=["complete", "without-stock"])
-def test_pay_calibration(stock):
-    _refused(pay=_pay_hash(calibration=OTHER_STOCK_HASH), stock=stock)
+def _whole(**change):
+    """Parts of the complete run, from which a pay is judged."""
+    return {**_complete_run(), **change}
+
+
+@pytest.mark.parametrize("without", [(), ("stock",)], ids=["complete", "without-stock"])
+def test_pay_private_parts(without):
+    run = _whole(**dict.fromkeys(without))
+    assembling.fit_inputs(**run)
+    run["pay"].metadata["input_hashes"]["private_inputs"] = OTHER_STOCK_HASH
+    _refused(**run)
+    del run["pay"].metadata["input_hashes"]["private_inputs"]
+    _refused(**run)
+
+
+@pytest.mark.parametrize("part", ["declared", "pay_format", "pay_map"])
+def test_each_private_part_is_held_to_the_pay(part):
+    run = _complete_run()
+    other = {
+        "declared": replace(run["declared"], min_companies=2),
+        "pay_format": replace(run["pay_format"], percentiles=("p10", "p90")),
+        "pay_map": None,
+    }
+    _refused(**{**run, part: other[part]})
+
+
+def test_the_record_is_asked_also_where_no_pay_is_judged():
+    """Without a declaration no pay is judged; the table still needs the record."""
+    assert _assembled().pay is None
+    _refused(input_record=None)
+    # Without the stock, which would refuse another record by its identity first.
+    assert _assembled(stock=None).pay is None
+    _refused(input_record=_record("0" * 64), stock=None)
+    identity = _record().build_identity_sha256
+    _refused(input_record=SimpleNamespace(build_identity_sha256=identity))
+
+
+def test_a_stock_of_another_record_is_refused():
+    run = _complete_run()
+    run["stock"].sidecar["input_record"] = {"build_identity_sha256": "0" * 64}
+    _refused(**run)
+    del run["stock"].sidecar["input_record"]
+    _refused(**run)
+
+
+def test_a_record_without_the_salary_table_is_refused():
+    files = tuple((role, "absent") for role in sorted(CALIBRATION_ROLES))
+    record = build_record(calibration_set=files, groups="absent")
+    _refused(input_record=record, stock=None)
 
 
 def test_pay_writer_agrees_on_rows_columns_and_digest(tmp_path):
     evidence = pay_evidence(tmp_path)
+    inputs = fixture(tmp_path / "again")
+    names = ("input_record", "declared", "pay_format", "pay_map")
+    handed = {name: inputs[name] for name in names}
     salary = evidence.further.salary
     for table in (salary, replace(salary, rows=salary.rows[::-1])):
         assembling.fit_inputs(
-            pay=evidence.pay, further=replace(evidence.further, salary=table)
+            pay=evidence.pay, further=replace(evidence.further, salary=table), **handed
         )
     for table in (
         replace(salary, sha256=OTHER_STOCK_HASH),
@@ -68,6 +122,7 @@ def test_pay_writer_agrees_on_rows_columns_and_digest(tmp_path):
             further=replace(evidence.further, salary=table),
             stock=None,
             selection=None,
+            **handed,
         )
 
 
@@ -352,11 +407,21 @@ def _second_run():
         for pair in selection.checks
     )
     other["selection"] = replace(selection, checks=checks)
+    record = other["input_record"] = _record(salary.sha256)
+    stock.sidecar["input_record"] = {
+        "build_identity_sha256": record.build_identity_sha256
+    }
     pay = other["pay"]
     pay.metadata["input_hashes"].update(
         stock=OTHER_STOCK_HASH,
         targets="8" * 64,
-        calibration=assembling.calibration_digest(other["further"]),
+        private_inputs=private_inputs_digest(
+            record,
+            declared=other["declared"],
+            pay_format=other["pay_format"],
+            salary=salary,
+            pay_map=other["pay_map"],
+        ),
     )
     for row in pay.reference:
         row.update(reference_net_qar="3171", reference_basic_qar="3171")
@@ -377,6 +442,7 @@ def _second_run():
 GROUPS = {
     "selection with further": ("selection", "further"),
     "stock": ("stock",),
+    "input record": ("input_record",),
     "register": ("register",),
     "pay": (
         "pay",
@@ -386,6 +452,7 @@ GROUPS = {
         "spec",
         "admissions",
         "declared",
+        "pay_map",
     ),
     "people with rows": (
         "people",

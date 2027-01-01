@@ -23,7 +23,7 @@ from eii_custodian.conformance.identifiers import classify
 from eii_custodian.conformance.locate import repository_root
 from eii_custodian.conformance.schema_check import document_errors
 from eii_custodian.publicdata.series.reconcile import Resolution
-from eii_custodian.worldgen.calibration.further import FurtherInputs
+from eii_custodian.worldgen.calibration.further import FurtherInputs, FurtherTable
 from eii_custodian.worldgen.calibration.relations import PayMap
 from eii_custodian.worldgen.calibration.sandbox import SandboxGrant
 from eii_custodian.worldgen.calibration.selection import (
@@ -76,9 +76,6 @@ REFERENCE = (
 )
 TABLES = {"december_coverage.csv": COVERAGE, "december_pay_reference.csv": REFERENCE}
 STREAMS = {"rank": "wages.a2.v1.rank", "tie": "wages.a2.v1.tie"}
-# The parts of a pay build that hold content of the private set (decision 0241
-# item 8): the one digest `private_inputs` binds them, and no digest of their own.
-_PRIVATE_PARTS = ("declared_format", "pay_format", "calibration", "pay_map")
 CHECKS = [
     {"check_id": "PAY_EXACT_MEDIANS", "tolerance_ref": "exact", "passed": True},
     {
@@ -179,6 +176,38 @@ def _public_hash(
     return _digest({"receipts": sorted(receipts, key=_canonical), "approval": approval})
 
 
+def private_inputs_digest(
+    input_record: UnsignedInputRecord,
+    *,
+    declared: DeclaredFormat,
+    pay_format: PayFormat,
+    salary: FurtherTable,
+    pay_map: PayMap | None,
+) -> str:
+    """Give the one digest over the parts that hold content of the private set.
+
+    The parts keep no digest of their own in the file (decision 0241 item 8): one
+    digest stands over all of them and the build identity of the unsigned input
+    record, so none can be compared with a guess by itself. A reader that holds the
+    same parts and the same record comes to the same digest.
+    """
+    return _digest(
+        {
+            "input_record": input_record.build_identity_sha256,
+            "declared_format": _digest(declared),
+            "pay_format": _digest(pay_format),
+            "calibration": _digest(
+                {
+                    "sha256": salary.sha256,
+                    "rows": sorted((_plain(r) for r in salary.rows), key=_canonical),
+                    "columns": salary.columns,
+                }
+            ),
+            "pay_map": _digest(pay_map),
+        }
+    )
+
+
 def _prepare(
     *,
     stock_folder: Path,
@@ -258,7 +287,7 @@ def _prepare(
             raise WorldRefusal("PAY_MANIFEST")
     except (KeyError, TypeError):
         raise WorldRefusal("PAY_MANIFEST") from None
-    parts = {
+    hashes = {
         "stock": hashlib.sha256(
             (stock_folder / "december_stock.csv").read_bytes()
         ).hexdigest(),
@@ -268,33 +297,22 @@ def _prepare(
         "stock_metadata": hashlib.sha256(
             (stock_folder / "december.json").read_bytes()
         ).hexdigest(),
-        "declared_format": _digest(declared),
-        "pay_format": _digest(pay_format),
         "employers": _digest(sorted(employers, key=lambda e: e.establishment_id)),
         "policy": _digest(policy),
-        "calibration": _digest(
-            {
-                "sha256": further.salary.sha256,
-                "rows": sorted(
-                    (_plain(r) for r in further.salary.rows), key=_canonical
-                ),
-                "columns": further.salary.columns,
-            }
-        ),
         "manifest": hashlib.sha256(manifest_bytes).hexdigest(),
         "public_receipts": _public_hash(selection, offers, resolution),
         "fit_spec": _digest(fit),
         "mean_admissions": _digest(
             sorted(mean_admissions, key=lambda a: (a.source_id, a.category, a.basis))
         ),
-        "pay_map": _digest(pay_map),
+        "private_inputs": private_inputs_digest(
+            input_record,
+            declared=declared,
+            pay_format=pay_format,
+            salary=further.salary,
+            pay_map=pay_map,
+        ),
     }
-    # The parts that hold content of the private set keep no digest of their own
-    # in the file: one digest stands over all of them and the build identity of
-    # the unsigned input record, so none can be compared with a guess by itself.
-    private = {"input_record": input_record.build_identity_sha256}
-    private.update((name, parts.pop(name)) for name in _PRIVATE_PARTS)
-    hashes = {**parts, "private_inputs": _digest(private)}
     return _Context(
         stock,
         coverage,

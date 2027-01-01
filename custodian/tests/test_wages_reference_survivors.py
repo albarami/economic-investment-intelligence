@@ -438,14 +438,14 @@ def test_prepare_hash_inputs_and_selection_arguments(tmp_path, monkeypatch):
     calibration["rows"] = [calibration["rows"][i] for i in (1, 2, 0, 4, 5, 3)]
     digest.assert_has_calls(
         [
-            call(inputs["declared"]),
-            call(inputs["pay_format"]),
             call(list(inputs["employers"])),
             call(inputs["policy"]),
-            call(calibration),
             call({"receipts": [], "approval": None}),
             call(inputs["fit"]),
             call([first, second]),
+            call(inputs["declared"]),
+            call(inputs["pay_format"]),
+            call(calibration),
             call(inputs["pay_map"]),
         ]
     )
