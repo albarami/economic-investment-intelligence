@@ -48,8 +48,11 @@ def _activity(**fields):
 CASES = (
     ("register", "SYN text", "", "true", 1, ()),
     ("register", "", "SYN code", "true", 1, ()),
-    ("", "SYN text", "", "true", 1, (("DAT-21", "ACTIVITY_BASIS_MISSING"),)),
-    (None, "SYN text", "", "true", 1, (("DAT-21", "ACTIVITY_BASIS_MISSING"),)),
+    ("", "SYN text", "", "true", 1, ()),
+    (None, "SYN text", "", "true", 1, ()),
+    (None, "", "SYN code", "true", 1, ()),
+    ("", "", "", "true", 1, (("DAT-21", "ACTIVITY_BOTH_NULL"),)),
+    (None, "", "", "true", 1, (("DAT-21", "ACTIVITY_BOTH_NULL"),)),
     ("register", "", "", "true", 1, (("DAT-21", "ACTIVITY_BOTH_NULL"),)),
     ("not_published", "", "", "true", 1, ()),
     (
@@ -139,13 +142,12 @@ def test_good_not_published_never_set_aside(tmp_path):
     )
 
 
-@pytest.mark.parametrize(
-    "basis,text", [("", "SYN text"), ("not_published", "SYN text")]
-)
-def test_new_faults_are_unlisted(tmp_path, basis, text):
+def test_a_conflicting_mark_is_unlisted(tmp_path):
     feed = register_feed(
         tmp_path / "in",
-        activity_rows=[activity(activity_text=text, activity_basis=basis)],
+        activity_rows=[
+            activity(activity_text="SYN text", activity_basis="not_published")
+        ],
     )
     with pytest.raises(step.SetAsideRefusal, match=r"^CHECK_UNLISTED$"):
         _call(
@@ -290,6 +292,7 @@ def test_register_is_authority(tmp_path, monkeypatch, writer_module, fault):
         ("register", "SYN text", ()),
         ("register", "", ("ACTIVITY_BOTH_NULL",)),
         ("", "SYN text", ()),
+        ("", "", ("ACTIVITY_BOTH_NULL",)),
         ("not_published", "SYN text", ()),
     ],
 )
@@ -463,16 +466,15 @@ def test_set_aside_count_ignores_good_not_published(tmp_path):
     }
 
 
-@pytest.mark.parametrize("basis", ["", "not_published"])
-def test_new_fault_report_is_unlisted(basis):
+def test_new_fault_report_is_unlisted():
     from eii_custodian.conformance.report import Report
 
     row = _activity(activity_text="SYN text")
-    row["activity_basis"] = basis
+    row["activity_basis"] = "not_published"
     entries, _ = _old(_tables([row]))
     report = Report(verdict="refuse", entries=entries, evidence_class="feed")
     assert [(entry.rule_id, entry.reason) for entry in entries] == [
-        ("DAT-21", "ACTIVITY_BASIS_MISSING" if not basis else "ACTIVITY_BASIS_CONFLICT")
+        ("DAT-21", "ACTIVITY_BASIS_CONFLICT")
     ]
     with pytest.raises(step.SetAsideRefusal, match=r"^CHECK_UNLISTED$"):
         step._accept_first(report)

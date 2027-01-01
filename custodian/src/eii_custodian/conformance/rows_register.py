@@ -21,6 +21,7 @@ from eii_custodian.conformance.rules_register import (
     _activity_map,
     _cells,
     _map_rows,
+    activity_marks,
     activity_not_alone,
     activity_row_reason,
 )
@@ -270,6 +271,7 @@ class RegisterRows:
                     tally.once("DAT-20", "UNLINKED_GROUP")
 
     def _activities(self, tally: Tally) -> None:
+        marked: set[bool] = set()
         with closing(
             walk(
                 self._logs["establishment", "activity"],
@@ -288,6 +290,7 @@ class RegisterRows:
                         primary += value == "true"
                         total += 1
                         unpublished |= basis == "not_published"
+                        marked.add(bool(basis))
                 if expected and primary != 1:
                     tally.at(
                         Step.REGISTER_ACTIVITY_PRIMARY, TABLE_ORDINALS["establishment"]
@@ -305,6 +308,7 @@ class RegisterRows:
                         TABLE_ORDINALS["establishment_activity"],
                     )
                     tally.once("DAT-23", "NOT_PUBLISHED_NOT_ALONE")
+        activity_marks(tally, marked)
 
     def _quality(self, tally: Tally) -> None:
         tally.at(Step.REGISTER_QUALITY_END, TABLE_ORDINALS["establishment"])

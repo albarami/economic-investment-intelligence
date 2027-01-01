@@ -4,9 +4,13 @@ The suite checks DAT-01, DAT-02, DAT-03, DAT-08, DAT-09, DAT-12, DAT-20, DAT-21,
 
 A legal entity is a main registration with the branches the supplied register snapshot shows, otherwise one registration. A non-null `group_id` that links establishments the snapshot does not link is refused. The snapshot is a caller input (DAT-09); it is not copied into this bundle.
 
-Every activity row has `activity_basis`: `register` when its register publishes
-an activity, or `not_published` when it publishes none (decision 0245). A missing
-mark is refused under DAT-21. A `register` row needs a code or text; a
+Every activity row that the world build writes has `activity_basis`: `register`
+when its register publishes an activity, or `not_published` when it publishes none
+(decision 0245). The column came into this contract after its first version
+(decision 0339). A feed from before it has no such column, or leaves it empty in
+every row, and keeps its older rule: each row needs a code or text, and an empty
+mark says nothing about the register. A feed that marks some of its rows and not
+the others is refused under DAT-21. A `register` row needs a code or text; a
 `not_published` row has neither and is the company's sole, primary row at that
 date (DAT-23). No web text or other substitute supplies the missing activity.
 The mark stays in the vault as NEVER and enters no release list. The month keeps

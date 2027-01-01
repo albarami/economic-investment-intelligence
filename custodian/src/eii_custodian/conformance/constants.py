@@ -125,6 +125,11 @@ PERIOD_FIELDS = {
 PERIOD_MONTH_CONTRACTS = frozenset(
     {"business_register.v1", "employment.v1", "residence.v1"}
 )
+# A column that came into a contract after its first version on main, by the name of
+# its schema (DAT-120). A file from before it has no such column and stays valid.
+ADDED_COLUMN = {
+    "urn:eii:contract:business_register.v1:establishment_activity": "activity_basis",
+}
 AS_OF_DATE_CONTRACTS = frozenset({"business_register.v1", "residence.v1"})
 
 # Document 03 section 6 table grains. One row per key; a repeated key is a
