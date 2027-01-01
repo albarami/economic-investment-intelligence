@@ -6,7 +6,9 @@ responsible for admitting them, choosing an isolated root and publishing output.
 
 from __future__ import annotations
 
-from collections.abc import Callable, Mapping, Sequence
+import os
+from collections.abc import Callable, Iterator, Mapping, Sequence
+from contextlib import contextmanager, suppress
 from dataclasses import dataclass, replace
 from fractions import Fraction
 from pathlib import Path
@@ -17,6 +19,7 @@ from eii_custodian.conformance.models import NationalityList
 from eii_custodian.conformance.report import Report
 from eii_custodian.linkage import link
 from eii_custodian.linkage.link_report import LinkageReport
+from eii_custodian.release.work_folder import identity_of, remove_own_folders
 from eii_custodian.worldgen.calibration.values import CalibrationTable, WorkerGroups
 from eii_custodian.worldgen.employment import spells
 from eii_custodian.worldgen.employment.company_lists import company_lists
@@ -75,6 +78,9 @@ class HandedHomes:
     previous: Sequence[PreviousHome]
 
 
+STEP_WORK = "step-work"
+
+
 @dataclass(frozen=True, slots=True, repr=False, kw_only=True)
 class StepInputs:
     """Handed inputs of the steps; the caller answers for their origin."""
@@ -124,6 +130,32 @@ class RunStepRefusal(WorldRefusal):
     """A feed refused by one of these steps, with the existing closed rule."""
 
 
+@contextmanager
+def _step_work(root: Path) -> Iterator[Path]:
+    """One empty private folder beside the feeds, where each check makes its own.
+
+    No feed is in it and it is in no feed. It goes at the end of the steps, and only
+    while it is empty and still the folder that was made here. After a good run one
+    that cannot go is a refusal; after a failure the first failure stays.
+    """
+    root.mkdir(parents=True, exist_ok=True)
+    above = os.open(root, os.O_RDONLY | os.O_DIRECTORY | os.O_NOFOLLOW | os.O_CLOEXEC)
+    try:
+        os.mkdir(STEP_WORK, 0o700, dir_fd=above)
+        info = os.stat(STEP_WORK, dir_fd=above, follow_symlinks=False)
+        made = [(above, STEP_WORK, identity_of(info))]
+        try:
+            yield root / STEP_WORK
+        except BaseException:
+            with suppress(OSError):
+                remove_own_folders(made)
+            raise
+        if not remove_own_folders(made):
+            raise RunStepRefusal("run_step_refused:step_work")
+    finally:
+        os.close(above)
+
+
 def run_steps(
     inputs: StepInputs,
     root: Path,
@@ -142,9 +174,28 @@ def run_steps(
     Optional producer bindings preserve the existing caller's observation points.
     They change no step or feed destination.
     """
-    stock_producer = stock_producer or build_december_stock
-    jobs_producer = jobs_producer or produce_months
-    homes_and_pay = homes_and_pay or _homes_and_pay
+    with _step_work(root) as work_parent:
+        return _in_order(
+            inputs,
+            root,
+            work_parent,
+            stock_producer or build_december_stock,
+            jobs_producer or produce_months,
+            homes_and_pay or _homes_and_pay,
+        )
+
+
+def _in_order(
+    inputs: StepInputs,
+    root: Path,
+    work_parent: Path,
+    stock_producer: Callable[..., StockResult],
+    jobs_producer: Callable[[MonthInputs], MonthResult | ConformanceFailure],
+    homes_and_pay: Callable[
+        [StepInputs, Path, MonthInputs, MonthResult, SpellWalk],
+        tuple[PayResult, tuple[Employer, ...], CoveragePolicy],
+    ],
+) -> StepResult:
     identifiers = identifier_mapping(inputs.registers, inputs.seed)
     december = stock_producer(
         inputs.registers,
@@ -179,6 +230,7 @@ def run_steps(
         root / "register-scratch",
         root / FEEDS["business_register.v1"],
         inputs.cell_catalogue,
+        work_parent,
         seed=inputs.seed,
         interim=inputs.interim_register,
     )
@@ -193,6 +245,7 @@ def run_steps(
         seed=inputs.seed,
         scratch=root / "jobs-scratch",
         destination=root / FEEDS["employment.v1"],
+        work_parent=work_parent,
     )
     reference, employers, policy = homes_and_pay(
         inputs, root, jobs, _require_sealed("jobs", jobs_producer(jobs)), walk
@@ -250,6 +303,7 @@ def _homes_and_pay(
         seed=inputs.seed,
         scratch=root / "pay-scratch",
         destination=root / FEEDS["wages.v1"],
+        work_parent=jobs.work_parent,
     )
     handed = inputs.homes(walk, home_pay(wages))
     homes = monthly_homes(
@@ -260,6 +314,7 @@ def _homes_and_pay(
         inputs.cell_catalogue,
         root / "homes-scratch",
         root / FEEDS["residence.v1"],
+        work_parent=jobs.work_parent,
         seed=inputs.seed,
     )
     _require_pass("homes", lived.report)

@@ -131,9 +131,14 @@ def write_wage_feed(
     scratch: Path,
     destination: Path,
     *,
+    work_parent: Path,
     seed: str,
 ) -> WageFeedResult:
-    """Stage one month after the other; publish only unchanged conformance's pass."""
+    """Stage one month after the other; publish only unchanged conformance's pass.
+
+    ``work_parent`` is an empty folder of the caller, apart from ``scratch``, for the
+    keys of the check.
+    """
     try:
         if destination.exists() or scratch.exists():
             _refuse("destination_exists")
@@ -161,7 +166,7 @@ def write_wage_feed(
                 register_months=tuple(register_months), release_window=WINDOW[:-1]
             ),
             nationality_groups,
-            work_parent=scratch.parent,
+            work_parent=work_parent,
         )
         if report.verdict == "pass":
             _seal(scratch, destination)

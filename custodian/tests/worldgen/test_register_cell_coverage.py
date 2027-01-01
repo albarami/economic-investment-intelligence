@@ -308,7 +308,12 @@ def test_writers_have_equal_location_sentences_and_keep_empty_cells(
     assert single.report.verdict == "pass", single.report.text()
     window = tmp_path / "window"
     result = write_register_window(
-        *args[:4], tmp_path / "window-scratch", window, args[6], seed=SEED, interim=True
+        *args[:4],
+        tmp_path / "window-scratch",
+        window,
+        *args[6:],
+        seed=SEED,
+        interim=True,
     )
     assert result.report.verdict == "pass", result.report.text()
     one = json.loads((args[5] / "coverage.json").read_bytes())["known_gaps"]

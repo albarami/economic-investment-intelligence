@@ -6,6 +6,7 @@ import csv
 from dataclasses import replace
 from pathlib import Path
 
+from custodian.tests.work_place import work_place
 from custodian.tests.worldgen.invented_register import (
     FRAME_CELLS,
     stage_bundle,
@@ -232,4 +233,5 @@ def month_args(folder: Path, rows: tuple[RegisterCompany, ...] | None = None):
         folder / "scratch",
         folder / "month",
         catalogue,
+        work_place(folder),
     )

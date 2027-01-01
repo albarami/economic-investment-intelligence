@@ -829,7 +829,7 @@ def test_grain_closes_when_table_end_raises(
 
     monkeypatch.setattr(feed, "KeyLog", log)
     monkeypatch.setattr(feed, "_hash_and_count", fail)
-    with pytest.raises(RuntimeError, match="^table-end$"):
+    with pytest.raises(RuntimeError, match=r"^table-end$"):
         check_feed(bundle, "business_register.v1", main, centre, cells, deps, GROUPS)
     assert made
     assert all(not log._waiting and not log.files_held for log in made)
@@ -1066,7 +1066,7 @@ def test_an_exchanged_work_folder_and_its_contents_stay(
         names.append(folder)
 
     monkeypatch.setattr(feed, "_hash_and_count", exchange)
-    with pytest.raises(WorkFolderRefusal, match="^WORK_CLEANUP$"):
+    with pytest.raises(WorkFolderRefusal, match=r"^WORK_CLEANUP$"):
         check_feed(
             bundle, "employment.v1", main, centre, cells, deps, GROUPS, work_parent=work
         )
@@ -1091,7 +1091,7 @@ def test_failed_folder_rights_leave_no_work_files(
             os.chmod(path, 0o755, dir_fd=kwargs["dir_fd"])
 
     monkeypatch.setattr(os, "mkdir", wrong_mode)
-    with pytest.raises(WorkFolderRefusal, match="^WORK_LOST$"):
+    with pytest.raises(WorkFolderRefusal, match=r"^WORK_LOST$"):
         check_feed(
             bundle, "employment.v1", main, centre, cells, deps, GROUPS, work_parent=work
         )
@@ -1123,7 +1123,7 @@ def test_a_failed_spilled_log_close_still_releases_the_folder(
 
     monkeypatch.setattr(feed, "KeyLog", log)
     monkeypatch.setattr(KeyLog, "close", fail_after_close)
-    with pytest.raises(KeyLogFailure, match="^planted-close$"):
+    with pytest.raises(KeyLogFailure, match=r"^planted-close$"):
         check_feed(
             bundle,
             "business_register.v1",

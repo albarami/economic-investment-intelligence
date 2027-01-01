@@ -15,6 +15,7 @@ from tempfile import TemporaryDirectory
 
 import pytest
 from custodian.tests.test_worldgen_stock import stock_inputs, stock_record
+from custodian.tests.work_place import work_place
 from custodian.tests.worldgen import test_month_producer as employment
 from custodian.tests.worldgen.test_employment_gender import invented_gender
 from custodian.tests.worldgen.test_wage_month_rows import (
@@ -138,6 +139,7 @@ def _inputs(source, employers, pairs, housing, excluded=()):
         seed=SEED,
         scratch=source.destination.parent / "writing",
         destination=source.destination.parent / "wages",
+        work_parent=source.work_parent,
     )
 
 
@@ -192,6 +194,7 @@ def _hand(root, monkeypatch, *, boundary=False, extra=0, drawn=False):
         seed=SEED,
         scratch=root / "building",
         destination=root / "jobs",
+        work_parent=work_place(root),
     )
     return _hand_history(source, monkeypatch, boundary, extra)
 
@@ -849,6 +852,7 @@ def test_t2_finished_reference(tmp_path, monkeypatch):
         seed="SYN-stock",
         scratch=tmp_path / "building",
         destination=tmp_path / "jobs",
+        work_parent=work_place(tmp_path),
     )
     housing = {r["person_id"]: "unknown" for r in stock.stock}
     pairs = {

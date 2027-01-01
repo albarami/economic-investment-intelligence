@@ -70,6 +70,7 @@ def write_december_month(
     scratch: Path,
     destination: Path,
     cell_catalogue: Path,
+    work_parent: Path,
     *,
     seed: str,
     interim: bool,
@@ -86,7 +87,9 @@ def write_december_month(
     tables = _tables(month)
     _verify_month(assigned, tables, STOCK_DATE)
     _write_bundle(scratch, tables, counts, finished, seed)
-    report = _checked(registers, scratch, cell_catalogue, nationality_groups)
+    report = _checked(
+        registers, scratch, cell_catalogue, nationality_groups, work_parent
+    )
     result = MonthResult(report, finished, counts)
     if report.verdict != "pass":
         return result
@@ -502,6 +505,7 @@ def _checked(
     scratch: Path,
     cell_catalogue: Path,
     nationality_groups: Sequence[str],
+    work_parent: Path,
 ) -> Report:
     unread = scratch / "no-number-file"
     return check_feed(
@@ -512,7 +516,7 @@ def _checked(
         cell_catalogue,
         FeedDependencies(card_numbers=card_numbers(registers)),
         nationality_groups,
-        work_parent=scratch.parent,
+        work_parent=work_parent,
     )
 
 

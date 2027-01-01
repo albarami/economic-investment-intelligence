@@ -57,11 +57,16 @@ def write_employment_feed(
     scratch: Path,
     destination: Path,
     *,
+    work_parent: Path,
     seed: str,
     gender_status: GenderStatus = "not_drawn",
     gender_declaration: GenderDeclaration | None = None,
 ) -> EmploymentFeedResult:
-    """Stage only caller-titled rows; publish only unchanged conformance's pass."""
+    """Stage only caller-titled rows; publish only unchanged conformance's pass.
+
+    ``work_parent`` is an empty folder of the caller, apart from ``scratch``, for the
+    keys of the check.
+    """
     if destination.exists() or scratch.exists():
         raise WorldRefusal("destination_exists")
     for spell in walk.spells:
@@ -84,7 +89,7 @@ def write_employment_feed(
             gender_declaration=gender_declaration,
         ),
         nationality_groups,
-        work_parent=scratch.parent,
+        work_parent=work_parent,
     )
     if report.verdict == "pass":
         _seal(scratch, destination)

@@ -47,9 +47,14 @@ def write_residence_feed(
     scratch: Path,
     destination: Path,
     *,
+    work_parent: Path,
     seed: str,
 ) -> ResidenceFeedResult:
-    """Write, check and seal; a refused feed stays in scratch and is not published."""
+    """Write, check and seal; a refused feed stays in scratch and is not published.
+
+    ``work_parent`` is an empty folder of the caller, apart from ``scratch``, for the
+    keys of the check.
+    """
     if destination.exists() or scratch.exists():
         raise WorldRefusal("destination_exists")
     columns = list(load_schema(CONTRACT, TABLE)["properties"])
@@ -65,7 +70,7 @@ def write_residence_feed(
         cell_catalogue,
         FeedDependencies(),
         (),
-        work_parent=scratch.parent,
+        work_parent=work_parent,
     )
     if report.verdict == "pass":
         _seal(scratch, destination)
