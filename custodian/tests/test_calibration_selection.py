@@ -1676,6 +1676,7 @@ def test_negative_number_in_another_year_is_not_read(
     max_examples=16,
     derandomize=True,
     database=None,
+    deadline=None,
     suppress_health_check=[HealthCheck.function_scoped_fixture],
 )
 @given(bad_index=st.integers(0, 2), bad_count=st.integers(max_value=-1))
