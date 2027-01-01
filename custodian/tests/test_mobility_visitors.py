@@ -1187,8 +1187,8 @@ def test_labels_subjects_and_the_report_keep_the_two_sections(tmp_path: Path) ->
     _ = tmp_path
 
 
-def test_committed_scorecard_and_manifest_refuse_the_unwritten_values() -> None:
-    """The committed files load. F19, X1 and the years stay absent."""
+def test_committed_files_hold_the_values_of_0332_and_refuse_the_unwritten_one() -> None:
+    """The committed files load. F19 and the years are written. X1 stays absent."""
     assert load_split_rule(MANIFEST)
     load_schedule(MANIFEST)
     assert visitor_entry_keys(MANIFEST) == (
@@ -1198,19 +1198,17 @@ def test_committed_scorecard_and_manifest_refuse_the_unwritten_values() -> None:
         "sched.summer_end",
         "sched.summer_start",
     )
-    with pytest.raises(MobilityRefusal) as years:
-        read_complete_years(MANIFEST)
-    assert years.value.reason == "missing_calibration"
+    assert tuple(read_complete_years(MANIFEST)) == (2015, 2023, 2024)
     assumed = read_room_guest(MANIFEST)
     assert (assumed.rooms, assumed.guests) == (203, Fraction(7, 5))
     card = load_scorecard(SCORECARD)
     assert scorecard_row(card, "F19").year == 2025
-    assert scorecard_row(card, "F19").tolerance is None
     assert scorecard_row(card, "X1").tie_rule == "average_ranks"
     assert scorecard_row(card, "F20").target == "exact"
-    with pytest.raises(MobilityRefusal) as f19:
-        require_tolerance(card, "F19")
-    assert f19.value.reason == "missing_calibration"
+    assert require_tolerance(card, "F19") == Fraction(
+        891549565257038, 25922592791532855
+    )
+    assert scorecard_row(card, "X1").tolerance is None
     with pytest.raises(MobilityRefusal) as x1:
         require_tolerance(card, "X1")
     assert x1.value.reason == "missing_calibration"
