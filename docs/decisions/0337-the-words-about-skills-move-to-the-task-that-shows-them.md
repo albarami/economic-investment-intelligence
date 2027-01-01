@@ -13,7 +13,7 @@
 
 ## Context
 
-The last box of S4-T03 says: "when a source of pay, residence or skills changes, its definitions and its coverage stay with it; a planted swap that drops one of them fails." Slice S4 has a swap of the pay source (S4-T15) and a swap of the residence source (S4-T16). It has no source of skills. Decision 0291 says so in row Q19: "The source is missing: no measured skill". The same row gives the measured skills to S7-T08, each with its own source, measure, unit, period, area and population. So the box could not close in slice S4, although pay and residence can be proved there.
+The last box of S4-T03 says: "when a source of pay, residence or skills changes, its definitions and its coverage stay with it; a planted swap that drops one of them fails." Slice S4 has a swap of the pay source (S4-T15) and a swap of the residence source (S4-T16). It has no source of skills. Decision 0291 says so in row Q19: "The source is missing: no measured skill". The existing Q19 box of S7-T08 requires a source, measure, unit, period, area and population for measured skills. So the box could not close in slice S4, although pay and residence can be proved there.
 
 ## Decision
 
