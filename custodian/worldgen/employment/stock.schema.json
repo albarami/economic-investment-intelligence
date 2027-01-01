@@ -93,6 +93,7 @@
         "continuation",
         "counts",
         "input_hashes",
+        "input_record",
         "public_lineage",
         "tables",
         "sha256",
@@ -118,6 +119,19 @@
         },
         "input_hashes": {
           "type": "object"
+        },
+        "input_record": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "build_identity_sha256"
+          ],
+          "properties": {
+            "build_identity_sha256": {
+              "type": "string",
+              "pattern": "[a-f0-9]{64}"
+            }
+          }
         },
         "public_lineage": {
           "type": "object"

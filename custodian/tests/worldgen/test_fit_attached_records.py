@@ -4,7 +4,8 @@ from __future__ import annotations
 
 import hashlib
 import json
-from dataclasses import fields, replace
+import re
+from dataclasses import MISSING, fields, replace
 from decimal import Decimal
 from fractions import Fraction as F
 from pathlib import Path
@@ -14,17 +15,18 @@ import pytest
 from custodian.tests.repository_root import repository_root
 from custodian.tests.test_calibration_fit_guards import evaluate
 from custodian.tests.test_worldgen_register import read
+from custodian.tests.test_worldgen_stock import stock_record
 from custodian.tests.worldgen.fit_people_support import _entries, _plan
 from custodian.tests.worldgen.test_sealed_world_fidelity import history
 from hypothesis import given, settings
 from hypothesis import strategies as st
 
-from eii_custodian.worldgen import fidelity
+from eii_custodian.worldgen import fidelity, input_record
 from eii_custodian.worldgen.calibration import fit, fit_report
 from eii_custodian.worldgen.calibration.sandbox import SandboxGrant
 from eii_custodian.worldgen.calibration.table import load_table
 from eii_custodian.worldgen.calibration.values import WorkerGroups
-from eii_custodian.worldgen.employment.inputs import read_parameters
+from eii_custodian.worldgen.employment.inputs import WorldRefusal, read_parameters
 from eii_custodian.worldgen.employment.stock import StockResult, build_december_stock
 from eii_custodian.worldgen.isic import load_isic
 from eii_custodian.worldgen.register.reader import RegisterCompany, RegisterInputs
@@ -146,7 +148,11 @@ def _built(
 ):
     stock_rows, claims, pay_rows = _records(rows, pay_month)
     registers = _registers(rows, sections)
-    sidecar = _sidecar(companies, workforce, declared, registers, stock_month)
+    record = _record(companies, workforce, declared)
+    if drop_hash in OLD_NAMES:
+        role = RECORD_ROLES[OLD_NAMES.index(drop_hash)]
+        record = _record(companies, workforce, declared, sums={role: None})
+    sidecar = _sidecar(record, registers, stock_month)
     tables = sidecar["tables"]
     if sidecar_change:
         sidecar = sidecar_change(sidecar)
@@ -173,6 +179,7 @@ def _built(
         registers,
         pay_result,
         _entries("F16") if declarations is None else declarations,
+        record,
         fit.Compatibility() if compatibility is None else compatibility,
     )
     return _reverse_evidence(evidence) if reverse else evidence
@@ -217,11 +224,8 @@ def _registers(rows, sections):
     return registers
 
 
-def _sidecar(companies, workforce, declared, registers, stock_month):
+def _sidecar(record, registers, stock_month):
     hashes = {
-        "companies.csv": _sha(companies),
-        "workforce.csv": _sha(workforce),
-        "declared_format": _sha(declared),
         "size_mapping": _sha(SIZE_FILE.read_bytes()),
         "pin": registers.hashes["pin"],
         "pub_register_company": registers.hashes["pub_register_company"],
@@ -230,7 +234,12 @@ def _sidecar(companies, workforce, declared, registers, stock_month):
         "manifest": "9" * 64,
     }
     tables = {"december_stock.csv": "a" * 64, "december_salary_targets.csv": "b" * 64}
-    sidecar = {"month": stock_month, "input_hashes": hashes, "tables": tables}
+    sidecar = {
+        "month": stock_month,
+        "input_hashes": hashes,
+        "tables": tables,
+        "input_record": {"build_identity_sha256": record.build_identity_sha256},
+    }
     return sidecar
 
 
@@ -242,9 +251,7 @@ def _reverse_evidence(evidence):
     workforce_lines = evidence.workforce.splitlines()
     companies = b"\n".join([companies_lines[0], *companies_lines[:0:-1]]) + b"\n"
     workforce = b"\n".join([workforce_lines[0], *workforce_lines[:0:-1]]) + b"\n"
-    hashes = dict(stock.sidecar["input_hashes"])
-    hashes["companies.csv"] = _sha(companies)
-    hashes["workforce.csv"] = _sha(workforce)
+    record = _record(companies, workforce, evidence.declared)
     return replace(
         evidence,
         companies=companies,
@@ -252,8 +259,12 @@ def _reverse_evidence(evidence):
         stock=StockResult(
             stock.stock[::-1],
             stock.targets[::-1],
-            {**stock.sidecar, "input_hashes": hashes},
+            {
+                **stock.sidecar,
+                "input_record": {"build_identity_sha256": record.build_identity_sha256},
+            },
         ),
+        input_record=record,
         registers=replace(registers, rows=registers.rows[::-1]),
         pay=pay_result,
     )
@@ -524,6 +535,7 @@ def test_t10_the_real_build_passes_and_exchanged_pooled_pay_fails(tmp_path):
         lineage,
         seed="SYN-seed",
         destination=tmp_path / "out",
+        input_record=stock_record(table),
     )
     pay_rows = tuple(
         {
@@ -557,6 +569,7 @@ def test_t10_the_real_build_passes_and_exchanged_pooled_pay_fails(tmp_path):
         registers,
         pay,
         _entries("F16"),
+        stock_record(table),
     )
     assert _verdict(evidence) is True
     pooled = [row for row in result.targets if row["activity"] == "*"]
@@ -589,7 +602,7 @@ def test_t11_a_wrong_world_stops_without_showing_a_number(tmp_path):
         fidelity.evaluate_fidelity(
             root,
             frozen,
-            lambda: fit.FitInputs(attached=evidence),
+            lambda _undeclared: fit.FitInputs(attached=evidence),
             output,
             grant=GRANT,
             needed_mounts=GRANT.mounts,
@@ -626,6 +639,7 @@ def test_the_printed_form_of_the_evidence_shows_nothing():
         "registers",
         "pay",
         "declarations",
+        "input_record",
         "compatibility",
     }
 
@@ -633,7 +647,28 @@ def test_the_printed_form_of_the_evidence_shows_nothing():
 def _input_refuses(evidence):
     with pytest.raises(fit.CalibrationFitError, match=r"^FIT_INPUT$") as error:
         _verdict(evidence)
-    assert str(error.value) == "FIT_INPUT"
+    _closed_input(error.value)
+
+
+def _record_refuses(evidence):
+    with pytest.raises(fit.CalibrationFitError, match=r"^FIT_INPUT$") as error:
+        fit.attached_outcomes(evidence)
+    _closed_input(error.value)
+    _input_refuses(evidence)
+
+
+def _closed_input(error):
+    assert str(error) == "FIT_INPUT"
+    shown = str(error)
+    cause = error.__cause__
+    context = error.__context__
+    if cause is not None:
+        shown += str(cause)
+    elif context is not None and not error.__suppress_context__:
+        shown += str(context)
+    assert re.search(r"[a-fA-F0-9]{64}", shown) is None
+    assert all(role not in shown for role in ("companies", "workforce", "declaration"))
+    assert error.__cause__ is None
 
 
 @pytest.mark.parametrize(
@@ -734,12 +769,7 @@ def test_t16_metadata_maps_refuse(field, bad):
 
 
 def test_t16_workforce_digest_alone_refuses():
-    evidence = _built(
-        sidecar_change=lambda sidecar: {
-            **sidecar,
-            "input_hashes": {**sidecar["input_hashes"], "workforce.csv": "e" * 64},
-        }
-    )
+    evidence = _with_record(_built(), _record(sums={"workforce": "e" * 64}))
     _input_refuses(evidence)
 
 
@@ -849,3 +879,182 @@ def test_t17_an_absent_extra_key_cannot_equal_a_null_register_value():
         evidence.registers, hashes={**evidence.registers.hashes, "extra": None}
     )
     _input_refuses(replace(evidence, registers=registers))
+
+
+RECORD_ROLES = ("companies", "workforce", "declaration")
+OLD_NAMES = ("companies.csv", "workforce.csv", "declared_format")
+T17_FAULTS = ("none", "mapping", "object")
+T18_FAULTS = (
+    "foreign",
+    "missing_link",
+    "identity",
+    "extra_link",
+    "damaged",
+    "damaged_identity",
+    "unreadable",
+    "body_type",
+    "nonfinite",
+    "missing_body",
+    "missing_identity",
+)
+T19_FAULTS = tuple(
+    f"{kind}_{role}" for kind in ("different", "absent") for role in RECORD_ROLES
+)
+T20_FAULTS = tuple(
+    f"legacy_{kind}_{role}"
+    for kind in ("different", "absent", "right")
+    for role in RECORD_ROLES
+)
+
+
+def _record(companies=COMPANIES, workforce=WORKFORCE, declared=DECLARED, **changes):
+    return stock_record(load_table(companies, workforce, declared, ISIC), **changes)
+
+
+def _with_record(evidence, record, *, bind=True):
+    if not bind:
+        return replace(evidence, input_record=record)
+    sidecar = {
+        **evidence.stock.sidecar,
+        "input_record": {"build_identity_sha256": record.build_identity_sha256},
+    }
+    return replace(
+        evidence, input_record=record, stock=replace(evidence.stock, sidecar=sidecar)
+    )
+
+
+def _record_fault(fault):
+    evidence = _with_record(_built(), _record())
+    if fault in T17_FAULTS:
+        bad = {"none": None, "mapping": {}, "object": object()}[fault]
+        return replace(evidence, input_record=bad)
+    if fault == "foreign":
+        other = _record(seed="SYN-other-build")
+        assert (
+            other.build_identity_sha256 != evidence.input_record.build_identity_sha256
+        )
+        assert all(
+            input_record.calibration_digest(other, role)
+            == input_record.calibration_digest(evidence.input_record, role)
+            for role in RECORD_ROLES
+        )
+        return _with_record(evidence, other, bind=False)
+    if fault in ("missing_body", "missing_identity"):
+        member = "_body" if fault == "missing_body" else "build_identity_sha256"
+        object.__delattr__(evidence.input_record, member)
+        return evidence
+    if fault in ("damaged_identity", "unreadable", "body_type", "nonfinite"):
+        record = evidence.input_record
+        body = input_record.to_bytes(record)
+        if fault == "damaged_identity":
+            body = body.replace(record.build_identity_sha256.encode(), b"f" * 64)
+        elif fault == "unreadable":
+            body = b"{"
+        elif fault == "nonfinite":
+            body = body.replace(b'"scale":"1/2"', b'"scale":NaN')
+        else:
+            body = body.decode()
+        object.__setattr__(record, "_body", body)
+        return evidence
+    if fault == "damaged":
+        record = evidence.input_record
+        body = input_record.to_bytes(record).replace(b'"scale":"1/2"', b'"scale":"1"')
+        assert body != input_record.to_bytes(record)
+        object.__setattr__(record, "_body", body)
+        return evidence
+    if fault in ("missing_link", "identity", "extra_link"):
+        sidecar = dict(evidence.stock.sidecar)
+        if fault == "missing_link":
+            sidecar.pop("input_record")
+        elif fault == "identity":
+            sidecar["input_record"] = {"build_identity_sha256": "f" * 64}
+        else:
+            sidecar["input_record"] = {**sidecar["input_record"], "extra": True}
+        return replace(evidence, stock=replace(evidence.stock, sidecar=sidecar))
+    legacy = fault.startswith("legacy_")
+    kind, role = fault.removeprefix("legacy_").split("_", 1)
+    if kind != "right":
+        sums = {role: None if kind == "absent" else "f" * 64}
+        evidence = _with_record(evidence, _record(sums=sums))
+    if legacy:
+        hashes = dict(evidence.stock.sidecar["input_hashes"])
+        for name, body in zip(
+            OLD_NAMES,
+            (evidence.companies, evidence.workforce, evidence.declared),
+            strict=True,
+        ):
+            if kind != "right" or name == OLD_NAMES[RECORD_ROLES.index(role)]:
+                hashes[name] = _sha(body)
+        sidecar = {**evidence.stock.sidecar, "input_hashes": hashes}
+        evidence = replace(evidence, stock=replace(evidence.stock, sidecar=sidecar))
+    return evidence
+
+
+def test_t17_the_record_is_a_required_typed_field():
+    found = {field.name: field for field in fields(fit.AttachedEvidence)}
+    assert "input_record" in found
+    field = found["input_record"]
+    assert field.type == "UnsignedInputRecord"
+    assert field.default is MISSING
+    assert field.default_factory is MISSING
+
+
+@pytest.mark.parametrize("fault", T17_FAULTS)
+def test_t17_wrong_record_types_refuse(fault):
+    _record_refuses(_record_fault(fault))
+
+
+@pytest.mark.parametrize("fault", T18_FAULTS)
+def test_t18_the_record_and_december_must_name_the_same_intact_build(fault):
+    _record_refuses(_record_fault(fault))
+
+
+@pytest.mark.parametrize("fault", ("foreign", "damaged"))
+def test_t18_build_identity_is_checked_before_calibration_sums(fault, monkeypatch):
+    evidence = _record_fault(fault)
+
+    def unexpected(*args):
+        pytest.fail("calibration sum read before record identity")
+
+    monkeypatch.setattr(input_record, "calibration_digest", unexpected)
+    # Also observe a directly imported helper when the implementation uses one.
+    if hasattr(fit, "calibration_digest"):
+        monkeypatch.setattr(fit, "calibration_digest", unexpected)
+    _record_refuses(evidence)
+
+
+@pytest.mark.parametrize("fault", T19_FAULTS)
+def test_t19_each_record_sum_is_required_and_compared_alone(fault):
+    _record_refuses(_record_fault(fault))
+
+
+@pytest.mark.parametrize("fault", T20_FAULTS)
+def test_t20_the_old_sum_home_is_never_accepted(fault):
+    _record_refuses(_record_fault(fault))
+
+
+@pytest.mark.parametrize("fault", (*T17_FAULTS, *T18_FAULTS, *T19_FAULTS, *T20_FAULTS))
+def test_t21_every_record_refusal_is_closed(fault):
+    _record_refuses(_record_fault(fault))
+
+
+def test_t21_a_record_refusal_cannot_show_its_cause(monkeypatch):
+    evidence = _with_record(_built(), _record())
+
+    def private_refusal(*args):
+        raise WorldRefusal("companies /SYN-private/ " + "f" * 64)
+
+    monkeypatch.setattr(input_record, "calibration_digest", private_refusal)
+    if hasattr(fit, "calibration_digest"):
+        monkeypatch.setattr(fit, "calibration_digest", private_refusal)
+    _record_refuses(evidence)
+
+
+@given(role=st.sampled_from(RECORD_ROLES), salt=st.binary(min_size=1, max_size=32))
+@settings(max_examples=20, derandomize=True, deadline=None)
+def test_t19_generated_foreign_sums_refuse(role, salt):
+    evidence = _with_record(_built(), _record())
+    bodies = dict(zip(RECORD_ROLES, (COMPANIES, WORKFORCE, DECLARED), strict=True))
+    digest = _sha(b"SYN-foreign-" + salt)
+    assert digest != _sha(bodies[role])
+    _record_refuses(_with_record(evidence, _record(sums={role: digest})))

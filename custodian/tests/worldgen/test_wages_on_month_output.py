@@ -277,7 +277,9 @@ def test_t6_the_pay_rests_on_the_reference_that_the_december_stock_built(tmp_pat
     """The real chain: stock, pay reference, month walk, jobs, pay."""
     pay = pay_fixture(tmp_path)
     reference = build_reference(**pay).reference
-    december = read_december_stock(pay["stock_folder"], pay["register_keys"])
+    december = read_december_stock(
+        pay["stock_folder"], pay["register_keys"], input_record=pay["input_record"]
+    )
     assert {(r["person_id"], r["establishment_id"]) for r in december.stock} == {
         (r["person_id"], r["establishment_id"]) for r in reference
     }

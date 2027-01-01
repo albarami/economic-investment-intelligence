@@ -493,6 +493,34 @@ def test_health_rows_do_not_enter_the_month_shape(tmp_path: Path) -> None:
     assert refused.value.reason == "wrong_series"
 
 
+def test_the_shape_of_the_months_is_of_all_museums_and_of_none_alone(
+    tmp_path: Path,
+) -> None:
+    """Two museums with opposite seasons: their visits are added, then divided."""
+    rows = []
+    for year in ("2031", "2032"):
+        for month in range(1, 13):
+            period = f"{year}-{month:02d}"
+            for venue, value in (
+                ("syn_hall", 13 if month == 1 else 1),
+                ("syn_fort", 26 if month == 12 else 2),
+            ):
+                rows.append(
+                    _visit_row(venue, period, "museum_or_exhibition", "visitors", value)
+                )
+    parsed = FamilyParse("pub_venue_visits", tuple(rows), (), "2031-01", "2032-12", ())
+    both = project_venue_visits(parsed, (_link("syn_hall"), _link("syn_fort")))
+    shares = month_shape(both.rows, both.chain, _manifest(tmp_path)).shares
+    assert shares == (
+        Fraction(15, 72),
+        *(Fraction(3, 72) for _ in range(10)),
+        Fraction(27, 72),
+    )
+    turned = tuple(reversed(both.rows))
+    again = month_shape(turned, _rechain(turned, MUSEUM_SOURCE), _manifest(tmp_path))
+    assert again.shares == shares
+
+
 def test_a_changed_payload_or_digest_is_refused(tmp_path: Path) -> None:
     """The admitted numbers are the hashed bytes, not the row objects beside them."""
     projected = project_venue_visits(*_museum(tmp_path / "museum"))
@@ -955,18 +983,21 @@ def test_a_zone_in_two_municipalities_is_refused(tmp_path: Path) -> None:
     assert mixed.value.reason == "mixed_municipality"
 
 
-def test_default_guard_refuses_room_entries_and_a_narrowed_set_reads_them(
+def test_default_guard_reads_room_entries_and_refuses_an_unwritten_key(
     tmp_path: Path,
 ) -> None:
-    """Production refuses the two keys. A test-only set may read a stand-in."""
+    """Decision 0334 wrote the two keys. A key without a record still refuses."""
     path = _manifest(tmp_path)
+    assert read_room_guest(path).rooms == 1
+    with path.open("a", encoding="utf-8") as handle:
+        handle.write("name.min_edit_distance: 1\n")
     with pytest.raises(MobilityRefusal) as blocked:
         load_split_rule(path)
     assert blocked.value.reason == "s1_value_written"
     with pytest.raises(MobilityRefusal) as reader:
         read_room_guest(path)
     assert reader.value.reason == "s1_value_written"
-    read = read_room_guest(path, refused_keys=NARROWED)
+    read = read_room_guest(path, refused_keys=frozenset())
     assert read.rooms == 1
     assert read.guests == 1
 
@@ -1156,8 +1187,8 @@ def test_labels_subjects_and_the_report_keep_the_two_sections(tmp_path: Path) ->
     _ = tmp_path
 
 
-def test_committed_scorecard_and_manifest_refuse_the_unwritten_values() -> None:
-    """The committed files load. F19, X1, the years, the rooms and the guests stay absent."""
+def test_committed_files_hold_the_values_of_0332_and_refuse_the_unwritten_one() -> None:
+    """The committed files load. F19 and the years are written. X1 stays absent."""
     assert load_split_rule(MANIFEST)
     load_schedule(MANIFEST)
     assert visitor_entry_keys(MANIFEST) == (
@@ -1167,20 +1198,17 @@ def test_committed_scorecard_and_manifest_refuse_the_unwritten_values() -> None:
         "sched.summer_end",
         "sched.summer_start",
     )
-    with pytest.raises(MobilityRefusal) as years:
-        read_complete_years(MANIFEST)
-    assert years.value.reason == "missing_calibration"
-    with pytest.raises(MobilityRefusal) as rooms:
-        read_room_guest(MANIFEST)
-    assert rooms.value.reason == "missing_calibration"
+    assert tuple(read_complete_years(MANIFEST)) == (2015, 2023, 2024)
+    assumed = read_room_guest(MANIFEST)
+    assert (assumed.rooms, assumed.guests) == (203, Fraction(7, 5))
     card = load_scorecard(SCORECARD)
     assert scorecard_row(card, "F19").year == 2025
-    assert scorecard_row(card, "F19").tolerance is None
     assert scorecard_row(card, "X1").tie_rule == "average_ranks"
     assert scorecard_row(card, "F20").target == "exact"
-    with pytest.raises(MobilityRefusal) as f19:
-        require_tolerance(card, "F19")
-    assert f19.value.reason == "missing_calibration"
+    assert require_tolerance(card, "F19") == Fraction(
+        891549565257038, 25922592791532855
+    )
+    assert scorecard_row(card, "X1").tolerance is None
     with pytest.raises(MobilityRefusal) as x1:
         require_tolerance(card, "X1")
     assert x1.value.reason == "missing_calibration"
@@ -2655,10 +2683,19 @@ _GUARDED_CALLS = {
     "read_room_guest": 1,
     "visitor_levels": 5,
     "visitor_levels_from_places": 7,
+    "visitor_levels_from_rows": 7,
+    "movement_request": 0,
     "_read_room_guest": 1,
     "_document_after_guard": 1,
 }
 _GUARD_KEYWORDS = frozenset({"refused_keys", "blocked"})
+_FORWARD_PAIRS = frozenset(
+    {
+        ("visitor_levels_from_places", "visitor_levels_from_rows"),
+        ("movement_request", "visitor_levels_from_rows"),
+        ("visitor_levels_from_rows", "visitor_levels"),
+    }
+)
 
 
 def _guard_calls(root: Path) -> tuple[str, ...]:
@@ -2676,7 +2713,7 @@ def _scan_guards(
     params: set[str],
     source: str,
     found: list[str],
-    forwarding: bool = False,
+    forwarding: str = "",
 ) -> None:
     current = params
     if isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef)):
@@ -2689,16 +2726,19 @@ def _scan_guards(
             )
         }
         forwarding = (
-            node.name == "visitor_levels_from_places"
-            and any(
-                arg.arg == "refused_keys"
-                and isinstance(default, ast.Name)
-                and default.id == "S1_UNWRITTEN"
-                for arg, default in zip(
-                    node.args.kwonlyargs, node.args.kw_defaults, strict=True
+            node.name
+            if (
+                any(
+                    arg.arg == "refused_keys"
+                    and isinstance(default, ast.Name)
+                    and default.id == "S1_UNWRITTEN"
+                    for arg, default in zip(
+                        node.args.kwonlyargs, node.args.kw_defaults, strict=True
+                    )
                 )
+                and _bindings(node, "refused_keys") == 1
             )
-            and _bindings(node, "refused_keys") == 1
+            else ""
         )
     if isinstance(node, ast.Call) and _call_narrows(node, current, forwarding):
         segment = ast.get_source_segment(source, node)
@@ -2732,7 +2772,7 @@ def _bindings(node: ast.AST, name: str) -> int:
     return count
 
 
-def _call_narrows(node: ast.Call, params: set[str], forwarding: bool = False) -> bool:
+def _call_narrows(node: ast.Call, params: set[str], forwarding: str = "") -> bool:
     name = node.func.id if isinstance(node.func, ast.Name) else ""
     if isinstance(node.func, ast.Attribute):
         name = node.func.attr
@@ -2744,8 +2784,7 @@ def _call_narrows(node: ast.Call, params: set[str], forwarding: bool = False) ->
             return True
         if keyword.arg in _GUARD_KEYWORDS:
             if (
-                forwarding
-                and name == "visitor_levels"
+                (forwarding, name) in _FORWARD_PAIRS
                 and keyword.arg == "refused_keys"
                 and isinstance(keyword.value, ast.Name)
                 and keyword.value.id == "refused_keys"

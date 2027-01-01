@@ -11,6 +11,7 @@ import tempfile
 from collections import defaultdict
 from collections.abc import Mapping, Sequence
 from dataclasses import asdict, dataclass, is_dataclass
+from datetime import date
 from decimal import Decimal
 from fractions import Fraction
 from pathlib import Path
@@ -22,7 +23,7 @@ from eii_custodian.conformance.identifiers import classify
 from eii_custodian.conformance.locate import repository_root
 from eii_custodian.conformance.schema_check import document_errors
 from eii_custodian.publicdata.series.reconcile import Resolution
-from eii_custodian.worldgen.calibration.further import FurtherInputs
+from eii_custodian.worldgen.calibration.further import FurtherInputs, FurtherTable
 from eii_custodian.worldgen.calibration.relations import PayMap
 from eii_custodian.worldgen.calibration.sandbox import SandboxGrant
 from eii_custodian.worldgen.calibration.selection import (
@@ -36,6 +37,7 @@ from eii_custodian.worldgen.employment.constants import MEDIAN_DIVISOR
 from eii_custodian.worldgen.employment.inputs import WorldRefusal
 from eii_custodian.worldgen.employment.stock import StockResult, read_december_stock
 from eii_custodian.worldgen.employment.streams import stream
+from eii_custodian.worldgen.input_record import UnsignedInputRecord, calibration_digest
 from eii_custodian.worldgen.wages.coverage import (
     MARKERS,
     CoveragePolicy,
@@ -57,6 +59,10 @@ from eii_custodian.worldgen.wages.levels import (
     repair_median,
     require_fit,
     spread_series,
+)
+from eii_custodian.worldgen.wages.pay_declaration import (
+    ConfirmationRecord,
+    check_pay_declaration,
 )
 
 COVERAGE = ("person_id", "establishment_id", "coverage_class", *MARKERS)
@@ -170,14 +176,49 @@ def _public_hash(
     return _digest({"receipts": sorted(receipts, key=_canonical), "approval": approval})
 
 
+def private_inputs_digest(
+    input_record: UnsignedInputRecord,
+    *,
+    declared: DeclaredFormat,
+    pay_format: PayFormat,
+    salary: FurtherTable,
+    pay_map: PayMap | None,
+) -> str:
+    """Give the one digest over the parts that hold content of the private set.
+
+    The parts keep no digest of their own in the file (decision 0241 item 8): one
+    digest stands over all of them and the build identity of the unsigned input
+    record, so none can be compared with a guess by itself. A reader that holds the
+    same parts and the same record comes to the same digest.
+    """
+    return _digest(
+        {
+            "input_record": input_record.build_identity_sha256,
+            "declared_format": _digest(declared),
+            "pay_format": _digest(pay_format),
+            "calibration": _digest(
+                {
+                    "sha256": salary.sha256,
+                    "rows": sorted((_plain(r) for r in salary.rows), key=_canonical),
+                    "columns": salary.columns,
+                }
+            ),
+            "pay_map": _digest(pay_map),
+        }
+    )
+
+
 def _prepare(
     *,
     stock_folder: Path,
     register_keys: Mapping[str, str],
+    input_record: UnsignedInputRecord,
     employers: Sequence[Employer],
     policy: CoveragePolicy | None,
     further: FurtherInputs,
     declared: DeclaredFormat,
+    confirmation_records: Sequence[ConfirmationRecord],
+    build_date: date,
     pay_format: PayFormat,
     fit: FitSpec | None,
     offers: Sequence[PublicOffer],
@@ -192,9 +233,14 @@ def _prepare(
     # built, completed or repaired here, and never read from the stock they check.
     if not isinstance(register_keys, Mapping):
         raise WorldRefusal("PAY_INPUT")
-    stock = read_december_stock(stock_folder, register_keys)
-    if declared.sha256 != stock.sidecar["input_hashes"]["declared_format"]:
+    stock = read_december_stock(stock_folder, register_keys, input_record=input_record)
+    # The raw digests of the declaration and of the salary table stand in the
+    # unsigned input record alone (decision 0241 item 8).
+    if declared.sha256 != calibration_digest(input_record, "declaration"):
         raise WorldRefusal("PAY_DECLARED_FORMAT")
+    if further.salary.sha256 != calibration_digest(input_record, "salary_spread"):
+        raise WorldRefusal("PAY_INPUT_HASH")
+    check_pay_declaration(declared, confirmation_records, build_date)
     require_fit(fit)
     coverage = classify_coverage(stock.stock, employers, policy)
     target_people = [r["person_id"] for r in stock.targets]
@@ -251,26 +297,21 @@ def _prepare(
         "stock_metadata": hashlib.sha256(
             (stock_folder / "december.json").read_bytes()
         ).hexdigest(),
-        "declared_format": _digest(declared),
-        "pay_format": _digest(pay_format),
         "employers": _digest(sorted(employers, key=lambda e: e.establishment_id)),
         "policy": _digest(policy),
-        "calibration": _digest(
-            {
-                "sha256": further.salary.sha256,
-                "rows": sorted(
-                    (_plain(r) for r in further.salary.rows), key=_canonical
-                ),
-                "columns": further.salary.columns,
-            }
-        ),
         "manifest": hashlib.sha256(manifest_bytes).hexdigest(),
         "public_receipts": _public_hash(selection, offers, resolution),
         "fit_spec": _digest(fit),
         "mean_admissions": _digest(
             sorted(mean_admissions, key=lambda a: (a.source_id, a.category, a.basis))
         ),
-        "pay_map": _digest(pay_map),
+        "private_inputs": private_inputs_digest(
+            input_record,
+            declared=declared,
+            pay_format=pay_format,
+            salary=further.salary,
+            pay_map=pay_map,
+        ),
     }
     return _Context(
         stock,

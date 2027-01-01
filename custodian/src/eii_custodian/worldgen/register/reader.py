@@ -7,6 +7,7 @@ import json
 from dataclasses import dataclass, field
 from datetime import date
 from pathlib import Path
+from typing import Literal
 
 from eii_custodian.conformance.models import CardNumbers
 from eii_custodian.publicdata.registers.bundle import Bundle, load_bundle
@@ -22,6 +23,7 @@ _COUNT_KEYS = (
     "outside_frame",
     "missing_activity",
     "unmapped_activity",
+    "pending_activity",
     "later_issue",
     "no_date",
 )
@@ -44,6 +46,7 @@ class RegisterCompany:
     licence_expiry_date: str | None = None
     establishment_nationality: str | None = None
     registration_issue_date: str | None = None
+    cell_gap: Literal["no_point", "outside_frame"] | None = None
 
 
 @dataclass(frozen=True)
@@ -86,18 +89,18 @@ def _load(bundle: Path, pin: Path, cells: frozenset[int]) -> Bundle:
         raise WorldRefusal("register_input") from None
 
 
-def _activity_map(path: Path) -> tuple[dict[str, str], str]:
+def _activity_map(path: Path) -> tuple[dict[str, str | None], str]:
     try:
         body = path.read_bytes()
         parsed = json.loads(body)
     except (OSError, ValueError, TypeError, UnicodeError):
         raise WorldRefusal("register_input") from None
     if not isinstance(parsed, dict) or any(
-        not isinstance(key, str) or not isinstance(value, str)
+        not isinstance(key, str) or (value is not None and not isinstance(value, str))
         for key, value in parsed.items()
     ):
         raise WorldRefusal("source_shape")
-    folded: dict[str, str] = {}
+    folded: dict[str, str | None] = {}
     for key, value in parsed.items():
         word = " ".join(key.casefold().split())
         if word in folded:
@@ -148,19 +151,21 @@ def _eligible(row: dict[str, object], counts: dict[str, int]) -> bool:
     return True
 
 
-def _cell(row: dict[str, object], counts: dict[str, int]) -> int | None:
+def _cell(
+    row: dict[str, object], counts: dict[str, int]
+) -> tuple[int | None, Literal["no_point", "outside_frame"] | None]:
     cell = row.get("registered_cell")
     if isinstance(cell, int):
-        return cell
+        return cell, None
     if row.get("lon") is not None and row.get("lat") is not None:
         counts["outside_frame"] += 1
-    else:
-        counts["no_point"] += 1
-    return None
+        return None, "outside_frame"
+    counts["no_point"] += 1
+    return None, "no_point"
 
 
 def _companies(
-    loaded: Bundle, activity_map: dict[str, str], map_hash: str
+    loaded: Bundle, activity_map: dict[str, str | None], map_hash: str
 ) -> RegisterInputs:
     counts = {key: 0 for key in _COUNT_KEYS}
     rows: list[RegisterCompany] = []
@@ -181,14 +186,21 @@ def _companies(
                 counts["missing_activity"] += 1
                 section = None
             else:
-                section = activity_map.get(" ".join(activity.casefold().split()))
+                word = " ".join(activity.casefold().split())
+                section = activity_map.get(word)
                 if section is None:
-                    counts["unmapped_activity"] += 1
+                    reason = (
+                        "pending_activity"
+                        if word in activity_map
+                        else "unmapped_activity"
+                    )
+                    counts[reason] += 1
             english = raw.get("name_en")
             arabic = raw.get("name_ar")
             latin_list, arabic_list = names.setdefault(source, ([], []))
             latin_list.append(english if isinstance(english, str) else "")
             arabic_list.append(arabic if isinstance(arabic, str) else "")
+            cell, cell_gap = _cell(raw, counts)
             rows.append(
                 RegisterCompany(
                     source,
@@ -196,7 +208,7 @@ def _companies(
                     _name(raw),
                     activity,
                     section,
-                    _cell(raw, counts),
+                    cell,
                     _eligible(raw, counts),
                     key,
                     _optional(raw.get("registration_status")),
@@ -205,6 +217,7 @@ def _companies(
                     _optional(raw.get("licence_expiry_date")),
                     _optional(raw.get("establishment_nationality")),
                     _optional(raw.get("registration_issue_date")),
+                    cell_gap,
                 )
             )
     except WorldRefusal:

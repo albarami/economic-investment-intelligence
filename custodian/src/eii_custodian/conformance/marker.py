@@ -100,10 +100,11 @@ def check_level(
 
 
 def _footer(path: Path, reader: ParquetReader) -> dict[str, str]:
+    """The footer's pairs; one that is no text keeps its keys, never a value."""
     try:
         return parquet_kv(path, reader)
     except UnicodeError:
-        return {}
+        return parquet_kv(path, reader, keys_only=True)
 
 
 def _csv_marker(rows: tuple[dict[str, str], ...]) -> dict[str, str]:

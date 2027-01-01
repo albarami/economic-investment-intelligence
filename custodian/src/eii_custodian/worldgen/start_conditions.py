@@ -14,9 +14,11 @@ from dataclasses import dataclass
 from datetime import date
 from pathlib import Path
 
-from eii_custodian.publicdata.fetch.snapshots import read_snapshot
 from eii_custodian.worldgen.employment.inputs import WorldRefusal
+from eii_custodian.worldgen.handed_copy import HeldCopy, held_copy
+from eii_custodian.worldgen.handed_sources import HandedSources, read_handed_sources
 from eii_custodian.worldgen.isic import IsicReference
+from eii_custodian.worldgen.register import activity_sections
 from eii_custodian.worldgen.register.reader import _activity_map
 from eii_custodian.worldgen.register.words import (
     FIELDS,
@@ -55,10 +57,12 @@ class StartInputs:
 
     decisions: Path
     activity_map: Path
+    activity_sections: Path
     isic: IsicReference
     words: Path
     sources: tuple[SourceCopy, ...]
     required_sources: frozenset[str]
+    handed_sources: Path
 
 
 def _head_table(text: str) -> list[str]:
@@ -118,13 +122,16 @@ def _decision(number: str) -> Callable[[StartInputs], bool]:
 
 
 def _map_there(inputs: StartInputs) -> bool:
-    """The reader of main reads the map; it has a row and only section letters."""
+    """The handed map equals the nonempty derivation of the reviewed table."""
     try:
+        reviewed = activity_sections.read_activity_sections(
+            inputs.activity_sections, inputs.isic
+        )
+        mapping = activity_sections.section_mapping(reviewed)
         rows, _digest = _activity_map(inputs.activity_map)
     except Exception:  # any refusal or failure of the reader
         return False
-    sections = inputs.isic.sections
-    return bool(rows) and all(code in sections for code in rows.values())
+    return bool(mapping) and rows == mapping
 
 
 def _words(fields: frozenset[str]) -> Callable[[StartInputs], bool]:
@@ -140,18 +147,27 @@ def _words(fields: frozenset[str]) -> Callable[[StartInputs], bool]:
     return there
 
 
-def _whole(copy: SourceCopy) -> bool:
-    """The kept copy is whole, and its receipt key is the key handed over."""
+def _bounds(inputs: StartInputs) -> HandedSources | None:
+    """The confirmed file, or nothing when it does not read."""
     try:
-        snapshot = read_snapshot(copy.folder, copy.identity)
+        return read_handed_sources(inputs.handed_sources.read_bytes())
     except Exception:  # any refusal or failure of the reader
-        return False
-    key = snapshot.sidecar.get("key")
-    return isinstance(key, str) and key == copy.key
+        return None
+
+
+def held_source(copy: SourceCopy, bounds: HandedSources | None) -> HeldCopy | None:
+    """A source stands only with a confirmed bound that its body does not exceed."""
+    if bounds is None:
+        return None
+    row = bounds.rows.get(copy.key)
+    if row is None or row.byte_bound is None:
+        return None
+    return held_copy(copy.folder, copy.identity, copy.key, row.byte_bound)
 
 
 def _missing_sources(inputs: StartInputs) -> Iterator[str]:
     """The keys handed over, in their order, then the keys nobody handed over."""
+    bounds = _bounds(inputs)
     keys = [copy.key for copy in inputs.sources]
     for place, copy in enumerate(inputs.sources):
         if copy.key in keys[:place]:
@@ -159,7 +175,7 @@ def _missing_sources(inputs: StartInputs) -> Iterator[str]:
         if (
             keys.count(copy.key) != 1
             or copy.key not in inputs.required_sources
-            or not _whole(copy)
+            or held_source(copy, bounds) is None
         ):
             yield copy.key
     yield from sorted(inputs.required_sources.difference(keys))

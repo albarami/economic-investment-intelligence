@@ -18,10 +18,12 @@ from eii_custodian.conformance.quality import share_below
 from eii_custodian.conformance.rules_register import (
     Row,
     _active,
-    _activity_absent,
     _activity_map,
     _cells,
     _map_rows,
+    activity_marks,
+    activity_not_alone,
+    activity_row_reason,
 )
 from eii_custodian.conformance.tally import Tally
 
@@ -139,16 +141,21 @@ class RegisterRows:
                     )
                 self._logs[table, "dated_entity"].add((date, entity, SHOP_LINE), index)
                 self._logs[table, "entity"].add((entity, SHOP_LINE), index, shop)
-                self._logs[table, "activity"].add((shop, date), index, table, "")
+                self._logs[table, "activity"].add((shop, date), index, table, "", "")
                 _cells(_CellTally(tally, index), (row,), self._catalogue)
                 self._count(row)
             else:
                 tally.at(Step.REGISTER_ACTIVITY_ROWS, TABLE_ORDINALS[table])
-                if _activity_absent(row):
-                    tally.hit("DAT-21", "ACTIVITY_BOTH_NULL", table, index)
+                reason = activity_row_reason(row)
+                if reason:
+                    tally.hit("DAT-21", reason, table, index)
                 _activity_map(tally, row, self._mapping, self._dependencies, index)
                 self._logs[table, "activity"].add(
-                    (shop, date), index, table, row.get("is_primary", "")
+                    (shop, date),
+                    index,
+                    table,
+                    row.get("is_primary", ""),
+                    row.get("activity_basis", ""),
                 )
 
     def _count(self, row: Row) -> None:
@@ -264,6 +271,7 @@ class RegisterRows:
                     tally.once("DAT-20", "UNLINKED_GROUP")
 
     def _activities(self, tally: Tally) -> None:
+        marked: set[bool] = set()
         with closing(
             walk(
                 self._logs["establishment", "activity"],
@@ -273,12 +281,16 @@ class RegisterRows:
             for _key, group in groupby(lines, itemgetter(0)):
                 expected = seen = False
                 primary = 0
-                for _key, _index, (kind, value) in group:
+                total, unpublished = 0, False
+                for _key, _index, (kind, value, basis) in group:
                     if kind == "establishment":
                         expected = True
                     else:
                         seen = True
                         primary += value == "true"
+                        total += 1
+                        unpublished |= basis == "not_published"
+                        marked.add(bool(basis))
                 if expected and primary != 1:
                     tally.at(
                         Step.REGISTER_ACTIVITY_PRIMARY, TABLE_ORDINALS["establishment"]
@@ -290,6 +302,13 @@ class RegisterRows:
                         TABLE_ORDINALS["establishment_activity"],
                     )
                     tally.once("DAT-23", "ACTIVITY_WITHOUT_ESTABLISHMENT")
+                if activity_not_alone(total, unpublished):
+                    tally.at(
+                        Step.REGISTER_ACTIVITY_ALONE,
+                        TABLE_ORDINALS["establishment_activity"],
+                    )
+                    tally.once("DAT-23", "NOT_PUBLISHED_NOT_ALONE")
+        activity_marks(tally, marked)
 
     def _quality(self, tally: Tally) -> None:
         tally.at(Step.REGISTER_QUALITY_END, TABLE_ORDINALS["establishment"])

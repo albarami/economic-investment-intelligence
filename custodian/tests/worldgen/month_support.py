@@ -68,6 +68,7 @@ def commerce_company(
         activity_text=activity,
         section="A" if activity else None,
         cell=cell,
+        cell_gap="no_point" if cell is None else None,
         eligible=eligible,
         legal_key=key,
         registration_status=STATUS_ACTIVE,
@@ -96,6 +97,7 @@ def centre_company(
         activity_text=activity,
         section="A" if activity else None,
         cell=cell,
+        cell_gap="no_point" if cell is None else None,
         eligible=True,
         legal_key=key,
         registration_status=None,
@@ -130,6 +132,7 @@ def month_rows(
                 biz,
                 commerce + 1,
                 cell=cell,
+                cell_gap="no_point" if cell is None else None,
                 eligible=False,
                 name="SYN Month Later Issue",
             )
@@ -146,6 +149,7 @@ def registers_of(rows: tuple[RegisterCompany, ...]) -> RegisterInputs:
         "outside_frame": 0,
         "missing_activity": sum(1 for row in rows if row.activity_text is None),
         "unmapped_activity": 0,
+        "pending_activity": 0,
         "later_issue": sum(1 for row in rows if not row.eligible),
         "no_date": 0,
     }

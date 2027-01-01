@@ -1,5 +1,7 @@
 """A Public mean moves its own group and no other; every amount is worked by hand."""
 
+import hashlib
+import json
 from dataclasses import replace
 from decimal import Decimal
 from pathlib import Path
@@ -8,7 +10,7 @@ from typing import Any
 import pytest
 from custodian.tests.stock_register_keys import stock_register_keys
 from custodian.tests.test_calibration_selection import _approved, _offer
-from custodian.tests.test_worldgen_stock import stock_inputs
+from custodian.tests.test_worldgen_stock import stock_inputs, stock_record
 from custodian.tests.test_worldgen_wages_guards import build, fixture
 from custodian.tests.worldgen.further_support import completed
 
@@ -100,6 +102,7 @@ def _two_groups(tmp_path: Path) -> dict[str, Any]:
                 "min_employees": 1,
                 "salary_rounding_unit": "100",
                 "further_tables": entries,
+                "pay_declaration": json.loads(kwargs["declared"].pay_declaration),
             },
             tables,
             period="2025-12",
@@ -116,12 +119,19 @@ def _two_groups(tmp_path: Path) -> dict[str, Any]:
         declared_format=declared,
     )
     folder = tmp_path / "stock"
-    stock = build_december_stock(*args, seed="SYN-stock", destination=folder)
+    record = stock_record(
+        args[1],
+        {role: hashlib.sha256(body).hexdigest() for role, body in tables.items()},
+    )
+    stock = build_december_stock(
+        *args, seed="SYN-stock", destination=folder, input_record=record
+    )
     houses = sorted({row["establishment_id"] for row in stock.stock})
     return {
         **kwargs,
         "stock_folder": folder,
         "register_keys": stock_register_keys(args[0], "SYN-stock"),
+        "input_record": record,
         "destination": tmp_path / "plain",
         "employers": tuple(Employer(house, "A", "A") for house in houses),
         "policy": CoveragePolicy(

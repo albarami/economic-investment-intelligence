@@ -184,7 +184,7 @@ These are general lessons about administrative data. They apply to every source 
 | DAT-05 | A feed without an internal reference period is not accepted. File dates, creation times and file names are provenance only and never set a period. | A feed whose rows lack the contract's period field fails with `NO_REFERENCE_PERIOD`, whatever its file date. |
 | DAT-06 | Coverage is always partial. Every feed ships a coverage declaration (section 3.2) that lists what it does not cover. | A feed bundle without `coverage.json`, or with an empty `exclusions` list and no `exclusions_none_reason`, fails. |
 | DAT-07 | Unknown stays blank with a reason. Missing coverage is never turned into zero. Every nullable field has a companion status or a reason code. | Fixture with unresolved cells, missing occupations and an incomplete month: each appears as a null with its reason or in a named count (`unmapped`, `irregular_count`, coverage report); a test fails if any of them becomes 0 or enters a band. |
-| DAT-08 | Every feed has headers and a schema. Parquet carries its schema. A CSV file is accepted only when its first row equals the contract's field names in contract order; a headerless file fails. | A CSV fixture whose first row is data fails with `HEADER_MISSING`; a CSV with fields out of order fails with `HEADER_MISMATCH`. |
+| DAT-08 | Every feed has headers and a schema. Parquet carries its schema. A CSV file is accepted only when its first row equals the contract's field names in contract order; a headerless file fails. One former header is accepted too: `establishment_activity` without its last column `activity_basis` ([decision 0339](decisions/0339-a-register-feed-from-before-the-activity-mark-stays-valid.md)). | A CSV fixture whose first row is data fails with `HEADER_MISSING`; a CSV with fields out of order fails with `HEADER_MISMATCH`. |
 
 ## 3. Feed bundles
 
@@ -307,7 +307,7 @@ activity and registered location. Under [decision 0022](decisions/0022-real-regi
 companies of the public business register and of the financial centre's public register. The register
 projection reads the two files through their own settings, `EII_REGISTER_FILE` and
 `EII_FC_REGISTER_FILE`, in the lead's own shell. The world build takes a company's name, activity and
-registered location, the register's published fields, only from the checked bundle bound to its pin and frame. Where the register publishes no activity, the feed says so and takes none from anywhere else (proposed [decision 0245](decisions/0245-companies-whose-register-publishes-no-activity.md)). Only the employment, wage and
+registered location, the register's published fields, only from the checked bundle bound to its pin and frame. Where the register publishes no activity, the feed says so and takes none from anywhere else ([decision 0245](decisions/0245-companies-whose-register-publishes-no-activity.md)). Only the employment, wage and
 residence records attached to a company (sections 6.2 to 6.4) are generated, with the employee
 count, size class and deployed share of staff derived from them (decision 0022 item 2). No other
 attribute of a real company is generated ([05_SYNTHETIC_WORLD_AND_SIMULATION.md](05_SYNTHETIC_WORLD_AND_SIMULATION.md)
@@ -367,7 +367,7 @@ Table `establishment_activity` (grain: one row per establishment, activity and `
 | `activity_code` | string | Y | commerce activity code as published (7-digit commerce code or 6-digit legacy); null when only text exists | DIM, after mapping to an `activity_class` node |
 | `activity_text` | string | Y | activity as registered, free text | NEVER |
 | `is_primary` | bool | N | exactly one primary row per establishment | AGG |
-| `activity_basis` | string | N | `register` or `not_published`: whether the register publishes the activity (proposed [decision 0245](decisions/0245-companies-whose-register-publishes-no-activity.md) items 1 to 4) | NEVER |
+| `activity_basis` | string | Y | `register` or `not_published`: whether the register publishes the activity ([decision 0245](decisions/0245-companies-whose-register-publishes-no-activity.md) items 1 to 4); null only in every row of a feed from before this column ([decision 0339](decisions/0339-a-register-feed-from-before-the-activity-mark-stays-valid.md)) | NEVER |
 
 The May 2025 active licence-activity extract holds 249,622 activities across 4,755 codes (master
 design section 9): 84.6% of the count (211,277; 2,035 codes) is under 7-digit codes whose first
@@ -381,9 +381,9 @@ legacy code is never mapped by prefix.
 | ID | Requirement | Conformance test |
 |---|---|---|
 | DAT-20 | Every `establishment.legal_entity_id` exists in `legal_entity` for the same `as_of_date`, and every non-null `group_id` names at least one legal entity. | Referential-integrity check. |
-| DAT-21 | `activity_code` and `activity_text` are not both null. Under proposed [decision 0245](decisions/0245-companies-whose-register-publishes-no-activity.md) item 4 both may be null only in a row marked `not_published`. | Row-level check; failing rows are quarantined and counted. |
+| DAT-21 | `activity_code` and `activity_text` are not both null. Under [decision 0245](decisions/0245-companies-whose-register-publishes-no-activity.md) item 4 both may be null only in a row marked `not_published`. A feed marks all of its activity rows or none ([decision 0339](decisions/0339-a-register-feed-from-before-the-activity-mark-stays-valid.md)). | Row-level check; failing rows are quarantined and counted. A feed with some marks is refused as `ACTIVITY_BASIS_MISSING`. |
 | DAT-22 | Activity codes reach the spine only through the reviewed `activity_map` (DAT-03); a 6-digit legacy code without a reviewed row maps to the `UNMAPPABLE` node. | A fixture with code 561000 must not land under any restaurant class. |
-| DAT-23 | Exactly one `is_primary = true` row per establishment and `as_of_date`. A `not_published` row is that primary row and the only row of its establishment (proposed [decision 0245](decisions/0245-companies-whose-register-publishes-no-activity.md) item 4). | Count check. |
+| DAT-23 | Exactly one `is_primary = true` row per establishment and `as_of_date`. A `not_published` row is that primary row and the only row of its establishment ([decision 0245](decisions/0245-companies-whose-register-publishes-no-activity.md) item 4). | Count check. |
 | DAT-24 | Quality: at least 98% of active establishments have `address_status = resolved`; an establishment whose `licence_status` is null, because no register file shows a status for it, counts as active here, so the null of [decision 0023](decisions/0023-ten-additions-and-the-data-rule.md) item 12 never shrinks the base. The activity distribution is the recomputed four-group split above: 84.6% / 4.5% / 10.8% / 0.1%, including 138 legacy codes with misleading class-like prefixes. Every 7-digit commerce code mapping requires a valid four-digit ISIC class and recorded human approval. Six-digit legacy codes are never mapped by prefix, because 561000 is spare-parts trade, not restaurants (master design section 9). Thresholds here and in DAT-34, DAT-47, DAT-54 and DAT-64 are proposed acceptance thresholds (ASSUMPTION). | Bucket counts, all four groups, their displayed percentages and their sum match the master design; prefix-mapping fixtures, including 561000, fail; a mapping without human approval fails. |
 
 ### 6.2 `employment.v1`
@@ -398,7 +398,8 @@ the employer sectors it holds. Persons whose sector is outside covered private-s
 "not measured" for pay (master design section 8). Under [decision 0023](decisions/0023-ten-additions-and-the-data-rule.md) item 12 the synthetic feed
 holds the employment of private-sector individuals only, the confirmed source: no spell of another
 employer sector is generated, and the feed declares every other sector as an exclusion. A spell
-names its employer and no worksite; no worksite cell is generated for any job.
+names its employer and no worksite; the place of work of a job stands in the table of
+[decision 0307](decisions/0307-the-place-of-work-of-a-job-and-month.md), and the first world makes no modelled place.
 
 Table `employment_spell` (grain: one row per person, establishment and spell, valid in the month).
 
@@ -432,7 +433,7 @@ The sector list follows the public Labour Force Survey categories cited in the c
 | DAT-30 | `establishment_id` exists in the register snapshot of the same month. | Referential-integrity check. |
 | DAT-31 | Occupation reaches the release only as an ISCO-08 major group through the reviewed `occupation_map`, or as `unmapped` (DAT-03). | A fixture title absent from the map appears only under `unmapped`. |
 | DAT-32 | `spell_end` is null or not earlier than `spell_start`; overlapping spells of one person at one establishment are merged before linkage. | Fixture with reversed dates fails; overlapping fixture yields one spell. |
-| DAT-33 | Deployed staff are never mapped to a worksite: `deployed_elsewhere` jobs count only in `deployed_elsewhere_count` at the registered unit. No worksite cell is generated for any job, and no feed carries one ([decision 0023](decisions/0023-ten-additions-and-the-data-rule.md) item 12). | Fixture contractor: zero earners placed at any cell other than its registered cell; a planted worksite column in `employment_spell`, and a planted spell with an employer sector other than `private` in the synthetic feed, each fail. |
+| DAT-33 | A deployed job counts at a place of work only where a source of its own supports that place for that month. Otherwise it counts only in `deployed_elsewhere_count` at the registered unit. No worksite column stands in `employment_spell`; the place stands in the table of [decision 0307](decisions/0307-the-place-of-work-of-a-job-and-month.md). | Fixture contractor: zero earners placed at any cell other than its registered cell; a planted worksite column in `employment_spell`, and a planted spell with an employer sector other than `private` in the synthetic feed, each fail. |
 | DAT-34 | Quality: at most 5% of active spells have both occupation fields null. | Share check. |
 
 ### 6.3 `wages.v1`

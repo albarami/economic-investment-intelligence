@@ -11,7 +11,7 @@ import pytest
 import yaml
 from custodian.tests.repository_root import repository_root
 from custodian.tests.test_worldgen_register import read
-from custodian.tests.test_worldgen_stock import stock_inputs
+from custodian.tests.test_worldgen_stock import stock_inputs, stock_record
 
 from eii_custodian.worldgen.calibration.table import load_table
 from eii_custodian.worldgen.calibration.values import WorkforceCell
@@ -212,7 +212,10 @@ def test_schema_file_enforced(tmp_path, monkeypatch):
     monkeypatch.setattr(stock, "schema_path", lambda: path, raising=False)
     with pytest.raises(ValueError, match="seam_schema"):
         stock.build_december_stock(
-            *stock_inputs(tmp_path), seed="SYN", destination=tmp_path / "out"
+            *stock_inputs(tmp_path),
+            seed="SYN",
+            destination=tmp_path / "out",
+            input_record=stock_record(stock_inputs(tmp_path)[1]),
         )
 
 
@@ -249,7 +252,12 @@ def test_whole_stock_scale(tmp_path, companies):
     )
     args[5]["size_map"]["sha256"] = hashlib.sha256(args[3].read_bytes()).hexdigest()
     started = time.perf_counter()
-    result = build_december_stock(*args, seed="SYN-scale", destination=tmp_path / "out")
+    result = build_december_stock(
+        *args,
+        seed="SYN-scale",
+        destination=tmp_path / "out",
+        input_record=stock_record(args[1]),
+    )
     elapsed = time.perf_counter() - started
     assert len(result.stock) == 720
     assert (
@@ -282,7 +290,12 @@ def test_sibling_parameter_seam_bytes(tmp_path):
         raw["syn.sibling"] = value
         path.write_text(json.dumps(raw))
         args[2] = replace(read_parameters(path), dormant_share=Decimal(0))
-        build_december_stock(*args, seed="SYN", destination=tmp_path / folder)
+        build_december_stock(
+            *args,
+            seed="SYN",
+            destination=tmp_path / folder,
+            input_record=stock_record(args[1]),
+        )
     for path in (tmp_path / "one").iterdir():
         assert path.read_bytes() == (tmp_path / "two" / path.name).read_bytes()
 
@@ -302,7 +315,12 @@ def test_fractional_dormancy_four_counts(tmp_path):
     rng = stream("SYN-count", "dormancy")
     expected = sum(rng.randrange(2) < 1 for _ in rows)
     rng.randrange(2)
-    result = build_december_stock(*args, seed="SYN-count", destination=tmp_path / "out")
+    result = build_december_stock(
+        *args,
+        seed="SYN-count",
+        destination=tmp_path / "out",
+        input_record=stock_record(args[1]),
+    )
     counts = result.sidecar["counts"]
     assert counts["drawn_dormant"] == expected
     assert counts["financial_centre_without_jobs"] == 1
@@ -342,7 +360,12 @@ def test_duplicate_employer_refused(tmp_path):
     args = list(stock_inputs(tmp_path))
     args[0] = replace(args[0], rows=(*args[0].rows, args[0].rows[0]))
     with pytest.raises(ValueError, match="duplicate_row_key"):
-        build_december_stock(*args, seed="SYN", destination=tmp_path / "out")
+        build_december_stock(
+            *args,
+            seed="SYN",
+            destination=tmp_path / "out",
+            input_record=stock_record(args[1]),
+        )
 
 
 def test_integrated_joint_rounding_employer_totals(tmp_path):
@@ -368,7 +391,12 @@ def test_integrated_joint_rounding_employer_totals(tmp_path):
         "size_class,min_jobs,max_jobs,size_band\nSYN-empty,0,0,no_payroll\nSYN-small,1,2,s01_09\n"
     )
     args[5]["size_map"]["sha256"] = hashlib.sha256(args[3].read_bytes()).hexdigest()
-    result = build_december_stock(*args, seed="SYN", destination=tmp_path / "out")
+    result = build_december_stock(
+        *args,
+        seed="SYN",
+        destination=tmp_path / "out",
+        input_record=stock_record(args[1]),
+    )
     counts = Counter(row["registration_number"] for row in result.stock)
     assert counts == {"SYN-employer-0": 1, "SYN-employer-1": 2}
     assert sorted(row["occupation_group"] for row in result.stock) == ["1", "2", "3"]
@@ -392,7 +420,12 @@ def test_named_band_edges_through_builder(tmp_path, band, lower, upper, edge):
         f"size_class,min_jobs,max_jobs,size_band\nSYN-empty,0,0,no_payroll\nSYN-edge,{lower},{upper},{band}\n"
     )
     args[5]["size_map"]["sha256"] = hashlib.sha256(args[3].read_bytes()).hexdigest()
-    result = build_december_stock(*args, seed="SYN", destination=tmp_path / "out")
+    result = build_december_stock(
+        *args,
+        seed="SYN",
+        destination=tmp_path / "out",
+        input_record=stock_record(args[1]),
+    )
     assert len(result.stock) == demand
     assert len({row["establishment_id"] for row in result.stock}) == 1
     assert {row["size_band"] for row in result.targets} == {band}
@@ -448,4 +481,9 @@ def test_supplied_source_hash_cannot_override_bytes(tmp_path, source):
     args = list(stock_inputs(tmp_path))
     args[5][source]["sha256"] = "b" * 64
     with pytest.raises(ValueError, match=r"source_hash|frame_hash"):
-        build_december_stock(*args, seed="SYN", destination=tmp_path / "out")
+        build_december_stock(
+            *args,
+            seed="SYN",
+            destination=tmp_path / "out",
+            input_record=stock_record(args[1]),
+        )

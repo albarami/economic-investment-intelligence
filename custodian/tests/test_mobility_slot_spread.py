@@ -515,7 +515,7 @@ def test_t3_trips_at_closing_are_daily_budget(
         "match_day": D(1),
     }[day]
     budget = count * rate * day_factor * (D("0.8") if season == "summer" else D(1))
-    from eii_custodian.mobility import feed
+    from eii_custodian.mobility import feed, home_zone
 
     trips = []
     out = []
@@ -533,6 +533,8 @@ def test_t3_trips_at_closing_are_daily_budget(
         return cube.CubeResult()
 
     monkeypatch.setattr(feed, "project_hourly", closing)
+    # The stand-in gives no half hours back, so their balance has nothing to count.
+    monkeypatch.setattr(home_zone, "require_hour_balance", lambda *_: None)
     monkeypatch.setattr(cube, "admit_inputs", lambda _: inputs)
     monkeypatch.setattr(cube, "_group_flows", lambda _: (flow,))
     monkeypatch.setattr(cube, "_half_hours", placed_once)

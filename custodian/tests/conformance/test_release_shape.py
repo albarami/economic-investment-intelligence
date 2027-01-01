@@ -8,6 +8,7 @@ from pathlib import Path
 import pytest
 from builders import write_parquet, write_release
 from release_builders import finish_manifest, rule_value, table_markers
+from test_release_flow_units import _tables as flow_tables
 
 from eii_custodian.conformance.constants import PARAMETER_SET_RULES, SHARED_RULES
 from eii_custodian.conformance.models import ReleaseDependencies
@@ -175,23 +176,9 @@ def test_a_public_source_category_is_refused(tmp_path: Path) -> None:
 
 
 def test_hour_24_on_flow_hourly_is_refused(tmp_path: Path) -> None:
-    release = write_release(
-        tmp_path / "flow",
-        "protected",
-        {
-            "flow_hourly": [
-                {
-                    "origin_unit_id": "unit-alpha",
-                    "destination_unit_id": "unit-beta",
-                    "day_type": "weekday",
-                    "hour": "24",
-                    "summer": "false",
-                    "estimate": "2",
-                }
-            ]
-        },
-        complete=True,
-    )
+    tables = flow_tables()
+    tables["flow_hourly"][0]["hour"] = "24"
+    release = write_release(tmp_path / "flow", "protected", tables, complete=True)
     assert "HOUR_RANGE" in _reasons(release)
 
 

@@ -126,10 +126,19 @@ CALIBRATION_INPUTS: InputFields = {
     ),
     ((*CALIBRATION_FOLDER, "selection.py"), "Selection"): _names("gender_draw"),
     # The check of the calibration (S4-T12): the declared gender mix that a plan
-    # holds, and two switches that can only refuse. No person stands in them.
-    ((*CALIBRATION_FOLDER, "fit.py"), "FitPlan"): _names("employment_gender"),
+    # holds, the written nationality-draw declaration, and two switches that can
+    # only refuse. No person stands in them.
+    ((*CALIBRATION_FOLDER, "fit.py"), "FitPlan"): _names(
+        "employment_gender nationality_draw"
+    ),
+    ((*CALIBRATION_FOLDER, "fit.py"), "FitInputs"): _names("nationality_draw"),
     ((*CALIBRATION_FOLDER, "fit.py"), "SourcePolicy"): _names(
         "subdivide_nationality public_sex_worker_anchor"
+    ),
+    # The column names of one published count of residents by age and municipality.
+    # The file holds counts of the source and no person; the names are only read.
+    ((*CALIBRATION_FOLDER, "population_ages.py"), "AGE_FIELDS"): _names(
+        "age_groups_in_years"
     ),
 }
 # The four requests that hand a feed file to the ordinary checks. Their one field
@@ -912,6 +921,8 @@ CALIBRATION_NAMES = (
     ("further.py", "FurtherInputs", "gender"),
     ("selection.py", "Selection", "gender_draw"),
     ("fit.py", "FitPlan", "employment_gender"),
+    ("fit.py", "FitPlan", "nationality_draw"),
+    ("fit.py", "FitInputs", "nationality_draw"),
     ("fit.py", "SourcePolicy", "subdivide_nationality"),
     ("fit.py", "SourcePolicy", "public_sex_worker_anchor"),
 )
@@ -987,6 +998,8 @@ def test_the_calibration_inputs_hold_whole_tables_and_a_state() -> None:
         ("FurtherInputs", "gender"): "GenderState",
         ("Selection", "gender_draw"): "str",
         ("FitPlan", "employment_gender"): "EmploymentGenderSpec | None",
+        ("FitPlan", "nationality_draw"): "NationalityDrawDeclaration | None",
+        ("FitInputs", "nationality_draw"): "NationalityDrawDeclaration | None",
         ("SourcePolicy", "subdivide_nationality"): "bool",
         ("SourcePolicy", "public_sex_worker_anchor"): "bool",
     }

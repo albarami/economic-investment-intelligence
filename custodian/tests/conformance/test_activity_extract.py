@@ -99,6 +99,7 @@ def test_register_row_count_does_not_select_the_activity_extract() -> None:
         "activity_code": "561000",
         "activity_text": "stand in",
         "is_primary": "true",
+        "activity_basis": "register",
     }
     tally = Tally()
     check_register(
@@ -232,6 +233,7 @@ def test_one_legacy_activity_is_a_valid_register_feed(tmp_path: Path) -> None:
                     "activity_code": "561000",
                     "activity_text": "stand in",
                     "is_primary": "true",
+                    "activity_basis": "register",
                 }
             ],
         },

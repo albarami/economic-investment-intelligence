@@ -334,8 +334,37 @@ _CALL_TARGETS = frozenset(
         "eii_custodian.mobility.place_counts.read_places",
         "eii_custodian.mobility.place_counts.count_places",
         "eii_custodian.mobility.visitors.visitor_levels",
+        "eii_custodian.mobility.models.PresenceRequest",
+        "eii_custodian.mobility.models.CategoryWeight",
+        "eii_custodian.mobility.models.CellWeight",
     }
 )
+_TEXT_NAMES = frozenset(
+    {
+        "PresenceRequest",
+        "CategoryWeight",
+        "CellWeight",
+        "read_places",
+        "count_places",
+    }
+)
+_TEXT_ALLOWED = {
+    "PresenceRequest": frozenset({"mobility/models.py", "mobility/world_request.py"}),
+    "CategoryWeight": frozenset({"mobility/models.py", "mobility/cell_weights.py"}),
+    "CellWeight": frozenset(
+        {"mobility/models.py", "mobility/cell_weights.py", "mobility/visitors.py"}
+    ),
+    "read_places": frozenset(
+        {
+            "mobility/place_counts.py",
+            "mobility/visitor_places.py",
+            "mobility/world_request.py",
+        }
+    ),
+    "count_places": frozenset(
+        {"mobility/place_counts.py", "mobility/visitor_places.py"}
+    ),
+}
 
 
 def _resolved_name(node: ast.expr, aliases: dict[str, str]) -> str:
@@ -343,7 +372,63 @@ def _resolved_name(node: ast.expr, aliases: dict[str, str]) -> str:
         return aliases.get(node.id, node.id)
     if isinstance(node, ast.Attribute):
         return _resolved_name(node.value, aliases) + "." + node.attr
+    if (
+        isinstance(node, ast.Call)
+        and _resolved_name(node.func, aliases) == "importlib.import_module"
+        and node.args
+        and isinstance(node.args[0], ast.Constant)
+        and isinstance(node.args[0].value, str)
+    ):
+        return node.args[0].value
     return ""
+
+
+def _loaded_text_name(node: ast.Call) -> str | None:
+    """A guarded name loaded as text, by getattr, or as a module attribute."""
+    if isinstance(node.func, ast.Name) and node.func.id in {"getattr", "globals"}:
+        if node.func.id == "getattr" and len(node.args) >= 2:
+            key = node.args[1]
+            if isinstance(key, ast.Constant) and key.value in _TEXT_NAMES:
+                return str(key.value)
+        if node.func.id == "globals":
+            return None
+    if (
+        isinstance(node.func, ast.Attribute)
+        and node.func.attr == "get"
+        and node.args
+        and isinstance(node.args[0], ast.Constant)
+        and node.args[0].value in _TEXT_NAMES
+    ):
+        return str(node.args[0].value)
+    return None
+
+
+def _text_loads(source: str) -> tuple[str, ...]:
+    """Guarded names that appear as string constants, including a load as text."""
+    found: list[str] = []
+    tree = ast.parse(source)
+    skip = set()
+    for node in ast.walk(tree):
+        if isinstance(
+            node, (ast.Module, ast.FunctionDef, ast.AsyncFunctionDef, ast.ClassDef)
+        ):
+            body = getattr(node, "body", ())
+            if (
+                body
+                and isinstance(body[0], ast.Expr)
+                and isinstance(body[0].value, ast.Constant)
+                and isinstance(body[0].value.value, str)
+            ):
+                skip.add(id(body[0].value))
+    for node in ast.walk(tree):
+        if (
+            isinstance(node, ast.Constant)
+            and isinstance(node.value, str)
+            and node.value in _TEXT_NAMES
+            and id(node) not in skip
+        ):
+            found.append(node.value)
+    return tuple(found)
 
 
 def _mobility_calls(source: str, module: str) -> tuple[tuple[str, str], ...]:
@@ -365,10 +450,20 @@ def _mobility_calls(source: str, module: str) -> tuple[tuple[str, str], ...]:
                 base = ".".join([*module.split(".")[: -node.level], base]).rstrip(".")
             for item in node.names:
                 aliases[item.asname or item.name] = base + "." + item.name
+        elif isinstance(node, ast.Assign | ast.AnnAssign):
+            targets = node.targets if isinstance(node, ast.Assign) else [node.target]
+            if node.value is not None:
+                value = _resolved_name(node.value, aliases)
+                for target in targets:
+                    if isinstance(target, ast.Name):
+                        aliases[target.id] = value
         elif isinstance(node, ast.Call):
             name = _resolved_name(node.func, aliases)
             if name in _CALL_TARGETS:
                 found.append((function, name))
+            loaded = _loaded_text_name(node)
+            if loaded is not None:
+                found.append((function, loaded))
         for child in ast.iter_child_nodes(node):
             walk(child, aliases, function)
 
@@ -412,6 +507,22 @@ def test_call_inventory_resolves_all_five_import_forms(source: str) -> None:
     )
 
 
+@pytest.mark.parametrize(
+    "source",
+    (
+        "from eii_custodian.mobility.models import PresenceRequest\n"
+        "second = PresenceRequest\nsecond()\n",
+        "from importlib import import_module\n"
+        "makers = import_module('eii_custodian.mobility.models')\n"
+        "makers.PresenceRequest()\n",
+    ),
+)
+def test_maker_guard_finds_assigned_and_import_module_names(source):
+    assert ("<module>", "eii_custodian.mobility.models.PresenceRequest") in (
+        _mobility_calls(source, "eii_custodian.mobility.invented")
+    )
+
+
 def test_place_rows_counts_and_visitor_levels_have_only_the_one_production_route() -> (
     None
 ):
@@ -445,7 +556,7 @@ def test_place_rows_counts_and_visitor_levels_have_only_the_one_production_route
         ),
         (
             "visitor_places.py",
-            "<module>.visitor_levels_from_places",
+            "<module>.visitor_levels_from_rows",
             "eii_custodian.mobility.visitors.visitor_levels",
         ),
     ]
@@ -457,12 +568,12 @@ def test_place_rows_counts_and_visitor_levels_have_only_the_one_production_route
         ),
         (
             "visitor_places.py",
-            "<module>.visitor_levels_from_places",
+            "<module>.visitor_levels_from_rows",
             "eii_custodian.mobility.place_counts.count_places",
         ),
         (
             "visitor_places.py",
-            "<module>.visitor_levels_from_places",
+            "<module>.visitor_levels_from_rows",
             "eii_custodian.mobility.visitors.visitor_levels",
         ),
     ]
@@ -484,6 +595,41 @@ def test_no_other_source_file_names_the_makers_of_counts_and_visitor_levels() ->
     }
 
 
+def test_request_weights_and_place_readers_have_only_the_closed_makers() -> None:
+    source = repository_root(Path(__file__)) / "custodian/src/eii_custodian"
+    made: dict[str, list[str]] = {
+        "PresenceRequest": [],
+        "CategoryWeight": [],
+        "CellWeight": [],
+        "read_places": [],
+        "count_places": [],
+    }
+    text_hits: dict[str, list[str]] = {name: [] for name in _TEXT_NAMES}
+    for path in sorted(source.rglob("*.py")):
+        relative = path.relative_to(source).as_posix()
+        module = "eii_custodian." + ".".join(
+            path.relative_to(source).with_suffix("").parts
+        )
+        text = path.read_text(encoding="utf-8")
+        for _function, name in _mobility_calls(text, module):
+            short = name.rsplit(".", 1)[-1]
+            if short in made and relative not in made[short]:
+                made[short].append(relative)
+        for name in _text_loads(text):
+            if relative not in text_hits[name]:
+                text_hits[name].append(relative)
+    assert made == {
+        "PresenceRequest": ["mobility/world_request.py"],
+        "CategoryWeight": ["mobility/cell_weights.py"],
+        "CellWeight": ["mobility/cell_weights.py", "mobility/visitors.py"],
+        "read_places": ["mobility/visitor_places.py", "mobility/world_request.py"],
+        "count_places": ["mobility/visitor_places.py"],
+    }
+    for name, allowed in _TEXT_ALLOWED.items():
+        extra = [path for path in text_hits[name] if path not in allowed]
+        assert extra == [], name
+
+
 @settings(deadline=None, derandomize=True, max_examples=25)
 @given(st.text(alphabet="abcdefghijklmnopqrstuvwxyz", min_size=1, max_size=16))
 def test_import_alias_spelling_preserves_the_resolved_call_inventory(
@@ -496,4 +642,18 @@ def test_import_alias_spelling_preserves_the_resolved_call_inventory(
     )
     assert _mobility_calls(source, "eii_custodian.mobility.invented") == (
         (f"<module>.{alias}_function", "eii_custodian.mobility.place_counts.PlaceRow"),
+    )
+
+
+@settings(deadline=None, derandomize=True, max_examples=25)
+@given(st.text(alphabet="abcdefghijklmnopqrstuvwxyz", min_size=1, max_size=16))
+def test_assigned_module_and_maker_alias_chains_keep_the_inventory(suffix):
+    source = (
+        "from importlib import import_module as load\n"
+        "makers = load('eii_custodian.mobility.models')\n"
+        f"syn_{suffix} = makers.PresenceRequest\n"
+        f"second = syn_{suffix}\nsecond()\n"
+    )
+    assert _mobility_calls(source, "eii_custodian.mobility.invented") == (
+        ("<module>", "eii_custodian.mobility.models.PresenceRequest"),
     )

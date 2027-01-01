@@ -63,6 +63,7 @@ RUN_KEYS = (
     "seed",
     "employers",
     "policy",
+    "input_record",
 )
 
 
@@ -99,9 +100,9 @@ def clean_register(root: Path) -> RegisterInputs:
     return replace(employment._full_window(root / "earlier"), rows=rows)
 
 
-def words_of(folder: Path, registers) -> Path:
+def words_of(folder: Path, registers, *more: tuple[str, ...]) -> Path:
     """One reviewed row for each word that the invented register publishes."""
-    rows = set()
+    rows = set(more)
     for row in registers.rows:
         for field, value in (
             ("registration_status", "active"),
@@ -159,6 +160,7 @@ def inputs_of(root: Path, monkeypatch, **changes: object) -> InventedInputs:
             size_mapping=mapping,
             groups=groups,
             lineage=lineage,
+            input_record=pay["input_record"],
             interim_register=False,
             rates=rates("0.05", "0.05", "0.5"),
             titles={"1": "SYN Weaver"},
@@ -228,6 +230,19 @@ def again(ready: InventedInputs, folder: Path, **changes: object) -> InventedInp
     return replace(
         ready, scratch=folder / "building", destination=folder / "world", **changes
     )
+
+
+def unsettled(ready: InventedInputs, folder: Path) -> dict[str, object]:
+    """One company shows a nationality that the review has not settled yet."""
+    first, *others = ready.registers.rows
+    word = "SYN Nation Unsettled"
+    waits = replace(first, establishment_nationality=word)
+    row = (first.source, word, "SYN list", "", "unsettled", "2026-12-01")
+    words = words_of(folder, ready.registers, ("establishment_nationality", *row))
+    return {
+        "registers": replace(ready.registers, rows=(waits, *others)),
+        "words": read_register_words(words),
+    }
 
 
 def nothing_left(inputs: InventedInputs) -> bool:
@@ -460,7 +475,9 @@ def test_homes_that_the_feed_check_refuses_stop_the_run(ready, tmp_path):
 
 
 def test_companies_that_the_feed_check_refuses_stop_the_run(ready, tmp_path):
-    lost = tuple(replace(row, cell=None) for row in ready.registers.rows)
+    lost = tuple(
+        replace(row, cell=None, cell_gap="no_point") for row in ready.registers.rows
+    )
     inputs = again(ready, tmp_path, registers=replace(ready.registers, rows=lost))
     with pytest.raises(WorldRefusal, match=r"^invented_run_refused:register$"):
         run_invented(inputs)
@@ -483,25 +500,24 @@ def test_a_feed_refused_inside_its_producer_stops_the_run(
 
 
 def test_an_unfinished_register_needs_the_open_word_and_is_named(ready, tmp_path):
-    first, *others = ready.registers.rows
-    bare = replace(first, activity_text=None, section=None)
-    registers = replace(ready.registers, rows=(bare, *others))
-    inputs = again(ready, tmp_path, registers=registers)
+    inputs = again(ready, tmp_path, **unsettled(ready, tmp_path))
     with pytest.raises(WorldRefusal, match=r"^register_month_unfinished$"):
         run_invented(inputs)
     assert nothing_left(inputs)
 
 
-def test_the_homes_are_asked_with_the_walk_and_the_pay_reference(ready, tmp_path):
+def test_the_homes_are_asked_with_the_walk_and_the_pay_of_every_person(ready, tmp_path):
     asked = []
 
     def noting(walk, pay) -> HandedHomes:
-        asked.append((people(walk), {row["person_id"] for row in pay.reference}))
+        asked.append((people(walk), dict(pay)))
         return homes(walk, pay)
 
     run_invented(again(ready, tmp_path, homes=noting))
     ((walked, paid),) = asked
-    assert len(paid) == PEOPLE and paid < set(walked)
+    # Those who left before December are asked for too.
+    assert set(paid) == set(walked) and len(walked) > PEOPLE
+    assert min(paid.values()) > 0
 
 
 def test_the_world_build_keeps_its_refusals_and_does_not_call_this_run():
@@ -519,20 +535,41 @@ def test_the_world_build_keeps_its_refusals_and_does_not_call_this_run():
 
 
 def test_an_unfinished_register_runs_through_with_the_open_word(ready, tmp_path):
+    changes = unsettled(ready, tmp_path)
+    run = run_invented(again(ready, tmp_path, interim_register=True, **changes))
+    assert run.record["register"] == "interim"
+    first = ready.registers.rows[0]
+    number, _legal = identifier_mapping(ready.registers, SEED)[
+        f"{first.source}:{first.key}"
+    ]
+    shown = {
+        row["establishment_id"]: row["establishment_nationality"]
+        for row in rows(run.feeds["business_register.v1"], "establishment")
+    }
+    # The company stands in the register and its open word is not guessed.
+    assert shown[number] == ""
+    assert {name: count for name, count in run.linkage.unlinked if count} == {}
+
+
+def test_a_company_without_a_published_activity_is_marked_and_has_no_job(
+    ready, tmp_path
+):
+    """It stays in the register, which is finished; the pay misses nobody for it."""
     first, *others = ready.registers.rows
     bare = replace(first, activity_text=None, section=None)
     registers = replace(ready.registers, rows=(bare, *others))
-    inputs = again(ready, tmp_path, registers=registers, interim_register=True)
-    run = run_invented(inputs)
-    assert run.record["register"] == "interim"
-    # A company without a text of its activity is held back from the register. It
-    # has no section and can hold no job, so the pay is handed no employer for it
-    # and misses nobody.
+    run = run_invented(again(ready, tmp_path, registers=registers))
     assert bare.eligible
+    assert run.record["register"] == "finished"
     number, _legal = identifier_mapping(registers, SEED)[f"{bare.source}:{bare.key}"]
-    listed = rows(run.feeds["business_register.v1"], "establishment")
-    assert listed
-    assert number not in {row["establishment_id"] for row in listed}
+    feed = run.feeds["business_register.v1"]
+    assert number in {row["establishment_id"] for row in rows(feed, "establishment")}
+    marks = {
+        (row["activity_basis"], row["activity_text"])
+        for row in rows(feed, "establishment_activity")
+        if row["establishment_id"] == number
+    }
+    assert marks == {("not_published", "")}
     jobs = rows(run.feeds["employment.v1"], "employment_spell")
     assert jobs
     assert number not in {row["establishment_id"] for row in jobs}

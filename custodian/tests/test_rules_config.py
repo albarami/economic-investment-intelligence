@@ -610,9 +610,11 @@ def test_readme_names_the_window_the_retired_names_and_the_limit() -> None:
         "expected to be January 2024 to November 2025",
         "wages.v1",
         "mob.panel_penetration",
-        "which has no value yet",
+        "whose starting value there is 2",
         "5% to 20%, swept",
-        "fixed at slice S1",
+        "1 to 3, swept",
+        "fixed before a simulated row is read",
     ):
         assert needle in text
+    assert "has no value yet" not in text
     assert "Until they have values, the world build refuses to start" not in text

@@ -31,6 +31,17 @@
     },
     "is_primary": {
       "type": "boolean"
+    },
+    "activity_basis": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "enum": [
+        "register",
+        "not_published",
+        null
+      ]
     }
   }
 }

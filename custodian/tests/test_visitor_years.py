@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import re
 from fractions import Fraction
 from functools import partial
 from pathlib import Path
@@ -19,6 +20,11 @@ from custodian.tests.visitor_fixtures import MONTH_NAMES
 
 from eii_custodian.conformance.locate import repository_root
 from eii_custodian.mobility.models import MobilityRefusal
+from eii_custodian.mobility.visitors import (
+    load_scorecard,
+    read_complete_years,
+    require_tolerance,
+)
 from eii_custodian.publicdata.additions.common import AdditionError
 from eii_custodian.publicdata.additions.property_venues import museum_cells
 from eii_custodian.worldgen.calibration.visitor_years import (
@@ -225,6 +231,58 @@ def test_t6_the_years_of_the_manifest_are_the_answer_of_the_rule(tmp_path):
     assert refusal(lambda: check_manifest_years(path, beside, few)) == GAP
 
 
+def test_t6_the_written_years_are_the_answer_of_the_rule_on_the_written_closures(
+    tmp_path,
+):
+    """Decision 0332 item 4, on invented counts and the tracked lists of both files."""
+    written_years = TRACKED / "calibration_manifest.yaml"
+    beside = TRACKED / "visitor_years.yaml"
+    held = [cell for year in range(2013, 2025) for cell in cells_of(year)]
+    incomplete = {2014, 2013, 2016, 2018, 2019}
+    held = [
+        cell
+        for cell in held
+        if not (int(cell[1][:4]) in incomplete and cell[1].endswith("-05"))
+    ]
+    assert check_manifest_years(written_years, beside, held).admitted == (
+        2015,
+        2023,
+        2024,
+    )
+    text = written_years.read_text(encoding="utf-8")
+    line = "complete_years: [2015, 2023, 2024]"
+    assert text.count(line) == 1
+    for years in ("[2015, 2023, 2024, 2016]", "[2023, 2024]"):
+        path = tmp_path / "changed.yaml"
+        path.write_text(text.replace(line, f"complete_years: {years}"), "utf-8")
+        found = refusal(lambda p=path: check_manifest_years(p, beside, held))
+        assert found == "years_not_by_rule"
+
+
+def test_t6_the_number_of_f19_is_the_fraction_of_its_record():
+    """The scorecard, document 05 and decision 0332 hold one number and its years."""
+    root = repository_root()
+    (record,) = (root / "docs/decisions").glob("0332-*.md")
+    text = record.read_text(encoding="utf-8")
+    (number,) = set(re.findall(r"\b\d+/\d+\b", text))
+    card = load_scorecard(root / "custodian/mobility/scorecard.yaml")
+    assert require_tolerance(card, "F19") == Fraction(number)
+    numerator, denominator = (int(part) for part in number.split("/"))
+    assert Fraction(number).denominator == denominator, "the fraction is in full"
+    assert Fraction(number).numerator == numerator
+    (row,) = (
+        line
+        for line in (root / "docs/05_SYNTHETIC_WORLD_AND_SIMULATION.md")
+        .read_text(encoding="utf-8")
+        .splitlines()
+        if line.startswith("| F19 |")
+    )
+    assert number in row
+    years = read_complete_years(TRACKED / "calibration_manifest.yaml")
+    assert "**The years.** The list is " + ", ".join(map(str, years)) in text
+    assert "from the years {}, {} and {},".format(*years) in row
+
+
 @pytest.mark.parametrize(
     "name",
     ["year", "venue", "publisher", "page", "read_on", "words", "dated_by"],
@@ -249,14 +307,12 @@ def test_t7_a_missing_list_refuses(tmp_path, name):
         assert refusal(lambda p=path: read_exclusions(p)) == "missing_calibration"
 
 
-def test_t8_the_tracked_file_holds_the_evidence_and_the_manifest_no_years_yet():
+def test_t8_the_tracked_file_holds_the_evidence_and_no_year_left_out_is_written():
     excluded, closed = read_exclusions(TRACKED / "visitor_years.yaml")
     assert excluded == {2022}
     assert closed == {2017, 2020, 2021, 2022}
-    entry = yaml.safe_load((TRACKED / "calibration_manifest.yaml").read_text())[
-        "mob.visitor_month_shape"
-    ]
-    assert "complete_years" not in entry
+    years = read_complete_years(TRACKED / "calibration_manifest.yaml")
+    assert not set(years) & (excluded | closed)
 
 
 def raw_cells(folder: Path, rows, links=_LINKS):

@@ -682,7 +682,7 @@ The slice gate includes these tasks and their planted violations; no existing ga
 
 - S4-T18 — CPU routing and deeper traffic assignment. Depends: S1-T11, S4-T08; fact-audit preparation after the S3 gate. Step one: audit R, G, F; stop with reason on failure. Baseline: Existing CPU routing and ASSUMPTION 11's one-step all-or-nothing assignment. Pass/evidence: Time a matrix and an isochrone on the Qatar extract. Compare iterative or multi-class assignment with the one-step baseline, parameters fixed before comparison, no tuning to published congestion. Prove byte-identical output over two builds and across worker counts. The evaluation supplies no routing-time or assignment-improvement threshold: record it for lead review before execution; no pass without it. Scope: CPU routing and assignment spike, baseline comparison and method evidence; S5-T09 consumes only an approved passing method. Authority: decision 0038 inventory 9; R5.
 - S4-T19 — Companies without a registered place: one reviewed rule for a protected release. Depends: S4-T02. Requirements: [decision 0240](decisions/0240-the-companies-of-the-invented-world.md) item 4; SYN-11, PRV-113, TST-188, TST-222. Due before the first protected release.
-- S4-T20 — English names of the activities: a reviewed English name for each activity code. Depends: S2-T04 (its boxes 1 and 2). Requirements: DAT-22, DAT-24.
+- S4-T20 — English names of the activities: a reviewed English name for each activity code. Depends: S2-T04 (its boxes 1 and 2; under proposed [decision 0294](decisions/0294-activity-codes-are-signed-class-by-class.md) item 1, box 1 counts for this task as soon as every queued class is judged to its end, and the names are then given for the admitted codes). Requirements: DAT-22, DAT-24.
 - S4-T21 — The small world and the sweep of the assumed settings. Depends: S4-T05. Requirements: SYN-66.
 
 **Parallel work.** T02 and T04 may run after T01 in disjoint generator modules. T03 follows T02. T08 follows T04 and owns the flow generator; T07 follows T04 and owns the visitor calibration; T09 follows T04 and T07 and owns the pooled-shape and weather modulation; T10 follows T02 and owns the weight reader. T05 integrates all slice S4 outputs and runs alone. T06 runs last. These coarse tasks are refined at the slice S3 gate.
@@ -695,7 +695,7 @@ The slice gate includes these tasks and their planted violations; no existing ga
 | S2-T16 boxes 13 and 14 | S4-T09 | OI-495 is solved; until then S4-T09 names the shape that it uses |
 | S2-T29 boxes 1 and 2, the two event calendars | S4-T08 boxes 8 and 9 | each calendar has a reviewed size bound and a proven record shape, then its captures exist. For the first calendar one page was measured on 2026-12-25: 1,322,788 bytes, after one redirect on the same host. The record shape of the second is not shown |
 | S2-T36 boxes 1 and 2 | S4-T05; S4-T02 box 12 | the register of the financial centre is carried, with its pin and its receipt |
-| S2-T04 boxes 1 and 2 | S6-T38 (decision 0231 item 3); an earlier place is ordered and awaits its decision record | a batch of the activity spine is admitted with zero errors. Decision 0231 item 3 places these boxes at S6-T38; lead 1 ordered the earlier place on 2026-12-25, and a decision record of its own brings it |
+| S2-T04 boxes 1 and 2 | S6-T38 (decision 0231 item 3); proposed by [decision 0294](decisions/0294-activity-codes-are-signed-class-by-class.md) item 1: before slice S4 closes, with the final rows of the allow-list, OI-203 and PO-S2-52; the first full build of the world names the companies without an admitted class | a batch of the activity spine is admitted with zero errors. Decision 0231 item 3 places these boxes at S6-T38; lead 1 ordered the earlier place on 2026-12-25, and a decision record of its own brings it |
 
 **Gate: all statements must be true.**
 - Every feed passes conformance.
@@ -1377,7 +1377,7 @@ Under PLN-32 and [decision 0231](decisions/0231-the-rows-that-decision-0217-did-
 | Moved item | What runs there, unchanged | Open items carried | Owner role | Release |
 |---|---|---|---|---|
 | S3-T11, the rows that decision 0217 did not name | The NEEDED line of each row in `OPEN_ITEMS.md` | The 20 rows of item 2 of decision 0231 | Lead 1 | The later use named for each row |
-| S2-T04 boxes 1 and 2, whose words stay in TASKS.md | The sign-off of the activity spine, its audit with zero errors, the final rows of the allow-list and the one full refetch | OI-203, PO-S2-52 | Lead 1; the named signer of the spine | Before S6-T38 starts |
+| S2-T04 boxes 1 and 2, whose words stay in TASKS.md | The sign-off of the activity spine, its audit with zero errors, the final rows of the allow-list and the one full refetch | OI-203, PO-S2-52 | Lead 1; the named signer of the spine | Before S6-T38 starts; proposed by [decision 0294](decisions/0294-activity-codes-are-signed-class-by-class.md) item 1: before slice S4 closes |
 | S2-T29 box 11 and the live-read part of S2-T28 box 22, whose words stay in TASKS.md | The lead's bounded live read of the accident source, its receipts and its refusals | none | Lead 1 | Before S3-T12 box 11 starts, in the first release that holds the dated accident table |
 
 ### Work carried by decision 0146

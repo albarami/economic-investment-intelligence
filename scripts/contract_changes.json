@@ -6,5 +6,13 @@
     "kind": "minor",
     "reason": "the text now states the check of items 3 to 5. Every entry that was valid before is still valid, in the schema and in the check, and the only thing added is a second form with three more names.",
     "ruling": "L-7329"
+  },
+  {
+    "file": "contracts/business_register.v1/SEMANTICS.md",
+    "before_sha256": "6df0e5095df10fa78e0c087e87b8b09cf4d16fd06ad4722fb409a86a1043dd87",
+    "after_sha256": "344c0b4ada20966921955df581d4b332f9e99be9071e6b413835da56415f17a9",
+    "kind": "minor",
+    "reason": "the text now names the new nullable mark of an activity row. A feed without the mark keeps its older rule, a code or a text in each row, and no field, closed list or meaning that was there before is changed (DAT-120, decision 0339).",
+    "ruling": "MAIN-0339 of 2027-01-01, the main advisor of the build"
   }
 ]

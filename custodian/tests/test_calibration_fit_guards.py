@@ -4,6 +4,7 @@ import json
 import shutil
 from dataclasses import fields, is_dataclass, replace
 from fractions import Fraction as F
+from itertools import permutations
 from pathlib import Path
 
 import pytest
@@ -12,6 +13,7 @@ from hypothesis import given, settings
 from hypothesis import strategies as st
 
 from eii_custodian.worldgen.calibration import fit, fit_report
+from eii_custodian.worldgen.wages.check_declarations import declare_pay_checks
 
 ROSTER = "custodian/worldgen/calibration_fit_roster.yaml"
 CONTROLS = (
@@ -56,7 +58,6 @@ CHECKS = (
     "X1",
 )
 OPEN = {
-    "F19": "MISSING_TOLERANCE",
     "F21": "MISSING_TOLERANCE",
     "X1": "MISSING_TOLERANCE",
     "INTERNATIONAL_VISITORS": "MISSING_METHOD",
@@ -86,9 +87,13 @@ def test_each_missing_declaration_is_a_gap(check):
         fit.FixedEvidence(control, (F(0),), (F(0),), declaration=entries[control]),
         fit.FixedEvidence(check, (F(0),), (F(0),), declaration=entries[check]),
     )
+    declared = declare_pay_checks()
     summary = evaluate(
-        fit.prepare_fit(roster),
-        fit.FitInputs(fixed=(evidence[0], replace(evidence[1], declaration=None))),
+        fit.prepare_fit(roster, pay_checks=declared),
+        fit.FitInputs(
+            fixed=(evidence[0], replace(evidence[1], declaration=None)),
+            pay_checks=declared,
+        ),
     )
     assert summary.checks == (
         fit.FitCheckRow(control, entries[control].tolerance_ref, True),
@@ -182,13 +187,14 @@ def test_drawn_values_never_appear_in_reports_objects_or_errors(
     tmp_path, capsys, caplog
 ):
     roster = fit.load_roster()
-    plan = fit.prepare_fit(roster)
+    declared = declare_pay_checks()
+    plan = fit.prepare_fit(roster, pay_checks=declared)
     entry = next(row for row in roster if row.check_id == "F11")
     destination = tmp_path / "fit.json"
 
     def project(value):
         evidence = fit.FixedEvidence("F11", (value,), (value,), declaration=entry)
-        summary = evaluate(plan, fit.FitInputs(fixed=(evidence,)))
+        summary = evaluate(plan, fit.FitInputs(fixed=(evidence,), pay_checks=declared))
         assert summary.checks == (fit.FitCheckRow("F11", entry.tolerance_ref, True),)
         fit_report.write_fit_report(destination, summary)
         return fit_report.report_document(summary), destination.read_bytes()
@@ -364,6 +370,70 @@ def test_direct_call_missing_binding():
     )
     missing = replace(plan, employment_gender=replace(spec, period=""))
     assert fit.share_outcome(missing, "EMPLOYMENT_GENDER", ()) == "MISSING_DECLARATIONS"
+
+
+@pytest.mark.parametrize("failed", [fit.OUT, "FIT_EXACT_MISMATCH"])
+@pytest.mark.parametrize("gap", sorted(fit.GAPS))
+@pytest.mark.parametrize(
+    "refusal", sorted(fit.REFUSALS - {fit.OUT, "FIT_EXACT_MISMATCH"})
+)
+def test_a_refusal_then_a_failure_then_a_gap_lead_in_every_order(refusal, failed, gap):
+    """A value that may not be judged is never told as a value that failed."""
+    for order in permutations((refusal, failed, gap, fit.PASS)):
+        assert fit.aggregate_outcomes(order) == refusal
+    for order in permutations((failed, gap, fit.PASS)):
+        assert fit.aggregate_outcomes(order) == failed
+    for order in permutations((gap, fit.PASS)):
+        assert fit.aggregate_outcomes(order) == gap
+
+
+@pytest.mark.parametrize("bound", [False, True])
+@pytest.mark.parametrize("failed_first", [False, True])
+def test_a_failed_mean_never_hides_a_mean_that_may_not_be_judged(
+    tmp_path, bound, failed_first
+):
+    """The sources are read by name, so the name decides which mean comes first."""
+    from custodian.tests.test_calibration_fit import pay_evidence
+
+    from eii_custodian.worldgen.wages.levels import MeanAdmission
+
+    names = ("wage_a", "wage_b") if failed_first else ("wage_b", "wage_a")
+    admissions = tuple(
+        MeanAdmission(
+            name, "1", "net", "covered_private", "2025-12", "occupation", ("1",), True
+        )
+        for name in names
+    )
+    far, private = (
+        replace(
+            public_anchor(),
+            value=F(30000),
+            source_id=name,
+            chain=replace(public_anchor().chain, source_id=name),
+        )
+        for name in names
+    )
+    private = replace(private, origin="private_missing_detail")
+    evidence = replace(pay_evidence(tmp_path), admissions=admissions)
+    alone = replace(
+        evidence,
+        admissions=admissions[:1],
+        selection=fit.Selection((far,), (), "not_drawn"),
+    )
+    assert fit.pay_outcomes(alone)["MEANS"] == fit.OUT
+    both = replace(evidence, selection=fit.Selection((far, private), (), "not_drawn"))
+    assert fit.pay_outcomes(both)["MEANS"] == "FIT_SOURCE_PRIORITY"
+    declared = declare_pay_checks() if bound else None
+    plan = fit.prepare_fit(fit.load_roster(), pay_checks=declared)
+    grant = fit.SandboxGrant(frozenset({"invented"}), "invented")
+    with pytest.raises(fit.CalibrationFitError, match=r"^FIT_SOURCE_PRIORITY$"):
+        fit.evaluate_fit(
+            plan,
+            fit.FitInputs(pay=both, pay_checks=declared),
+            grant=grant,
+            needed_mounts=grant.mounts,
+            needed_role=grant.role,
+        )
 
 
 def test_empty_and_invalid_strata():
@@ -1017,14 +1087,19 @@ def test_unbound_drawn_state_does_not_supply_a_target(tmp_path):
     assert fit.FitGapRow("EMPLOYMENT_GENDER", "MISSING_DECLARATIONS") in summary.gaps
 
 
-def test_mismatched_mean_reaches_the_summary():
+def test_a_mismatched_mean_that_nobody_declared_is_a_gap_and_no_failure():
+    """A failed match of a declared mean stands in test_family_declarations.py."""
     public = public_anchor()
     private = replace(private_anchor(public), value=F(111))
-    inputs = fit.FitInputs(matches=((public, private, "MEANS", fit.SourcePolicy()),))
-    summary = evaluate(fit.prepare_fit(fit.load_roster()), inputs)
-    assert summary.checks == (
-        fit.FitCheckRow("MEANS", "fit.public_mean.tolerance", False),
+    declared = declare_pay_checks()
+    inputs = fit.FitInputs(
+        matches=((public, private, "MEANS", fit.SourcePolicy()),),
+        pay_checks=declared,
     )
+    summary = evaluate(fit.prepare_fit(fit.load_roster(), pay_checks=declared), inputs)
+    assert fit.matched_outcome(public, private, "MEANS") == fit.OUT
+    assert summary.checks == ()
+    assert fit.FitGapRow("MEANS", "MISSING_DECLARATIONS") in summary.gaps
 
 
 @pytest.mark.parametrize(
@@ -1035,6 +1110,10 @@ def test_mismatched_mean_reaches_the_summary():
 def test_f11_uses_its_own_mean_band(observed, passed):
     roster = fit.load_roster()
     entry = next(row for row in roster if row.check_id == "F11")
+    declared = declare_pay_checks()
     evidence = fit.FixedEvidence("F11", (observed,), (F(100),), declaration=entry)
-    summary = evaluate(fit.prepare_fit(roster), fit.FitInputs(fixed=(evidence,)))
+    summary = evaluate(
+        fit.prepare_fit(roster, pay_checks=declared),
+        fit.FitInputs(fixed=(evidence,), pay_checks=declared),
+    )
     assert summary.checks == (fit.FitCheckRow("F11", entry.tolerance_ref, passed),)

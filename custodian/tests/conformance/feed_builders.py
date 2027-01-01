@@ -70,6 +70,7 @@ def activity(as_of_date: str = "2026-01-31", **overrides: str) -> dict[str, str]
         "establishment_id": ESTABLISHMENT,
         "activity_text": "stand in",
         "is_primary": "true",
+        "activity_basis": "register",
     }
     row.update(overrides)
     return row

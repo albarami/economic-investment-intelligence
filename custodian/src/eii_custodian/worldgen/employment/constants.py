@@ -53,6 +53,10 @@ PAY_CENTS_PER_QAR = 100
 DIGEST_SPACE = 2**256
 # Document 03 section 6.3 salary_record: decimal(18,2) bound in integer cents.
 PAY_CENTS_LIMIT = 10**18
+# Document 03 section 4.2 pub_property_sale: decimal(12,2) bound in integer cents.
+PRICE_CENTS_LIMIT = 10**12
+# Document 03 section 2 types: a stored whole number or cell is a 64-bit integer.
+STORED_WHOLE_LIMIT = 2**63
 # Decision 0051 item 2: the four complete-stock spread size classes.
 PAY_SIZE_CLASSES = frozenset({"micro", "small", "medium", "large"})
 # Decision 0051 items 2 and 3: percentile labels use the p10-to-p90 endpoints.
@@ -165,6 +169,9 @@ STOCK_ACTIVITY_KEY_LENGTH = 2
 # Document 05 section 16, hold-outs H2 and H3: the year of the accident counts,
 # the half-hours of a day, a profile as day type and season, the grid of the flow
 # cells and of the presence cells, years of four digits and the last day of one.
+# A calendar year is written with four digits.
+WRITTEN_YEAR_FIRST = 1000
+WRITTEN_YEAR_LAST = 9999
 HOLDOUT_ACCIDENT_YEAR = 2024
 HOLDOUT_HALF_HOURS = 48
 HOLDOUT_PROFILE_PARTS = 2

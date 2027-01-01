@@ -13,6 +13,7 @@ import pytest
 from custodian.tests.test_calibration_fit_guards import CHECKS, OPEN
 from custodian.tests.worldgen.fit_people_support import _entries, _people, _row, _source
 from custodian.tests.worldgen.test_fit_exact_targets import MA, MB, Z1, Z2, Z3
+from custodian.tests.worldgen.test_input_record import build as build_record
 from custodian.tests.worldgen.test_residents_inputs import _zone
 from custodian.tests.worldgen.test_sealed_world_fidelity import history
 
@@ -24,6 +25,7 @@ from eii_custodian.worldgen.calibration.further import (
     FurtherTable,
     GenderState,
 )
+from eii_custodian.worldgen.calibration.relations import PayMap
 from eii_custodian.worldgen.calibration.sandbox import SandboxGrant
 from eii_custodian.worldgen.calibration.selection import (
     Anchor,
@@ -33,15 +35,18 @@ from eii_custodian.worldgen.calibration.selection import (
 )
 from eii_custodian.worldgen.calibration.values import ColumnDecl, DeclaredFormat
 from eii_custodian.worldgen.employment.stock import StockResult
+from eii_custodian.worldgen.family_declarations import declare_public_mean
+from eii_custodian.worldgen.input_record import CALIBRATION_ROLES, UnsignedInputRecord
 from eii_custodian.worldgen.register.reader import RegisterCompany, RegisterInputs
 from eii_custodian.worldgen.residence.people import PeopleTable
+from eii_custodian.worldgen.wages.check_declarations import declare_pay_checks
 from eii_custodian.worldgen.wages.coverage import (
     CoveragePolicy,
     Employer,
     classify_coverage,
 )
 from eii_custodian.worldgen.wages.levels import FitSpec, MeanAdmission, PayFormat
-from eii_custodian.worldgen.wages.reference import PayResult
+from eii_custodian.worldgen.wages.reference import PayResult, private_inputs_digest
 
 GRANT = SandboxGrant(frozenset({"invented"}), "invented")
 MOUNTS = GRANT.mounts
@@ -212,6 +217,22 @@ def _further(
     return FurtherInputs(nationality, salary, GenderState("not_drawn", None), ())
 
 
+def _record(salary_hash: str = SALARY_HASH) -> UnsignedInputRecord:
+    """The invented record of one run: the raw sums of its private tables."""
+    held = {
+        **dict.fromkeys(("companies", "workforce", "declaration"), OTHER_STOCK_HASH),
+        "salary_spread": salary_hash,
+        "nationality_mix": NAT_HASH,
+    }
+    return build_record(
+        calibration_set=tuple(
+            (role, (f"/calibration/{role}", held[role]) if role in held else "absent")
+            for role in sorted(CALIBRATION_ROLES)
+        ),
+        groups="absent",
+    )
+
+
 def _company(key: str) -> RegisterCompany:
     return RegisterCompany("biz_register", key, "SYN firm", "syn", "A", 1, True, key)
 
@@ -257,6 +278,7 @@ def _stock(
     rows = tuple(_person("SYN-P-" + key[-2:], key) for key in companies)
     sidecar = {
         "month": "2025-12",
+        "input_record": {"build_identity_sha256": _record().build_identity_sha256},
         "input_hashes": {
             "pin": held.hashes["pin"],
             "pub_register_company": held.hashes["pub_register_company"],
@@ -290,7 +312,7 @@ def _pay(stock_hash: str = STOCK_HASH) -> PayResult:
             "input_hashes": {
                 "stock": stock_hash,
                 "targets": TARGET_HASH,
-                "calibration": assembling.calibration_digest(_further()),
+                "private_inputs": "0" * 64,
             }
         },
     )
@@ -354,6 +376,7 @@ def _run(**change: object) -> dict[str, object]:
         "stock": _stock(register=register),
         "register": register,
         "pay": _pay(),
+        "input_record": _record(),
         "people": _people_table(),
         "public_rows": _public_rows(),
         "zone_rows": (_zone(Z1, MA), _zone(Z2, MA), _zone(Z3, MB)),
@@ -392,7 +415,19 @@ def _complete_run() -> dict[str, object]:
     )
     further = replace(further, salary=replace(salary, rows=salary.rows + spreads))
     pay = replace(_pay(), coverage=classify_coverage(stock.stock, employers, policy))
-    pay.metadata["input_hashes"]["calibration"] = assembling.calibration_digest(further)
+    sizes = ("micro", "small", "medium", "large")
+    pay_format = PayFormat(
+        Decimal(".01"), "QAR/month", percentiles, {s: s for s in sizes}
+    )
+    declared = DeclaredFormat(1, 1, Decimal(1), "6" * 64)
+    pay_map = PayMap(True, {"A": "A"}, frozenset({"A"}))
+    pay.metadata["input_hashes"]["private_inputs"] = private_inputs_digest(
+        _record(),
+        declared=declared,
+        pay_format=pay_format,
+        salary=further.salary,
+        pay_map=pay_map,
+    )
     selection = _selection()
     mean = selection.checks[0].public
     admission = MeanAdmission(
@@ -405,7 +440,6 @@ def _complete_run() -> dict[str, object]:
         ("1",),
         True,
     )
-    sizes = ("micro", "small", "medium", "large")
     return _run(
         selection=replace(selection, anchors=(*selection.anchors, mean)),
         stock=replace(stock, targets=targets),
@@ -413,9 +447,8 @@ def _complete_run() -> dict[str, object]:
         pay=pay,
         employers=employers,
         policy=policy,
-        pay_format=PayFormat(
-            Decimal(".01"), "QAR/month", percentiles, {s: s for s in sizes}
-        ),
+        pay_format=pay_format,
+        pay_map=pay_map,
         spec=FitSpec(
             "hyndman_fan_type7",
             mean.population,
@@ -424,7 +457,7 @@ def _complete_run() -> dict[str, object]:
             "fit.salary_spread.tolerance",
         ),
         admissions=(admission,),
-        declared=DeclaredFormat(1, 1, Decimal(1), "6" * 64),
+        declared=declared,
     )
 
 
@@ -642,13 +675,22 @@ def test_r7_fidelity_report_from_four_companies_holds_no_private_value(
 ) -> None:
     root = tmp_path / "repo"
     _, head = history(root)
-    frozen = fidelity.prepare_fidelity(root, head, ())
+    declared = declare_pay_checks()
     held = _complete_run()
+    admitted = assembling.fit_inputs(**held).pay
+    assert admitted is not None
+    means = tuple(declare_public_mean(item) for item in admitted.admissions)
+    frozen = fidelity.prepare_fidelity(
+        root, head, (), pay_checks=declared, public_means=means
+    )
     destination = tmp_path / "fit.json"
     received: list[fit.FitInputs] = []
 
-    def callback() -> fit.FitInputs:
-        result = assembling.fit_inputs(**held)
+    def callback(undeclared: frozenset[str]) -> fit.FitInputs:
+        assert "MEANS" not in undeclared
+        result = assembling.fit_inputs(
+            **held, pay_checks=declared, public_means=means, undeclared=undeclared
+        )
         received.append(result)
         return result
 

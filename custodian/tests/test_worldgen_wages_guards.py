@@ -10,7 +10,7 @@ from fractions import Fraction
 
 import pytest
 from custodian.tests.stock_register_keys import stock_register_keys
-from custodian.tests.test_worldgen_stock import stock_inputs
+from custodian.tests.test_worldgen_stock import stock_inputs, stock_record
 from custodian.tests.worldgen.further_support import completed
 from hypothesis import given
 from hypothesis import strategies as st
@@ -52,27 +52,24 @@ def test_wages_half_even(value, expected):
     assert money(Fraction(value), Decimal(".01")) == Decimal(expected)
 
 
-def fixture(tmp_path):
-    from eii_custodian.worldgen.calibration.declared import read_declaration
-    from eii_custodian.worldgen.calibration.further import load_further
-    from eii_custodian.worldgen.calibration.relations import PayMap
-    from eii_custodian.worldgen.calibration.sandbox import SandboxGrant
-    from eii_custodian.worldgen.isic import IsicReference
-    from eii_custodian.worldgen.wages.coverage import CoveragePolicy, Employer
-    from eii_custodian.worldgen.wages.levels import FitSpec, PayFormat
+def pay_confirmation():
+    """The invented record that confirms the three words of the pay declaration."""
+    from eii_custodian.worldgen.wages.pay_declaration import ConfirmationRecord
 
-    args = list(stock_inputs(tmp_path))
-    table = args[1]
-    args[1] = replace(
-        table,
-        workforce=(
-            replace(table.workforce[0], employees=4, salary_level_qar=Decimal(3000)),
-        ),
-        declared_format=replace(
-            table.declared_format, salary_rounding_unit=Decimal(100)
-        ),
+    return ConfirmationRecord(
+        "invented-pay-confirmation",
+        "build_observer",
+        "2026-12-30",
+        {
+            "percentile_method": "as_tabulated",
+            "net_meaning": "monthly_basic_plus_allowances_plus_overtime_minus_deductions",
+            "absent_group_rule": "refuse",
+        },
     )
-    folder = tmp_path / "stock"
+
+
+def invented_set():
+    """The further tables of the pay fixture and their declaration, as bytes."""
     columns = [
         ("act", "activity"),
         ("occ", "occupation_group"),
@@ -110,48 +107,47 @@ def fixture(tmp_path):
             )
         ).encode(),
     }
-    declared = read_declaration(
-        completed(
-            {
-                "min_companies": 1,
-                "min_employees": 1,
-                "salary_rounding_unit": "100",
-                "further_tables": entries,
+    confirmation = pay_confirmation()
+    declaration = completed(
+        {
+            "min_companies": 1,
+            "min_employees": 1,
+            "salary_rounding_unit": "100",
+            "further_tables": entries,
+            "pay_declaration": {
+                field: {
+                    "value": word,
+                    "confirmed_by": {
+                        "role": confirmation.role,
+                        "date": confirmation.date,
+                        "record": confirmation.key,
+                    },
+                }
+                for field, word in confirmation.words.items()
             },
-            tables,
-            period="2025-12",
-            population="covered_private",
-        )
+        },
+        tables,
+        period="2025-12",
+        population="covered_private",
     )
-    args[1] = replace(args[1], declared_format=declared)
-    stock = build_december_stock(*args, seed="SYN-stock", destination=folder)
+    return tables, declaration
+
+
+def pay_parts():
+    """The parts of the pay fixture that are no stock, no table and no record."""
+    from datetime import date
+
+    from eii_custodian.worldgen.calibration.relations import PayMap
+    from eii_custodian.worldgen.calibration.sandbox import SandboxGrant
+    from eii_custodian.worldgen.wages.levels import FitSpec, PayFormat
+
     grant = SandboxGrant(
         mounts=frozenset({"calibration_mount"}), role="invented_reader"
     )
-    further = load_further(
-        tables,
-        declared,
-        IsicReference(("A",), {}, {}),
-        grant,
-        needed_mounts=grant.mounts,
-        needed_role=grant.role,
-    )
-    employers = tuple(
-        Employer(e, "A", "A")
-        for e in sorted({r["establishment_id"] for r in stock.stock})
-    )
-    policy = CoveragePolicy(
-        True, {"A": False}, {r["person_id"]: False for r in stock.stock}
-    )
-    kwargs = dict(
-        stock_folder=folder,
-        register_keys=stock_register_keys(args[0], "SYN-stock"),
-        destination=tmp_path / "pay",
-        seed="SYN-pay",
-        employers=employers,
-        policy=policy,
-        further=further,
-        declared=declared,
+    return dict(
+        # The declaration of the pay words is checked against this record on this day.
+        confirmation_records=(pay_confirmation(),),
+        build_date=date(2026, 12, 30),
         pay_format=PayFormat(
             Decimal(".01"),
             "QAR/month",
@@ -171,6 +167,66 @@ def fixture(tmp_path):
         grant=grant,
         needed_mounts=grant.mounts,
         needed_role=grant.role,
+    )
+
+
+def fixture(tmp_path):
+    from eii_custodian.worldgen.calibration.declared import read_declaration
+    from eii_custodian.worldgen.calibration.further import load_further
+    from eii_custodian.worldgen.isic import IsicReference
+    from eii_custodian.worldgen.wages.coverage import CoveragePolicy, Employer
+
+    args = list(stock_inputs(tmp_path))
+    table = args[1]
+    args[1] = replace(
+        table,
+        workforce=(
+            replace(table.workforce[0], employees=4, salary_level_qar=Decimal(3000)),
+        ),
+        declared_format=replace(
+            table.declared_format, salary_rounding_unit=Decimal(100)
+        ),
+    )
+    folder = tmp_path / "stock"
+    tables, declaration = invented_set()
+    declared = read_declaration(declaration)
+    args[1] = replace(args[1], declared_format=declared)
+    # The record holds the raw sum of each handed file of the invented set.
+    record = stock_record(
+        args[1],
+        {role: hashlib.sha256(body).hexdigest() for role, body in tables.items()},
+    )
+    stock = build_december_stock(
+        *args, seed="SYN-stock", destination=folder, input_record=record
+    )
+    parts = pay_parts()
+    grant = parts["grant"]
+    further = load_further(
+        tables,
+        declared,
+        IsicReference(("A",), {}, {}),
+        grant,
+        needed_mounts=grant.mounts,
+        needed_role=grant.role,
+    )
+    employers = tuple(
+        Employer(e, "A", "A")
+        for e in sorted({r["establishment_id"] for r in stock.stock})
+    )
+    policy = CoveragePolicy(
+        True, {"A": False}, {r["person_id"]: False for r in stock.stock}
+    )
+    kwargs = dict(
+        stock_folder=folder,
+        register_keys=stock_register_keys(args[0], "SYN-stock"),
+        input_record=record,
+        destination=tmp_path / "pay",
+        seed="SYN-pay",
+        employers=employers,
+        policy=policy,
+        further=further,
+        declared=declared,
+        **parts,
     )
     return kwargs
 
@@ -313,7 +369,11 @@ def test_wages_non_private_and_excluded_coverage(tmp_path):
     from eii_custodian.worldgen.wages.coverage import classify_coverage
 
     kwargs = fixture(tmp_path)
-    stock = read_december_stock(kwargs["stock_folder"], kwargs["register_keys"])
+    stock = read_december_stock(
+        kwargs["stock_folder"],
+        kwargs["register_keys"],
+        input_record=kwargs["input_record"],
+    )
     rows = classify_coverage(
         stock.stock,
         kwargs["employers"],

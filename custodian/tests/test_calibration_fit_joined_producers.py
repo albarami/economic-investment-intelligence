@@ -10,7 +10,7 @@ from math import comb
 import pytest
 from custodian.tests.test_calibration_fit import declaration as share_declaration
 from custodian.tests.test_calibration_further import _decl, _load, _world, _write
-from custodian.tests.test_worldgen_stock import stock_inputs
+from custodian.tests.test_worldgen_stock import stock_inputs, stock_record
 
 from eii_custodian.conformance.models import GenderDeclaration
 from eii_custodian.worldgen.calibration import fit
@@ -97,7 +97,10 @@ def test_producer_admitted_shape_freezes_complete_gender_denominators(
     assert prepared.status == "drawn"
     args = one_activity_inputs(tmp_path)
     absent = build_december_stock(
-        *args, seed="SYN-joined-fit", destination=tmp_path / "absent"
+        *args,
+        seed="SYN-joined-fit",
+        destination=tmp_path / "absent",
+        input_record=stock_record(args[1]),
     )
     assert all(row["gender"] == "" for row in absent.stock)
     assert absent.sidecar["gender"]["status"] == "not_drawn"
@@ -139,6 +142,7 @@ def test_producer_admitted_shape_freezes_complete_gender_denominators(
         destination=tmp_path / "drawn",
         gender=state,
         gender_declaration=declaration,
+        input_record=stock_record(args[1], {"gender_mix": state.table.sha256}),
     )
     assert [{k: v for k, v in row.items() if k != "gender"} for row in drawn.stock] == [
         {k: v for k, v in row.items() if k != "gender"} for row in absent.stock
@@ -294,7 +298,10 @@ def test_confirmed_source_mappings_and_separate_worker_stream(
     assert prepared.status == "drawn"
     args = one_activity_inputs(tmp_path)
     absent = stock.build_december_stock(
-        *args, seed="SYN-joined-fit", destination=tmp_path / "absent"
+        *args,
+        seed="SYN-joined-fit",
+        destination=tmp_path / "absent",
+        input_record=stock_record(args[1]),
     )
     streams = {}
     draws = []
@@ -318,6 +325,7 @@ def test_confirmed_source_mappings_and_separate_worker_stream(
         destination=tmp_path / "drawn",
         gender=state,
         gender_declaration=declaration,
+        input_record=stock_record(args[1], {"gender_mix": state.table.sha256}),
     )
     assert Counter(draws) == Counter(
         (r["occupation_group"], r["activity"]) for r in absent.targets
@@ -560,6 +568,7 @@ def test_final_pay_membership_medians_and_spread_ignore_authorised_gender(tmp_pa
         destination=directory / "stock",
         gender=state,
         gender_declaration=declaration,
+        input_record=stock_record(args[1], {"gender_mix": state.table.sha256}),
     )
     assert drawn.targets == evidence.stock.targets
     assert [{k: v for k, v in r.items() if k != "gender"} for r in drawn.stock] == [
@@ -636,7 +645,13 @@ def test_joined_live_plan_freezes_the_complete_family_before_observations(tmp_pa
         needed_mounts=grant.mounts,
         needed_role=grant.role,
     )
-    assert {row.check_id for row in summary.checks} == set(fit.DRAWN_FAMILIES)
+    # No draw is declared here, so the nationality counts prove nothing.
+    assert {row.check_id for row in summary.checks} == (
+        set(fit.DRAWN_FAMILIES) - {"NATIONALITY"}
+    )
+    assert ("NATIONALITY", "MISSING_DECLARATIONS") in {
+        (gap.check_id, gap.gap_reason) for gap in summary.gaps
+    }
     assert all(row.passed for row in summary.checks)
     assert not summary.complete  # Missing fixed checks and open methods stay gaps.
 

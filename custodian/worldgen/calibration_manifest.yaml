@@ -248,6 +248,7 @@
     Each month's share of its year in visits summed over venues after the
     crosswalk, mean over the complete years. Values are computed at build
     time from the hashed public cache.
+  complete_years: [2015, 2023, 2024]
 "mob.visitor_share_by_municipality":
   status: ANCHORED
   source_ids: ["S39"]
@@ -266,7 +267,7 @@
   source_ids: ["S14"]
   rule: >-
     2023 average actual weekly hours by activity (for example construction 50,
-    accommodation and food 50, public administration 38); combined across the
+    accommodation and food 47.89, public administration 38); combined across the
     source's sex categories before any generator reads it, a total over the source's
     categories; the value is computed at build time from hashed public files.
 "mob.trip_rate.office_worker":
@@ -393,6 +394,24 @@
   value: "1.3"
   range: ["1.0", "1.8"]
   sweep: ["1.0", "1.3", "1.8"]
+"mob.rooms_per_hotel_facility":
+  status: ASSUMED
+  value: "203"
+  range: "180 to 240"
+  sweep: ["180", "203", "240"]
+  rule: >-
+    one national number for each municipality: 480,153 rooms over 2,366 properties
+    in the census columns of the row of the whole country, April 2024 to March 2025,
+    of the public accommodation table (hotel_segment), rounded to a whole room; that
+    it holds in each municipality is the assumption (decision 0334).
+"mob.guests_per_occupied_room":
+  status: ASSUMED
+  value: "1.4"
+  range: "1.0 to 2.0"
+  sweep: ["1.0", "1.4", "2.0"]
+  rule: >-
+    a room in use has one guest at least; no public table counts the guests in a
+    room, and the value and its upper end are assumed (decision 0334).
 "mob.hourly_shape_by_category":
   status: ANCHORED
   source_ids: ["S41"]
@@ -403,6 +422,24 @@
     quotients are averaged with equal weight over the named venues of the group
     (SYN-86); a shape over the hours of a day, never a level and never the shape of
     one venue; the value is computed at build time from hashed public files.
+"mob.hourly_shape_min_venues":
+  status: ASSUMED
+  value: "3"
+  range: "3 to 5"
+  sweep: ["3", "4", "5"]
+  rule: >-
+    the smallest number of named venues for which a category group has a pooled
+    shape; three is also the least that leaves two venues when one is left out
+    (decision 0334).
+"mob.movement_age_bands":
+  status: ASSUMED
+  value: six_bands_from_15
+  range: [six_bands_from_15]
+  sweep: [six_bands_from_15]
+  rule: >-
+    one choice alone: the closed list of the six age bands from 15 of document 05;
+    ages below 15 are the value `other`; the bands stand once, in the program
+    (decision 0334).
 "mob.split_anchor.population_age_sex":
   status: ANCHORED
   source_ids: ["S1"]
@@ -427,6 +464,14 @@
   value: "0.1"
   range: ["0.05", "0.2"]
   sweep: ["0.05", "0.1", "0.2"]
+"mob.range_multiple":
+  status: ASSUMED
+  value: "2"
+  range: "1 to 3"
+  sweep: ["1", "2", "3"]
+  rule: >-
+    multiple of the sampling spread at the ends of every presence range; a rule for
+    showing, never a probability or a confidence level (decision 0334).
 "mob.expansion_cap":
   status: ANCHORED
   source_ids: ["S17"]

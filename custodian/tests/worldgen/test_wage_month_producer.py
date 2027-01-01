@@ -5,6 +5,7 @@ from __future__ import annotations
 import csv
 import hashlib
 import json
+import sys
 from collections import Counter, defaultdict
 from dataclasses import replace
 from decimal import Decimal
@@ -13,7 +14,7 @@ from pathlib import Path
 from tempfile import TemporaryDirectory
 
 import pytest
-from custodian.tests.test_worldgen_stock import stock_inputs
+from custodian.tests.test_worldgen_stock import stock_inputs, stock_record
 from custodian.tests.worldgen import test_month_producer as employment
 from custodian.tests.worldgen.test_employment_gender import invented_gender
 from custodian.tests.worldgen.test_wage_month_rows import (
@@ -49,6 +50,7 @@ from eii_custodian.worldgen.wages.coverage import (
 from eii_custodian.worldgen.wages.month_producer import (
     WageMonthInputs,
     WageMonthResult,
+    home_pay,
     produce_wage_months,
 )
 
@@ -161,11 +163,13 @@ def _hand(root, monkeypatch, *, boundary=False, extra=0, drawn=False):
         sections=("A", "B", "C"),
     )
     options = {}
+    sums = None
     ready = ABSENT_GENDER
     if drawn:
         state, declaration = invented_gender(root / "mix")
         ready = prepare_gender(state, declaration)
         options = dict(gender=state, gender_declaration=declaration)
+        sums = {"gender_mix": state.table.sha256}
     stock = build_december_stock(
         registers,
         table,
@@ -175,6 +179,7 @@ def _hand(root, monkeypatch, *, boundary=False, extra=0, drawn=False):
         lineage,
         seed=SEED,
         destination=root / "december",
+        input_record=stock_record(table, sums),
         **options,
     )
     source = MonthInputs(
@@ -829,7 +834,11 @@ def test_t2_finished_reference(tmp_path, monkeypatch):
     folder = kwargs.pop("destination")
     kwargs.pop("seed")
     pay = reference.read_reference(folder, **kwargs)
-    stock = read_december_stock(kwargs["stock_folder"], kwargs["register_keys"])
+    stock = read_december_stock(
+        kwargs["stock_folder"],
+        kwargs["register_keys"],
+        input_record=kwargs["input_record"],
+    )
     source = MonthInputs(
         registers=registers,
         december=stock,
@@ -894,3 +903,95 @@ def test_t2_only_ended_jobs_request_donors(tmp_path, monkeypatch):
     result = _success(case)
     assert len(lookups) == result.donor_jobs == 2
     assert set(lookups) == {(move, c), (leave, c)}
+
+
+def test_t8_the_pay_that_the_homes_read_by_hand(tmp_path, monkeypatch):
+    case, _companies, (one, two, three, move, new, leave) = _hand(tmp_path, monkeypatch)
+    # No home is known yet, so no housing class is handed in.
+    pay = home_pay(replace(case, housing={}))
+    assert dict(pay) == {
+        one: 3000,
+        two: 4200,
+        three: 4400,
+        # The December job, not the job at 3000 before it.
+        move: 3800,
+        new: 1600,
+        # Left in December 2024: the level of 2025, without the step of the year.
+        leave: 3000,
+    }
+    assert not case.scratch.exists() and not case.destination.exists()
+
+
+def test_t8_a_person_who_is_not_covered_has_no_pay(tmp_path):
+    case = _drawn(tmp_path)
+    (outside,) = (p for p, excluded in case.policy.job_excluded.items() if excluded)
+    pay = home_pay(case)
+    assert set(pay) == set(case.housing) - {outside}
+    assert {type(amount) for amount in pay.values()} == {Fraction}
+
+
+def test_t8_a_last_job_outside_the_cover_is_not_replaced_by_an_older_one(
+    tmp_path, monkeypatch
+):
+    case, (_a, b, _c), (*_others, move, new, _leave) = _hand(tmp_path, monkeypatch)
+    stock = case.employment.december.stock
+    # A list of the covered jobs without the December job of the mover.
+    covered = months._covered_keys
+
+    def without_the_last(jobs, employers, policy):
+        return covered(jobs, employers, policy) - {(move, b)}
+
+    monkeypatch.setattr(months, "_covered_keys", without_the_last)
+    pay = home_pay(case)
+    assert move not in pay and new in pay and len(stock) == 5
+
+
+@pytest.mark.parametrize("order", [(0, 1), (1, 0)])
+def test_t8_the_later_of_two_jobs_of_one_month_gives_the_pay(
+    tmp_path, monkeypatch, order
+):
+    """Two covered jobs that start on two days of one month, written by hand."""
+    case = _drawn(tmp_path)
+    module = sys.modules[home_pay.__module__]
+    pairs = (("SYN-one", "2025-03-04", 2000), ("SYN-two", "2025-03-21", 5000))
+    jobs = [
+        dict(person_id="SYN-p", establishment_id=company, start=start)
+        for company, start, _net in (pairs[n] for n in order)
+    ]
+    levels = tuple(
+        spell_levels.SpellLevel("SYN-p", company, start, Decimal(net), Decimal(net) / 2)
+        for company, start, net in (pairs[n] for n in order)
+    )
+    monkeypatch.setattr(module, "_jobs", lambda _inputs, _path: (jobs, {}))
+    monkeypatch.setattr(module, "_paid_levels", lambda *_given: (jobs, levels))
+    assert dict(home_pay(case)) == {"SYN-p": 5000}
+
+
+@pytest.mark.parametrize(
+    ("change", "code"),
+    [
+        ("digest", "WAGE_EMPLOYMENT_DIGEST"),
+        ("employers", "PAY_INPUT_HASH"),
+        ("register", "register_hash"),
+        ("shape", "WAGE_MONTH_INPUT"),
+    ],
+)
+def test_t8_the_pay_for_the_homes_keeps_the_refusals(tmp_path, change, code):
+    case = _drawn(tmp_path)
+    if change == "digest":
+        case = replace(case, sealed=replace(case.sealed, feed_sha256="0" * 64))
+    elif change == "employers":
+        case = replace(case, employers=case.employers[1:])
+    elif change == "register":
+        source = case.employment
+        registers = replace(source.registers, frame_hash="0" * 64)
+        case = replace(case, employment=replace(source, registers=registers))
+    else:
+        case = replace(case, employers=None)
+    caught: Exception = Exception("nothing refused")
+    try:
+        home_pay(case)
+    except Exception as error:
+        caught = error
+    assert (type(caught), caught.args) == (WorldRefusal, (code,))
+    assert caught.__cause__ is caught.__context__ is None

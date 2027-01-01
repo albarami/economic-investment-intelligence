@@ -185,6 +185,17 @@ def movers(
     return _movers(walked, _handed(walked, homes))
 
 
+def stale_movers(
+    moved: Iterable[str], parameters: HomesParameters, seed: str
+) -> frozenset[str]:
+    """The movers who keep the previous home: the share of them, half to even.
+
+    The seeded stream of this module draws them, and no cell is read for it.
+    """
+    drawn = ordered(moved, seed, STALE_STREAM)
+    return frozenset(drawn[: round(_share(parameters.address_staleness) * len(drawn))])
+
+
 def _counted(
     months: Mapping[str, Spans],
     handed: Mapping[str, DecemberHome],
@@ -219,8 +230,7 @@ def monthly_homes(
 ) -> MonthlyHomes:
     """Set the stale homes among the movers and keep one home for all months.
 
-    The stale count is the share times the movers, half to even; who is stale is
-    drawn by the seeded stream of this module and never read from the cells.
+    `stale_movers` says who is stale.
     """
     walked = _walked(walk)
     handed = _handed(walked, homes)
@@ -230,8 +240,7 @@ def monthly_homes(
         raise WorldRefusal("homes_month_previous_missing")
     if any(person not in moved for person in before):
         raise WorldRefusal("homes_month_previous_unexpected")
-    count = round(_share(parameters.address_staleness) * len(moved))
-    stale = frozenset(ordered(moved, seed, STALE_STREAM)[:count])
+    stale = stale_movers(moved, parameters, seed)
     months = {
         person: tuple((first, last) for first, last, _employer in spells)
         for person, spells in walked.items()

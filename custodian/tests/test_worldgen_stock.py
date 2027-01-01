@@ -9,6 +9,7 @@ from pathlib import Path
 import pytest
 from custodian.tests.repository_root import repository_root
 from custodian.tests.test_worldgen_register import read
+from custodian.tests.worldgen.test_input_record import build as build_record
 
 from eii_custodian.conformance.schema_check import load_schema
 from eii_custodian.worldgen.calibration.values import (
@@ -26,6 +27,7 @@ from eii_custodian.worldgen.employment.stock import (
     select_employers,
     validate_stock,
 )
+from eii_custodian.worldgen.input_record import CALIBRATION_ROLES
 
 
 def stock_inputs(tmp_path: Path):
@@ -72,6 +74,61 @@ def stock_inputs(tmp_path: Path):
         },
     }
     return registers, table, parameters, mapping, worker_groups, lineage
+
+
+def stock_record(table, sums=None, **changes):
+    """Hand over an invented unsigned input record with the raw sums of a table.
+
+    `sums` gives further raw sums by role and is laid over those of the table; a
+    role without a sum, or with None, is absent. `changes` reach the builder of
+    the record test.
+    """
+    held = {
+        "companies": table.sha256["companies.csv"],
+        "workforce": table.sha256["workforce.csv"],
+        "declaration": table.declared_format.sha256,
+        **(sums or {}),
+    }
+    files = tuple(
+        (
+            role,
+            "absent"
+            if held.get(role) is None
+            else (f"/calibration/{role}", held[role]),
+        )
+        for role in sorted(CALIBRATION_ROLES)
+    )
+    return build_record(calibration_set=files, groups="absent", **changes)
+
+
+def sidecar_before(folder: Path, table, record=None) -> bytes:
+    """Give the bytes that december.json had while it held the raw sums of the table.
+
+    The member that names the record is taken out and the three sums that went
+    home to the record are laid back from the invented table, so a pin taken
+    before the move still asks for every other byte of the file.
+    """
+    import hashlib
+    import json
+
+    from eii_custodian.worldgen.employment.stock import _canonical
+
+    body = (folder / "december.json").read_bytes()
+    sidecar = json.loads(body)
+    # The bytes themselves: exactly the canonical form of the whole parsed file.
+    assert body == _canonical(sidecar)
+    closing = sidecar.pop("sha256")
+    assert closing == hashlib.sha256(_canonical(sidecar)).hexdigest()
+    record = stock_record(table) if record is None else record
+    assert sidecar.pop("input_record") == {
+        "build_identity_sha256": record.build_identity_sha256
+    }
+    home = {**table.sha256, "declared_format": table.declared_format.sha256}
+    assert home.keys().isdisjoint(sidecar["input_hashes"])
+    assert set(home.values()).isdisjoint(sidecar["input_hashes"].values())
+    sidecar["input_hashes"].update(home)
+    sidecar["sha256"] = hashlib.sha256(_canonical(sidecar)).hexdigest()
+    return _canonical(sidecar)
 
 
 def test_manifest_missing_and_invalid(tmp_path):
@@ -121,7 +178,12 @@ def test_eligibility_dormancy_and_financial_centre(tmp_path):
 
 def test_complete_stock_exact_fixture(tmp_path):
     args = stock_inputs(tmp_path)
-    result = build_december_stock(*args, seed="SYN-seed", destination=tmp_path / "out")
+    result = build_december_stock(
+        *args,
+        seed="SYN-seed",
+        destination=tmp_path / "out",
+        input_record=stock_record(args[1]),
+    )
     # Hand-worked: table cells 3+3+1 = 7 workers on the base invented register.
     assert len(result.stock) == 7
     assert Counter(row["occupation_group"] for row in result.stock) == {
@@ -140,7 +202,12 @@ def test_mapping_required_and_uncovered(tmp_path):
     args = stock_inputs(tmp_path)
     args[3].unlink()
     with pytest.raises(ValueError, match="missing_size_mapping"):
-        build_december_stock(*args, seed="SYN-seed", destination=tmp_path / "out")
+        build_december_stock(
+            *args,
+            seed="SYN-seed",
+            destination=tmp_path / "out",
+            input_record=stock_record(args[1]),
+        )
 
 
 @pytest.mark.parametrize(
@@ -169,7 +236,10 @@ def test_mapping_required_and_uncovered(tmp_path):
 )
 def test_forbidden_stock_fields(tmp_path, field):
     result = build_december_stock(
-        *stock_inputs(tmp_path), seed="SYN-seed", destination=tmp_path / "out"
+        *stock_inputs(tmp_path),
+        seed="SYN-seed",
+        destination=tmp_path / "out",
+        input_record=stock_record(stock_inputs(tmp_path)[1]),
     )
     register_keys = {
         row["establishment_id"]: row["registration_number"] for row in result.stock
@@ -179,8 +249,12 @@ def test_forbidden_stock_fields(tmp_path, field):
 
 
 def test_every_other_sector_of_the_contract_is_refused(tmp_path):
+    inputs = stock_inputs(tmp_path)
     result = build_december_stock(
-        *stock_inputs(tmp_path), seed="SYN-seed", destination=tmp_path / "out"
+        *inputs,
+        seed="SYN-seed",
+        destination=tmp_path / "out",
+        input_record=stock_record(inputs[1]),
     )
     register_keys = {
         row["establishment_id"]: row["registration_number"] for row in result.stock
@@ -205,7 +279,10 @@ def test_every_other_sector_of_the_contract_is_refused(tmp_path):
 )
 def test_closed_stock_values(tmp_path, field, value, reason):
     result = build_december_stock(
-        *stock_inputs(tmp_path), seed="SYN-seed", destination=tmp_path / "out"
+        *stock_inputs(tmp_path),
+        seed="SYN-seed",
+        destination=tmp_path / "out",
+        input_record=stock_record(stock_inputs(tmp_path)[1]),
     )
     register_keys = {
         row["establishment_id"]: row["registration_number"] for row in result.stock
@@ -226,9 +303,19 @@ def test_company_counts_do_not_target_stock(tmp_path):
             replace(c, companies=c.companies + 17) for c in args[1].companies
         ),
     )
-    build_december_stock(*args, seed="SYN-seed", destination=tmp_path / "one")
     build_december_stock(
-        args[0], changed, *args[2:], seed="SYN-seed", destination=tmp_path / "two"
+        *args,
+        seed="SYN-seed",
+        destination=tmp_path / "one",
+        input_record=stock_record(args[1]),
+    )
+    build_december_stock(
+        args[0],
+        changed,
+        *args[2:],
+        seed="SYN-seed",
+        destination=tmp_path / "two",
+        input_record=stock_record(changed),
     )
     for name in ("december_stock.csv", "december_salary_targets.csv", "december.json"):
         assert (tmp_path / "one" / name).read_bytes() == (
@@ -285,11 +372,19 @@ def test_pooled_allocation(tmp_path, mode):
         )
         with pytest.raises(ValueError, match=reason):
             build_december_stock(
-                *args, seed="SYN-seed", destination=tmp_path / "out", **kwargs
+                *args,
+                seed="SYN-seed",
+                destination=tmp_path / "out",
+                **kwargs,
+                input_record=stock_record(args[1]),
             )
     else:
         result = build_december_stock(
-            *args, seed="SYN-seed", destination=tmp_path / "out", **kwargs
+            *args,
+            seed="SYN-seed",
+            destination=tmp_path / "out",
+            **kwargs,
+            input_record=stock_record(args[1]),
         )
         # Hand-worked: 7 named workers plus 1 pooled worker.
         assert len(result.stock) == 8
@@ -318,7 +413,12 @@ def test_unmapped_employers_cannot_fill_activity_cells(tmp_path):
         args[0], rows=tuple(replace(r, section=None) for r in args[0].rows)
     )
     with pytest.raises(ValueError, match="no_company_for_activity"):
-        build_december_stock(*args, seed="SYN-seed", destination=tmp_path / "out")
+        build_december_stock(
+            *args,
+            seed="SYN-seed",
+            destination=tmp_path / "out",
+            input_record=stock_record(args[1]),
+        )
 
 
 def test_band_edges_and_straddles(tmp_path):
@@ -344,3 +444,51 @@ def test_band_edges_and_straddles(tmp_path):
             _bands(path)
     with pytest.raises(ValueError, match="uncovered_size_class"):
         _band(4, (("tiny", 1, 3, "s01_09"),))
+
+
+@pytest.mark.parametrize("form", ["line_end", "member_order"])
+def test_sidecar_before_asks_for_the_bytes_of_the_file(tmp_path, form):
+    """U7: the old comparison looks at the bytes, not only at what they parse to."""
+    import json
+
+    args = stock_inputs(tmp_path)
+    folder = tmp_path / "out"
+    build_december_stock(
+        *args,
+        seed="SYN-seed",
+        destination=folder,
+        input_record=stock_record(args[1]),
+    )
+    path = folder / "december.json"
+    written = path.read_bytes()
+    before = sidecar_before(folder, args[1])
+    parsed = json.loads(written)
+    if form == "line_end":
+        other = written + b"\n"
+    else:
+        first, second = list(parsed)[:2]
+        turned = {second: parsed[second], first: parsed[first], **parsed}
+        other = json.dumps(turned, ensure_ascii=True, separators=(",", ":")).encode()
+    # The same members and values, and other bytes than the writer wrote.
+    assert other != written and json.loads(other) == parsed
+    path.write_bytes(other)
+    refused = False
+    try:
+        sidecar_before(folder, args[1])
+    except AssertionError:
+        refused = True
+    assert refused, "the old comparison passed bytes that the writer never wrote"
+    path.write_bytes(written)
+    assert sidecar_before(folder, args[1]) == before
+
+
+def historical_activity_count_bytes(sidecar):
+    """Check the added vault count, then compare all prior metadata bytes."""
+    import hashlib
+
+    from eii_custodian.worldgen.employment.stock import _canonical
+
+    assert sidecar["counts"].pop("pending_activity") == 0
+    sidecar.pop("sha256")
+    sidecar["sha256"] = hashlib.sha256(_canonical(sidecar)).hexdigest()
+    return _canonical(sidecar)

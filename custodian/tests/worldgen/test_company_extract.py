@@ -256,8 +256,9 @@ def test_copying_standin_is_caught(tmp_path: Path) -> None:
 def test_stock_draw_independent_and_never_opens_extract(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    fixture = import_module("custodian.tests.test_worldgen_stock").stock_inputs
-    inputs = cast(Callable[[Path], tuple[Any, ...]], fixture)(tmp_path)
+    support = import_module("custodian.tests.test_worldgen_stock")
+    inputs = cast(Callable[[Path], tuple[Any, ...]], support.stock_inputs)(tmp_path)
+    record = support.stock_record(inputs[1])
     extract = tmp_path / "SYN-count-extract.csv"
     opened: list[str] = []
     outputs: list[Path] = []
@@ -277,7 +278,12 @@ def test_stock_draw_independent_and_never_opens_extract(
             patch.setattr(builtins, "open", track(builtins.open))
             patch.setattr(io, "open", track(io.open))
             patch.setattr(os, "open", track(os.open))
-            build_december_stock(*inputs, seed="SYN-seed", destination=destination)
+            build_december_stock(
+                *inputs,
+                seed="SYN-seed",
+                destination=destination,
+                input_record=record,
+            )
         return b"".join(p.read_bytes() for p in sorted(destination.iterdir()))
 
     assert_independent(draw, extract)

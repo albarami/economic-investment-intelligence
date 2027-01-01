@@ -18,6 +18,7 @@ from pathlib import Path
 
 import pytest
 from custodian.tests.repository_root import repository_root
+from custodian.tests.test_worldgen_activity_sections import REVIEWED, row, write_csv
 from hypothesis import given, settings
 from hypothesis import strategies as st
 
@@ -59,8 +60,16 @@ REGISTRATION_ROW = (
 LICENCE_ROW = (
     "licence_status,fc_register,SYN Licence Word,SYN list,,no_value,2031-01-02\n"
 )
-# Handed over in this order, which is not the order of the alphabet.
-SOURCE_KEYS = ("syn_source_b", "syn_source_a")
+# Two of the handed-over keys, in an order that is not the alphabet.
+SOURCE_KEYS = ("fc_register", "events_visit_qatar")
+HANDED_FILLS = (
+    ("fc_register", "world_input"),
+    ("events_visit_qatar", "pub_dated_event"),
+    ("weather_openmeteo/2024-2025/point", "world_input"),
+)
+CONFIRMED_BOUND = 4096
+CONFIRMED_DAY = "2031-05-06"
+CONFIRMED_EVIDENCE = "invented confirmation of an invented bound"
 STAMP = "2031-05-06T07:08:09Z"
 DAY = "2031-05-06"
 PLANTED_FOLDER = "syn-planted-folder"
@@ -74,6 +83,20 @@ Change = Callable[[start.StartInputs], start.StartInputs]
 def _write(path: Path, text: str) -> Path:
     path.write_text(text, encoding="utf-8")
     return path
+
+
+def _confirmed_bounds(path: Path) -> Path:
+    """An invented file whose three handed-over bounds are confirmed."""
+    rows = []
+    for key, fills in HANDED_FILLS:
+        rows.append(
+            f'"{key}":\n'
+            f"  byte_bound: {CONFIRMED_BOUND}\n"
+            f'  confirmed_on: "{CONFIRMED_DAY}"\n'
+            f'  evidence: "{CONFIRMED_EVIDENCE}"\n'
+            f"  fills: {fills}\n"
+        )
+    return _write(path, "".join(rows))
 
 
 def _table(*rows: str) -> str:
@@ -108,6 +131,7 @@ def _world(
     folder: Path,
     away: Collection[str] = (),
     copies: tuple[start.SourceCopy, ...] | None = None,
+    reviewed: Path | None = None,
 ) -> start.StartInputs:
     """Write every invented condition into `folder`, except the ones in `away`."""
     decisions = folder / "decisions"
@@ -118,6 +142,11 @@ def _world(
     activity = folder / "activity.json"
     if "activity_map" not in away:
         _write(activity, json.dumps({"syn category": "A", "syn type": "B"}))
+    if reviewed is None:
+        write_csv(
+            folder / "sections.csv",
+            [row("SYN category"), row("SYN type", section="B")],
+        )
     rows = "" if "nationality_words" in away else NATIONALITY_ROW
     rows += "" if "status_words" in away else REGISTRATION_ROW + LICENCE_ROW
     if copies is None:
@@ -125,10 +154,12 @@ def _world(
     return start.StartInputs(
         decisions=decisions,
         activity_map=activity,
+        activity_sections=reviewed if reviewed is not None else folder / "sections.csv",
         isic=ISIC,
         words=_write(folder / "words.csv", HEADER + rows),
         sources=copies[1:] if "source" in away else copies,
         required_sources=frozenset(SOURCE_KEYS),
+        handed_sources=_confirmed_bounds(folder / "handed_sources.yaml"),
     )
 
 
@@ -369,6 +400,11 @@ def test_each_code_of_the_map_is_one_the_classification_accepts(
 ) -> None:
     body = json.dumps({"syn category": "A", "syn type": code})
     inputs = _map(body)(_world(tmp_path))
+    if there:
+        write_csv(
+            inputs.activity_sections,
+            [row("SYN category"), row("SYN type", section=code)],
+        )
     assert start.missing_conditions(inputs) == (() if there else ("activity_map",))
 
 
@@ -566,8 +602,10 @@ def test_the_keys_that_must_be_there_are_an_argument_without_a_default(
     fields = {
         "decisions": inputs.decisions,
         "activity_map": inputs.activity_map,
+        "activity_sections": inputs.activity_sections,
         "isic": inputs.isic,
         "words": inputs.words,
+        "handed_sources": inputs.handed_sources,
     }
     with pytest.raises(TypeError, match="required_sources"):
         start.StartInputs(**fields, sources=())
@@ -714,10 +752,12 @@ def test_the_committed_state_refuses_and_nothing_is_written(tmp_path: Path) -> N
     committed = start.StartInputs(
         decisions=ROOT / "docs/decisions",
         activity_map=COMMITTED_MAP,
+        activity_sections=REVIEWED,
         isic=ISIC,
         words=COMMITTED_WORDS,
         sources=(),
         required_sources=frozenset(),
+        handed_sources=ROOT / "custodian/worldgen/handed_sources.yaml",
     )
     invented = _world(tmp_path / "world")
     watched = (ROOT / "docs/decisions", ROOT / "custodian/worldgen", tmp_path)
@@ -739,9 +779,11 @@ READ_ONLY_IMPORTS = {
     "dataclasses",
     "datetime",
     "pathlib",
-    "eii_custodian.publicdata.fetch.snapshots",
     "eii_custodian.worldgen.employment.inputs",
+    "eii_custodian.worldgen.handed_copy",
+    "eii_custodian.worldgen.handed_sources",
     "eii_custodian.worldgen.isic",
+    "eii_custodian.worldgen.register",
     "eii_custodian.worldgen.register.reader",
     "eii_custodian.worldgen.register.words",
 }
@@ -842,10 +884,12 @@ def _one_record(folder: str, status: str) -> start.StartInputs:
     return start.StartInputs(
         decisions=decisions,
         activity_map=decisions / "absent.json",
+        activity_sections=decisions / "absent-sections.csv",
         isic=ISIC,
         words=decisions / "absent.csv",
         sources=(),
         required_sources=frozenset(),
+        handed_sources=decisions / "handed_sources.yaml",
     )
 
 
@@ -1144,6 +1188,10 @@ def test_words_that_only_look_alike_stay_two(tmp_path: Path) -> None:
     folded, _digest = _activity_map(path)
     assert set(folded) == {"syn category", "syn categories"}
     inputs = _map(json.dumps(mapping))(_world(tmp_path))
+    write_csv(
+        inputs.activity_sections,
+        [row("syn category"), row("syn categories", section="B")],
+    )
     assert start.missing_conditions(inputs) == ()
     start.require_start(inputs)
 
@@ -1177,3 +1225,147 @@ def test_two_words_that_fold_together_refuse(left: str, gap: str) -> None:
         with pytest.raises(WorldRefusal) as caught:
             _activity_map(path)
         assert caught.value.args == ("source_shape",)
+
+
+def test_activity_sections_is_a_required_handoff(tmp_path: Path) -> None:
+    from dataclasses import MISSING, fields
+
+    declared = {field.name: field for field in fields(start.StartInputs)}
+    assert "activity_sections" in declared
+    assert declared["activity_sections"].default is MISSING
+    assert declared["activity_sections"].default_factory is MISSING
+    inputs = _world(tmp_path)
+    arguments = {name: getattr(inputs, name) for name in declared}
+    del arguments["activity_sections"]
+    with pytest.raises(TypeError, match="activity_sections"):
+        start.StartInputs(**arguments)
+
+
+@pytest.mark.parametrize(
+    "mapping",
+    [
+        pytest.param({"syn category": "A"}, id="missing-mapped-row"),
+        pytest.param(
+            {"syn category": "A", "syn type": "B", "syn stranger": "A"},
+            id="unreviewed-text",
+        ),
+        pytest.param({"syn category": "B", "syn type": "B"}, id="different-section"),
+        pytest.param({"syn category": "B", "syn type": "A"}, id="exchanged-sections"),
+        pytest.param(
+            {"syn category": "A", "syn type": "B", "syn doubt": "A"},
+            id="unmapped-text",
+        ),
+        pytest.param(
+            {"syn category": "A", "syn type": "B", "syn doubt": ""},
+            id="unmapped-empty-section",
+        ),
+    ],
+)
+def test_reviewed_table_requires_exact_mapping(
+    tmp_path: Path, mapping: dict[str, str]
+) -> None:
+    inputs = _world(tmp_path)
+    write_csv(
+        tmp_path / "sections.csv",
+        [
+            row("SYN category"),
+            row("SYN type", section="B"),
+            row("SYN doubt", section="", decision="unmapped", basis="doubtful"),
+        ],
+    )
+    _map(json.dumps(mapping))(inputs)
+    assert start.missing_conditions(inputs) == ("activity_map",)
+    assert _refusal(inputs).args == ("start_activity_map",)
+
+
+@pytest.mark.parametrize("fault", ["absent", "directory", "encoding", "header"])
+def test_reviewed_table_must_be_readable(tmp_path: Path, fault: str) -> None:
+    inputs = _world(tmp_path)
+    table = tmp_path / "sections.csv"
+    if fault in {"absent", "directory"}:
+        table.unlink()
+        if fault == "directory":
+            table.mkdir()
+    else:
+        table.write_bytes(b"\xff" if fault == "encoding" else b"wrong,header\n")
+    assert start.missing_conditions(inputs) == ("activity_map",)
+    assert _refusal(inputs).args == ("start_activity_map",)
+
+
+@pytest.mark.parametrize(
+    "changes",
+    [
+        {"read_by_maker": ""},
+        {"read_by_maker": "openai"},
+        {"read_on": "2031-02-30"},
+        {"section": "Z"},
+    ],
+)
+def test_reviewed_reader_refusals_stay_closed(
+    tmp_path: Path, changes: dict[str, str]
+) -> None:
+    inputs = _world(tmp_path)
+    write_csv(
+        tmp_path / "sections.csv",
+        [row("SYN category", **changes), row("SYN type", section="B")],
+    )
+    error = _refusal(inputs)
+    assert error.args == ("start_activity_map",)
+    assert start.missing_conditions(inputs) == ("activity_map",)
+    assert _chain(error) == [error]
+    assert error.__cause__ is None
+    assert error.__context__ is None
+    assert not hasattr(error, "__notes__")
+    assert "WorldRefusal: start_activity_map\n" in _shown(error)
+    assert str(tmp_path) not in _shown(error)
+
+
+@pytest.mark.parametrize("mapping", [{}, {"syn category": "A", "syn type": "B"}])
+def test_header_only_reviewed_table_does_not_open_start(
+    tmp_path: Path, mapping: dict[str, str]
+) -> None:
+    inputs = _world(tmp_path)
+    write_csv(tmp_path / "sections.csv", [])
+    _map(json.dumps(mapping))(inputs)
+    assert start.missing_conditions(inputs) == ("activity_map",)
+    assert _refusal(inputs).args == ("start_activity_map",)
+
+
+def test_committed_reviewed_table_does_not_open_start(tmp_path: Path) -> None:
+    inputs = _world(tmp_path, reviewed=REVIEWED)
+    assert start.missing_conditions(inputs) == ("activity_map",)
+    assert _refusal(inputs).args == ("start_activity_map",)
+
+
+def test_reviewed_table_uses_the_handed_isic_reference(tmp_path: Path) -> None:
+    inputs = _world(tmp_path)
+    # Both handoffs agree, but the handed reference does not admit B.
+    inputs = replace(inputs, isic=replace(ISIC, sections=frozenset({"A"})))
+    assert start.missing_conditions(inputs) == ("activity_map",)
+    assert _refusal(inputs).args == ("start_activity_map",)
+
+
+@settings(deadline=None)
+@given(
+    order=st.permutations(("category", "type")),
+    gap=st.sampled_from((" ", "  ", "\u00a0")),
+    upper=st.booleans(),
+)
+def test_reviewed_mapping_ignores_order_case_and_folded_spaces(
+    order: tuple[str, ...], gap: str, upper: bool
+) -> None:
+    with tempfile.TemporaryDirectory() as folder:
+        root = Path(folder)
+        inputs = _world(root)
+        codes = {"category": "A", "type": "B"}
+        write_csv(
+            root / "sections.csv",
+            [row("SYN " + text, section=codes[text]) for text in order],
+        )
+        mapping = {
+            gap + gap.join(("SYN", text.upper() if upper else text)) + gap: codes[text]
+            for text in reversed(order)
+        }
+        _map(json.dumps(mapping))(inputs)
+        assert start.missing_conditions(inputs) == ()
+        start.require_start(inputs)

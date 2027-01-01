@@ -13,7 +13,7 @@ from eii_custodian.worldgen.sealed import refuse, valid_hash
 _TEXT_FIELDS = frozenset({"key", "computed_by", "computed_version", "unit"})
 _ENTRY_FIELDS = _TEXT_FIELDS | {"sources", "reviewed_list_sha256", "result_sha256"}
 _SOURCE_TEXT = frozenset(
-    {"source_id", "publisher", "dataset", "licence", "retrieved_on"}
+    {"source_id", "file_key", "publisher", "dataset", "licence", "retrieved_on"}
 )
 _SOURCE_FIELDS = _SOURCE_TEXT | {"sha256"}
 
@@ -82,13 +82,15 @@ def _texts(row: dict[str, Any], fields: frozenset[str]) -> None:
         refuse("RECORD_SHAPE")
 
 
-def _unique(rows: list[dict[str, Any]], key: str) -> None:
-    if len({row[key] for row in rows}) != len(rows):
+def _unique(rows: list[dict[str, Any]], *keys: str) -> None:
+    if len({tuple(row[key] for key in keys) for row in rows}) != len(rows):
         refuse("RECORD_SHAPE")
 
 
 def _source(row: dict[str, Any], public_hashes: set[str]) -> None:
     _texts(row, _SOURCE_TEXT)
+    if row["file_key"].split("/")[0] != row["source_id"]:
+        refuse("RECORD_SHAPE")
     if not valid_hash(row["sha256"]):
         refuse("RECORD_DIGEST")
     failed = False
@@ -126,7 +128,10 @@ def validate_computed_entries(document: dict[str, Any]) -> None:
         sources = _rows(row["sources"], _SOURCE_FIELDS)
         for source in sources:
             _source(source, public_hashes)
-        _unique(sources, "source_id")
-        row["sources"] = sorted(sources, key=lambda source: source["source_id"])
+        # Two files may hold the same bytes; their registry keys tell them apart.
+        _unique(sources, "file_key")
+        row["sources"] = sorted(
+            sources, key=lambda source: (source["source_id"], source["file_key"])
+        )
     _unique(entries, "key")
     document["computed_entries"] = sorted(entries, key=lambda row: row["key"])

@@ -45,7 +45,7 @@ def read_declaration(data: bytes) -> DeclaredFormat:
     if fault is not None or parsed is None:
         raise CalibrationError("declared_format_shape")
     further_raw = parsed.get("further_tables", [])
-    allowed = _REQUIRED_TOP | {"further_tables"}
+    allowed = _REQUIRED_TOP | {"further_tables", "pay_declaration"}
     if not _REQUIRED_TOP <= set(parsed) or not set(parsed) <= allowed:
         raise CalibrationError("declared_format_shape")
     further, missing_sha, missing_meta, shape = _further_tables(further_raw)
@@ -73,7 +73,19 @@ def read_declaration(data: bytes) -> DeclaredFormat:
         unit,
         hashlib.sha256(data).hexdigest(),
         further,
+        _block_text(parsed),
     )
+
+
+def _block_text(parsed: dict[str, object]) -> str | None:
+    """Hand the pay block on as text, unjudged; absent and null stay apart."""
+    if "pay_declaration" not in parsed:
+        return None
+    try:
+        return json.dumps(parsed["pay_declaration"])
+    except RecursionError:
+        pass
+    raise CalibrationError("declared_format_shape")
 
 
 def _parse_object(data: bytes) -> tuple[dict[str, object] | None, str | None]:

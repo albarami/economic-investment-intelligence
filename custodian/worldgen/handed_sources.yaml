@@ -1,0 +1,18 @@
+# Byte bounds of the sources that slice two handed over to the world build.
+# A null bound is not confirmed. The start of a world build refuses such a source.
+fc_register:
+  byte_bound: 353996
+  confirmed_on: "2027-01-01"
+  evidence: "the lead's own measure of the one held body of its projection; sizes only, no content read"
+  fills: world_input
+# No copy of this source is held. Its bound waits for a first fetch with its receipt.
+events_visit_qatar:
+  byte_bound: null
+  confirmed_on: null
+  evidence: null
+  fills: pub_dated_event
+"weather_openmeteo/2024-2025/point":
+  byte_bound: 421335
+  confirmed_on: "2027-01-01"
+  evidence: "the lead's own measure of the 26 held bodies, of 421333 to 421335 bytes; the largest is the bound; sizes only, no content read"
+  fills: world_input

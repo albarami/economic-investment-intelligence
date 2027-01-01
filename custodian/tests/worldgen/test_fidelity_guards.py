@@ -39,7 +39,10 @@ from eii_custodian.worldgen.calibration import fit
 from eii_custodian.worldgen.calibration.manifest import ManifestError, PublicAnchor
 from eii_custodian.worldgen.calibration.sandbox import SandboxGrant
 from eii_custodian.worldgen.calibration.values import CalibrationError
+from eii_custodian.worldgen.family_declarations import FAMILIES
+from eii_custodian.worldgen.handed_evidence import declared_further
 from eii_custodian.worldgen.sealed import SealedWorldError
+from eii_custodian.worldgen.wages.check_declarations import declare_pay_checks
 
 MOUNTS = frozenset({"invented"})
 ROLE = "test"
@@ -50,7 +53,7 @@ def _run(root, frozen, candidate, destination, grant=GRANT):
     return fidelity.evaluate_fidelity(
         root,
         frozen,
-        candidate,
+        lambda _undeclared: candidate(),
         destination,
         grant=grant,
         needed_mounts=MOUNTS,
@@ -113,9 +116,12 @@ def _wrong(entry):
         observed, target = (F(2),), (F(1),)
     elif check in {"H1", "H2"}:
         observed, target = (F(1), F(2)), (F(2), F(1))
-    return fit.FitInputs(
+    inputs = fit.FitInputs(
         fixed=(fit.FixedEvidence(check, observed, target, 1000, declaration=entry),)
     )
+    if check in {"F9", "F10", "F11", "F12", "F13"}:
+        return replace(inputs, pay_checks=declare_pay_checks())
+    return inputs
 
 
 @pytest.mark.parametrize(
@@ -124,7 +130,10 @@ def _wrong(entry):
 def test_wrong_candidate_writes_failure_or_existing_gap(tmp_path, check):
     root = tmp_path / "repo"
     _, head = history(root)
-    frozen = fidelity.prepare_fidelity(root, head, ())
+    declared = (
+        declare_pay_checks() if check in {"F9", "F10", "F11", "F12", "F13"} else None
+    )
+    frozen = fidelity.prepare_fidelity(root, head, (), pay_checks=declared)
     entry = next(e for e in frozen.plan.roster if e.check_id == check)
     output = tmp_path / "fit.json"
 
@@ -166,7 +175,10 @@ def test_drawn_private_values_leave_identical_outputs(tmp_path, capsys, caplog):
             declaration(numerator=label),
             (cell(n=number, target=F(number, number + 1)),),
         )
-        frozen = fidelity.prepare_fidelity(root, head, (), (family,))
+        declared = declare_pay_checks()
+        frozen = fidelity.prepare_fidelity(
+            root, head, (), (family,), pay_checks=declared
+        )
         entries = {e.check_id: e for e in frozen.plan.roster}
 
         def candidate():
@@ -181,7 +193,7 @@ def test_drawn_private_values_leave_identical_outputs(tmp_path, capsys, caplog):
             failing = fit.FixedEvidence(
                 "F9", (F(number),), (F(0),), number, declaration=entries["F9"]
             )
-            return fit.FitInputs(fixed=(withheld, failing))
+            return fit.FitInputs(fixed=(withheld, failing), pay_checks=declared)
 
         with TemporaryDirectory(dir=tmp_path) as folder:
             output = Path(folder) / "fit.json"
@@ -300,11 +312,13 @@ def test_seal_before_and_after_candidate(tmp_path, when, change):
         if when == "during":
             alter()
         movement = plan.movement[0]
+        # The plan declares none of the three families: their rows stay behind.
+        rest = declared_further(further, FAMILIES)
         return fit.FitInputs(
             movement=((movement, movement.expected()),),
             hourly_shape_weather=plan.hourly_shape_weather,
             public_cache_identity=plan.hourly_shape_weather.public_cache_identity,
-            further=further,
+            further=rest,
             visitor_months=plan.visitor_months,
             health_presence=plan.health_presence,
             visitor_municipal_shares=plan.visitor_municipal_shares,

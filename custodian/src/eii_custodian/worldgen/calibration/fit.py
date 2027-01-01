@@ -9,6 +9,7 @@ from __future__ import annotations
 
 import hashlib
 import math
+from collections import Counter
 from collections.abc import Callable, Mapping, Sequence
 from dataclasses import dataclass, replace
 from decimal import Decimal
@@ -78,6 +79,20 @@ from eii_custodian.worldgen.employment.constants import (
 )
 from eii_custodian.worldgen.employment.inputs import WorldRefusal
 from eii_custodian.worldgen.employment.stock import StockResult, _band, _bands
+from eii_custodian.worldgen.family_declarations import (
+    NationalityDrawDeclaration,
+    PublicMeanDeclaration,
+    PublicSizeDeclaration,
+    nationality_draw_outcome,
+    public_means_gap,
+    public_size_declaration_outcome,
+)
+from eii_custodian.worldgen.input_record import (
+    UnsignedInputRecord,
+    _identity,
+    calibration_digest,
+    to_bytes,
+)
 from eii_custodian.worldgen.isic import load_isic
 from eii_custodian.worldgen.register.reader import RegisterCompany, RegisterInputs
 from eii_custodian.worldgen.residence.margins import KINDS
@@ -88,6 +103,12 @@ from eii_custodian.worldgen.residents import (
     SHARE_YEAR,
     level_targets,
     municipal_part,
+)
+from eii_custodian.worldgen.sealed import json_object
+from eii_custodian.worldgen.wages.check_declarations import (
+    PAY_CHECK_IDS,
+    PayCheckDeclaration,
+    declare_pay_checks,
 )
 from eii_custodian.worldgen.wages.coverage import (
     CoveragePolicy,
@@ -110,6 +131,8 @@ from eii_custodian.worldgen.zone_stock import _residents
 
 PASS = "PASS"
 OUT = "FIT_OUT_OF_TOLERANCE"
+# The codes that judge a value; every other code is a gap or a refusal.
+JUDGED = frozenset({PASS, OUT, "FIT_EXACT_MISMATCH"})
 UNDEFINED = "FIT_UNDEFINED"
 ANNUAL_AS_MONTHLY = "ANNUAL_AS_MONTHLY"
 UNSUPPORTED_COVERAGE = "UNSUPPORTED_COVERAGE"
@@ -585,6 +608,10 @@ class FitPlan:
     visitor_months: VisitorMonthDeclaration | None = None
     health_presence: HealthPresenceDeclaration | None = None
     visitor_municipal_shares: MunicipalShareDeclaration | None = None
+    pay_checks: tuple[PayCheckDeclaration, ...] | None = None
+    nationality_draw: NationalityDrawDeclaration | None = None
+    public_size_declaration: PublicSizeDeclaration | None = None
+    public_means: tuple[PublicMeanDeclaration, ...] = ()
 
 
 @dataclass(frozen=True, slots=True, repr=False)
@@ -915,6 +942,10 @@ def prepare_fit(
     visitor_months: VisitorMonthDeclaration | None = None,
     health_presence: HealthPresenceDeclaration | None = None,
     visitor_municipal_shares: MunicipalShareDeclaration | None = None,
+    pay_checks: tuple[PayCheckDeclaration, ...] | None = None,
+    nationality_draw: NationalityDrawDeclaration | None = None,
+    public_size_declaration: PublicSizeDeclaration | None = None,
+    public_means: tuple[PublicMeanDeclaration, ...] = (),
 ) -> FitPlan:
     """Bind every specification before candidate values are accessible."""
     if type(roster) is not tuple or roster != load_roster():
@@ -971,6 +1002,27 @@ def prepare_fit(
         and type(visitor_municipal_shares) is not MunicipalShareDeclaration
     ):
         raise CalibrationFitError("FIT_SPEC_MISSING")
+    if pay_checks is not None:
+        if (
+            type(pay_checks) is not tuple
+            or pay_checks != declare_pay_checks()
+            or any(type(item) is not PayCheckDeclaration for item in pay_checks)
+        ):
+            raise CalibrationFitError("FIT_SPEC_MISSING")
+    if (
+        nationality_draw is not None
+        and type(nationality_draw) is not NationalityDrawDeclaration
+    ):
+        raise CalibrationFitError("FIT_SPEC_MISSING")
+    if (
+        public_size_declaration is not None
+        and type(public_size_declaration) is not PublicSizeDeclaration
+    ):
+        raise CalibrationFitError("FIT_SPEC_MISSING")
+    if type(public_means) is not tuple or any(
+        type(item) is not PublicMeanDeclaration for item in public_means
+    ):
+        raise CalibrationFitError("FIT_SPEC_MISSING")
     return FitPlan(
         roster,
         shares,
@@ -982,6 +1034,10 @@ def prepare_fit(
         visitor_months,
         health_presence,
         visitor_municipal_shares,
+        pay_checks,
+        nationality_draw,
+        public_size_declaration,
+        public_means,
     )
 
 
@@ -1127,12 +1183,48 @@ def share_outcome(
     return aggregate_outcomes(outcomes)
 
 
+def _declared_mean_failures(
+    declared: tuple[PublicMeanDeclaration, ...], inputs: FitInputs
+) -> list[str]:
+    """The failures and refusals of the declared means, when another is not.
+
+    A match counts only when exactly one of these means has its source, its
+    category, its population and its period.
+    """
+    if inputs.pay is None:
+        return []
+    held = tuple(
+        item
+        for item in inputs.pay.admissions
+        if public_means_gap(tuple(d for d in declared if d.admission == item), (item,))
+        is None
+    )
+    if not held:
+        return []
+    keys = Counter(
+        (item.source_id, item.category, item.population, item.period) for item in held
+    )
+    codes = [pay_outcomes(replace(inputs.pay, admissions=held))["MEANS"]]
+    codes += [
+        matched_outcome(public, private, check_id, policy=policy)
+        for public, private, check_id, policy in inputs.matches
+        if check_id == "MEANS"
+        and keys[public.source_id, public.group, public.population, public.period] == 1
+    ]
+    return [code for code in codes if code != PASS and code not in GAPS]
+
+
 def aggregate_outcomes(outcomes: Sequence[str]) -> str:
     if not outcomes:
         return "FIT_UNDEFINED"
-    # A missing stratum never masks a measured failure; both are incomplete.
+    # A refusal says that a value may not be judged at all, so a judgement that
+    # failed never hides it. A missing stratum in turn never masks a failure.
+    failed = (OUT, "FIT_EXACT_MISMATCH")
     for code in outcomes:
-        if code in REFUSALS:
+        if code in REFUSALS and code not in failed:
+            return code
+    for code in outcomes:
+        if code in failed:
             return code
     for code in outcomes:
         if code in GAPS:
@@ -1489,6 +1581,10 @@ class FitInputs:
     visitor_months: VisitorMonthDeclaration | None = None
     health_presence: HealthPresenceDeclaration | None = None
     visitor_municipal_shares: MunicipalShareDeclaration | None = None
+    pay_checks: tuple[PayCheckDeclaration, ...] | None = None
+    nationality_draw: NationalityDrawDeclaration | None = None
+    public_size_declaration: PublicSizeDeclaration | None = None
+    public_means: tuple[PublicMeanDeclaration, ...] = ()
 
 
 def evaluate_fit(
@@ -1516,6 +1612,10 @@ def evaluate_fit(
             visitor_months=plan.visitor_months,
             health_presence=plan.health_presence,
             visitor_municipal_shares=plan.visitor_municipal_shares,
+            pay_checks=plan.pay_checks,
+            nationality_draw=plan.nationality_draw,
+            public_size_declaration=plan.public_size_declaration,
+            public_means=plan.public_means,
         ):
             raise CalibrationFitError("FIT_SPEC_MISSING")
         if tuple(d for d, _values in inputs.movement) != plan.movement:
@@ -1524,9 +1624,17 @@ def evaluate_fit(
             raise CalibrationFitError("FIT_SPEC_MISSING")
         if inputs.visitor_months != plan.visitor_months:
             raise CalibrationFitError("FIT_SPEC_MISSING")
+        if inputs.pay_checks != plan.pay_checks:
+            raise CalibrationFitError("FIT_SPEC_MISSING")
         if inputs.health_presence != plan.health_presence:
             raise CalibrationFitError("FIT_SPEC_MISSING")
         if inputs.visitor_municipal_shares != plan.visitor_municipal_shares:
+            raise CalibrationFitError("FIT_SPEC_MISSING")
+        if inputs.nationality_draw != plan.nationality_draw:
+            raise CalibrationFitError("FIT_SPEC_MISSING")
+        if inputs.public_size_declaration != plan.public_size_declaration:
+            raise CalibrationFitError("FIT_SPEC_MISSING")
+        if inputs.public_means != plan.public_means:
             raise CalibrationFitError("FIT_SPEC_MISSING")
         draw_state = inputs.further.gender if inputs.further is not None else None
         gender_result = "NOT_DRAWN"
@@ -1572,7 +1680,11 @@ def evaluate_fit(
             if check_id == "EMPLOYMENT_GENDER" and gender_result != "MISSING_INPUT":
                 results[check_id] = [gender_result]
             else:
-                results[check_id] = [share_outcome(plan, check_id, values)]
+                code = share_outcome(plan, check_id, values)
+                # Only the declared draw says what a nationality count can prove.
+                if check_id == "NATIONALITY" and code in {PASS, OUT}:
+                    code = nationality_draw_outcome(plan.nationality_draw)
+                results[check_id] = [code]
         movement_names = {
             "inputs.movement_age_split": "MOVEMENT_AGE",
             "inputs.movement_gender_split": "MOVEMENT_GENDER",
@@ -1599,8 +1711,54 @@ def evaluate_fit(
             )
         if inputs.residence_rank is not None:
             results.setdefault("F15", []).append(rank_outcome(inputs.residence_rank))
+        if plan.nationality_draw is not None:
+            # First, so that its gap is the one named; a refusal still stands.
+            results.setdefault("NATIONALITY", []).insert(
+                0, nationality_draw_outcome(plan.nationality_draw)
+            )
         if inputs.public_size is not None:
-            results.setdefault("SIZE", []).append(size_outcome(inputs.public_size))
+            declared = plan.public_size_declaration
+            if declared is None:
+                results.setdefault("SIZE", []).append("MISSING_DECLARATIONS")
+            else:
+                size_evidence = inputs.public_size
+                anchors = tuple(
+                    a for a in size_evidence.selection.anchors if a.consumer == "size"
+                )
+                source_period = anchors[0].period if anchors else declared.period
+                source_population = (
+                    anchors[0].population if anchors else declared.population
+                )
+                gap = public_size_declaration_outcome(
+                    declared,
+                    source_classes=size_evidence.source_classes,
+                    source_measure=size_evidence.measure,
+                    source_population=source_population,
+                    source_period=source_period,
+                )
+                results.setdefault("SIZE", []).append(
+                    gap if gap is not None else size_outcome(size_evidence)
+                )
+        elif plan.public_size_declaration is not None:
+            declared = plan.public_size_declaration
+            gap = public_size_declaration_outcome(
+                declared,
+                source_classes=declared.source_classes,
+                source_measure=declared.measure,
+                source_population=declared.population,
+                source_period=declared.period,
+            )
+            if gap is not None:
+                results.setdefault("SIZE", []).append(gap)
+        if "MEANS" in results:
+            admitted = inputs.pay.admissions if inputs.pay is not None else ()
+            gap = public_means_gap(plan.public_means, admitted)
+            if gap is not None:
+                results["MEANS"] = [
+                    *(gap if code in JUDGED else code for code in results["MEANS"]),
+                    *_declared_mean_failures(plan.public_means, inputs),
+                    gap,
+                ]
         if inputs.people is not None:
             for people_id, people_code in people_outcomes(inputs.people).items():
                 if people_id in results:
@@ -1632,6 +1790,14 @@ def evaluate_fit(
         if inputs.visitor_municipal_shares is not None:
             results["F20"] = [municipal_share_outcome(inputs.visitor_municipal_shares)]
         results.setdefault("EMPLOYMENT_GENDER", [gender_result])
+        if plan.pay_checks is None:
+            for pay_id in PAY_CHECK_IDS:
+                # A judgement needs its declaration; a refusal beside it stands.
+                if codes := results.get(pay_id):
+                    results[pay_id] = [
+                        "MISSING_DECLARATIONS" if code in JUDGED else code
+                        for code in codes
+                    ]
         checks, gaps = [], []
         for entry in plan.roster:
             outcome = (
@@ -1667,17 +1833,17 @@ def require_fit_acceptance(summary: FitSummary) -> None:
 
 
 # Frozen from the joined input before implementation; never refresh to pass.
-ROSTER_DIGEST = "2268930fcfb82f0dd44f0ab7e443768f1e79440297080995edd31a6dfd9046a9"
+ROSTER_DIGEST = "8a20405eb6d885b92d0ce5f232b46b2b14a5803749dcdd66d89bdc188ee3df7b"
 CONTROL_DIGESTS = MappingProxyType(
     {
         "core/src/eii_core/calc/exact.py": "59cbce165016f2aca9b0d7a9a1b294efd3679b64881751a45019e0b0909b10f9",
         "custodian/src/eii_custodian/privacy/rules.toml": "59949eea6416c9b03d95087413c26b5a616bd1cf2badee01fc0ac2ea40bbed80",
         "custodian/src/eii_custodian/privacy/rules_config.py": "54e0ed61fe006699a4ac5871721274137375e3e39a796cc11ecd831ebc3d268d",
         "custodian/src/eii_custodian/worldgen/employment/allocation.py": "5fd4de8fe860654d0fafc2831b159b12c1b31067e61e6435cf2a65478bfb4144",
-        "custodian/src/eii_custodian/worldgen/employment/stock.py": "f6a46d11bb5db5618a6d72b67caac5d77b001c016fece139c615bc23331172d6",
+        "custodian/src/eii_custodian/worldgen/employment/stock.py": "c9a150fb37ac075b61d63da6d626434e6a3012db27596454dd8f20f6a1614e59",
         "custodian/src/eii_custodian/worldgen/calibration/table.py": "2efb64a66a92a32d2bf8ff008b308cd35396e26ef87e49bdd6614c461f35b684",
         "custodian/src/eii_custodian/worldgen/wages/levels.py": "a8b6e0cc49f1fb64034017db87b3a45c0a36c65973e8e3e7469e0f347411b519",
-        "custodian/src/eii_custodian/worldgen/wages/reference.py": "05d4ff6e2acc3c6e5a06044dc7674e75382fcbe5faad37d95553245d9a9b59ee",
+        "custodian/src/eii_custodian/worldgen/wages/reference.py": "e58cda9f0262cc737f09f6f0c5628e1eb2e4e081814705464263de51014165b9",
         "custodian/src/eii_custodian/mobility/finalize.py": "d69dd0f3d74730d70e4009cebaf41301faf28ff0b10b8d14c2b35e1663d21a40",
         "custodian/src/eii_custodian/mobility/panel.py": "28431764294a61a92bbd57d6027a799c71df89fb9441397b4e56e097f8f69d88",
         "custodian/src/eii_custodian/mobility/visitors.py": "73d6849b2dd5ed0412b919333dea479b09b5d514ea1f60de1d2d05d02486fca5",
@@ -2062,6 +2228,7 @@ class AttachedEvidence:
     registers: RegisterInputs
     pay: PayResult | None
     declarations: tuple[CheckEntry, ...]
+    input_record: UnsignedInputRecord
     compatibility: Compatibility = Compatibility()
 
 
@@ -2070,7 +2237,8 @@ def attached_outcomes(evidence: AttachedEvidence) -> dict[str, str]:
     if type(evidence) is not AttachedEvidence:
         raise CalibrationFitError("FIT_INPUT")
     if (
-        type(evidence.companies) is not bytes
+        type(evidence.input_record) is not UnsignedInputRecord
+        or type(evidence.companies) is not bytes
         or type(evidence.workforce) is not bytes
         or type(evidence.declared) is not bytes
         or type(evidence.stock) is not StockResult
@@ -2103,18 +2271,46 @@ def _digest(data: bytes) -> str:
 
 
 def _require_same_run(evidence: AttachedEvidence) -> None:
+    record = evidence.input_record
+    try:
+        body = to_bytes(record)
+        if type(body) is not bytes:
+            raise CalibrationFitError("FIT_INPUT")
+        document = json_object(body, "RECORD_SHAPE")
+        if (
+            document.get("build_identity_sha256") != record.build_identity_sha256
+            or _identity(document) != record.build_identity_sha256
+        ):
+            raise CalibrationFitError("FIT_INPUT")
+    except (ValueError, AttributeError):
+        raise CalibrationFitError("FIT_INPUT") from None
     sidecar = evidence.stock.sidecar
+    if sidecar.get("input_record") != {
+        "build_identity_sha256": record.build_identity_sha256
+    }:
+        raise CalibrationFitError("FIT_INPUT")
     hashes = sidecar.get("input_hashes")
     tables = sidecar.get("tables")
     if not isinstance(hashes, Mapping) or not isinstance(tables, Mapping):
         raise CalibrationFitError("FIT_INPUT")
-    wanted = {
-        "companies.csv": _digest(evidence.companies),
-        "workforce.csv": _digest(evidence.workforce),
-        "declared_format": _digest(evidence.declared),
-        "size_mapping": _digest((repository_root() / SIZE_BANDS_FILE).read_bytes()),
+    handed = {
+        "companies": evidence.companies,
+        "workforce": evidence.workforce,
+        "declaration": evidence.declared,
     }
-    if any(hashes.get(name) != digest for name, digest in wanted.items()):
+    try:
+        for role, data in handed.items():
+            if _digest(data) != calibration_digest(record, role):
+                raise CalibrationFitError("FIT_INPUT")
+    except WorldRefusal:
+        raise CalibrationFitError("FIT_INPUT") from None
+    if any(
+        name in hashes for name in ("companies.csv", "workforce.csv", "declared_format")
+    ):
+        raise CalibrationFitError("FIT_INPUT")
+    if hashes.get("size_mapping") != _digest(
+        (repository_root() / SIZE_BANDS_FILE).read_bytes()
+    ):
         raise CalibrationFitError("FIT_INPUT")
     _require_register_hashes(evidence.registers, hashes)
     if evidence.pay is None:

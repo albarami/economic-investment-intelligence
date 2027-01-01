@@ -23,6 +23,7 @@ from eii_custodian.conformance.models import NationalityList
 from eii_custodian.conformance.report import Report
 from eii_custodian.linkage import link
 from eii_custodian.linkage.link_report import LinkageReport
+from eii_custodian.mobility.traffic import CongestionCheck
 from eii_custodian.worldgen.calibration.values import CalibrationTable, WorkerGroups
 from eii_custodian.worldgen.employment import spells
 from eii_custodian.worldgen.employment.company_lists import company_lists
@@ -40,6 +41,19 @@ from eii_custodian.worldgen.employment.month_producer import (
 )
 from eii_custodian.worldgen.employment.spells import SpellWalk
 from eii_custodian.worldgen.employment.stock import build_december_stock
+from eii_custodian.worldgen.fidelity import verify_fidelity
+from eii_custodian.worldgen.input_record import UnsignedInputRecord
+from eii_custodian.worldgen.invented_fit import (
+    InventedFit,
+    evaluate_invented_fit,
+    quiet_fit,
+)
+from eii_custodian.worldgen.invented_movement import (
+    FOLDER,
+    MOVEMENT,
+    InventedMovement,
+    evaluate_invented_movement,
+)
 from eii_custodian.worldgen.register.months import write_register_window
 from eii_custodian.worldgen.register.reader import RegisterInputs
 from eii_custodian.worldgen.register.snapshot import identifier_mapping
@@ -55,6 +69,7 @@ from eii_custodian.worldgen.residence.parameters import HomesParameters
 from eii_custodian.worldgen.wages.coverage import CoveragePolicy, Employer
 from eii_custodian.worldgen.wages.month_producer import (
     WageMonthInputs,
+    home_pay,
     produce_wage_months,
 )
 from eii_custodian.worldgen.wages.parts import WageRates
@@ -105,6 +120,8 @@ class InventedInputs:
     register writer does; the record then says that it is unfinished.
     `policy` and `homes` are functions of the walk: they name every person of the
     24 months, and those identifiers exist only once the walk is drawn.
+    `input_record` is the one home of the raw sums of the handed tables (decision
+    0241 item 8): the steps compare with it, and the run writes none of them.
     """
 
     registers: RegisterInputs
@@ -115,12 +132,13 @@ class InventedInputs:
     size_mapping: Path
     groups: WorkerGroups
     lineage: Mapping[str, Mapping[str, str]]
+    input_record: UnsignedInputRecord
     interim_register: bool
     rates: FlowRates
     titles: Mapping[str, str]
     policy: Callable[[SpellWalk], CoveragePolicy]
     pay: Mapping[str, Any]
-    homes: Callable[[SpellWalk, PayResult], HandedHomes]
+    homes: Callable[[SpellWalk, Mapping[str, Fraction]], HandedHomes]
     homes_parameters: HomesParameters
     wage_rates: WageRates
     level_rates: LevelRates
@@ -129,15 +147,18 @@ class InventedInputs:
     seed: str
     scratch: Path
     destination: Path
+    fit: InventedFit | None = None
+    movement: InventedMovement | None = None
 
 
 @dataclass(frozen=True, slots=True, repr=False)
 class InventedRun:
-    """The four feeds by contract, the linkage report and the written record."""
+    """The feeds by contract, the linkage report, the record and the checked trips."""
 
     feeds: Mapping[str, Path]
     linkage: LinkageReport
     record: Mapping[str, object]
+    trips: CongestionCheck | None = None
 
     def __repr__(self) -> str:
         return "InventedRun()"
@@ -145,15 +166,29 @@ class InventedRun:
 
 def run_invented(inputs: InventedInputs) -> InventedRun:
     """Run the steps in order and publish all of them, or nothing."""
+    if inputs.fit is not None:
+        return quiet_fit(lambda: _run_invented(inputs))
+    return _run_invented(inputs)
+
+
+def _run_invented(inputs: InventedInputs) -> InventedRun:
     _require_invented(inputs)
     scratch, destination = inputs.scratch, inputs.destination
     if scratch.exists() or destination.exists():
         raise WorldRefusal("destination_exists")
     require_empty_destinations(scratch, destination)
+    if inputs.fit is not None:
+        verify_fidelity(inputs.fit.root, inputs.fit.frozen)
     scratch.mkdir(parents=True)
     try:
-        report, finished = _steps(inputs, scratch)
-        record = _record(scratch, inputs.seed, finished)
+        report, finished, fit_record, trips = _steps(inputs, scratch)
+        record = _record(
+            scratch,
+            inputs.seed,
+            finished,
+            fit_record,
+            movement=inputs.movement is not None,
+        )
         (scratch / RECORD).write_text(
             json.dumps(record, sort_keys=True, indent=1) + "\n", encoding="utf-8"
         )
@@ -163,7 +198,9 @@ def run_invented(inputs: InventedInputs) -> InventedRun:
         if scratch.exists():
             shutil.rmtree(scratch)
     feeds = {contract: destination / name for contract, name in FEEDS.items()}
-    return InventedRun(MappingProxyType(feeds), report, MappingProxyType(record))
+    if inputs.movement is not None:
+        feeds[MOVEMENT] = destination / FOLDER
+    return InventedRun(MappingProxyType(feeds), report, MappingProxyType(record), trips)
 
 
 def _require_invented(inputs: InventedInputs) -> None:
@@ -175,7 +212,9 @@ def _require_invented(inputs: InventedInputs) -> None:
         raise WorldRefusal("invented_run_seed")
 
 
-def _steps(inputs: InventedInputs, root: Path) -> tuple[LinkageReport, bool]:
+def _steps(
+    inputs: InventedInputs, root: Path
+) -> tuple[LinkageReport, bool, dict[str, object] | None, CongestionCheck | None]:
     identifiers = identifier_mapping(inputs.registers, inputs.seed)
     december = build_december_stock(
         inputs.registers,
@@ -186,6 +225,7 @@ def _steps(inputs: InventedInputs, root: Path) -> tuple[LinkageReport, bool]:
         inputs.lineage,
         seed=inputs.seed,
         destination=root / "stock",
+        input_record=inputs.input_record,
     )
     eligible = replace(
         inputs.registers,
@@ -224,7 +264,7 @@ def _steps(inputs: InventedInputs, root: Path) -> tuple[LinkageReport, bool]:
         scratch=root / "jobs-scratch",
         destination=root / FEEDS["employment.v1"],
     )
-    _homes_and_pay(
+    reference, employers, policy = _homes_and_pay(
         inputs, root, jobs, _require_sealed("jobs", produce_months(jobs)), walk
     )
     linked = link(
@@ -234,7 +274,24 @@ def _steps(inputs: InventedInputs, root: Path) -> tuple[LinkageReport, bool]:
         root / "linked",
         NationalityList(values=inputs.groups.keys),
     )
-    return linked, window.finished
+    trips = None
+    if inputs.movement is not None:
+        trips = evaluate_invented_movement(
+            inputs.movement, root, inputs.titles, inputs.seed
+        )
+    fit_record = None
+    if inputs.fit is not None:
+        fit_record = evaluate_invented_fit(
+            inputs.fit,
+            root,
+            december,
+            inputs.registers,
+            reference,
+            employers,
+            policy,
+            inputs.input_record,
+        )
+    return linked, window.finished, fit_record, trips
 
 
 def _homes_and_pay(
@@ -243,8 +300,8 @@ def _homes_and_pay(
     jobs: MonthInputs,
     sealed: MonthResult,
     walk: SpellWalk,
-) -> None:
-    """The homes stand between the two pay steps: they may read the reference."""
+) -> tuple[PayResult, tuple[Employer, ...], CoveragePolicy]:
+    """The homes stand before the monthly pay, which needs their housing classes."""
     identifiers = identifier_mapping(inputs.registers, inputs.seed)
     employers = _employers(inputs.registers, identifiers)
     policy = inputs.policy(walk)
@@ -258,9 +315,24 @@ def _homes_and_pay(
         employers=employers,
         policy=policy,
         destination=root / "pay-reference",
+        input_record=inputs.input_record,
         seed=inputs.seed,
     )
-    handed = inputs.homes(walk, reference)
+    wages = WageMonthInputs(
+        employment=jobs,
+        sealed=sealed,
+        reference=reference,
+        employers=employers,
+        policy=policy,
+        housing={},
+        rates=inputs.wage_rates,
+        level_rates=inputs.level_rates,
+        late_filing_rate=inputs.late_filing_rate,
+        seed=inputs.seed,
+        scratch=root / "pay-scratch",
+        destination=root / FEEDS["wages.v1"],
+    )
+    handed = inputs.homes(walk, home_pay(wages))
     homes = monthly_homes(
         walk, handed.december, handed.previous, inputs.homes_parameters, inputs.seed
     )
@@ -272,21 +344,10 @@ def _homes_and_pay(
         seed=inputs.seed,
     )
     _require_pass("homes", lived.report)
-    wages = WageMonthInputs(
-        employment=jobs,
-        sealed=sealed,
-        reference=reference,
-        employers=employers,
-        policy=policy,
-        housing={person: home.housing_class for person, home in homes.homes.items()},
-        rates=inputs.wage_rates,
-        level_rates=inputs.level_rates,
-        late_filing_rate=inputs.late_filing_rate,
-        seed=inputs.seed,
-        scratch=root / "pay-scratch",
-        destination=root / FEEDS["wages.v1"],
-    )
-    _require_sealed("pay", produce_wage_months(wages))
+    housing = {person: home.housing_class for person, home in homes.homes.items()}
+    paid = produce_wage_months(replace(wages, housing=housing))
+    _require_sealed("pay", paid)
+    return reference, employers, policy
 
 
 def _employers(
@@ -311,15 +372,30 @@ def _require_sealed[Sealed](step: str, result: Sealed | ConformanceFailure) -> S
     return result
 
 
-def _record(root: Path, seed: str, finished: bool) -> dict[str, object]:
-    return {
+def _record(
+    root: Path,
+    seed: str,
+    finished: bool,
+    fit_record: dict[str, object] | None = None,
+    movement: bool = False,
+) -> dict[str, object]:
+    called: set[str] = set()
+    if fit_record is not None:
+        called.update({"calibration_fit", "fidelity_report"})
+    feeds = {
+        contract: feed_sha256(root / name, contract) for contract, name in FEEDS.items()
+    }
+    if movement:
+        called.update({"movement", "vehicle_trips"})
+        feeds[MOVEMENT] = feed_sha256(root / FOLDER, MOVEMENT)
+    record: dict[str, object] = {
         "homes": HOMES_HANDED_IN,
         "standing": NO_WORLD,
-        "steps_not_called": list(NOT_CALLED),
+        "steps_not_called": [step for step in NOT_CALLED if step not in called],
         "register": "finished" if finished else "interim",
         "seed": seed,
-        "feeds": {
-            contract: feed_sha256(root / name, contract)
-            for contract, name in FEEDS.items()
-        },
+        "feeds": feeds,
     }
+    if fit_record is not None:
+        record["fit"] = fit_record
+    return record

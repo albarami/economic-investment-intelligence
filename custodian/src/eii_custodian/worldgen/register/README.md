@@ -1,10 +1,14 @@
 # December register month
 
-Decision 0244 holds the rules of this folder.
+Decisions 0244 and 0245 hold the rules of this folder.
 
-The month holds the December-eligible companies of both registers that
-publish an activity text. Each company keeps its own key as the legal
-entity. An empty cell stays empty and the address is unresolved.
+The month holds every December-eligible company of both registers. Each company keeps its own key as the legal
+entity. An empty cell stays empty and the address is unresolved. Its reason,
+`no_point` or `outside_frame`, travels with the company. If either occurs,
+coverage states both counts, including zero, for all companies of the stock
+month and for its DAT-24 active base, each with its denominator and month
+(decision 0240 item 4). The single-month and window writers share these counts
+and sentences; an inconsistent cell and reason refuses without input values.
 
 The month does not invent an activity, a status, a licence date or a
 nationality. A published status or nationality becomes a contract value
@@ -13,7 +17,12 @@ public source of its word. A status row is `mapped` or `no_value`, a
 nationality row is `mapped` or `unsettled`. A word with no reviewed row
 stops the build: the refusal names the field and shows no word.
 
-A company without an activity text is left out and counted by register.
+A company without an activity text stays with one primary activity row, no code
+or text, and `activity_basis` set to `not_published`; every other row is marked
+`register`. Neither a web text nor any other substitute enters the feed. A null
+value in the reviewed activity map means the word is known but review is pending:
+it gives no section and counts under `pending_activity`, apart from missing and
+unmapped activities. None of these companies has attached jobs.
 A later issue is counted apart and is no gap. An empty licence status
 counts as active in DAT-24. The month therefore counts, for each
 register, the companies in that base whose licence word has no contract
@@ -25,8 +34,9 @@ publishes no licence date, so both are named as not published there.
 
 `known_gaps` holds these counts as sentences. The counts stay in the
 vault with the feed: the text form of the result shows none. The month is
-complete only when no company was left out and no nationality is
-unsettled.
+complete only when it holds exactly the companies that exist in that month,
+each marked consistently with its register, and no nationality is unsettled.
+Counts of both activity marks, separately by register, stay in the vault.
 
 `months.py` writes the 24 months of the window as one feed. A company stands from
 the month of its registration on; one without a date stands in every month and is

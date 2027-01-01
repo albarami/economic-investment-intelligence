@@ -4,14 +4,19 @@ from __future__ import annotations
 
 import hashlib
 import json
+import re
+from collections.abc import Sequence
 from dataclasses import dataclass
+from fractions import Fraction
 from pathlib import Path
 from types import MappingProxyType
 
 import yaml
 
 from eii_custodian.worldgen.employment.inputs import WorldRefusal
+from eii_custodian.worldgen.intake import at_door, exact, text
 
+NUMERAL = re.compile(r"-?[0-9]+(?:\.[0-9]+)?")
 SHARE_PREFIX = "res.labour_accommodation_share"
 GROUPS = ("1", "2", "3", "4", "5", "6", "7", "8", "9", "unmapped")
 SHARE_KEYS = tuple(f"{SHARE_PREFIX}.{group}" for group in GROUPS)
@@ -71,6 +76,7 @@ class HomesParameters:
     accommodation_site_size: str
     labour_accommodation_share: MappingProxyType[str, str]
     wage_sorting: str
+    wage_sorting_range: tuple[str, str]
     address_staleness: str
     within_zone_weight_source: str
     sha256: str
@@ -82,10 +88,10 @@ def _load(path: Path) -> dict[str, object]:
         tree = yaml.compose(data)
         if isinstance(tree, yaml.MappingNode):
             seen: set[str] = set()
-            for node, _value in tree.value:
+            for node, entry in tree.value:
                 name = node.value
                 if name in KEYS:
-                    if name in seen:
+                    if name in seen or _repeats_a_field(entry):
                         raise WorldRefusal("duplicate_calibration")
                     seen.add(name)
         raw = yaml.safe_load(data)
@@ -96,6 +102,14 @@ def _load(path: Path) -> dict[str, object]:
     if not isinstance(raw, dict):
         raise WorldRefusal("invalid_calibration")
     return raw
+
+
+def _repeats_a_field(entry: yaml.Node) -> bool:
+    """The loader would keep the last of two values without a word."""
+    if not isinstance(entry, yaml.MappingNode):
+        return False
+    names = [str(node.value) for node, _value in entry.value]
+    return len(set(names)) != len(names)
 
 
 def _closed(raw: dict[str, object]) -> None:
@@ -145,11 +159,44 @@ def _text(entry: dict[str, object]) -> str:
     return value
 
 
+def _numeral(value: object) -> Fraction:
+    written = text(value)
+    if NUMERAL.fullmatch(written) is None:
+        raise ValueError
+    return Fraction(written)
+
+
+def sorting_target(bounds: Sequence[object], target: object) -> Fraction:
+    """The target of a rank correlation, inside its two declared ends.
+
+    An error of any kind says that the ends or the target are not of this form;
+    the caller turns it into a code of its own.
+    """
+    low, high = map(_numeral, bounds)
+    wanted = _numeral(target)
+    if not -1 <= low <= wanted <= high <= 1:
+        raise ValueError
+    return wanted
+
+
+def _sorting_range(entry: dict[str, object]) -> tuple[str, str]:
+    """The declared lower and upper end, as the manifest writes them."""
+
+    def read() -> tuple[str, str]:
+        bounds = exact(entry["range"], list)
+        sorting_target(bounds, entry["value"])
+        low, high = bounds
+        return low, high
+
+    return at_door(read, "invalid_calibration")
+
+
 def read_parameters(path: Path) -> HomesParameters:
     """Read every homes entry; an absent key refuses, with no default."""
     raw = _load(path)
     _closed(raw)
     values = {key: _text(_entry(raw, key)) for key in KEYS}
+    sorting_range = _sorting_range(_entry(raw, "res.wage_sorting"))
     if values["pop.within_zone_weight_source"] not in {
         "constrained_2020",
         "agesex_collapsed",
@@ -176,6 +223,7 @@ def read_parameters(path: Path) -> HomesParameters:
         accommodation_site_size=values["res.accommodation_site_size"],
         labour_accommodation_share=shares,
         wage_sorting=values["res.wage_sorting"],
+        wage_sorting_range=sorting_range,
         address_staleness=values["res.address_staleness"],
         within_zone_weight_source=values["pop.within_zone_weight_source"],
         sha256=hashlib.sha256(body).hexdigest(),

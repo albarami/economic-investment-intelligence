@@ -397,8 +397,8 @@ def test_manifest_lists_the_hourly_and_weather_anchors() -> None:
     assert '"weather.hourly_profile_by_season"' in text
     assert '"weather.heat_threshold"' in text
     assert '"weather.heat_outdoor_reduction"' in text
-    # The minimum venue count is S1-owned and must not be written.
-    assert '"mob.hourly_shape_min_venues"' not in text
+    # Decision 0334 wrote the minimum venue count.
+    assert '"mob.hourly_shape_min_venues"' in text
     assert "status: ASSUMED" in text
     assert 'value: "35"' in text or "value: 35" in text
     assert 'value: "0.5"' in text or "value: 0.5" in text

@@ -11,6 +11,7 @@ from pathlib import Path
 
 from custodian.tests.repository_root import repository_root
 from custodian.tests.test_worldgen_register import read
+from custodian.tests.test_worldgen_stock import stock_record
 from custodian.tests.worldgen.invented_register import loaded_bundle
 
 from eii_custodian.worldgen.calibration.declared import read_declaration
@@ -107,6 +108,7 @@ def test_standin_bytes_feed_december_stock(tmp_path: Path) -> None:
         lineage,
         seed="SYN-seed",
         destination=tmp_path / "out",
+        input_record=stock_record(table),
     )
     assert result.stock
     loaded, _bundle, _pin, _cells = loaded_bundle(tmp_path)

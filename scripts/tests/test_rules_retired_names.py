@@ -2,7 +2,7 @@
 """Repository scan for the retired rules names.
 
 The package suite runs from the package folder alone, so this scan of the
-seven roots lives with the cross-plane guards. The spellings stay in the
+eight roots lives with the cross-plane guards. The spellings stay in the
 check's tests. This file reads that tuple and does not repeat it, so the
 allow-list remains the check and that test file.
 """
@@ -20,7 +20,16 @@ REPO_ROOT = Path(__file__).resolve().parents[2]
 CHECK_PATH = (
     REPO_ROOT / "custodian" / "src" / "eii_custodian" / "privacy" / "rules_config.py"
 )
-SCAN_ROOTS = ("core", "custodian", "product", "gateway", "scripts", "infra", "web")
+SCAN_ROOTS = (
+    "core",
+    "custodian",
+    "product",
+    "gateway",
+    "scripts",
+    "infra",
+    "web",
+    "contracts",
+)
 SKIP_DIRECTORIES = {
     "node_modules",
     "__pycache__",
@@ -165,7 +174,7 @@ class RetiredNameScanTests(unittest.TestCase):
         self.assertIs(_allowed_retired_path(designated, repo), True)
         self.assertIs(_allowed_retired_path(CHECK_PATH, repo), True)
 
-    def test_retired_scan_reports_a_plant_in_each_of_the_seven_roots(self) -> None:
+    def test_retired_scan_reports_a_plant_in_each_of_the_eight_roots(self) -> None:
         """A retired name planted in one file of each root is reported."""
         with tempfile.TemporaryDirectory() as folder:
             root = Path(folder)

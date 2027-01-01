@@ -29,18 +29,24 @@ class VehicleConversion:
     unit: str = CONVERSION_UNIT
 
 
-@dataclass(frozen=True)
+@dataclass(frozen=True, repr=False)
 class VehicleTrips:
-    """Aggregate expected vehicle trips; Fraction avoids implicit count rounding."""
+    """Aggregate expected vehicle trips; Fraction avoids implicit count rounding.
+
+    Its text form holds no cell and no estimate.
+    """
 
     rows: tuple[Flow, ...]
     conversion: VehicleConversion
     unit: str = VEHICLE_UNIT
 
 
-@dataclass(frozen=True)
+@dataclass(frozen=True, repr=False)
 class CongestionCheck:
-    """Build diagnostic only. This comparison never establishes a hold-out claim."""
+    """Build diagnostic only. This comparison never establishes a hold-out claim.
+
+    Its text form holds no cell, no estimate and no ratio.
+    """
 
     vehicle_trips: VehicleTrips
     simulated_ratio: Fraction  # {km/km} = {1}

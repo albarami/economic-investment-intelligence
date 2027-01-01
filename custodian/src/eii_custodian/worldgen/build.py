@@ -33,6 +33,7 @@ from eii_custodian.worldgen.calibration.manifest import (
 from eii_custodian.worldgen.calibration.values import _hidden
 from eii_custodian.worldgen.employment.inputs import WorldRefusal
 from eii_custodian.worldgen.fidelity import FrozenFidelity, prepare_fidelity
+from eii_custodian.worldgen.handed_sources import read_handed_sources
 from eii_custodian.worldgen.input_record import (
     ABSENT,
     CALIBRATION_ROLES,
@@ -62,6 +63,7 @@ from eii_custodian.worldgen.start_conditions import (
     CONDITIONS,
     SourceCopy,
     StartInputs,
+    held_source,
     require_start,
 )
 
@@ -207,16 +209,22 @@ def _plain_sources(inputs: WorldInputs) -> bool:
         )
         and type(files) is tuple
         and all(type(paths) is tuple for paths in files)
+        and isinstance(start.handed_sources, Path)
     )
 
 
 def _start_files(inputs: WorldInputs) -> list[FileDigest]:
     """Bind only the handed files identified by the successful start check."""
     start = inputs.start
+    # One reading of the confirmed sizes gives both their hash and their rows.
+    confirmed = start.handed_sources.read_bytes()
+    bounds = read_handed_sources(confirmed)
     files = [
         ("start/activity_map", file_hash(start.activity_map)),
+        ("start/activity_sections", file_hash(start.activity_sections)),
         ("start/words", file_hash(start.words)),
         ("start/isic", _digest(start.isic)),
+        ("start/handed_sources", sha256(confirmed)),
     ]
     # Only the busyness of venues can be off, by its own field; no handed-over source.
     if inputs.busyness == "off":
@@ -230,25 +238,26 @@ def _start_files(inputs: WorldInputs) -> list[FileDigest]:
         if path.parent != start.decisions or not path.match(number + "-*.md"):
             refuse("RECORD_BINDING")
         files.append(("start/" + path.name, file_hash(path)))
-    # require_start already verified the snapshot, including both references.
-    # Do not discover a file or accept an unrelated digest in its place.
+    # The start check read each copy and closed it again. A name may lead somewhere
+    # else since then, so the hashes come from the files that are held open while
+    # the copy is checked, never from a second opening by name.
     for source, paths in zip(start.sources, inputs.source_files, strict=True):
         index, receipt, body = paths
         if index != source.folder / "index" / (source.identity + ".json"):
             refuse("RECORD_BINDING")
-        raw = index.read_bytes()
-        row = json_object(raw, "RECORD_BINDING")
+        held = held_source(source, bounds)
         if (
-            receipt != source.folder / row["receipt"]
-            or body != source.folder / row["path"]
+            held is None
+            or receipt != source.folder / held.receipt
+            or body != source.folder / held.body
         ):
             refuse("RECORD_BINDING")
         prefix = "start/" + source.key + "/"
         files.extend(
             (
-                (prefix + "index", sha256(raw)),
-                (prefix + "receipt", file_hash(receipt)),
-                (prefix + "body", file_hash(body)),
+                (prefix + "index", held.index_sha256),
+                (prefix + "receipt", held.receipt_sha256),
+                (prefix + "body", held.body_sha256),
             )
         )
     return files
@@ -392,7 +401,7 @@ class _Admission:
         self.files.append(
             (
                 "public_anchors",
-                sha256(canonical(sorted((a.source_id, a.sha256) for a in anchors))),
+                sha256(canonical(sorted((a.file_key, a.sha256) for a in anchors))),
             )
         )
 

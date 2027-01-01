@@ -27,6 +27,18 @@ from eii_custodian.worldgen.calibration.fit_report import (
 from eii_custodian.worldgen.calibration.manifest import ManifestError, PublicAnchor
 from eii_custodian.worldgen.calibration.sandbox import SandboxGrant, require_grant
 from eii_custodian.worldgen.employment.inputs import WorldRefusal
+from eii_custodian.worldgen.family_declarations import (
+    NationalityDrawDeclaration,
+    PublicMeanDeclaration,
+    PublicSizeDeclaration,
+    undeclared_families,
+)
+from eii_custodian.worldgen.fit_inputs import CHECK_MAP
+from eii_custodian.worldgen.handed_evidence import (
+    handed_families,
+    handed_finer,
+    settled,
+)
 from eii_custodian.worldgen.history import FrozenSpecs, freeze_specs, verify_specs
 from eii_custodian.worldgen.sealed import (
     SealedWorldError,
@@ -35,6 +47,7 @@ from eii_custodian.worldgen.sealed import (
     valid_hash,
     write_new_file,
 )
+from eii_custodian.worldgen.wages.check_declarations import PayCheckDeclaration
 
 REFUSALS = frozenset(
     {
@@ -132,6 +145,10 @@ def prepare_fidelity(
     visitor_months: VisitorMonthDeclaration | None = None,
     health_presence: HealthPresenceDeclaration | None = None,
     visitor_municipal_shares: MunicipalShareDeclaration | None = None,
+    pay_checks: tuple[PayCheckDeclaration, ...] | None = None,
+    nationality_draw: NationalityDrawDeclaration | None = None,
+    public_size_declaration: PublicSizeDeclaration | None = None,
+    public_means: tuple[PublicMeanDeclaration, ...] = (),
 ) -> FrozenFidelity:
     specifications = freeze_specs(
         root, run_commit, tuple(sorted(set(names) | set(SPEC_PATHS)))
@@ -146,11 +163,16 @@ def prepare_fidelity(
         visitor_months=visitor_months,
         health_presence=health_presence,
         visitor_municipal_shares=visitor_municipal_shares,
+        pay_checks=pay_checks,
+        nationality_draw=nationality_draw,
+        public_size_declaration=public_size_declaration,
+        public_means=public_means,
     )
     return FrozenFidelity(specifications, plan, _declaration_hash(plan))
 
 
-def _verify_fidelity(root: Path, frozen: FrozenFidelity) -> None:
+def verify_fidelity(root: Path, frozen: FrozenFidelity) -> None:
+    """The specifications and the plan are still the ones that were frozen."""
     verify_specs(root, frozen.specifications)
     if not set(SPEC_PATHS) <= {f.name for f in frozen.specifications.files}:
         raise SealedWorldError("SPEC_CHANGED")
@@ -158,31 +180,53 @@ def _verify_fidelity(root: Path, frozen: FrozenFidelity) -> None:
         raise SealedWorldError("SPEC_CHANGED")
 
 
-def _read_candidates(candidates: Callable[[], fit.FitInputs]) -> fit.FitInputs:
-    """A producer exception can contain a cell or path, even in its context."""
+def _true_matches(inputs: fit.FitInputs) -> bool:
+    """Each pair stands under the check that its own figure belongs to."""
+    return all(
+        CHECK_MAP.get((public.consumer, public.measure)) == check_id
+        for public, _private, check_id, _policy in inputs.matches
+    )
+
+
+def _read_candidates(
+    candidates: Callable[[frozenset[str]], fit.FitInputs],
+    undeclared: frozenset[str],
+) -> fit.FitInputs:
+    """Tell the producer what it may not read; hold it to that when it returns.
+
+    A producer exception can contain a cell or path, even in its context.
+    """
+    code = "FIT_INPUT"
     try:
-        return candidates()
+        inputs = settled(candidates(undeclared), fit.FitInputs)
+        if handed_finer(inputs):
+            code = "FIT_UNSUPPORTED_NATIONALITY_SUBDIVISION"
+        elif not undeclared & handed_families(inputs) and _true_matches(inputs):
+            return inputs
+        else:
+            code = "FIT_SPEC_MISSING"
     except Exception:
         pass
-    raise fit.CalibrationFitError("FIT_INPUT")
+    raise fit.CalibrationFitError(code)
 
 
 def evaluate_fidelity(
     root: Path,
     frozen: FrozenFidelity,
-    candidates: Callable[[], fit.FitInputs],
+    candidates: Callable[[frozenset[str]], fit.FitInputs],
     destination: Path,
     *,
     grant: SandboxGrant | None,
     needed_mounts: frozenset[str],
     needed_role: str,
 ) -> fit.FitSummary:
-    _verify_fidelity(root, frozen)
+    verify_fidelity(root, frozen)
     require_grant(grant, needed_mounts=needed_mounts, needed_role=needed_role)
     # No callback or candidate numerator is touched until both specifications
     # and the caller's grant have been checked. A grant alone is not a launcher.
-    inputs = _read_candidates(candidates)
-    _verify_fidelity(root, frozen)
+    # The producer is told which families have no written declaration.
+    inputs = _read_candidates(candidates, undeclared_families(frozen.plan))
+    verify_fidelity(root, frozen)
     summary = fit.evaluate_fit(
         frozen.plan,
         inputs,
@@ -419,6 +463,7 @@ def fidelity_document(summary: object, h4: ScoreRow | None = None) -> dict[str, 
                     key: getattr(row.source, key)
                     for key in (
                         "source_id",
+                        "file_key",
                         "publisher",
                         "dataset",
                         "url",

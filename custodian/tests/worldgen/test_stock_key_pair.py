@@ -7,7 +7,7 @@ from typing import Any
 
 import pytest
 from custodian.tests.stock_register_keys import stock_register_keys
-from custodian.tests.test_worldgen_stock import stock_inputs
+from custodian.tests.test_worldgen_stock import stock_inputs, stock_record
 from custodian.tests.test_worldgen_stock_survivors_seam import (
     folder_keys,
     rewrite_table,
@@ -88,7 +88,9 @@ def test_read_back_rejects_changed_key_after_hashes_are_made_again(
 ) -> None:
     folder = tmp_path / "out"
     args = stock_inputs(tmp_path)
-    build_december_stock(*args, seed="SYN-seed", destination=folder)
+    build_december_stock(
+        *args, seed="SYN-seed", destination=folder, input_record=stock_record(args[1])
+    )
     register_keys = stock_register_keys(args[0], "SYN-seed")
     assert len(set(register_keys.values())) > 1
     rows = list(csv.reader((folder / "december_stock.csv").read_text().splitlines()))
@@ -104,7 +106,7 @@ def test_read_back_rejects_changed_key_after_hashes_are_made_again(
     rows = [header, *sorted(rows[1:])]
     rewrite_table(folder, "december_stock.csv", rows)
     with pytest.raises(WorldRefusal) as caught:
-        read_december_stock(folder, register_keys)
+        read_december_stock(folder, register_keys, input_record=stock_record(args[1]))
     assert str(caught.value) == "registration_other_company"
     assert other not in str(caught.value)
 
@@ -121,7 +123,9 @@ def test_t8_register_map_ignores_stock_bytes_and_excludes_header(
 ) -> None:
     args = stock_inputs(tmp_path)
     folder = tmp_path / "out"
-    build_december_stock(*args, seed="SYN", destination=folder)
+    build_december_stock(
+        *args, seed="SYN", destination=folder, input_record=stock_record(args[1])
+    )
     expected = stock_register_keys(args[0], "SYN")
     assert len(expected) == len(args[0].rows)
     assert "establishment_id" not in expected

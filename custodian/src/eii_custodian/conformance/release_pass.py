@@ -102,6 +102,7 @@ def structural_rules(
     registration_in_release(tables, dependencies, tally)
     activity_nodes(tables, tally)
     placements(tables, tally)
+    flow_units(tables, tally)
     breakdown_form(tables, tally)
     lineage_form(tables, tally)
     lineage_coverage(manifest, tables, tally)
@@ -294,6 +295,93 @@ def placements(tables: dict[str, tuple[Row, ...]], tally: Tally) -> None:
             or home.get("partition_id") != "ha_home"
         ):
             tally.once("DAT-127", "HOME_UNIT")
+
+
+def flow_units(tables: dict[str, tuple[Row, ...]], tally: Tally) -> None:
+    """DAT-72/73: both flow endpoints are published municipality/r7 intersections."""
+    units = {row.get("unit_id", ""): row for row in tables.get("release_unit", ())}
+    grid = {row.get("cell", ""): row for row in tables.get("grid_cell", ())}
+    members: dict[str, set[str]] = {}
+    for row in tables.get("unit_member", ()):
+        members.setdefault(row.get("unit_id", ""), set()).add(row.get("cell", ""))
+    cell_units: dict[str, set[str]] = {}
+    root_units: dict[tuple[str, str], set[str]] = {}
+    root_cells: dict[tuple[str, str], set[str]] = {}
+    for cell, row in grid.items():
+        root = (row.get("municipality_code", ""), row.get("parent_r7", ""))
+        root_cells.setdefault(root, set()).add(cell)
+    for unit_id, unit in units.items():
+        if unit.get("partition_id") != "fl_r7":
+            continue
+        cells = members.get(unit_id, set())
+        for cell in cells:
+            cell_units.setdefault(cell, set()).add(unit_id)
+        roots = {
+            (grid[cell].get("municipality_code", ""), grid[cell].get("parent_r7", ""))
+            for cell in cells
+            if cell in grid
+        }
+        if len(roots) == 1:
+            root = next(iter(roots))
+            if root[0] == unit.get("municipality_code"):
+                root_units.setdefault(root, set()).add(unit_id)
+    if any(len(owners) > 1 for owners in cell_units.values()):
+        tally.once("DAT-73", "FLOW_MEMBER_SHARED")
+    elif any(len(owners) > 1 for owners in root_units.values()):
+        tally.once("DAT-73", "FLOW_INTERSECTION_DUPLICATE")
+    endpoints = {
+        row.get(field, "")
+        for name in ("flow_hourly", "flow_split")
+        for row in tables.get(name, ())
+        for field in ("origin_unit_id", "destination_unit_id")
+    }
+    for unit_id in sorted(endpoints):
+        endpoint = units.get(unit_id)
+        if endpoint is None:
+            # The existing reference checks name absent units for both tables.
+            continue
+        if endpoint.get("partition_id") != "fl_r7":
+            tally.once("DAT-73", "FLOW_PARTITION")
+            continue
+        if endpoint.get("status") != "published":
+            tally.once("DAT-72", "UNIT_WITHHELD")
+            continue
+        if endpoint.get("resolution") != "7":
+            tally.once("DAT-73", "FLOW_RESOLUTION")
+            continue
+        if not endpoint.get("municipality_code"):
+            tally.once("DAT-73", "FLOW_MUNICIPALITY")
+            continue
+        cells = members.get(unit_id, set())
+        member_root = _flow_member_root(endpoint, cells, grid, tally)
+        # A duplicate intersection already has its own refusal above.
+        if (
+            member_root is not None
+            and len(root_units.get(member_root, ())) == 1
+            and cells != root_cells.get(member_root, set())
+        ):
+            tally.once("DAT-73", "FLOW_INTERSECTION_INCOMPLETE")
+
+
+def _flow_member_root(
+    unit: Row, cells: set[str], grid: dict[str, Row], tally: Tally
+) -> tuple[str, str] | None:
+    """A flow unit has members in the grid, all inside its municipality and parent."""
+    if not cells:
+        tally.once("DAT-73", "FLOW_MEMBERS_EMPTY")
+        return None
+    if any(cell not in grid for cell in cells):
+        tally.once("DAT-73", "FLOW_MEMBER_ABSENT")
+        return None
+    municipality = unit["municipality_code"]
+    if any(grid[cell].get("municipality_code") != municipality for cell in cells):
+        tally.once("DAT-73", "FLOW_MEMBER_MUNICIPALITY")
+        return None
+    parents = {grid[cell].get("parent_r7", "") for cell in cells}
+    if len(parents) != 1 or "" in parents:
+        tally.once("DAT-73", "FLOW_MEMBER_PARENT")
+        return None
+    return municipality, next(iter(parents))
 
 
 def breakdown_form(tables: dict[str, tuple[Row, ...]], tally: Tally) -> None:

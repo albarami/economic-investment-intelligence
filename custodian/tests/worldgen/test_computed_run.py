@@ -32,12 +32,16 @@ def pair(key="invented_first", *, source=None, dataset="Invented dataset", body=
         publisher="Invented publisher",
     )
     public = replace(
-        anchor(entry.source_id), dataset=dataset, payload=body, sha256=sha256(body)
+        anchor(entry.source_id, entry.key),
+        dataset=dataset,
+        payload=body,
+        sha256=sha256(body),
     )
     fields = {
         name: getattr(public, name)
         for name in (
             "source_id",
+            "file_key",
             "publisher",
             "dataset",
             "url",
@@ -49,7 +53,7 @@ def pair(key="invented_first", *, source=None, dataset="Invented dataset", body=
     return entry, replace(public, receipt=canonical(fields))
 
 
-def checked(declared=None, *, years=()):
+def checked(declared=None, *, years=(), anchors=None):
     declared = row() if declared is None else declared
     entry = {
         **ENTRY,
@@ -63,7 +67,7 @@ def checked(declared=None, *, years=()):
         entry["complete_years"] = list(years)
     return validate_manifest(
         yaml.safe_dump({declared.key: entry}).encode(),
-        tuple(anchor(key) for key in declared.source_keys),
+        tuple(map(anchor, declared.source_keys)) if anchors is None else anchors,
         (declared,),
     )
 
@@ -171,6 +175,7 @@ def test_entry_anchor_binding(field):
         name: getattr(public, name)
         for name in (
             "source_id",
+            "file_key",
             "publisher",
             "dataset",
             "url",
@@ -204,10 +209,13 @@ def test_foreign_dataset_of_same_source():
 
 
 def test_multiple_datasets_of_one_source_are_distinct():
-    declared = replace(row(), function=lambda *a: 1)
+    keys = ("shared/first", "shared/second")
+    declared = replace(
+        row(), function=lambda *a: 1, source_keys=("shared",), file_keys=keys
+    )
     files = (
-        pair(source="shared"),
-        pair("invented_second", source="shared", dataset="Invented second dataset"),
+        pair(keys[0], source="shared"),
+        pair(keys[1], source="shared", dataset="Invented second dataset"),
     )
     assert run_computed(checked(declared), files, {}, (declared,))[0].value == 1
     swapped = ((files[0][0], files[1][1]), (files[1][0], files[0][1]))

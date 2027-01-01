@@ -283,7 +283,6 @@ def test_t2_an_entry_taken_out_is_named(prefix: str) -> None:
         "name.min_edit_distance",
         "event.match_day.attendance",
         "wage.heap_below",
-        "mob.range_multiple",
     ],
 )
 def test_t3_a_listed_key_that_gains_an_entry_refuses(key: str) -> None:
@@ -303,9 +302,9 @@ def test_t3_a_listed_key_that_leaves_the_table_refuses(key: str) -> None:
 
 
 def test_t3_a_key_copied_from_the_list_of_another_test_refuses() -> None:
-    for key in ("wage.heap_below", "mob.range_multiple"):
-        with refusal(f"copied from another list: ['{key}']"):
-            check(waiting={**WAITING, key: Where(NOT_BUILT, "S4-T07", "invented")})
+    key = "wage.heap_below"
+    with refusal(f"copied from another list: ['{key}']"):
+        check(waiting={**WAITING, key: Where(NOT_BUILT, "S4-T07", "invented")})
 
 
 def test_t6_a_reason_for_a_member_that_its_family_does_not_name_refuses() -> None:

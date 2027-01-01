@@ -12,6 +12,8 @@ from pathlib import Path
 
 import pytest
 from custodian.tests.worldgen.further_support import handed_further
+from hypothesis import HealthCheck, given, settings
+from hypothesis import strategies as st
 
 from eii_custodian.publicdata.fetch.registry import Entry
 from eii_custodian.publicdata.fetch.snapshots import publish_snapshot
@@ -1437,3 +1439,248 @@ def test_zero_census_count_keeps_source_anchor(tmp_path: Path) -> None:
     assert chosen[0].origin == "public"
     assert chosen[0].chain == offer.chain
     assert not any(gap.table == "est_census" for gap in result.gaps)
+
+
+def _size_rows() -> tuple[dict[str, object], ...]:
+    """Distinct invented activities with the source's existing size-row shape."""
+    return tuple(
+        {
+            "year": "2018",
+            "activity_code": activity,
+            "main_economic_activity": activity,
+            "lnsht_lqtsdy_lry_ysy": activity,
+            "size_of_establishment": "s01_09",
+            "hjm_lmnsh": "s01_09",
+            "number_of_employees": 3,
+            "number_of_establishments": 4,
+        }
+        for activity in ("act_first", "act_middle", "act_last")
+    )
+
+
+@pytest.mark.parametrize("bad_index", (0, 1, 2))
+@pytest.mark.parametrize("bad_count", (-1, None, True, "bad"))
+def test_bad_size_count_withholds_the_whole_source(
+    tmp_path: Path, bad_index: int, bad_count: object
+) -> None:
+    rows = list(_size_rows())
+    rows[bad_index] = dict(rows[bad_index], number_of_establishments=bad_count)
+    offer = _offer(
+        "sec_hr_size",
+        "establishments",
+        tuple(rows),
+        population="invented_sites",
+        release=("pub_sector_accounts",),
+        cache=tmp_path / "pub",
+    )
+    result = _select(
+        _further(tmp_path),
+        (offer,),
+        _request("establishments", "invented_sites"),
+        size_relation=SizeRelation(True, {"s01_09": "s01_09"}),
+    )
+    assert result.anchors == ()
+    assert [(gap.table, gap.reason) for gap in result.gaps] == [
+        *((name, "unsupported_coverage") for name in UNSUPPORTED),
+        ("sec_hr_size", "unreadable_public"),
+        ("private_size_classes", "unsupported_coverage"),
+    ]
+
+
+@pytest.mark.parametrize("bad_source", ("wage_occ", "wage_act"))
+@pytest.mark.parametrize("bad_index", (0, 1, 2))
+@pytest.mark.parametrize("workers", (0, 2))
+def test_negative_wage_withholds_source_and_private_mean(
+    tmp_path: Path, bad_source: str, bad_index: int, workers: int
+) -> None:
+    given = {"wage_occ": _wage_rows(), "wage_act": _activity_wage_rows()}
+    rows = [
+        *given[bad_source],
+        dict(given[bad_source][0], gender="synth_c", lnw="synth_c"),
+    ]
+    rows[bad_index] = dict(
+        rows[bad_index], paid_employment_workers=workers, monthly_average_wage_qr=-1
+    )
+    given[bad_source] = tuple(rows)
+    offers = tuple(
+        _offer(
+            source,
+            "monthly_average_wage",
+            given[source],
+            population="invented_paid",
+            cache=tmp_path / "pub",
+        )
+        for source in ("wage_occ", "wage_act")
+    )
+    caught = None
+    result = None
+    try:
+        result = _select(
+            _further(
+                tmp_path, pay_rows=_PAY_MEANS, period="2018", population="invented_paid"
+            ),
+            offers,
+            _request("monthly_average_wage", "invented_paid"),
+            resolution=_approved(tmp_path),
+            pay_map=_PAY_MAP,
+        )
+    except ValueError as exc:
+        caught = exc
+    assert caught is None, (
+        "bad public wage must become unreadable_public, not an exception"
+    )
+    assert result is not None
+    assert not any(item.source_id == bad_source for item in result.anchors)
+    healthy = "wage_act" if bad_source == "wage_occ" else "wage_occ"
+    assert [(item[0], item[1]) for item in _means(result)] == [("public", healthy)]
+    assert [
+        (gap.table, gap.reason) for gap in result.gaps if gap.table == bad_source
+    ] == [(bad_source, "unreadable_public")]
+    assert ("salary_spread", "unsupported_coverage") in {
+        (gap.table, gap.reason) for gap in result.gaps
+    }
+
+
+@pytest.mark.parametrize("zero", (0, Decimal("-0")))
+def test_zero_size_count_is_kept_in_source_order(tmp_path: Path, zero: object) -> None:
+    rows = tuple(dict(row, number_of_establishments=zero) for row in _size_rows())
+    # The existing helper encodes positive Decimals only; supply the signed JSON zero.
+    body = _canonical(rows).replace(b'"DECIMAL:-0"', b"-0.0")
+    offer = _offer(
+        "sec_hr_size",
+        "establishments",
+        rows,
+        population="invented_sites",
+        release=("pub_sector_accounts",),
+        cache=tmp_path / "pub",
+        body=body,
+    )
+    # Admit the Decimal form for this number while keeping every source field typed.
+    from dataclasses import replace
+
+    assert offer.entry is not None
+    offer = replace(
+        offer,
+        entry=replace(
+            offer.entry,
+            columns=tuple(
+                (name, "number" if name == "number_of_establishments" else kind)
+                for name, kind in offer.entry.columns
+            ),
+        ),
+    )
+    result = _select(
+        _further(tmp_path),
+        (offer,),
+        _request("establishments", "invented_sites"),
+        size_relation=SizeRelation(True, {"s01_09": "s01_09"}),
+    )
+    assert [(item.activity, item.value) for item in result.anchors] == [
+        ("act_first", Decimal(0)),
+        ("act_middle", Decimal(0)),
+        ("act_last", Decimal(0)),
+    ]
+    assert [(gap.table, gap.reason) for gap in result.gaps] == [
+        *((name, "unsupported_coverage") for name in UNSUPPORTED),
+        ("private_size_classes", "unsupported_coverage"),
+    ]
+
+
+@pytest.mark.parametrize("zero", (0, Decimal("-0")))
+@pytest.mark.parametrize("workers", (0, 2))
+def test_zero_wage_and_workers_keep_base_outcome(
+    tmp_path: Path, zero: object, workers: int
+) -> None:
+    rows = tuple(
+        dict(row, monthly_average_wage_qr=zero, paid_employment_workers=workers)
+        for row in _wage_rows()
+    )
+    offer = _offer(
+        "wage_occ",
+        "monthly_average_wage",
+        rows,
+        population="invented_paid",
+        cache=tmp_path / "pub",
+        body=_canonical(rows).replace(b'"DECIMAL:-0"', b"-0.0"),
+    )
+    caught = None
+    result = None
+    try:
+        result = _select(
+            _further(tmp_path),
+            (offer,),
+            _request("monthly_average_wage", "invented_paid"),
+            resolution=_approved(tmp_path),
+        )
+    except ValueError as exc:
+        caught = exc
+    assert caught is None, "zero must keep its base outcome without an exception"
+    assert result is not None
+    assert [item.value for item in result.anchors if item.source_id == "wage_occ"] == (
+        [] if workers == 0 else [Decimal(0)]
+    )
+    assert [
+        (gap.table, gap.reason) for gap in result.gaps if gap.table == "wage_occ"
+    ] == ([("wage_occ", "zero_workers")] if workers == 0 else [])
+
+
+@pytest.mark.parametrize("source", ("sec_hr_size", "wage_occ", "wage_act"))
+def test_negative_number_in_another_year_is_not_read(
+    tmp_path: Path, source: str
+) -> None:
+    size = source == "sec_hr_size"
+    rows = (
+        _size_rows()
+        if size
+        else (_wage_rows() if source == "wage_occ" else _activity_wage_rows())
+    )
+    field = "number_of_establishments" if size else "monthly_average_wage_qr"
+    other_year = dict(rows[0], year="2017", **{field: -1})
+    measure = "establishments" if size else "monthly_average_wage"
+    population = "invented_sites" if size else "invented_paid"
+    further = _further(tmp_path)
+    options = (
+        {"size_relation": SizeRelation(True, {"s01_09": "s01_09"})}
+        if size
+        else {"resolution": _approved(tmp_path)}
+    )
+
+    def select(given):
+        return _select(
+            further,
+            (
+                _offer(
+                    source,
+                    measure,
+                    given,
+                    population=population,
+                    cache=tmp_path / "pub",
+                    release=("pub_sector_accounts",) if size else (),
+                ),
+            ),
+            _request(measure, population),
+            **options,
+        )
+
+    before = select(rows)
+    after = select((other_year, *rows))
+    assert [(item.activity, item.value) for item in after.anchors] == [
+        (item.activity, item.value) for item in before.anchors
+    ]
+    assert [(gap.table, gap.reason) for gap in after.gaps] == [
+        (gap.table, gap.reason) for gap in before.gaps
+    ]
+
+
+@settings(
+    max_examples=16,
+    derandomize=True,
+    database=None,
+    deadline=None,
+    suppress_health_check=[HealthCheck.function_scoped_fixture],
+)
+@given(bad_index=st.integers(0, 2), bad_count=st.integers(max_value=-1))
+def test_generated_negative_size_counts_withhold_whole_source(
+    tmp_path: Path, bad_index: int, bad_count: int
+) -> None:
+    test_bad_size_count_withholds_the_whole_source(tmp_path, bad_index, bad_count)

@@ -170,11 +170,18 @@ def _activities(
     mapping = _map_rows(dependencies.activity_map, "activity", tally)
     tally.at(Step.REGISTER_ACTIVITY_ROWS, TABLE_ORDINALS["establishment_activity"])
     primary: dict[tuple[str, str], int] = {}
+    groups: dict[tuple[str, str], tuple[int, bool]] = {}
     for index, row in enumerate(activities):
-        if _activity_absent(row):
-            tally.hit("DAT-21", "ACTIVITY_BOTH_NULL", "establishment_activity", index)
+        reason = activity_row_reason(row)
+        if reason:
+            tally.hit("DAT-21", reason, "establishment_activity", index)
+        key = (row.get("establishment_id", ""), row.get("as_of_date", ""))
+        total, unpublished = groups.get(key, (0, False))
+        groups[key] = (
+            total + 1,
+            unpublished or row.get("activity_basis") == "not_published",
+        )
         if row.get("is_primary") == "true":
-            key = (row.get("establishment_id", ""), row.get("as_of_date", ""))
             primary[key] = primary.get(key, 0) + 1
         _activity_map(tally, row, mapping, dependencies, index)
     tally.at(Step.REGISTER_ACTIVITY_ESTABLISHMENTS, TABLE_ORDINALS["establishment"])
@@ -195,10 +202,36 @@ def _activities(
     for key in seen:
         if key not in expected:
             tally.once("DAT-23", "ACTIVITY_WITHOUT_ESTABLISHMENT")
+    tally.at(Step.REGISTER_ACTIVITY_ALONE, TABLE_ORDINALS["establishment_activity"])
+    for total, unpublished in groups.values():
+        if activity_not_alone(total, unpublished):
+            tally.once("DAT-23", "NOT_PUBLISHED_NOT_ALONE")
+    activity_marks(tally, {bool(row.get("activity_basis")) for row in activities})
 
 
-def _activity_absent(row: Row) -> bool:
-    return row.get("activity_code", "") == "" and row.get("activity_text", "") == ""
+def activity_row_reason(row: Mapping[str, str]) -> str | None:
+    """Decision 0245's row rule, shared by both checks and the set-aside step."""
+    basis = row.get("activity_basis", "")
+    present = bool(row.get("activity_code", "") or row.get("activity_text", ""))
+    if (not basis or basis == "register") and not present:
+        return "ACTIVITY_BOTH_NULL"  # A row without the mark keeps the older rule.
+    if basis == "not_published" and present:
+        return "ACTIVITY_BASIS_CONFLICT"
+    return None  # Foreign words belong to the schema's closed enum.
+
+
+def activity_marks(tally: Tally, marked: set[bool]) -> None:
+    """A feed marks all of its activity rows, or none as before the mark."""
+    if len(marked) > 1:
+        tally.at(
+            Step.REGISTER_ACTIVITY_ALONE, TABLE_ORDINALS["establishment_activity"], 1
+        )
+        tally.once("DAT-21", "ACTIVITY_BASIS_MISSING")
+
+
+def activity_not_alone(total: int, unpublished: bool) -> bool:
+    """A not-published activity is the company's only row at that date."""
+    return unpublished and total != 1
 
 
 def _activity_map(

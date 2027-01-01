@@ -322,10 +322,28 @@ def test_literal_sources_equal_the_hand_written_registry_keys():
     assert {key for keys in literal.values() for key in keys} <= registered
 
 
+# Decision 0334 wrote these five after the two digests below were taken.
+WRITTEN_LATER = (
+    "mob.guests_per_occupied_room",
+    "mob.hourly_shape_min_venues",
+    "mob.movement_age_bands",
+    "mob.range_multiple",
+    "mob.rooms_per_hotel_facility",
+)
+
+
 def test_parsed_manifest_without_source_keys_is_unchanged_from_base():
     document = yaml.safe_load(MANIFEST.read_bytes())
+    for key in WRITTEN_LATER:
+        assert document.pop(key)["status"] == "ASSUMED"
     for entry in document.values():
         entry.pop("source_keys", None)
+    # Decision 0332 wrote the years of one entry later.
+    assert document["mob.visitor_month_shape"].pop("complete_years")
+    # One figure of this text was corrected later; nothing else may differ.
+    hours = document["mob.weekly_hours_by_activity"]
+    assert hours["rule"].count("accommodation and food 47.89,") == 1
+    hours["rule"] = hours["rule"].replace("and food 47.89,", "and food 50,")
     body = json.dumps(
         document, sort_keys=True, separators=(",", ":"), ensure_ascii=True
     ).encode()
@@ -358,7 +376,17 @@ def test_sweep_runs_equal_the_base():
         key: entry for key, entry in document.items() if entry["status"] == "ASSUMED"
     }
     runs, pinned = sweep_runs(validate_manifest(yaml.safe_dump(assumed).encode(), ()))
-    rows = [(r.key, r.place, r.value, r.is_default) for r in runs]
+    every = [(r.key, r.place, r.value, r.is_default) for r in runs]
+    later = [row for row in every if row[0] in WRITTEN_LATER]
+    assert [(key, value) for key, _, value, default in later if default] == [
+        ("mob.guests_per_occupied_room", "1.4"),
+        ("mob.hourly_shape_min_venues", "3"),
+        ("mob.movement_age_bands", "six_bands_from_15"),
+        ("mob.range_multiple", "2"),
+        ("mob.rooms_per_hotel_facility", "203"),
+    ]
+    assert len(later) == 13
+    rows = [row for row in every if row[0] not in WRITTEN_LATER]
     assert len(rows) == 204
     assert (
         hashlib.sha256(json.dumps(rows, separators=(",", ":")).encode()).hexdigest()

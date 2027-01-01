@@ -104,6 +104,7 @@ _UniqueLoader.add_constructor("tag:yaml.org,2002:float", _decimal)
 @dataclass(frozen=True, repr=False)
 class PublicAnchor:
     source_id: str
+    file_key: str
     publisher: str
     dataset: str
     url: str
@@ -118,6 +119,7 @@ class PublicAnchor:
             key: getattr(self, key)
             for key in (
                 "source_id",
+                "file_key",
                 "publisher",
                 "dataset",
                 "url",
@@ -129,6 +131,8 @@ class PublicAnchor:
         try:
             if not (
                 any(type(v) is not str or not v.strip() for v in fields.values())
+                # A registry key is its source_id, or begins with it and a slash.
+                or self.file_key.split("/")[0] != self.source_id
                 or not self.url.startswith("https://")
                 or not valid_hash(self.sha256)
                 or type(self.payload) is not bytes
@@ -404,10 +408,13 @@ def validate_manifest(
         if type(document) is not dict or not document or type(sources) is not tuple:
             raise ManifestError("MANIFEST_SHAPE")
         anchors: dict[str, PublicAnchor] = {}
+        # One source may have several files; the same file twice refuses.
+        read: set[str] = set()
         for source in sources:
-            if type(source) is not PublicAnchor or source.source_id in anchors:
+            if type(source) is not PublicAnchor or source.file_key in read:
                 raise ManifestError("MANIFEST_SOURCE_CHAIN")
             source.verify()
+            read.add(source.file_key)
             anchors[source.source_id] = source
         assumed = {
             key
@@ -523,6 +530,7 @@ def anchor_from_cache(
         datetime.strptime(retrieved, "%Y-%m-%dT%H:%M:%SZ")
         fields = dict(
             source_id=selected.source_id,
+            file_key=selected.key,
             publisher=selected.publisher,
             dataset=selected.title_en,
             url=sidecar["fetch_url"],

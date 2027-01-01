@@ -16,6 +16,7 @@ from pathlib import Path
 from tempfile import TemporaryDirectory
 
 import pytest
+from custodian.tests.test_worldgen_stock import stock_record
 from hypothesis import given, settings
 from hypothesis import strategies as st
 
@@ -105,7 +106,7 @@ def _case(root: Path, *, seed=SEED, issue="2025-01-19", size=1) -> MonthInputs:
             WorkforceCell("2", "B", "s01_09", 1, Decimal(14), 2),
             WorkforceCell("3", "C", band, size, Decimal(21), 3),
         ),
-        {"companies.csv": "c" * 64, "workforce.csv": "d" * 64},
+        {"companies.csv": "1" * 64, "workforce.csv": "2" * 64},
         DeclaredFormat(1, 1, Decimal(7), "e" * 64),
         ("A", "B", "C"),
     )
@@ -133,6 +134,7 @@ def _case(root: Path, *, seed=SEED, issue="2025-01-19", size=1) -> MonthInputs:
         lineage,
         seed=seed,
         destination=root / "stock",
+        input_record=stock_record(table),
     )
     return MonthInputs(
         registers=registers,
@@ -775,6 +777,9 @@ def test_t7_prepared_gender(tmp_path, monkeypatch, drawn, full_window):
         seed=SEED,
         destination=tmp_path / "stock",
         **({"gender": state, "gender_declaration": declaration} if drawn else {}),
+        input_record=stock_record(
+            args[1], {"gender_mix": state.table.sha256} if drawn else None
+        ),
     )
     case = MonthInputs(
         registers=args[0],

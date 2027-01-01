@@ -185,6 +185,68 @@ def test_t4_no_accelerator_imports():
             assert not forbidden, (path.relative_to(ROOT), forbidden)
 
 
+def _accelerator_texts(source: str) -> list[int]:
+    """Lines whose text names an accelerator: a probe by name needs no import."""
+    tree = ast.parse(source)
+    spoken = {
+        id(node.value)
+        for node in ast.walk(tree)
+        if isinstance(node, ast.Expr) and isinstance(node.value, ast.Constant)
+    }
+    lines = []
+    for node in ast.walk(tree):
+        if not isinstance(node, ast.Constant) or id(node) in spoken:
+            continue
+        text = node.value.decode("latin-1") if type(node.value) is bytes else node.value
+        if isinstance(text, str) and any(
+            word in ACCELERATORS or word.startswith(("cuda", "nvidia"))
+            for part in re.findall(r"[a-z0-9]+", text.lower())
+            for word in (part, part.removeprefix("lib"))
+        ):
+            lines.append(node.lineno)
+    return lines
+
+
+def test_no_program_asks_for_an_accelerator_by_name():
+    for source in (ROOT / "custodian/src", ROOT / "core/src"):
+        paths = sorted(source.rglob("*.py"))
+        assert paths
+        for path in paths:
+            found = _accelerator_texts(path.read_text(encoding="utf-8"))
+            assert not found, (path.relative_to(ROOT), found)
+
+
+@pytest.mark.parametrize(
+    "line",
+    [
+        'util.find_spec("torch")',
+        'import_module("cupy.cuda")',
+        'os.environ["CUDA_VISIBLE_DEVICES"]',
+        'Path("/dev/nvidia0").exists()',
+        'ctypes.CDLL(f"libcuda.so.{version}")',
+        'shutil.which(b"nvidia-smi")',
+    ],
+)
+def test_a_probe_by_name_is_seen(line):
+    assert _accelerator_texts(line) == [1]
+
+
+@pytest.mark.parametrize(
+    "shape", ["{}", "{}.device", "lib{}.so", "/usr/lib/LIB{}.so.1"]
+)
+def test_every_listed_name_is_seen_in_its_usual_spellings(shape):
+    missed = [
+        name
+        for name in ACCELERATORS
+        if _accelerator_texts(repr(shape.format(name)) + ".strip()") != [1]
+    ]
+    assert not missed
+
+
+def test_a_docstring_and_a_like_word_are_no_probe():
+    assert _accelerator_texts('"""No torch, no cuda."""\na = "relations"') == []
+
+
 def test_t5_same_check_and_linkage(build):
     for case, condition, run in _runs(build):
         contract = case.partition("-")[0] + ".v1"

@@ -9,6 +9,7 @@ from pathlib import Path
 
 from builders import write_release
 from release_builders import POINT
+from test_release_flow_units import _tables as flow_tables
 
 from eii_custodian.conformance.marker import CONTRACT_MARKERS, MARKER_KEYS
 from eii_custodian.conformance.models import ReleaseDependencies
@@ -131,8 +132,11 @@ def _protected_tables() -> dict[str, list[dict[str, str]]]:
         )
         for segment in ("resident", "worker", "visitor")
     ]
+    flow = flow_tables()
     return {
+        **flow,
         "release_unit": [
+            *flow["release_unit"],
             _cell("unit-alpha"),
             _cell("unit-beta"),
             _cell(
@@ -254,8 +258,8 @@ def _protected_tables() -> dict[str, list[dict[str, str]]]:
         "flow_hourly": [
             _row(
                 "flow_hourly",
-                origin_unit_id="unit-alpha",
-                destination_unit_id="unit-beta",
+                origin_unit_id="unit-origin",
+                destination_unit_id="unit-destination",
                 hour="8",
                 estimate="1",
             ),
@@ -285,8 +289,8 @@ def _protected_tables() -> dict[str, list[dict[str, str]]]:
         "flow_split": [
             _row(
                 "flow_split",
-                origin_unit_id="unit-alpha",
-                destination_unit_id="unit-beta",
+                origin_unit_id="unit-origin",
+                destination_unit_id="unit-destination",
                 hour="8",
                 split_kind="age_band",
                 split_value="15-24",
@@ -296,8 +300,8 @@ def _protected_tables() -> dict[str, list[dict[str, str]]]:
             ),
             _row(
                 "flow_split",
-                origin_unit_id="unit-alpha",
-                destination_unit_id="unit-beta",
+                origin_unit_id="unit-origin",
+                destination_unit_id="unit-destination",
                 hour="9",
                 split_kind="age_band",
                 split_value="25-34",

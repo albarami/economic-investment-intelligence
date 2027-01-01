@@ -307,6 +307,7 @@ def test_international_visitors_on_a_company_fail(tmp_path: Path) -> None:
                     "establishment_id": ESTABLISHMENT,
                     "activity_text": "stand in",
                     "is_primary": "true",
+                    "activity_basis": "register",
                 }
             ],
         },
@@ -514,6 +515,7 @@ def test_a_group_without_linkage_input_fails(tmp_path: Path) -> None:
                     "establishment_id": ESTABLISHMENT,
                     "activity_text": "stand in",
                     "is_primary": "true",
+                    "activity_basis": "register",
                 }
             ],
         },

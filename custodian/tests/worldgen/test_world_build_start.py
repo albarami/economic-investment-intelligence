@@ -510,7 +510,7 @@ def test_missing_additional_source_uses_a_closed_code(tmp_path):
             (starts._index(extra), starts._receipt(extra), starts._body(extra)),
         ),
     )
-    with pytest.raises(build.WorldBuildError, match=r"^WORLD_CACHE_SOURCE_MISSING$"):
+    with pytest.raises(WorldRefusal, match=r"^start_source$"):
         build.prepare_world(inputs)
 
 
@@ -519,10 +519,12 @@ def test_no_field_says_that_a_handed_over_source_is_off():
     assert {field.name for field in fields(build.StartInputs)} == {
         "decisions",
         "activity_map",
+        "activity_sections",
         "isic",
         "words",
         "sources",
         "required_sources",
+        "handed_sources",
     }
 
 
@@ -596,6 +598,7 @@ def test_t6_record_uses_admitted_bytes(tmp_path):
         *inputs.decision_files,
         inputs.start.words,
         inputs.start.activity_map,
+        inputs.start.activity_sections,
         *(path for paths in inputs.source_files for path in paths),
     ):
         assert digest(path.read_bytes()) in public.values()
@@ -690,6 +693,27 @@ def test_t6_start_files(tmp_path, index):
     old = path.read_bytes()
     path.write_bytes(old + b" " if index != 4 else old.replace(b"Nation", b"Natiom"))
     assert record(inputs)["build_identity_sha256"] != original["build_identity_sha256"]
+
+
+def test_reviewed_table_is_bound_beside_map_and_one_byte_changes_record(tmp_path):
+    inputs = request(tmp_path)
+    table = tmp_path / "sections.csv"
+    original = record(inputs)
+    public = dict(original["public_files"])
+    name = "/public/start/activity_sections"
+    assert name in public
+    assert public[name] == digest(table.read_bytes())
+    names = [key for key, _value in build._start_files(inputs)]
+    assert names[:4] == [
+        "start/activity_map",
+        "start/activity_sections",
+        "start/words",
+        "start/isic",
+    ]
+    table.write_bytes(table.read_bytes().replace(b"Invented", b"invented", 1))
+    changed = record(inputs)
+    assert dict(changed["public_files"])[name] == digest(table.read_bytes())
+    assert changed["build_identity_sha256"] != original["build_identity_sha256"]
 
 
 @pytest.mark.parametrize("part", ["decision", "index", "receipt", "body"])

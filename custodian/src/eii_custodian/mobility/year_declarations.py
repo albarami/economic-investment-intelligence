@@ -262,7 +262,7 @@ def declare_health_presence(
 
 
 def visitor_month_outcome(declaration: object, *, minimum_years: int) -> str:
-    """Validate the written F19 handoff; its numerical tolerance remains open."""
+    """Validate the written F19 handoff; the simulated year is still absent."""
     if type(declaration) is not VisitorMonthDeclaration:
         return "MISSING_DECLARATIONS"
     if not all(
@@ -296,7 +296,7 @@ def visitor_month_outcome(declaration: object, *, minimum_years: int) -> str:
         return "FIT_SPEC_MISSING"
     if len(declaration.years) < minimum_years:
         return "UNSUPPORTED_COVERAGE"
-    return "MISSING_TOLERANCE"
+    return "MISSING_INPUT"
 
 
 def health_presence_outcome(declaration: object) -> str:

@@ -6,7 +6,7 @@ import csv
 import json
 import shutil
 from collections import Counter, defaultdict
-from collections.abc import Iterator, Mapping, Sequence
+from collections.abc import Callable, Iterator, Mapping, Sequence
 from dataclasses import dataclass, replace
 from decimal import localcontext
 from fractions import Fraction
@@ -225,6 +225,23 @@ def _levels(inputs: WageMonthInputs, path: Path) -> tuple[list[_Row], _Levels, i
         raise WorldRefusal("WAGE_HOUSING_FOREIGN")
     if any(value not in months.HOUSING_CLASSES for value in inputs.housing.values()):
         raise WorldRefusal("WAGE_HOUSING_CLASS")
+    paid, levels = _paid_levels(inputs, jobs, last_staffed)
+    donors = sum(
+        1
+        for job in paid
+        if job["end"] and job["end"][: len(STOCK_PERIOD)] < STOCK_PERIOD
+    )
+    return (
+        jobs,
+        {(r.person_id, r.establishment_id, r.spell_start): r for r in levels},
+        donors,
+    )
+
+
+def _paid_levels(
+    inputs: WageMonthInputs, jobs: list[_Row], last_staffed: dict[str, list[_Row]]
+) -> tuple[list[_Row], tuple[SpellLevel, ...]]:
+    """The covered jobs and the level of each; no housing class is read here."""
     covered = months._covered_keys(jobs, inputs.employers, inputs.policy)
     paid = [job for job in jobs if _key(job) in covered]
     levels = spell_levels.spell_levels(
@@ -237,16 +254,7 @@ def _levels(inputs: WageMonthInputs, path: Path) -> tuple[list[_Row], _Levels, i
         inputs.rates,
         inputs.level_rates,
     )
-    donors = sum(
-        1
-        for job in paid
-        if job["end"] and job["end"][: len(STOCK_PERIOD)] < STOCK_PERIOD
-    )
-    return (
-        jobs,
-        {(r.person_id, r.establishment_id, r.spell_start): r for r in levels},
-        donors,
-    )
+    return paid, levels
 
 
 def _records(
@@ -428,9 +436,47 @@ def produce_wage_months(
     inputs: WageMonthInputs,
 ) -> WageMonthResult | ConformanceFailure:
     """Publish only after conformance and an independent read of both feeds."""
+    return _closed(_produce, inputs)
+
+
+def home_pay(inputs: WageMonthInputs) -> Mapping[str, Fraction]:
+    """Net pay in QAR/month of each covered person's last job, for the homes.
+
+    The homes are sorted by pay (SYN-32) and stand before the monthly pay, which
+    needs their housing classes. `housing` is therefore not read. A December job
+    gives its own reference; a person who left earlier has the level that the
+    monthly pay gives that job. Someone whose last job is not covered is left out.
+    """
+    return _closed(_home_pay, inputs)
+
+
+def _home_pay(inputs: WageMonthInputs) -> Mapping[str, Fraction]:
+    path = _employment_table(inputs)
+    _registers(inputs.employment)
+    _check_reference(inputs)
+    jobs, last_staffed = _jobs(inputs, path)
+    last = {job["person_id"]: job for job in sorted(jobs, key=lambda j: j["start"])}
+    _paid, levels = _paid_levels(inputs, jobs, last_staffed)
+    return MappingProxyType(
+        {
+            level.person_id: Fraction(level.net)
+            for level in levels
+            if (level.establishment_id, level.spell_start)
+            == (
+                last[level.person_id]["establishment_id"],
+                last[level.person_id]["start"],
+            )
+        }
+    )
+
+
+def _closed[Result](
+    work: Callable[[WageMonthInputs], Result], inputs: WageMonthInputs
+) -> Result:
+    """Run in the context of the levels and pass on closed codes alone."""
     try:
         with localcontext(spell_levels.LEVEL_CONTEXT):
-            return _produce(inputs)
+            return work(inputs)
     except WorldRefusal as error:
         code = str(error)
     except FeedHashRefusal:

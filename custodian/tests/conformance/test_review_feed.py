@@ -335,6 +335,7 @@ def test_citizenship_on_establishment_is_refused(tmp_path: Path) -> None:
                     "activity_code": "1234",
                     "activity_text": "stand in",
                     "is_primary": "true",
+                    "activity_basis": "register",
                 }
             ],
         },

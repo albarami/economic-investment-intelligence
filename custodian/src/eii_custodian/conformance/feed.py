@@ -9,6 +9,7 @@ from pathlib import Path
 from typing import Any, cast
 
 from eii_custodian.conformance.constants import (
+    ADDED_COLUMN,
     AS_OF_DATE_CONTRACTS,
     ATTRIBUTE_EXCEPTIONS,
     ATTRIBUTE_NATIONALITY,
@@ -348,7 +349,8 @@ def _header_ok(
     tally: Tally, header: tuple[str, ...], schema: Mapping[str, Any], suffix: str
 ) -> bool:
     expected = header_names(cast(dict[str, Any], schema))
-    if header == expected:
+    added = ADDED_COLUMN.get(str(schema.get("$id", "")))
+    if header in (expected, tuple(name for name in expected if name != added)):
         return True
     same_names = set(header) == set(expected) and len(header) == len(expected)
     reason = (

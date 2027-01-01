@@ -92,6 +92,7 @@ def test_activity_date_and_cell_counts(tmp_path: Path):
     assert centre.cell is None
     assert result.counts["missing_activity"] == 3
     assert result.counts["unmapped_activity"] == 1
+    assert result.counts["pending_activity"] == 0
     assert result.counts["no_point"] == 1
     assert result.counts["outside_frame"] == 1
     assert result.counts["later_issue"] == 1
@@ -101,6 +102,7 @@ def test_activity_date_and_cell_counts(tmp_path: Path):
         "outside_frame",
         "missing_activity",
         "unmapped_activity",
+        "pending_activity",
         "later_issue",
         "no_date",
         "biz_register",
@@ -359,7 +361,9 @@ def test_byte_inputs_are_hashed_before_use(tmp_path: Path):
     assert str(caught.value) == "frame_hash_mismatch"
 
 
-@pytest.mark.parametrize("bad", [[], {"SYN": 1}])
+@pytest.mark.parametrize(
+    "bad", [[], {"SYN": 1}, {"SYN": False}, {"SYN": []}, {"SYN": {}}]
+)
 def test_activity_map_shape_refusal(tmp_path: Path, bad: object):
     bundle, pin, cells = stage_bundle(tmp_path)
     mapping = write_activity_map(tmp_path, bad)
@@ -685,3 +689,45 @@ def test_shared_number_row_identities_match_the_bundle(tmp_path: Path):
     assert expected <= {
         row["registration_number"] for row in loaded.tables["pub_register_company"]
     }
+
+
+def test_pending_activity_is_known_but_not_mapped(tmp_path):
+    result = read(tmp_path, {"syn category": None, "syn type": "B"})
+    pending = [
+        row
+        for row in result.rows
+        if row.activity_text
+        and " ".join(row.activity_text.casefold().split()) == "syn category"
+    ]
+    assert pending and all(row.section is None for row in pending)
+    assert result.counts["pending_activity"] == len(pending)
+    assert result.counts["unmapped_activity"] == 1
+    assert result.counts["missing_activity"] == 3
+
+
+@given(
+    st.dictionaries(
+        st.text(alphabet="abc", min_size=1, max_size=8),
+        st.one_of(st.none(), st.sampled_from(["A", "B"])),
+        max_size=12,
+    )
+)
+@settings(max_examples=30, deadline=None)
+def test_activity_map_accepts_only_text_or_pending(mapping):
+    import tempfile
+
+    from eii_custodian.worldgen.register.reader import _activity_map
+
+    with tempfile.TemporaryDirectory() as folder:
+        path = write_activity_map(Path(folder), mapping)
+        parsed, digest = _activity_map(path)
+        assert parsed == mapping
+        assert digest == hashlib.sha256(path.read_bytes()).hexdigest()
+
+
+def test_activity_map_duplicate_folded_word_refused(tmp_path):
+    from eii_custodian.worldgen.register.reader import _activity_map
+
+    path = write_activity_map(tmp_path, {"SYN Pending": None, " syn  pending ": "A"})
+    with pytest.raises(WorldRefusal, match=r"^source_shape$"):
+        _activity_map(path)

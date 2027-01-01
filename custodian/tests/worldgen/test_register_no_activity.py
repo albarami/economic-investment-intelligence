@@ -1,4 +1,4 @@
-"""Companies without an activity text leave the month and are counted."""
+"""Companies without an activity text stay marked in the complete month."""
 
 from __future__ import annotations
 
@@ -6,7 +6,6 @@ import csv
 import json
 from pathlib import Path
 
-import pytest
 from custodian.tests.worldgen.invented_register import FRAME_CELLS
 from custodian.tests.worldgen.month_support import (
     centre_company,
@@ -16,7 +15,6 @@ from custodian.tests.worldgen.month_support import (
     template_rows,
 )
 
-from eii_custodian.worldgen.employment.inputs import WorldRefusal
 from eii_custodian.worldgen.register.snapshot import write_december_month
 
 
@@ -40,25 +38,25 @@ def _rows_without_activity(folder: Path):
     return tuple(sorted(rows, key=lambda row: (row.source, row.key)))
 
 
-def test_missing_activity_is_left_out_and_counted(tmp_path: Path) -> None:
+def test_missing_activity_is_kept_marked_and_counted(tmp_path: Path) -> None:
     rows = _rows_without_activity(tmp_path)
     folder = tmp_path / "gap"
     folder.mkdir()
     args = month_args(folder, rows)
     result = write_december_month(*args, seed="SYN-month-seed", interim=True)
     assert result.report.verdict == "pass", result.report.text()
-    assert result.finished is False
+    assert result.finished is True
     coverage = json.loads((args[5] / "coverage.json").read_text(encoding="utf-8"))
-    assert coverage["months"][0]["status"] == "incomplete"
+    assert coverage["months"][0]["status"] == "complete"
     names = {
         row["trade_name"]
         for row in csv.DictReader(
             (args[5] / "establishment.csv").open(encoding="utf-8")
         )
     }
-    assert "SYN Month Commerce Silent" not in names
-    assert "SYN Month Commerce Quiet" not in names
-    assert "SYN Month Centre Silent" not in names
+    assert "SYN Month Commerce Silent" in names
+    assert "SYN Month Commerce Quiet" in names
+    assert "SYN Month Centre Silent" in names
     texts = {
         row["activity_text"]
         for row in csv.DictReader(
@@ -66,19 +64,34 @@ def test_missing_activity_is_left_out_and_counted(tmp_path: Path) -> None:
         )
     }
     assert "unknown" not in texts
-    assert result.counts["left_out_biz_register"] == 2
-    assert result.counts["left_out_fc_register"] == 1
-    gaps = " ".join(coverage["known_gaps"])
-    assert "2" in gaps
-    assert "1" in gaps
+    assert "" in texts
+    with (args[5] / "establishment_activity.csv").open() as handle:
+        activities = list(csv.DictReader(handle))
+    missing = [row for row in activities if row["activity_basis"] == "not_published"]
+    assert len(missing) == 3
+    assert all(
+        row["activity_text"] == row["activity_code"] == ""
+        and row["is_primary"] == "true"
+        for row in missing
+    )
+    assert result.counts["not_published_biz_register"] == 2
+    assert result.counts["not_published_fc_register"] == 1
+    silent = "companies whose register publishes no activity."
+    told = "companies with an activity published by their register."
+    assert [gap for gap in coverage["known_gaps"] if gap.endswith((silent, told))] == [
+        f"{result.counts['register_biz_register']} biz_register {told}",
+        f"2 biz_register {silent}",
+        f"{result.counts['register_fc_register']} fc_register {told}",
+        f"1 fc_register {silent}",
+    ]
 
 
-def test_unfinished_month_refuses_without_interim(tmp_path: Path) -> None:
+def test_missing_activity_finishes_without_interim(tmp_path: Path) -> None:
     rows = _rows_without_activity(tmp_path)
     folder = tmp_path / "refuse"
     folder.mkdir()
     args = month_args(folder, rows)
-    with pytest.raises(WorldRefusal, match="register_month_unfinished"):
-        write_december_month(*args, seed="SYN-month-seed", interim=False)
-    assert not args[4].exists()
-    assert not args[5].exists()
+    result = write_december_month(*args, seed="SYN-month-seed", interim=False)
+    assert result.finished and result.report.verdict == "pass"
+    assert args[4].exists()
+    assert args[5].exists()

@@ -278,6 +278,7 @@
 - OPTIONS: **Recommendation:** keep conservative defaults until evidence and reviewers exist; reconcile differences by decision record before the full world build.
 - NEEDED BY: slice S4 world and validation scorecard.
 - UPDATE: 2026-11-14, by [decision 0026](docs/decisions/0026-public-sources-used-in-full-locally.md): the consent question is replaced: transport-survey summaries readable as a visitor are used in version 1 whatever their reuse terms, their terms recorded in the publisher's own words with the date read in document 04 and any permission needed for real use listed in document 17; what stays open is the mapping of published parameters to the manifest entries (document 05, Q1).
+- UPDATE: 2026-12-31, proposed by [decision 0333](docs/decisions/0333-from-person-trips-to-vehicle-trips-by-assumed-values.md) and in force only when that record is accepted: the summaries of the national transport survey are not registered and were not read for this; until they are, the assumed values stand for the people in a vehicle, the share of trips without a vehicle and the share by public transport, each with its range and its sweep.
 
 
 ## OI-24 — Privacy-audit scope
@@ -1579,7 +1580,7 @@
 - TYPE: OPEN
 - NEEDED: A rule, in its own decision record, for placing a location whose point has no base cell under [decision 0030](docs/decisions/0030-frame-grid-by-index-ownership-and-two-nullable-keys.md) item 2: a register company's registered location, a case sample file's depot and a synthetic record. What a pin, a gazetteer key with a null `cell`, the release unit of a site under PRV-126 and card C33, and the candidate depot of card C29 get is already decided (no protected or Simulated figure, PRV-135; item 10), and so is a Public supply point of a Simulated access layer (item 11, put to the owner with its default); they are not part of this item.
 - WHY: The fixed grid does not cover the land exactly. On the real boundaries, 460 resolution-9 places with their centre in the mapped land area, about 48.45 km² in three municipalities outside Greater Doha that reach the coast or the border, have no owner, and edge pieces of places centred at sea or beyond the border have no cell, in Greater Doha too (decision 0030 item 12). PRV-11 fails the build for a contributor whose cell is not a row of `grid_cell`, and no cell is substituted for a point (item 2), so a location there can be neither placed nor moved.
-- DONE SO FAR: Decision 0030 records the question under "What is not decided" and "Open questions and assumptions", and ruling L-280 part (6) enters it here. Until the first task that places such a location decides it in its own record, three things hold: PRV-11 fails the build for a contributor; DAT-164's null `registered_cell` puts a register company in no area; the build report counts such locations first, so the size of the case is known before a rule is chosen. No generator moves a contributor into a neighbouring cell. Nothing is built. For a register company, [decision 0240](docs/decisions/0240-the-companies-of-the-invented-world.md) item 4 (2026-12-25) keeps the cell empty, counts the two cases apart and lets every protected build with such a company refuse until task S4-T19 has its reviewed rule. The item stays open.
+- DONE SO FAR: Decision 0030 records the question under "What is not decided" and "Open questions and assumptions", and ruling L-280 part (6) enters it here. Until the first task that places such a location decides it in its own record, three things hold: PRV-11 fails the build for a contributor; DAT-164's null `registered_cell` puts a register company in no area; the build report counts such locations first, so the size of the case is known before a rule is chosen. No generator moves a contributor into a neighbouring cell. Nothing is built. For a register company, [decision 0240](docs/decisions/0240-the-companies-of-the-invented-world.md) item 4 (2026-12-25) keeps the cell empty, counts the two cases apart and lets every protected build with such a company refuse until task S4-T19 has its reviewed rule. The item stays open. [Decision 0328](docs/decisions/0328-companies-whose-registered-location-has-no-base-cell.md) (proposed, 2026-12-31) writes that rule for register companies; it is not in force, and the refusal stays.
 - OPTIONS: **Default until decided:** the three holds above. The rule is decided by the first task that places such a location, after its build report has counted the cases; the lead's default owner for the register companies' registered locations is task S4-T02. For a case sample file's depot and for a synthetic record no owner task is named: the task that first places one names this item in its plan.
 - NEEDED BY: the first task that places such a location (task S4-T02 by default, for the register companies), before its build places one.
 
@@ -1847,6 +1848,7 @@
 - CLOSED: 2026-11-20, decision 0074 items 7 and 8. Cause: how the financial centre's companies stand in the feed — no registration or establishment number is needed (item 7), and name, address, website and activity are taken from the public web under task S2-T48 (item 8). Owner: "for qfc its ok if he doesnt find a cr or eid number . the name and adress and wesbsite he can fetch the web and find their adress im sure we dicussed this before and even if not let him do it"
 - **CARRIED — OI-190, 2026-12-01.** Decision 0146 item 4 carries this item to S4-T02 (background S4).
 - STATUS 2026-12-26: answered by decision 0245, which is in force. It closes with the build that brings the field `activity_basis` and its tests.
+- BUILD 2026-12-30: the feed contract, shared conformance rule, set-aside step and month writers carry `activity_basis`; invented tests cover retained companies, register authority and separate missing, unmapped, pending and dormant populations without jobs. Independent review and closure remain with the lead; no box is ticked.
 
 ## OI-191 — Stating the calibration table's conditions in the repository
 
@@ -2013,6 +2015,7 @@ The lead ruled on 2026-11-15 that the rows stay this open item: nothing is added
 - UPDATE: 2026-11-23, S2-P73, [decision 0103](docs/decisions/0103-model-signer-acknowledges-derived-rows.md) ("option b", note owner-relayed-20261123-1434): the model signer may acknowledge the 25 derived acknowledgement rows (18 legacy, 7 invalid prefix) under the same seeded audit. A signer-role acknowledgement row joins the draw, audit and assembly population exactly like a mapped or rejected row; every other model-like role still refuses `acknowledgement_role_invalid`, and a changed derived status, reason or class still refuses `acknowledgement_decision_invalid`. The spine build requires a model-signed acknowledgement row to sit in exactly one bound zero-error audited batch. The seed derivation is unchanged; only the population grows, and a drawn acknowledgement code reaches `audit_packet.json` with its derived status, reason and class. Invented-fixture tests only; no real queue is signed and OI-203 remains OPEN for the lead's real-cache signing and the different-maker audit. Evidence: PROGRESS.md, **S2-P73 — decision 0103, model-signed acknowledgements under the seeded audit**.
 - RESIDUAL, L-1489: deliberately reverting the uncommitted refusal file, or a local reset before push, still hides a refusal. Pushing under rule 40 (no force-push) is what makes the history evidential. Fabricated signed-row free fields (including signing dates, roles and reasons) can change `review_rows_sha256` and P, giving an unbounded seed choice through correctly chained fabricated refusals; the choice is not limited to error counts. The committed archive and its Git history show recorded fabrications but do not authenticate audits. The lead's L-1471 capability-demonstration ruling and actual real-feed signing/different-maker audit obligation remain unchanged.
 - **CARRIED — OI-203, 2026-12-24 (decision 0231 item 3).** The item goes with boxes 1 and 2 of S2-T04 past the gate of slice S3, as decision 0113 item 4 allows, to S6-T38, the first queued task that puts an activity in front of a visitor. No batch is admitted, no box is ticked and no test is counted as passed. A visitor of slice S3 is not misled: an unmapped activity code stays visible as unmapped (S3-T03), the guided story answers without an activity, and the two steps that need one say that no figure is available.
+- UPDATE: 2026-12-28. Four rounds are refused, with 6, 4, 4 and 6 of thirty drawn codes judged differently. [Decision 0294](docs/decisions/0294-activity-codes-are-signed-class-by-class.md) proposes batches of one class, each audited whole, and an earlier place: before slice S4 closes. Still owed: the new count of the queue with the suppliers of the reviewed baskets, the acceptance of that record, the change of the tool, the signature and the audit. OI-203 stays open.
 
 ## OI-204 — The terms of the classification file are not read
 
@@ -4695,6 +4698,7 @@ S2-T10 part A — NOT CLOSED: L-834 does not choose between the planted-refusal 
 - U10 ROUND-3 UPDATE — 2026-11-23: the second review's findings are fixed. `class_members` now refuses a class with any unreviewed seven-digit code of that class's prefix ("class has an unreviewed code: CODE"), so a part-class answer can no longer pass for the whole class; the data test's numbers go through `licence_churn` with their source chains and through both licence chains, `c2_class_members` refuses when the spine's reviewed snapshots and the method pins name different snapshots, and the spine-and-inputs sequence lives in one helper (`committed_class_members`) instead of three copies. The Hypothesis oracle draws legacy rows, space-only roles, model roles and both classes. The item stays OPEN until the lead's real-cache replay on the signed spine.
 - S2-P74 UPDATE — 2026-11-23 (CF2 follow-ups): N1 and N2 of the round-3 verdict are closed. `committed_activity_inputs` accepts `selections` and uses exactly the map given (`reviewed_selections(cache)` only when it is `None`), and `committed_class_members` passes its `selections` through, so the F3 pin-parity guarantee no longer rests on two reads of the same file; `scripts/spine_review.py` is unchanged. A unit test of `committed_class_members` on an invented cache (`test_committed_class_members_uses_the_selections_map_given`) shows the map given is the map used: a different `lic_active` selection reads a different snapshot and changes the members, and two negative tests refuse a map that names a missing snapshot and an empty map. The round-3 verdict's proposed item 2 is closed by three named tests of the refusal `class has an unreviewed code: CODE`: a 5610 code whose review row claims `outside_review_scope` (a seven-digit 56-prefixed code is always inside the spine's own scope, FOOD_PREFIX, so for class 5610 the claim is the only form "out of scope" can take), a 5610 activity with no review row, and the spine's own outside-the-scope path on a non-food class (4100111, active count zero). Proposed item 3 is recorded only, unchanged: `committed_class_members` builds the spine twice, once through `load_activity_inputs` inside `committed_activity_inputs` and once inside `class_members`, a side effect of sealing `class_members` behind `build_spine`. The item stays OPEN until the lead's real-cache replay on the signed spine; no box is ticked.
 - **CARRIED — PO-S2-52, 2026-12-24 (decision 0231 item 3).** It goes with OI-203 to S6-T38. Its test `test_pinned_c2_isic_5610` fails closed with `spine_refused` until a batch is admitted, and it is counted nowhere as passed. The first release shows no figure by mapped activity.
+- UPDATE: 2026-12-28. [Decision 0294](docs/decisions/0294-activity-codes-are-signed-class-by-class.md) item 1, proposed, asks for this test before slice S4 closes, and no longer only before S6-T38; the first full build of the world may run earlier and, if class 5610 has not been admitted at build time, names its companies as without a class. Until that record is accepted the line above holds. PO-S2-52 stays open.
 
 ### PO-S2-53 — One check value is divided under the caller's decimal context
 
@@ -11515,6 +11519,16 @@ FAILED product/tests/test_release_off_the_loop.py::test_a_chain_opened_beside_a_
 - RECORD: OI-496 — Open, 2026-12-10. The supplied value-free preflight facts, section 2, give `مبنى خدمات` with usage `villas or residential houses`. The label means a service building without naming the service. Community, commercial and unspecified are candidate use keys; the label does not distinguish them, and the usage cannot classify a building. No row is added. Its census case in `test_reviewed_public_labels.py::test_reviewed_pair_census[pair-03]` retains `unmapped_label`. A reviewed meaning is needed before admission.
 - RECORD: OI-496 — Closed, 2026-12-10. Added the reviewed key (`prop_sales`, `مبنى خدمات`, `*`, `unspecified`, `built`) from the supplied value-free preflight facts, section 2. The label names a building without naming its service; building usage is not read and cannot classify it. The existing `unspecified` class makes no claim, following similar building rows. The census case `test_reviewed_public_labels.py::test_reviewed_pair_census[pair-03]` now asserts the mapped row. A later reviewed row change may reclassify it when a public source names the service.
 
+## OI-607 — The former home of a mover whose former employer has no room in December
+
+- ID: OI-607
+- TYPE: ASSUMED
+- NEEDED: A source, or a decision record, that says where a worker lived with an employer that houses nobody in December, or whose December sites have no room for one more person of another employer. Until then the assumption below holds, for invented employers alone.
+- WHY: [Decision 0243](docs/decisions/0243-the-homes-of-the-invented-workers.md) item 1 lets a stale residence record keep the previous cell. It does not say where that cell is in these two cases. No mover may be left out and nobody may be added.
+- DONE SO FAR: The assumption: the former employer had one more site then, which December does not hold, of the same kind as the December sites, with at most `res.employers_per_accommodation` employer groups and `res.accommodation_site_size` persons, on an eligible cell, in zones by the same weights as in December. No source says so. It is no statement about a real company. The separate sites add no person, no row and no month, and the December sites do not change. **Two readings, both kept in view:** at the site of a mover with a stale record the employer that counts can be the former one, whose site it is, or the last one, who pays the person in December. Neither reading is taken as the true one: the limit of employer groups (F14) is counted once by each, and the build stops when either count is above it. It also stops when a site holds more persons than its size, when a municipality houses more December persons in labour accommodation than its upper limit, or when no eligible place is found. Nothing is drawn again and no mover is taken out to pass.
+- OPTIONS: **Default until decided:** the assumption with both counts, for the invented world alone. A source or a decision record replaces it. Leaving such movers out, or giving them the December home of the last employer, is not a default: the first changes the chosen set, the second hides the move.
+- NEEDED BY: the first world build whose residence records use the former sites. No box of `TASKS.md` is met by this entry.
+
 ## OI-609 — Whole tests lose their time limits to other checks on the same cores
 
 - ID: OI-609
@@ -11527,6 +11541,7 @@ FAILED product/tests/test_release_off_the_loop.py::test_a_chain_opened_beside_a_
 - NEEDED: one place that hands out cores. A start of tests asks it for cores and gets a set that nobody else has, or waits; the set comes back when the run ends, also after a crash; a start without a set is refused. No limit is raised and no test is left out.
 - PROOF WANTED: two starts at the same time never get the same core; a run that crashes gives its cores back; a start without a set is refused. Each with a planted fault.
 - CLOSES: when that place is in use for every start of tests, and two whole tests in a row end without a cut while other work runs.
+- ADDED 2026-12-31 (S4-T07): the first case of `test_presence_matches_threshold_property` in `custodian/tests/worldgen/test_counted_shapes.py` took 378 ms on the loaded machine and passed the 200 ms limit of the shared profile; alone it takes 1.6 ms, and its result was right each time. That one test has no time limit for one case any more; its cases and what they assert are unchanged. This closes nothing here: the load is the cause.
 - OWNER: lead 1.
 
 ## OI-611 — A marker on a public feed file is not seen when its value is no text
@@ -11577,3 +11592,42 @@ FAILED product/tests/test_release_off_the_loop.py::test_a_chain_opened_beside_a_
 - NEEDED: the names of the columns are compared before the digests, with a planted extra column in each store.
 - CLOSES: when that is on main, read by another maker.
 - OWNER: lead 1.
+
+## OI-616 — Two lanes of one whole test in one folder: a scan of the whole folder meets files that come and go
+
+- ID: OI-616
+- TYPE: OPEN (the way the lanes of a whole test are started; no fault of the product)
+- RAISED BY: lead 2 and the observer, 2027-01-01
+- CONCERNS: the starters of the whole-test lanes on the build machine; `custodian/tests/test_worldgen_register.py`
+- EVIDENCE: whole test of train twenty-three, seed 1871844906, on `301114973699`. Custodian part 6 ended at 04:22 with 8,512 passed and 1 failed: `test_standin_register_values_never_leave_the_register` lists every file of the folder and then reads each one. Between the two, `web/test-results/.last-run.json` went away. The web lane ran in the same folder from 04:06, and its browser tests make and remove that folder. The error was a missing file; no assertion failed.
+- WHAT IT MEANS: the red says nothing about the register values, and the part was not proved green either. It runs again, whole, with the same seed, on the head that is merged and in a folder where no web lane runs. A green second run alone does not close this.
+- NEEDED: the starter refuses custodian part 6 while a web lane runs in the same folder, and a web lane while part 6 runs there. The scan stays as strict as it is: no folder is taken out of it and no read error is swallowed.
+- PROOF WANTED: a start in each of the two orders is refused, each with a planted case; two lanes in two folders start.
+- CLOSES: when the starters hold that rule, read by another maker, and two whole tests in a row end without this error.
+- OWNER: lead 2.
+
+## OI-617 — One test of the store boundary has thirty seconds for a run that grows with the files beside it
+
+- ID: OI-617
+- TYPE: OPEN (a time limit of a test; no fault of the product is shown)
+- RAISED BY: lead 2, 2027-01-01
+- CONCERNS: `scripts/tests/test_s3_t28_boundaries.py`, `test_all_new_tests_run_with_both_store_drivers_denied`
+- EVIDENCE: whole test of train twenty-three, seed 1871844906, on `37ff39e64257`. Guards part 1 ended with this one among its failures: the child process that runs all files of the same family without the two store drivers did not end within 30 seconds (`subprocess.TimeoutExpired`). No assertion failed. Other parts of two whole tests ran at the same time. On `f57f61f1a8ad`, alone on one free core, the same test passed in 10.7 seconds.
+- WHAT IT MEANS: the child takes a third of its limit on a quiet machine, and the work in it grows with each file of that family. A full machine can pass the limit. That the load was the cause is likely and not proved.
+- NEEDED: a limit measured under the load of a whole test, or the run divided by file. The refusal of both store drivers and the count of the cases stay as they are.
+- PROOF WANTED: the test passes beside a whole test, and a planted import of a store driver still turns it red.
+- CLOSES: when that change is on main, read by another maker. A green second run alone does not close it.
+- OWNER: lead 2.
+
+## OI-618 — The feed check of the register changed, and its mutation run is owed
+
+- ID: OI-618
+- TYPE: OPEN (an owed run; no fault is shown)
+- RAISED BY: lead 2, 2027-01-01
+- CONCERNS: `custodian/src/eii_custodian/conformance/feed.py`, `rules_register.py` and `rows_register.py`, decision 0339
+- EVIDENCE: the three programs changed after their last mutation run. Fifteen planted faults of the repair turn a test red. One explained mutant in `scripts/mutation_explained.toml` still quotes the older lines of `_header_ok`.
+- WHAT IT MEANS: the written explanations hold for the older lines; a survivor in the new lines would not be known.
+- NEEDED: the mutation run of the three programs, alone on the machine, and the entry brought to the present lines.
+- PROOF WANTED: no survivor without an explanation.
+- CLOSES: with that run on main. Planted faults alone do not close it.
+- OWNER: lead 2.

@@ -21,7 +21,12 @@ from typing import Any, cast
 
 import pytest
 from builders import employment_row, ident, person, write_bundle
-from custodian.tests.test_worldgen_stock import stock_inputs
+from custodian.tests.test_worldgen_stock import (
+    historical_activity_count_bytes,
+    sidecar_before,
+    stock_inputs,
+    stock_record,
+)
 from custodian.tests.worldgen.test_wage_month_rows import (
     ACTIVITY,
     SECTION,
@@ -654,17 +659,24 @@ def test_t4_the_four_present_kinds_and_the_december_files_keep_the_base_bytes(
         assert hashlib.sha256(text.encode()).hexdigest() == expected
     args = stock_inputs(tmp_path)
     (declarations,) = (arg for arg in args if isinstance(arg, Parameters))
-    build_december_stock(*args, seed=BASE_SEED, destination=tmp_path / "out")
+    build_december_stock(
+        *args,
+        seed=BASE_SEED,
+        destination=tmp_path / "out",
+        input_record=stock_record(args[1]),
+    )
     written = {path.name: path.read_bytes() for path in (tmp_path / "out").iterdir()}
-    # The sidecar names the declarations and carries a sum over itself: with the old
-    # declarations named in it, every other byte has to be the one of the base.
+    # The pin of december.json was taken while the file held the raw sums of the
+    # table: they are laid back. The sidecar also names the declarations and carries a
+    # sum over itself: with the old declarations named in it, every other byte has to
+    # be the one of the base.
+    written["december.json"] = sidecar_before(tmp_path / "out", args[1])
     sidecar = json.loads(written["december.json"])
     assert written["december.json"] == sidecar_bytes(sidecar)
     assert sidecar["input_hashes"]["manifest"] == declarations.sha256
     sidecar["input_hashes"]["manifest"] = BASE_DECLARATIONS
-    del sidecar["sha256"]
-    sidecar["sha256"] = hashlib.sha256(sidecar_bytes(sidecar)).hexdigest()
-    written["december.json"] = sidecar_bytes(sidecar)
+    # The count of companies that wait for a reviewed section is newer than the pin.
+    written["december.json"] = historical_activity_count_bytes(sidecar)
     assert {
         name: hashlib.sha256(body).hexdigest() for name, body in written.items()
     } == BASE_DECEMBER
