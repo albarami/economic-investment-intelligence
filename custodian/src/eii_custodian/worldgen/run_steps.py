@@ -19,7 +19,11 @@ from eii_custodian.conformance.models import NationalityList
 from eii_custodian.conformance.report import Report
 from eii_custodian.linkage import link
 from eii_custodian.linkage.link_report import LinkageReport
-from eii_custodian.release.work_folder import identity_of, remove_own_folders
+from eii_custodian.release.work_folder import (
+    FOLDER_MODE,
+    identity_of,
+    remove_own_folders,
+)
 from eii_custodian.worldgen.calibration.values import CalibrationTable, WorkerGroups
 from eii_custodian.worldgen.employment import spells
 from eii_custodian.worldgen.employment.company_lists import company_lists
@@ -141,7 +145,7 @@ def _step_work(root: Path) -> Iterator[Path]:
     root.mkdir(parents=True, exist_ok=True)
     above = os.open(root, os.O_RDONLY | os.O_DIRECTORY | os.O_NOFOLLOW | os.O_CLOEXEC)
     try:
-        os.mkdir(STEP_WORK, 0o700, dir_fd=above)
+        os.mkdir(STEP_WORK, FOLDER_MODE, dir_fd=above)
         info = os.stat(STEP_WORK, dir_fd=above, follow_symlinks=False)
         made = [(above, STEP_WORK, identity_of(info))]
         try:
