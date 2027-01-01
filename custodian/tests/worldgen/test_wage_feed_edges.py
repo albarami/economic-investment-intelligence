@@ -12,6 +12,7 @@ from pathlib import Path
 from weakref import ref
 
 import pytest
+from custodian.tests.work_place import work_place
 from custodian.tests.worldgen import test_wage_feed as world
 from hypothesis import given, settings
 from hypothesis import strategies as st
@@ -168,7 +169,11 @@ def test_t2_t3_t4_dangling_link(tmp_path: Path, name: str, code: str) -> None:
 def test_t2_t3_t4_disk_fault(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch, method: str
 ) -> None:
+    place = work_place(tmp_path)  # of the caller: it stands before the writer starts
+
     def fail(path: Path, *args, **kwargs) -> None:
+        if path == place:
+            return
         if method == "mkdir":
             raise PermissionError(13, world.EMP_A, str(path))
         raise OSError(28, f"{world.P_STAY} 3120.00", str(path))
