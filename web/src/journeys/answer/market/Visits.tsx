@@ -13,6 +13,7 @@ import { Figures, Line, Section, WholeGap, Year } from './Sheet';
 
 const LIST_SHOWN = 5;
 const MEDICAL = new Set(['clinic', 'pharmacy', 'medical']);
+const DIGIT = /\p{Nd}/u;
 
 /** The subject is a kind, or a kind and the venue that was opened. */
 function chosen({ subject = '', values }: AnswerPartProps['asked']): {
@@ -57,7 +58,7 @@ function Name({ row, language }: { row: VisitRow; language: Language }) {
   const named = venueName(row, language);
   return (
     <span lang={named.lang} dir={named.dir}>
-      {/\p{Nd}/u.test(named.text) ? (
+      {DIGIT.test(named.text) ? (
         <FactChip
           variant="reference"
           kind="published_text"

@@ -1616,6 +1616,31 @@ function visitName(
   return { text: String(row.name_en), lang: 'en', dir: 'ltr' };
 }
 
+it('a venue name with a digit of either script is a reference chip', async () => {
+  const list = structuredClone(answers['visits of museums']);
+  const venues = (list.body.payload.entries as Fields[]).filter(
+    (row) => row.kind === 'venue',
+  );
+  const names = ['متحف تجريبي ٣', 'متحف تجريبي 3', 'متحف تجريبي'];
+  names.forEach((name, i) => (venues[i]!.name_ar = name));
+  await show(recorded(list), visitsKey, 'ar', {
+    key: visitsKey,
+    values: {},
+    subject: 'museums',
+  });
+  const lines = [...panel().querySelectorAll('[data-row="venue"]')];
+  expect(
+    names.map((name, i) => [
+      lines[i]?.textContent?.includes(name),
+      lines[i]?.querySelector(`[data-record="${name}"]`) != null,
+    ]),
+  ).toEqual([
+    [true, true],
+    [true, true],
+    [true, false],
+  ]);
+});
+
 function visitCodes(root: Element) {
   const card = root.querySelector('.publication') ?? root;
   const clone = card.cloneNode(true) as Element;
