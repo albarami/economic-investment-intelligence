@@ -76,6 +76,19 @@ async function mapState(page: Page) {
   };
 }
 
+/** A short phone folds the camera buttons into Map controls. Press it as a
+ * visitor does; every other window keeps them on the open map. */
+async function toggleCamera(page: Page, folded: boolean, open: boolean) {
+  if (!folded) return;
+  const panels = page.locator('.stage-panels');
+  const camera = panels.locator(':scope > .camera-controls');
+  const menu = panels.locator(':scope > .map-control-panel > summary');
+  await expect(menu).toBeVisible();
+  await expect(camera).toBeVisible({ visible: !open });
+  await menu.click();
+  await expect(camera).toBeVisible({ visible: open });
+}
+
 for (const [width, height] of [
   [360, 640],
   [390, 844],
@@ -91,6 +104,7 @@ for (const [width, height] of [
         page,
         mounted,
       }, info) => {
+        const folded = width === 360;
         await page.setViewportSize({ width, height });
         await page.goto(`${mounted.origin}/?lang=${lang}`);
         await waitForOpening(page);
@@ -104,9 +118,11 @@ for (const [width, height] of [
         const canvas = page.locator('.stage-host .maplibregl-canvas');
         await expect(canvas).toBeVisible();
         await picture(page, info, 'map-before');
+        await toggleCamera(page, folded, true);
         const before = await mapState(page);
         expect(before.view.zoom).toBeGreaterThan(home.zoom);
         expect(before.controls.length).toBeGreaterThan(0);
+        await toggleCamera(page, folded, false);
         await column.locator('[data-action="answer-back"]').click();
         await waitForOpening(page);
 
@@ -147,6 +163,7 @@ for (const [width, height] of [
         await answer.locator('[data-action="answer-room"]').click();
         await expect(answer).toHaveAttribute('data-room', 'column');
         await expect(canvas).toBeVisible();
+        await toggleCamera(page, folded, true);
         await expect.poll(() => mapState(page)).toEqual(before);
         await picture(page, info, 'map-after');
       });
