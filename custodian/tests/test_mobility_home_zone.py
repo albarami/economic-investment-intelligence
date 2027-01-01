@@ -743,67 +743,101 @@ def test_t7_balance_sees_one_person(tmp_path, change, where):
     assert moved == [(*where, change)]
 
 
-@pytest.mark.parametrize(
-    ("season", "delta", "refused"),
-    [
-        # 4,000 office workers of the gravity step may differ by four of them,
-        # by 3.6 in the summer, when a tenth is away.
-        ("regular", "4", False),
-        ("regular", "-4", False),
-        ("regular", "-4.0000000000000000000000000001", True),
-        ("regular", "4.0000000000000000000000000001", True),
-        ("summer", "3.6", False),
-        ("summer", "3.6000000000000000000000000001", True),
-        ("ramadan", "-5", True),
-    ],
-)
-def test_t8_the_build_refuses_a_half_hour_that_lost_people(
-    tmp_path, monkeypatch, season, delta, refused
-):
-    """The last half hour of a season alone is changed, after the whole build."""
-    request = _crowd(tmp_path)
+def _half_hours_changed(monkeypatch, change):
+    """The whole build runs; only its finished half hours are changed."""
     projected = cube._project
 
     def changed(*given):
         result = projected(*given)
-        rows = list(result.half_hours)
-        index = max(i for i, r in enumerate(rows) if (r.season, r.slot) == (season, 47))
-        rows[index] = replace(
-            rows[index], people=EXACT.add(rows[index].people, Decimal(delta))
-        )
-        result.half_hours = tuple(rows)
+        result.half_hours = tuple(change(list(result.half_hours)))
         return result
 
     monkeypatch.setattr(cube, "_project", changed)
-    if refused:
-        with pytest.raises(MobilityRefusal, match=r"^half_hour_people_lost$"):
-            cube.build_presence(request)
-    else:
-        assert cube.build_presence(request).half_hours
 
 
-@pytest.mark.parametrize("delta", ["1E-20", "-1E-20"])
-def test_t8_people_outside_the_gravity_step_have_no_tolerance(
-    tmp_path, monkeypatch, delta
+def _last(rows, season, activity):
+    return max(
+        i
+        for i, row in enumerate(rows)
+        if (row.season, row.slot, row.activity) == (season, 47, activity)
+    )
+
+
+@pytest.mark.parametrize("season", ["regular", "summer", "ramadan"])
+@pytest.mark.parametrize("activity", [OFFICE, "student", "visitor"])
+@pytest.mark.parametrize("delta", ["-1", "1", "1E-15"])
+def test_t8_nobody_is_lost_between_the_flows_and_the_half_hours(
+    tmp_path, monkeypatch, season, activity, delta
 ):
+    """4,000 gravity workers have a tolerance before the placement, not in it."""
+
+    def one(rows):
+        i = _last(rows, season, activity)
+        rows[i] = replace(rows[i], people=EXACT.add(rows[i].people, Decimal(delta)))
+        return rows
+
+    _half_hours_changed(monkeypatch, one)
+    with pytest.raises(MobilityRefusal, match=r"^half_hour_people_lost$"):
+        cube.build_presence(_crowd(tmp_path))
+
+
+def test_t8_a_person_who_changes_the_group_is_lost(tmp_path, monkeypatch):
+    def moved(rows):
+        for activity, step in (("student", -1), (OFFICE, 1)):
+            i = _last(rows, "regular", activity)
+            rows[i] = replace(rows[i], people=rows[i].people + step)
+        return rows
+
+    _half_hours_changed(monkeypatch, moved)
+    with pytest.raises(MobilityRefusal, match=r"^half_hour_people_lost$"):
+        cube.build_presence(_crowd(tmp_path))
+
+
+@pytest.mark.parametrize(
+    "other", [{"slot": 48}, {"season": "spring"}, {"activity": "tourist"}]
+)
+def test_t8_a_half_hour_that_nobody_asked_for_refuses(tmp_path, monkeypatch, other):
+    _half_hours_changed(monkeypatch, lambda rows: [*rows, replace(rows[0], **other)])
+    with pytest.raises(MobilityRefusal, match=r"^half_hour_people_lost$"):
+        cube.build_presence(_crowd(tmp_path))
+
+
+def _thirds(directory):
+    """200 students live in three equal cells, so a share has no last digit."""
     request = _town(
-        tmp_path,
+        directory,
         (
-            stock(ZONE_A, "0", "200", "0", "0", "0"),
+            stock(ZONE_A, "0", "0", "200", "0", "0"),
             stock(ZONE_B, "0", "0", "0", "0", "0"),
         ),
     )
-    assert cube.build_presence(request).half_hours
-    projected = cube._project
+    third = JOB[ZONE_C]
+    return replace(
+        request,
+        frame=(*request.frame, frame_cell(third, FLOW_A, ZONE_A)),
+        cell_weights=(
+            *request.cell_weights,
+            CellWeight(ZONE_A, JOB[ZONE_A], "residence", Decimal(1)),
+            CellWeight(ZONE_A, third, "residence", Decimal(1)),
+        ),
+    )
 
-    def changed(*given):
-        result = projected(*given)
-        first, *others = result.half_hours
-        moved = replace(first, people=EXACT.add(first.people, Decimal(delta)))
-        result.half_hours = (moved, *others)
-        return result
 
-    monkeypatch.setattr(cube, "_project", changed)
+def test_t8_a_right_build_that_rounds_is_taken(tmp_path, monkeypatch):
+    """The difference is there, it is rounding, and a thousand times it is not."""
+    request = _thirds(tmp_path)
+    pairs = hour_balance(
+        inputs.admit_inputs(request), cube.build_presence(request).half_hours
+    )
+    worst = max(abs(EXACT.subtract(p.placed, p.handed)) for p in pairs)
+    assert 0 < worst < Decimal("1E-24")
+
+    def more(rows):
+        i = _last(rows, "regular", "student")
+        rows[i] = replace(rows[i], people=EXACT.add(rows[i].people, 1000 * worst))
+        return rows
+
+    _half_hours_changed(monkeypatch, more)
     with pytest.raises(MobilityRefusal, match=r"^half_hour_people_lost$"):
         cube.build_presence(request)
 

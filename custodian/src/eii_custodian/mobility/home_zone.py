@@ -1,8 +1,8 @@
 """People of the sector other in the cube, and the people of every half hour."""
 
-from collections import defaultdict
+from collections import Counter, defaultdict
 from dataclasses import dataclass
-from decimal import Decimal
+from decimal import Decimal, getcontext
 
 from eii_custodian.mobility.cube import _in_window, schedule_state
 from eii_custodian.mobility.inputs import (
@@ -12,13 +12,12 @@ from eii_custodian.mobility.inputs import (
     home_zone_flow,
 )
 from eii_custodian.mobility.models import (
+    ACTIVITY_SEGMENTS,
     EXACT,
     GOVERNMENT_RAMADAN_WORK,
     GOVERNMENT_WORK,
-    GRAVITY_TOLERANCE,
     HALF_HOURS,
     OFFICE_DAYS,
-    WORKER_ACTIVITIES,
     HalfHourPresence,
     MobilityRefusal,
     Schedule,
@@ -100,24 +99,46 @@ def hour_balance(
     return tuple(pairs)
 
 
-def require_hour_balance(
-    inputs: CheckedInputs, half_hours: tuple[HalfHourPresence, ...]
-) -> None:
-    """Every finished half hour holds the people handed in, or the build refuses.
+def _rounding(people: Decimal, additions: int) -> Decimal:
+    """The most that so many additions can lose at the precision of the placement.
 
-    Only the workers that the gravity step distributes may differ, by its own
-    tolerance and after the summer absence. Everybody else is counted exactly.
+    Each sum keeps the digits of the ordinary context, so one addition is wrong by
+    less than one unit in the last place of the whole.
     """
-    gravity = [
-        group
-        for group in _handed_groups(inputs)
-        if group.family and group.activity in WORKER_ACTIVITIES and not group.home_bound
-    ]
-    limits = {
-        season: EXACT.multiply(GRAVITY_TOLERANCE, _handed(inputs, gravity, season))
-        for season in {season for _, season in inputs.profiles}
-    }
-    for pair in hour_balance(inputs, half_hours):
-        difference = EXACT.subtract(pair.placed, pair.handed).copy_abs()
-        if difference > limits[pair.season]:
-            raise MobilityRefusal("half_hour_people_lost")
+    if not people:
+        return Decimal(0)
+    last_place = people.adjusted() - getcontext().prec + 1
+    return EXACT.multiply(Decimal(additions), Decimal(1).scaleb(last_place, EXACT))
+
+
+def require_hour_balance(
+    inputs: CheckedInputs,
+    flows: tuple[GroupFlow, ...],
+    half_hours: tuple[HalfHourPresence, ...],
+) -> None:
+    """Every finished half hour holds the people of the flows, activity by activity.
+
+    The flows were held to the people handed in before, home by home, with a
+    tolerance for the gravity groups alone (``_check_people``). Here nobody has
+    one: a difference is a lost person, unless the rounding of the sums explains it.
+    """
+    placed: dict[tuple[str, str, int, str], Decimal] = defaultdict(Decimal)
+    for row in half_hours:
+        key = row.day_type, row.season, row.slot, row.activity
+        placed[key] = EXACT.add(placed[key], row.people)
+    cells = len(inputs.frame_cells())
+    additions = Counter(flow.activity for flow in flows)
+    for day, season in inputs.profiles:
+        wanted: dict[str, Decimal] = defaultdict(Decimal)
+        for flow in flows:
+            count = group_count(inputs, flow, season)
+            wanted[flow.activity] = EXACT.add(wanted[flow.activity], count)
+        for slot in range(HALF_HOURS):
+            for activity in ACTIVITY_SEGMENTS:
+                people = wanted[activity]
+                found = placed.pop((day, season, slot, activity), Decimal(0))
+                difference = EXACT.subtract(found, people).copy_abs()
+                if difference > _rounding(people, additions[activity] * cells):
+                    raise MobilityRefusal("half_hour_people_lost")
+    if placed:  # a half hour, a day or an activity that nobody asked for
+        raise MobilityRefusal("half_hour_people_lost")

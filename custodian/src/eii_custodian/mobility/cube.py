@@ -506,7 +506,7 @@ def build_presence(request: object) -> CubeResult:
     presence, steps = relocate_counted(inputs, presence, flows)
     trips = all_trips(inputs, flows, outward, steps)
     result = _project(inputs, presence, trips, computed)
-    require_hour_balance(inputs, result.half_hours)
+    require_hour_balance(inputs, flows, result.half_hours)
     total = sum(row.people for row in inputs.home_zone)
     if total:
         result.home_zone_people = total
