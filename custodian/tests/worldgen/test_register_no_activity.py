@@ -76,9 +76,14 @@ def test_missing_activity_is_kept_marked_and_counted(tmp_path: Path) -> None:
     )
     assert result.counts["not_published_biz_register"] == 2
     assert result.counts["not_published_fc_register"] == 1
-    gaps = " ".join(coverage["known_gaps"])
-    assert "2" in gaps
-    assert "1" in gaps
+    silent = "companies whose register publishes no activity."
+    told = "companies with an activity published by their register."
+    assert [gap for gap in coverage["known_gaps"] if gap.endswith((silent, told))] == [
+        f"{result.counts['register_biz_register']} biz_register {told}",
+        f"2 biz_register {silent}",
+        f"{result.counts['register_fc_register']} fc_register {told}",
+        f"1 fc_register {silent}",
+    ]
 
 
 def test_missing_activity_finishes_without_interim(tmp_path: Path) -> None:
