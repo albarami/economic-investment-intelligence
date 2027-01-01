@@ -21,7 +21,7 @@ The first form of the mark refused every row without it. It also refused a file 
 
 1. **A feed from before the mark stays valid.** It has no column `activity_basis`, or it leaves the column empty in every row. Its rows keep the older rule: a code or a text, or a refusal under DAT-21. Nothing is read into the empty mark, and no step writes a mark into such a feed.
 2. **One former header is accepted,** for the table `establishment_activity` alone: the field names without the last one. Any other missing, added or turned column is refused as before.
-3. **A feed marks all of its activity rows, or none.** A feed with some marks is refused as a whole under DAT-21 with `ACTIVITY_BASIS_MISSING`. So a mark that is lost from a new feed is still found.
+3. **A feed marks all of its activity rows, or none.** A feed with some marks is refused as a whole under DAT-21 with `ACTIVITY_BASIS_MISSING`. So a mark that is lost from a new feed is still found. A feed that has lost every mark cannot be told from an older one: its rows with an activity pass by the older rule, and its companies without one are refused under DAT-21. Item 4 is what finds such a loss where the feed is made.
 4. **The world build still marks every row.** Its own check refuses a month in which one mark is missing or disagrees with the register.
 5. **A company without a published activity** keeps the form of decision 0245: a row marked `not_published`, alone and primary, with neither code nor text. Before the mark, such a row was refused, so no feed that was valid before holds one.
 
