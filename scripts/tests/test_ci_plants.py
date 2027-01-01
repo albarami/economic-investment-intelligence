@@ -228,7 +228,13 @@ class PlantHarness(unittest.TestCase):
     def test_completed_case_copy_is_removed_before_next_case(self) -> None:
         seen: list[Path] = []
 
-        def run_case(_case, _root, scratch, _env, _controls):
+        def run_case(
+            _case: cases.Case,
+            _root: Path,
+            scratch: Path,
+            _env: dict[str, str],
+            _controls: dict[tuple[str, str], tuple[int, str]],
+        ) -> str | None:
             for previous in seen:
                 self.assertFalse(previous.exists(), "prior case still consumes disk")
             scratch.mkdir(parents=True, exist_ok=True)
