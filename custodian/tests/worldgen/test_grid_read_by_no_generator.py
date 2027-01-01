@@ -56,6 +56,8 @@ LOADED = {
 NAMED = {
     "mobility/cache_admission.py": {f"{GRIDS}.build", f"{GRIDS}.weather"},
     "worldgen/population_weights.py": {WEIGHT, "worldpop_qat_agesex", "grids"},
+    # It holds the source of its handed weights against this one name; it reads no grid.
+    "worldgen/residence/families.py": {"agesex_collapsed"},
     "worldgen/residence/parameters.py": {WEIGHT, "agesex_collapsed"},
 }
 # Each part is used at one place. A second use, for another entry, is looked at.
