@@ -4,8 +4,11 @@ A line begins with the whole key, never a digest of it. With a folder the lines
 that wait are written into it as sorted runs and merged; without one they stay in
 memory and nothing is written. The folder belongs to the caller, who holds it open
 and hands over that descriptor: no folder is made, removed or looked up by a path.
+The number is looked at before each use. Closed by mistake and given out again, it
+may be another folder: then the log fails, and nothing there is made or removed.
 """
 
+import errno
 import heapq
 import os
 import re
@@ -50,6 +53,27 @@ def _text(descriptor: int) -> TextIO:
         newline="\n",
         closefd=False,
     )
+
+
+class _Loan:
+    """The number of a folder that somebody else holds, and which folder it was."""
+
+    def __init__(self, number: int | None) -> None:
+        self._number = number
+        self._lent: os.stat_result | None = None
+        if number is not None:
+            with suppress(OSError):  # a number that is no file fails at its first use
+                self._lent = os.fstat(number)
+
+    def folder(self) -> int | None:
+        """The number, while it is still the folder that was lent."""
+        if self._number is None:
+            return None
+        if self._lent is None or not os.path.samestat(
+            self._lent, os.fstat(self._number)
+        ):
+            raise OSError(errno.ESTALE, MESSAGE)
+        return self._number
 
 
 class _Descriptors:
@@ -101,6 +125,7 @@ class KeyLog:
     """
 
     def __init__(self, folder: int | None = None, run_bytes: int = 20_000_000) -> None:
+        self._loan = _Loan(folder)
         self._made: dict[str, _Descriptors] = {}  # each file still to remove, held open
         self._astray = False  # a file of this log was gone or changed; not yet told
         self._folder = folder
@@ -156,11 +181,12 @@ class KeyLog:
             return
         failed = False
         try:
+            folder = self._loan.folder()
             self._waiting.sort()
             name = f"{self._name}-{self._number:06d}"
             self._number += 1
             self._made[name] = made = _Descriptors()  # the owner stands first
-            descriptor = made.open(name, _NEW_RUN, self._folder)
+            descriptor = made.open(name, _NEW_RUN, folder)
             for lines in batched(self._waiting, _LINES_AT_ONCE, strict=False):
                 left = memoryview("".join(lines).encode("utf-8", "surrogatepass"))
                 while left:
@@ -189,7 +215,7 @@ class KeyLog:
             self._waiting.sort()
             with _Descriptors() as opened:
                 runs = [
-                    _text(opened.open(name, _READ_RUN, self._folder))
+                    _text(opened.open(name, _READ_RUN, self._loan.folder()))
                     for name in self._runs
                 ]
                 yield from heapq.merge(*runs, self._waiting)
@@ -243,13 +269,14 @@ class KeyLog:
         Without a descriptor no file was made. Whatever stands there then is not
         known to be of this log: it stays, and the log tells that it is astray.
         """
+        folder = self._loan.folder()
         try:
-            found = os.stat(name, dir_fd=self._folder, follow_symlinks=False)
+            found = os.stat(name, dir_fd=folder, follow_symlinks=False)
         except FileNotFoundError:
             return descriptor is None
         if descriptor is None or not os.path.samestat(found, os.fstat(descriptor)):
             return False
-        os.unlink(name, dir_fd=self._folder)
+        os.unlink(name, dir_fd=folder)
         return True
 
 
@@ -264,6 +291,7 @@ class KeyLogs[Name: Hashable]:
     ) -> None:
         self._logs: dict[Name, KeyLog] = {}
         self._folder = folder
+        self._loan = _Loan(folder)
         self._run_bytes = run_bytes
         with self.closed_on_error():
             for name in names:
@@ -304,7 +332,13 @@ class KeyLogs[Name: Hashable]:
         with self.closed_on_error():
             for name in names:
                 self._logs[name].close()
-                self._logs[name] = KeyLog(self._folder, self._run_bytes)
+                self._logs[name] = KeyLog(self._lent(), self._run_bytes)
+
+    def _lent(self) -> int | None:
+        """The folder for a new log. What was lent to the set is asked, not a number."""
+        with suppress(OSError):
+            return self._loan.folder()
+        raise KeyLogFailure(MESSAGE)
 
     def close(self) -> None:
         """Try every log and report the first error, retaining what stayed."""

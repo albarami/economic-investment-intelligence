@@ -1222,6 +1222,83 @@ def test_t6_empty_and_duplicate_names(
     assert list(tmp_path.iterdir()) == []
 
 
+def _given_out_again(lent: int, other: Path) -> None:
+    """A lent number that was closed by mistake is now another folder."""
+    held = os.open(other, os.O_RDONLY | os.O_DIRECTORY)
+    os.dup2(held, lent)
+    os.close(held)
+
+
+def _two_folders(tmp_path: Path) -> tuple[Path, Path, int]:
+    own, other = tmp_path / "own", tmp_path / "other"
+    own.mkdir()
+    other.mkdir()
+    (other / "stays").write_text("another step")
+    return own, other, os.open(own, os.O_RDONLY | os.O_DIRECTORY)
+
+
+def _untouched(other: Path) -> bool:
+    return [(path.name, path.read_text()) for path in other.iterdir()] == [
+        ("stays", "another step")
+    ]
+
+
+@pytest.mark.parametrize("use", ["write", "read", "remove", "renew"])
+def test_a_lent_number_that_is_given_out_again_leads_no_use_astray(
+    tmp_path: Path, use: str
+) -> None:
+    """Each use looks at the loan: the log fails, and the other folder stays."""
+    own, other, lent = _two_folders(tmp_path)
+    logs = key_log.KeyLogs(["kind"], lent, 1)
+    log = logs["kind"]
+    given: list[str] = []
+    if use in ("read", "remove"):
+        log.add(("a",), 0)
+        (run,) = own.iterdir()
+        # The same name stands in the other folder too: only the loan tells them apart.
+        os.link(run, other / run.name)
+        kept = (other / run.name).read_text()
+    _given_out_again(lent, other)
+    with pytest.raises(KeyLogFailure) as caught:
+        if use == "write":
+            log.add(("a",), 0)
+        elif use == "read":
+            given.extend(log.lines())
+        elif use == "remove":
+            log.close()
+        else:
+            logs.renew("kind")
+    assert _is_bare(caught.value)
+    assert given == []  # no line of the other folder came out before the failure
+    if use in ("read", "remove"):
+        assert (other / run.name).read_text() == kept
+        assert log.files_held
+        (other / run.name).unlink()
+        back = os.open(own, os.O_RDONLY | os.O_DIRECTORY)
+        os.dup2(back, lent)  # the same folder opened anew serves the closing
+        os.close(back)
+    log.close()
+    logs.close()
+    assert list(own.iterdir()) == [] and _untouched(other)
+    os.close(lent)
+
+
+def test_a_number_that_is_closed_is_a_bare_failure_and_never_this_folder(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    here = tmp_path / "here"
+    here.mkdir()
+    monkeypatch.chdir(here)
+    _own, _other, lent = _two_folders(tmp_path)
+    os.close(lent)
+    log = KeyLog(lent, 1)
+    with pytest.raises(KeyLogFailure) as caught:
+        log.add(("a",), 0)
+    assert _is_bare(caught.value)
+    assert list(here.iterdir()) == []
+    log.close()
+
+
 def _raised_in(logs: key_log.KeyLogs[str], route: str, problem: BaseException) -> None:
     with pytest.raises(type(problem)) as caught:
         if route == "with":
