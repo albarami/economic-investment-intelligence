@@ -78924,3 +78924,15 @@ Base: `59cb376c35df`. Lane two joined the pieces; Claude (Anthropic) is the make
 **What stays switched off.** No entry of the calibration manifest is computed by the build yet. No program of the world build calls the module of the work places yet, and decision 0307 changes no privacy version. The world build stays shut.
 
 **Not claimed.** No task finished, no gate and no release. No value of the simulated world is claimed. No private table was read; every count in a test is invented.
+
+## A fifth box with the second train behind twenty-two (2027-01-01)
+
+The whole join was read at `f57f61f1a8ad` by Google (S4L2-JOINRD24.rv1, APPROVED, no finding; return `7db56b69ba41`). The same read judged one box that the entry before had left open.
+
+| Task | Box | Tests that hold it | Read by | On | Limit |
+|---|---|---|---|---|---|
+| S4-T02 | establishment, legal-entity, employer-group and person identifiers use their pinned forms inside the vault | every test of `custodian/tests/worldgen/test_person_identifiers.py` | S4L2-JOINRD24.rv1, Google, TICK and APPROVED | `f57f61f1a8ad` | Whether the establishment, legal-entity and employer-group forms stay beside the registration number is open (document 05, Q13). The box does not answer it. |
+
+**Runs on `f57f61f1a8ad`.** The 70 files of tests that read the documents or the whole tree: 5,708 tests passed, none failed, in six parts, each with its own exit code. This commit changes three record files and nothing else.
+
+**A random failure of the train before, recorded.** OI-617 holds the time limit of one test that was passed while the machine was full.

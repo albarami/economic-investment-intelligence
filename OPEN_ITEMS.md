@@ -11552,3 +11552,16 @@ FAILED product/tests/test_release_off_the_loop.py::test_a_chain_opened_beside_a_
 - PROOF WANTED: a start in each of the two orders is refused, each with a planted case; two lanes in two folders start.
 - CLOSES: when the starters hold that rule, read by another maker, and two whole tests in a row end without this error.
 - OWNER: lead 2.
+
+## OI-617 — One test of the store boundary has thirty seconds for a run that grows with the files beside it
+
+- ID: OI-617
+- TYPE: OPEN (a time limit of a test; no fault of the product is shown)
+- RAISED BY: lead 2, 2027-01-01
+- CONCERNS: `scripts/tests/test_s3_t28_boundaries.py`, `test_all_new_tests_run_with_both_store_drivers_denied`
+- EVIDENCE: whole test of train twenty-three, seed 1871844906, on `37ff39e64257`. Guards part 1 ended with this one among its failures: the child process that runs all files of the same family without the two store drivers did not end within 30 seconds (`subprocess.TimeoutExpired`). No assertion failed. Other parts of two whole tests ran at the same time. On `f57f61f1a8ad`, alone on one free core, the same test passed in 10.7 seconds.
+- WHAT IT MEANS: the child takes a third of its limit on a quiet machine, and the work in it grows with each file of that family. A full machine can pass the limit. That the load was the cause is likely and not proved.
+- NEEDED: a limit measured under the load of a whole test, or the run divided by file. The refusal of both store drivers and the count of the cases stay as they are.
+- PROOF WANTED: the test passes beside a whole test, and a planted import of a store driver still turns it red.
+- CLOSES: when that change is on main, read by another maker. A green second run alone does not close it.
+- OWNER: lead 2.
