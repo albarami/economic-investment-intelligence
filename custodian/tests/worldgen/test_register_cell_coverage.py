@@ -44,7 +44,7 @@ from eii_custodian.worldgen.register.words import (
 )
 
 
-def coverage_args(folder: Path):
+def coverage_args(folder: Path, placed: int = 399):
     biz, fc = template_rows(folder)
     biz = replace(
         biz,
@@ -70,7 +70,7 @@ def coverage_args(folder: Path):
             legal_key=f"SYN-PLACED-{i + 123:04d}",
             registration_issue_date="2024-01-01",
         )
-        for i in range(399)
+        for i in range(placed)
     ]
     rows.append(replace(fc, key="SYN-CENTRE", legal_key="SYN-CENTRE"))
     # Three without a point: one active, two inactive. Five outside: two active.
@@ -167,7 +167,7 @@ def counted(args):
 def test_month_counts_have_distinct_hand_written_totals(tmp_path: Path) -> None:
     args = coverage_args(tmp_path)
     month, counts = counted(args)
-    assert len(month) == 408
+    assert len(month) == 409
     assert {
         key: counts.get(key)
         for key in (
@@ -180,36 +180,39 @@ def test_month_counts_have_distinct_hand_written_totals(tmp_path: Path) -> None:
             "outside_frame_active",
         )
     } == dict(
-        in_month=408,
-        active=403,
-        no_cell=8,
+        in_month=409,
+        active=404,
+        no_cell=9,
         no_point=3,
-        outside_frame=5,
+        outside_frame=6,
         no_point_active=1,
-        outside_frame_active=2,
+        outside_frame_active=3,
     )
     assert counts["later_issue"] == 1
-    assert counts["left_out_fc_register"] == 1
+    assert counts["not_published_fc_register"] == 1
+    assert counts["not_published_biz_register"] == 0
 
 
 def test_active_includes_empty_and_mapped_no_value(tmp_path: Path) -> None:
     month, counts = counted(coverage_args(tmp_path))
     empty = [item for item in month if item[0].key in {"SYN-GAP-0126", "SYN-GAP-0127"}]
     assert [item[3]["licence_status"] for item in empty] == ["", ""]
-    assert counts.get("outside_frame_active") == 2
-    assert counts.get("active") == 403
+    assert counts.get("outside_frame_active") == 3
+    assert counts.get("active") == 404
 
 
 def test_cancelled_and_suspended_are_not_active(tmp_path: Path) -> None:
     _, counts = counted(coverage_args(tmp_path))
     assert counts.get("no_point_active") == 1
-    assert counts.get("active") == 403
+    assert counts.get("active") == 404
 
 
-def test_excluded_companies_enter_none_of_the_location_counts(tmp_path: Path) -> None:
+def test_a_later_company_enters_none_of_the_location_counts(tmp_path: Path) -> None:
     args = coverage_args(tmp_path)
-    _, with_excluded = counted(args)
-    args[0] = replace(args[0], rows=args[0].rows[:-2])
+    _, with_later = counted(args)
+    kept = tuple(row for row in args[0].rows if row.key != "SYN-LATER")
+    assert len(kept) == len(args[0].rows) - 1
+    args[0] = replace(args[0], rows=kept)
     _, without = counted(args)
     keys = (
         "in_month",
@@ -220,7 +223,7 @@ def test_excluded_companies_enter_none_of_the_location_counts(tmp_path: Path) ->
         "no_point_active",
         "outside_frame_active",
     )
-    assert {key: with_excluded.get(key) for key in keys} == {
+    assert {key: with_later.get(key) for key in keys} == {
         key: without.get(key) for key in keys
     }
 
@@ -228,15 +231,42 @@ def test_excluded_companies_enter_none_of_the_location_counts(tmp_path: Path) ->
 def test_sentences_name_the_month_and_their_own_bases(tmp_path: Path) -> None:
     _, counts = counted(coverage_args(tmp_path))
     gaps = _coverage(counts, False, "2025-12/2025-12")["known_gaps"]
-    assert gaps[:4] == [
-        "1 fc_register companies left out for want of an activity.",
-        "3 of 408 companies in 2025-12 have no registered point.",
-        "1 of 403 active companies in 2025-12 have no registered point.",
-        "5 of 408 companies in 2025-12 have a registered point outside every base cell.",
+    assert gaps[:6] == [
+        "407 biz_register companies with an activity published by their register.",
+        "1 fc_register companies with an activity published by their register.",
+        "1 fc_register companies whose register publishes no activity.",
+        "3 of 409 companies in 2025-12 have no registered point.",
+        "1 of 404 active companies in 2025-12 have no registered point.",
+        "6 of 409 companies in 2025-12 have a registered point outside every base cell.",
     ]
-    assert gaps[4] == (
-        "2 of 403 active companies in 2025-12 have a registered point outside every base cell."
+    assert gaps[6] == (
+        "3 of 404 active companies in 2025-12 have a registered point outside every base cell."
     )
+
+
+def test_a_company_without_a_published_activity_enters_the_location_counts(
+    tmp_path: Path,
+) -> None:
+    """It stands in the month, so its missing cell is told with the others."""
+    args = coverage_args(tmp_path)
+    _, whole = counted(args)
+    kept = tuple(row for row in args[0].rows if row.key != "SYN-NO-ACTIVITY")
+    args[0] = replace(args[0], rows=kept)
+    _, without = counted(args)
+    moved = {
+        key: whole[key] - without[key] for key in whole if whole[key] != without[key]
+    }
+    assert moved == {
+        "in_month": 1,
+        "active": 1,
+        "no_cell": 1,
+        "outside_frame": 1,
+        "outside_frame_active": 1,
+        "not_published_fc_register": 1,
+        "missing_licence_from_fc_register": 1,
+        "missing_licence_to_fc_register": 1,
+        "nationality_none": 1,
+    }
 
 
 @pytest.mark.parametrize("kept", ["no_point", "outside_frame"])
@@ -271,7 +301,9 @@ def test_inconsistent_cell_reason_refuses_without_values(
 def test_writers_have_equal_location_sentences_and_keep_empty_cells(
     tmp_path: Path,
 ) -> None:
-    args = coverage_args(tmp_path)
+    # Before December no licence word is known, so all nine without a cell count as
+    # active; the feed asks that 98 of 100 active companies have one.
+    args = coverage_args(tmp_path, placed=450)
     single = write_december_month(*args, seed=SEED, interim=True)
     assert single.report.verdict == "pass", single.report.text()
     window = tmp_path / "window"
