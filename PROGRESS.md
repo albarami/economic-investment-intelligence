@@ -79122,3 +79122,11 @@ Base: `e02030bd41cb`, the three trains behind request 569 with the sixteenth. It
 **Corrected.** The entry of the third train above names S4L2-JOINRD25.rv1 as the read of the join, for the box of F19. That read was prepared and never started. Its place is taken by the confirmation of this joined head. The box rests until then on S4L2-F19WRITERD.rv1 alone.
 
 **Named, not done.** The five comments on the old feeds are built and read (S4L2-OLDROWSTWORD.rv1, OpenAI, APPROVED) and travel with the next train. The mutation run over the three changed programs of the feed check is owed (OI-618).
+
+## S0-T07 planted-test scratch lifetime (2027-01-01)
+
+Base: 2262ff962670278176e1dae2a982dacf36bb9490 on origin/main. Builder persona: CI reliability engineer. Reviewer persona: strict independent CI reviewer; review pending.
+
+The planted harness now keeps the shared config and cached clean verdicts for the suite, while each case's clean and planted scratch repositories are released before the next case. The evidence line is printed inside the case lifetime. No test, guard, expected fault, or tolerance changed.
+
+Red-first: uv run --locked python -m unittest discover -s scripts/tests -p test_ci_plants.py -v exited 1 on test_completed_case_copy_is_removed_before_next_case, because the prior case's copy still existed. After the change the same command exited 0: 13 tests, 0 failures. uv run --locked ruff check scripts/ci_plants.py scripts/tests/test_ci_plants.py, uv run --locked ruff format --check scripts/ci_plants.py scripts/tests/test_ci_plants.py and git diff --check exited 0. Environment: Ubuntu WSL, Python 3.14.6 from locked uv workspace; no external service or project dataset used. The full planted suite and different-maker review remain pending; no peak-storage reduction or merge is claimed.

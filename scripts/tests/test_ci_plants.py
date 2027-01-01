@@ -225,6 +225,23 @@ class PlantHarness(unittest.TestCase):
         self.assertIn("FAIL plant", err_fail.getvalue())
         self.assertIn(cases.CASES[-1].name, err_fail.getvalue())
 
+    def test_completed_case_copy_is_removed_before_next_case(self) -> None:
+        seen: list[Path] = []
+
+        def run_case(_case, _root, scratch, _env, _controls):
+            for previous in seen:
+                self.assertFalse(previous.exists(), "prior case still consumes disk")
+            scratch.mkdir(parents=True, exist_ok=True)
+            (scratch / "copy").write_bytes(b"disposable")
+            seen.append(scratch)
+            return "expected failure" if len(seen) == 1 else None
+
+        with patch.object(plants, "run_case", side_effect=run_case):
+            status = plants.run_all(support.ROOT, {}, io.StringIO(), io.StringIO())
+        self.assertEqual(status, 1)
+        self.assertEqual(len(seen), len(cases.CASES))
+        self.assertTrue(all(not path.exists() for path in seen))
+
     def test_usage(self) -> None:
         status, _stdout, stderr = support.run_module("ci_plants.py", ["wrong"])
         self.assertEqual(status, 2)

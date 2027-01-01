@@ -353,17 +353,20 @@ def run_all(
             "npm_config_globalconfig": str(empty_global),
         }
         for case in cases.CASES:
-            reason = run_case(case, root, scratch, environment, controls)
-            if reason is None:
-                blocked += 1
-                print(
-                    f"plant {case.name} [{case.check}]: blocked",
-                    file=out,
-                    flush=True,
-                )
-            else:
-                failed += 1
-                print(f"FAIL plant {case.name}: {reason}", file=err, flush=True)
+            # Only the compact control verdict survives a case. Release both
+            # scratch repositories before starting the next planted failure.
+            with tempfile.TemporaryDirectory(prefix="case-", dir=scratch) as case_raw:
+                reason = run_case(case, root, Path(case_raw), environment, controls)
+                if reason is None:
+                    blocked += 1
+                    print(
+                        f"plant {case.name} [{case.check}]: blocked",
+                        file=out,
+                        flush=True,
+                    )
+                else:
+                    failed += 1
+                    print(f"FAIL plant {case.name}: {reason}", file=err, flush=True)
     print(
         f"plants: {len(cases.CASES)} cases, {blocked} blocked, {failed} failed",
         file=out,
