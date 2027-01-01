@@ -2,7 +2,7 @@
 
 | | |
 |---|---|
-| Status | Proposed, 2026-12-31. The main advisor and the observer of the build agreed on 2026-12-31 that this record is written and that its code is built on invented stand-ins. It takes effect when it is accepted and on the base branch, after a security review by a maker other than its writer |
+| Status | Accepted by the main advisor and the observer of the build on 2026-12-31, item 11 included. It takes effect when this change is on the base branch. The code was built on invented stand-ins and is on the base branch; its security reads by a maker other than its writer are APPROVED, and the hosted sandbox proof passed (OI-185). No real register file is opened by this acceptance |
 | Date | 2026-12-31 |
 | Owner | Lead 3 |
 | Scope | The read-only places of `build-world` for the register bundle, its pin and the sealed register snapshot; how the set of map cells and the activity map are bound; S4-T02 |

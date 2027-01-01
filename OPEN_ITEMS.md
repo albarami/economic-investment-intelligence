@@ -1788,6 +1788,7 @@
 - OPTIONS: **Default until decided:** S4-T02's “sandbox proof passes” criterion is NOT PROVED for the new inputs. The later record and security review must rule the roles before that criterion can be claimed.
 - NEEDED BY: before task S4-T02's pull request claims that criterion.
 - UPDATE 2026-12-31: decision 0323, proposed, names the read-only places of the register bundle; its text is accepted by both advisors, for the text alone. The door, its two programs and the places are built on invented stand-ins. STILL OPEN: the reads of the last commits, the independent security approval, the merge of the base and item 11 of that record. No real register file is opened before.
+- UPDATE 2026-12-31, later: decision 0323 is accepted, item 11 included. PROVED on invented stand-ins: the hosted job "sandbox proof" passed on `37e1255325963bcd08fd4cf6ac573074d5586448`, the head of the change that brought the door to the base branch (request 564). READ, all APPROVED, by OpenAI and Google: S4L3-DOORPIPERD.rv1 (`8cdf1a003e4c`), S4L3-WORLDSTEPSRD.rv1 (`47f5b2dc2822`), S4L3-REGPLACETWORD.rv2 (`21c9598339a9`), S4L3-DOORLISTRD.rv1 (`ce7c969aa305`). The door was read in these pieces, never whole in one packet. STILL OPEN: the reviewed activity map of item 7. The refusal `WORLD_MOUNT_ROLES_OI185` stays in the build until the command itself is written; no box is ticked by this entry.
 
 ## OI-186 — Register rows without a registration number
 
