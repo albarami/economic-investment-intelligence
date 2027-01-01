@@ -266,7 +266,7 @@
   source_ids: ["S14"]
   rule: >-
     2023 average actual weekly hours by activity (for example construction 50,
-    accommodation and food 50, public administration 38); combined across the
+    accommodation and food 47.89, public administration 38); combined across the
     source's sex categories before any generator reads it, a total over the source's
     categories; the value is computed at build time from hashed public files.
 "mob.trip_rate.office_worker":

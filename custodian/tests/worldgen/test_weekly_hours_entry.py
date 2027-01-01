@@ -67,7 +67,7 @@ def files_for(rows=None, *, body=None, digest=None):
         payload = json.dumps(table() if rows is None else rows).encode()
     entry = next(row for row in load_registry() if row.key == "work_hours_act")
     source = replace(
-        anchor("work_hours_act"),
+        anchor(entry.source_id, entry.key),
         publisher=entry.publisher,
         dataset=entry.title_en,
         payload=payload,
