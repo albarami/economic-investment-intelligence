@@ -14,6 +14,7 @@ import {
   PATH_WIDTH_PX,
 } from './ramp';
 import type { DrawnLayer } from './refuse';
+import { SegmentText } from './Segments';
 
 const INK = 'var(--eii-map-boundary)';
 /** The edge of a neutral round mark on the map: `landColor` of `ramp.ts`. */
@@ -98,12 +99,14 @@ export function MissingKey({
 
 export function MarkLegend({
   layer,
+  compact,
   language,
   credits,
   handle,
   note,
 }: {
   layer: DrawnLayer;
+  compact: boolean;
   language: Language;
   credits: InvestmentCredits | null;
   handle: MapHandle;
@@ -114,12 +117,13 @@ export function MarkLegend({
     () => sample(saleView([layer], sale).layers[0]!),
     [layer, sale],
   );
-  if (!point && !line && !polygon) return null;
+  if (!point && !line && !polygon) return note;
   const title = text(language, `layers.name.${layer.key}` as StringKey);
   return (
     <section
       className="mark-legend"
       data-layer={layer.key}
+      data-compact={compact || undefined}
       dir={direction(language)}
       aria-label={title}
     >
@@ -149,6 +153,22 @@ export function MarkLegend({
         )}
       </svg>
       <strong>{title}</strong>
+      {fill && (
+        <span>
+          {text(
+            language,
+            layer.key === 'property_prices'
+              ? 'layers.key.property_prices'
+              : 'layers.key.construction_pipeline',
+          )}
+        </span>
+      )}
+      {compact && layer.key === 'zoning' && (
+        <span data-legend="source">
+          {text(language, 'drawer.source')}{' '}
+          <SegmentText segments={layer.attribution} language={language} />
+        </span>
+      )}
       <MissingKey layer={layer} language={language} />
       {note}
       {DENSE_LAYERS.has(layer.key) && (

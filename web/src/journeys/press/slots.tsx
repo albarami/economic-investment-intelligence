@@ -5,13 +5,21 @@
  * divides, ranks, rounds or compares a figure, and the order is the service's.
  */
 import type { ReactElement } from 'react';
-import type { Gap, Listing, Slot, PriceGround } from '../../api/point-context';
+import type {
+  Gap,
+  Listing,
+  Slot,
+  PriceGround,
+  PriceRange,
+} from '../../api/point-context';
 import { datasetName } from '../../facts/source-words';
 import { FactChip, type ReferenceKind } from '../../facts/FactChip';
 import type { FactRegistry } from '../../facts/registry';
-import type { Fact, SourceRow } from '../../facts/types';
+import { figureSources } from '../../facts/SourceChainDrawer';
+import type { Fact, SourceMetadata } from '../../facts/types';
 import { text, type Language, type StringKey } from '../../i18n';
 import { permittedUse } from '../../stage/layers/permitted-use';
+import { GuideLimits } from '../../stage/layers/GuideCases';
 import { GuideUse } from '../../stage/layers/ClassLegend';
 import {
   nameMark,
@@ -47,7 +55,7 @@ export interface Part {
   /** What the part is, and what it is not. */
   notes: readonly StringKey[];
   rows: readonly Row[];
-  sources: readonly SourceRow[];
+  sources: readonly SourceMetadata[];
   /** True when the part gives nothing at this spot. */
   empty: boolean;
 }
@@ -95,15 +103,23 @@ const PERIODS: readonly (readonly [RegExp, ReferenceKind])[] = [
 ];
 
 /** The year, month or date that the Fact itself holds; it opens the source. */
-function Period({ fact, show }: { fact: Fact; show: Show }) {
-  const kind = PERIODS.find(([shape]) => shape.test(fact.period))?.[1];
+function Period({
+  fact,
+  show,
+  period = fact.period,
+}: {
+  fact: Fact;
+  show: Show;
+  period?: string;
+}) {
+  const kind = PERIODS.find(([shape]) => shape.test(period))?.[1];
   if (!kind || show.registry.resolve(fact.fact_id).status !== 'ready')
     return null;
   return (
     <FactChip
       variant="reference"
       kind={kind}
-      value={fact.period}
+      value={period}
       recordId={fact.fact_id}
       language={show.language}
       factId={fact.fact_id}
@@ -217,6 +233,46 @@ function named(
   };
 }
 
+function RangePrice({
+  item,
+  show,
+  where,
+}: {
+  item: PriceRange;
+  show: Show;
+  where?: string;
+}) {
+  const { language, registry } = show;
+  const limits = item.limits.map(({ end, fact, published }) => ({
+    end,
+    id: fact.fact_id,
+    published: published?.fact_id,
+  }));
+  // A transport failure can withhold one proof. Keep the pair indivisible.
+  if (
+    limits.some(
+      ({ id, published }) =>
+        registry.resolve(id).status !== 'ready' ||
+        (published && registry.resolve(published).status !== 'ready'),
+    )
+  )
+    return <>{text(language, 'drawer.missing')}</>;
+  return (
+    <>
+      <strong>{text(language, 'layers.guide.range')}</strong>
+      <Period fact={item.limits[0].fact} show={show} />
+      {where && <span className="place-where">{where}</span>}
+      <GuideLimits
+        limits={limits}
+        language={language}
+        registry={registry}
+        table
+        onOpen={(id) => show.onOpen(id, registry)}
+      />
+    </>
+  );
+}
+
 function priceRows(
   ground: PriceGround,
   cardKey: string | undefined,
@@ -230,7 +286,8 @@ function priceRows(
   const same = ground.district?.key === cardKey;
   if (ground.prices.gap)
     rows.push(gapRow(`${id}.price`, price, ground.prices.gap, show));
-  for (const item of ground.prices.items)
+  const prices = [...ground.prices.items, ...(ground.prices.ranges ?? [])];
+  for (const item of prices)
     rows.push({
       id: `${id}.price.${item.use}.${item.basis}`,
       label: (
@@ -241,17 +298,24 @@ function priceRows(
           </span>
         </>
       ),
-      value: (
-        <>
-          {measured(item.fact, show, same ? where : undefined)}
-          {item.published ? (
-            <span className="place-also">
-              {text(language, 'pick.district.published')}{' '}
-              <Figure fact={item.published} show={show} />
-            </span>
-          ) : null}
-        </>
-      ),
+      value:
+        'limits' in item ? (
+          <RangePrice
+            item={item}
+            show={show}
+            where={same ? where : undefined}
+          />
+        ) : (
+          <>
+            {measured(item.fact, show, same ? where : undefined)}
+            {item.published ? (
+              <span className="place-also">
+                {text(language, 'pick.district.published')}{' '}
+                <Figure fact={item.published} show={show} />
+              </span>
+            ) : null}
+          </>
+        ),
     });
   // Said once: by the gap when no price is left, else beside the good ones.
   if (ground.prices.withheld && !ground.prices.gap)
@@ -274,13 +338,17 @@ function priceRows(
       value: (
         <>
           {before}
-          <PublishedName {...district} language={language} />
+          <PublishedName
+            name={district.name}
+            nameAr={district.nameAr}
+            language={language}
+          />
           {after}
         </>
       ),
     });
   };
-  if (ground.prices.items.length && ground.district && !same)
+  if (prices.length && ground.district && !same)
     sentence('pick.district.priceFor', ground.district);
   for (const district of ground.disagree)
     sentence('pick.district.disagree', district);
@@ -409,7 +477,76 @@ const ZONING_WORDS = [
   ['setbackRule', 'pick.zoning.setback'],
 ] as const;
 
-function rowsOf(slot: Slot, show: Show): Row[] {
+/** The zone name belongs in its own cell when two places are compared.
+ * Electricity is credited from the verified figure, never from the outline. */
+function zonePart(slot: Extract<Slot, { key: 'multiple' }>, show: Show): Part {
+  const { language, registry } = show;
+  const rows: Row[] = [];
+  const sources = new Map<string, SourceMetadata>();
+  const { zone } = slot;
+  if (zone.state !== 'ok')
+    rows.push({
+      id: 'multiple.gap',
+      label: null,
+      own: true,
+      value: text(language, `pick.zone.${zone.state}`),
+    });
+  if (zone.sharedEdge)
+    rows.push({
+      id: 'multiple.border',
+      label: null,
+      own: true,
+      value: text(language, 'pick.zone.border'),
+    });
+  slot.items.forEach((item, index) => {
+    const { outline, fact } = item;
+    let reading: Shown;
+    if (!fact) reading = text(language, `layers.not_ranked.${item.reason}`);
+    else {
+      const chain = registry.resolve(fact.fact_id);
+      if (chain.status !== 'ready') reading = text(language, 'drawer.missing');
+      else {
+        for (const source of figureSources(chain))
+          sources.set(source.sourceId, source);
+        reading = (
+          <>
+            <Figure fact={fact} show={show} />
+            <bdi dir="ltr" className="place-years">
+              <Period fact={fact} show={show} period={String(item.before)} />
+              {' – '}
+              <Period fact={fact} show={show} period={String(item.after)} />
+            </bdi>
+          </>
+        );
+      }
+    }
+    rows.push({
+      id: `multiple.${index}`,
+      label: text(language, 'pick.zone.whole'),
+      value: (
+        <>
+          <span className="place-near">
+            <PublishedName
+              name={outline.name}
+              nameAr={outline.nameAr}
+              language={language}
+            />
+          </span>
+          {reading}
+        </>
+      ),
+    });
+  });
+  return {
+    key: slot.key,
+    rows,
+    sources: [...sources.values()],
+    notes: sources.size ? ['pick.method.zone_electricity'] : [],
+    empty: zone.state !== 'ok',
+  };
+}
+
+function rowsOf(slot: Exclude<Slot, { key: 'multiple' }>, show: Show): Row[] {
   const { language } = show;
   const straight = text(language, 'pick.straight');
   switch (slot.key) {
@@ -548,6 +685,7 @@ function notesOf(slot: Slot): StringKey[] {
 
 /** One part of the card, from the slot as the service sent it. */
 export function partOf(slot: Slot, show: Show): Part {
+  if (slot.key === 'multiple') return zonePart(slot, show);
   const line = (id: string, key: StringKey): Row => ({
     id: `${slot.key}.${id}`,
     label: null,
@@ -581,7 +719,7 @@ export function Credit({
   sources,
   language,
 }: {
-  sources: readonly SourceRow[];
+  sources: readonly SourceMetadata[];
   language: Language;
 }) {
   return sources.map((source) => (

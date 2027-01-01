@@ -17,7 +17,7 @@ from hypothesis import example, given, settings
 from hypothesis import strategies as st
 from public_assembly_fixture import approve, dump, inputs
 
-from eii_core.manifest import ColumnSpec
+from eii_core.manifest import ColumnSpec, by_name
 from eii_custodian.publicdata.fetch import private_use
 from eii_custodian.publicdata.fetch.registry import PUBLIC_RECEIPT_KINDS, load_registry
 from eii_custodian.publicdata.frame import live
@@ -28,6 +28,13 @@ from eii_custodian.publicdata.grids.build import (
 )
 from eii_custodian.release import producer
 from eii_custodian.release.assembly import read_assembly
+
+BANK_ROW = dict(
+    activity_key="INVENTED-activity",
+    period="2026",
+    value="25.00",
+    source_id="INVENTED-source",
+)
 
 
 @pytest.fixture(scope="module")
@@ -158,7 +165,7 @@ def test_same_inputs_produce_identical_envelope_review_and_full_chain(tmp_path):
     assert [path.read_bytes() for path in paths] == first
     tables = {item["name"]: item for item in expected["tables"]}
     row = tables["pub_bank_credit"]["rows"][0]
-    assert row == dict(period="2026", value="25.00", source_id="INVENTED-source")
+    assert row == BANK_ROW
     chain = tables["fact_lineage"]["rows"]
     assert {item["table_name"] for item in chain} == set(tables)
     edge = next(item for item in chain if item["table_name"] == "pub_bank_credit")
@@ -562,7 +569,6 @@ def test_existing_s2_bank_builder_supplies_original_rows_and_receipt(tmp_path):
     )
     spec["tables"][0]["columns"].extend(
         [
-            dict(name="activity_key", logical_type="string", nullable=False),
             dict(name="unit", logical_type="string", nullable=True),
         ]
     )
@@ -1414,7 +1420,7 @@ def test_empty_spec_tables_without_a_phase_is_refused(tmp_path):
 def test_gazetteer_combination_preserves_complete_frame_prefix(tmp_path, rewrite):
     spec = inputs(tmp_path)
     phase = json.loads((tmp_path / "assembly/gis_property_singles.json").read_bytes())
-    original = [dict(name_en="INVENTED-a")]
+    original = [dict(place_key="INVENTED-1", name_en="INVENTED-a")]
     dump(
         tmp_path / "assembly/frame.json",
         dict(
@@ -1425,12 +1431,13 @@ def test_gazetteer_combination_preserves_complete_frame_prefix(tmp_path, rewrite
             table_sources=dict(gazetteer=["INVENTED-source"]),
         ),
     )
-    combined = [dict(name_en="INVENTED-rewritten")] if rewrite else original
+    added = dict(place_key="INVENTED-2", name_en="INVENTED-b")
+    combined = (
+        [{**original[0], "name_en": "INVENTED-rewritten"}] if rewrite else original
+    )
     change_phase(
         tmp_path,
-        lambda phase: phase["tables"].update(
-            gazetteer=[*combined, dict(name_en="INVENTED-b")]
-        ),
+        lambda phase: phase["tables"].update(gazetteer=[*combined, added]),
     )
     change_phase(
         tmp_path,
@@ -1440,7 +1447,10 @@ def test_gazetteer_combination_preserves_complete_frame_prefix(tmp_path, rewrite
         dict(
             name="gazetteer",
             phase="gis_property_singles",
-            columns=[dict(name="name_en", logical_type="string", nullable=False)],
+            columns=[
+                dict(name=column, logical_type="string", nullable=False)
+                for column in ("place_key", "name_en")
+            ],
             source_keys=["INVENTED-source"],
         )
     )
@@ -1452,7 +1462,7 @@ def test_gazetteer_combination_preserves_complete_frame_prefix(tmp_path, rewrite
         table = next(
             table for table in candidate["tables"] if table["name"] == "gazetteer"
         )
-        assert table["rows"] == [*original, dict(name_en="INVENTED-b")]
+        assert table["rows"] == [*original, added]
 
 
 def test_spec_cannot_list_the_same_table_twice(tmp_path):
@@ -1737,9 +1747,7 @@ def test_stored_only_caveat_lists_are_dropped_before_schema_check(tmp_path, valu
     table = next(
         table for table in document["tables"] if table["name"] == "pub_bank_credit"
     )
-    assert table["rows"] == [
-        dict(period="2026", value="25.00", source_id="INVENTED-source")
-    ]
+    assert table["rows"] == [BANK_ROW]
     assert (cache / "assembly/gis_property_singles.json").read_bytes() == before
 
 
@@ -1761,9 +1769,7 @@ def test_stored_mapping_coverage_is_dropped_before_schema_check(tmp_path, value)
     table = next(
         table for table in document["tables"] if table["name"] == "pub_bank_credit"
     )
-    assert table["rows"] == [
-        dict(period="2026", value="25.00", source_id="INVENTED-source")
-    ]
+    assert table["rows"] == [BANK_ROW]
     assert (cache / "assembly/gis_property_singles.json").read_bytes() == before
 
 
@@ -1903,7 +1909,16 @@ def test_an_unresolved_column_is_refused_by_the_schema_reader():
 
 
 def as_table(cache, name, row, columns, *, two_sources=False):
-    """Rebind the invented table to ``name`` with one row and its columns."""
+    """Rebind the invented table to ``name`` with one row and its columns.
+
+    The row and the columns gain every key column of ``name`` that they lack.
+    """
+    lacking = [column for column in by_name(name).key if column not in row]
+    row = dict.fromkeys(lacking, "INVENTED-key") | row
+    columns = [
+        *(dict(name=key, logical_type="string", nullable=False) for key in lacking),
+        *columns,
+    ]
     spec = two_source_inputs(cache) if two_sources else inputs(cache)
     spec["tables"][0].update(name=name, columns=columns)
     dump(cache / "review/release_spec.json", spec)
@@ -1941,6 +1956,8 @@ def test_customs_figures_round_half_even_at_the_column_scale(tmp_path):
     as_table(tmp_path, "pub_customs_import", row, CUSTOMS_COLUMNS)
     assert candidate_rows(tmp_path, "pub_customs_import") == [
         dict(
+            tariff_code="INVENTED-key",
+            origin_iso3="INVENTED-key",
             period="2026",
             value_qar="35911.08",
             weight_kg="271.13",

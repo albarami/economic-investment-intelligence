@@ -6,6 +6,13 @@ from datetime import date
 from decimal import Decimal
 from typing import Any, cast
 
+from eii_core.calc.point_here import newest_period
+from eii_core.calc.point_reads import (
+    PERIOD_ABSENT,
+    SourceRef,
+    ZoneFeature,
+    multipart_zone_of_point,
+)
 from eii_core.facts import Fact
 from eii_core.manifest import ColumnSpec, by_name
 from eii_product.store.parity import TracingStore
@@ -237,9 +244,117 @@ def verify_price(
     spot.read.declared = set(rows)
     prices = _verified_prices(rows.get("pub_land_price", ()))
     expected = spot.land_price(outlines(rows.get("district", ())), outlines(prices))
-    sent = {fact.fact_id: fact for fact in facts}
-    if here.get("land_price") != expected or any(
-        sent.get(key) != fact for key, fact in spot.read.facts.items()
+    # The Facts sent as prices are the rebuilt ones, no more and no fewer: every
+    # sent Fact on a verified chain of the price table, or under the identifier
+    # of a rebuilt price, is counted, so a price of another district is one too many.
+    chains = {
+        row["lineage_id"]
+        for row in rows.get("fact_lineage", ())
+        if row["table_name"] == "pub_land_price"
+    }
+    rebuilt = spot.read.facts
+    priced = [f for f in facts if f.lineage_ref in chains or f.fact_id in rebuilt]
+    if here.get("land_price") != expected or sorted(
+        priced, key=lambda fact: fact.fact_id
+    ) != sorted(rebuilt.values(), key=lambda fact: fact.fact_id):
+        raise ValueError("chain_refused")
+
+
+def verify_price_words(
+    release_id: str,
+    area_id: str,
+    rows: Mapping[str, Sequence[Mapping[str, Any]]],
+    prices: Mapping[str, Any],
+) -> None:
+    """Check the price heading, outcome, warnings and credits without the maker."""
+    from eii_product.api.public_layers import _arabic_name, segments
+    from eii_product.api.release import _project_sources
+    from eii_product.tools.areas import parse_area_id
+    from eii_product.tools.plot_index import _stored_text
+    from eii_product.tools.point_context import _outline
+
+    districts = {r["district_key"]: r for r in rows.get("district", ())}
+
+    def named(key: str) -> dict[str, Any]:
+        row = districts[key]
+        code = "district:" + key
+        name = {"key": code, "name_segments": segments(str(row["name_en"]), code)}
+        if (arabic := _arabic_name(row, code)) is not None:
+            name["name_ar"] = arabic
+        return name
+
+    heading: dict[str, Any] = {}
+    warnings: list[dict[str, Any]] = []
+    sources: set[str] = set()
+    reason: str | None
+    if "district" not in rows or "pub_land_price" not in rows:
+        state, reason = "no_coverage", "table_not_released"
+    else:
+        pin = cast(dict[str, Any], parse_area_id(area_id, release_id))
+        point = float(pin["latitude"]), float(pin["longitude"])
+        records = rows["pub_land_price"]
+        apart = [r for r in records if not r["outline_meets_district"]]
+        # Only a disjoint district can contribute a warning from its own side.
+        # Use the prepared outline of each distinct shape for both kinds of row.
+        shapes = {r["geometry"] for r in records}
+        shapes.update(districts[r["district_key"]]["geometry"] for r in apart)
+        texts = {shape: cast(str, _stored_text(shape)) for shape in shapes}
+        zones = [
+            ZoneFeature(
+                text,
+                None,
+                None,
+                _outline(text)[1],
+                SourceRef(text, PERIOD_ABSENT, None),
+            )
+            for text in texts.values()
+        ]
+        held = set(multipart_zone_of_point(point, zones).keys)
+        inside = {s for s, text in texts.items() if text in held}
+        disputed = {
+            r["district_key"]
+            for r in apart
+            if r["geometry"] in inside
+            or districts[r["district_key"]]["geometry"] in inside
+        }
+        warnings = [named(key) for key in sorted(disputed)]
+
+        local = [r for r in records if r["geometry"] in inside]
+        matches = {(r["district_key"], r["geometry"]) for r in local}
+        if not matches:
+            state, reason = "none_here", "no_price_outline_here"
+        elif len(matches) > 1:
+            state, reason = "none_here", "price_outlines_meet"
+        else:
+            ((key, _shape),) = matches
+            heading = named(key)
+            newest = newest_period(str(r["period"]) for r in local)
+            current = [r for r in local if r["period"] == newest]
+            for row in current:
+                low, high = row["guide_price_low"], row["guide_price_high"]
+                if row["price_basis"] in ("per_m2", "per_ft2") and (
+                    low is None and high is None
+                    if row["guide_price"] is not None
+                    else (low is not None and high is not None and 0 < low < high)
+                ):
+                    sources.add(row["source_id"])
+            if sources:
+                state, reason = "covered", None
+            elif current:
+                state, reason = "no_coverage", "row_withheld"
+            else:
+                state, reason = "none_here", "no_single_price_here"
+
+    registry = {r["source_id"]: r for r in rows.get("source_registry", ())}
+    credits = _project_sources([dict(registry[key]) for key in sorted(sources)])
+    fields = ("key", "name_segments", "name_ar")
+    if (
+        prices.get("state") != state
+        or prices.get("reason", ...) != reason
+        or prices.get("sources") != [credit.model_dump() for credit in credits]
+        or prices.get("outlines_disagree") != warnings
+        or prices.get("keys") != ([heading["key"]] if heading else [])
+        or {k: prices[k] for k in fields if k in prices} != heading
     ):
         raise ValueError("chain_refused")
 
@@ -270,72 +385,183 @@ def _national(rows: Sequence[Mapping[str, Any]]) -> list[dict[str, Any]]:
     ]
 
 
-def point_metric(fact: Fact, payload: Mapping[str, Any]) -> str:
-    """The point metric of this Fact, or ranked_ratio for a reused C9 Fact."""
-    within = payload.get("within") or {}
-    if within.get("count_fact_id") == fact.fact_id:
-        return "centres_in_radius"
-    nearest = payload.get("nearest") or {}
-    if fact.fact_id in nearest.get("fact_ids", []):
-        return "centre_distance"
-    station = payload.get("station") or {}
-    if fact.fact_id in station.get("fact_ids", []):
-        return "station_distance"
-    if any(item.get("fact_id") == fact.fact_id for item in within.get("items") or []):
-        return "centre_distance"
-    return "ranked_ratio"
+@dataclass(frozen=True)
+class Named:
+    """What one slot of a point answer asks of the Fact that it names: the
+    metric, the table of its source line, and the geography and the qualifiers
+    of its identity. None of it is read from the Fact that is checked."""
+
+    fact_id: str
+    metric: str
+    table: str
+    geography: Mapping[str, str]
+    qualifiers: Mapping[str, str]
 
 
-def feature_of(fact_id: str, payload: Mapping[str, Any], metric: str) -> str:
-    """The feature key bound to this distance Fact."""
-    if metric == "station_distance":
-        slot = payload.get("station") or {}
-        keys, ids = slot.get("keys", []), slot.get("fact_ids", [])
-        return str(keys[ids.index(fact_id)])
-    nearest = payload.get("nearest") or {}
-    if fact_id in nearest.get("fact_ids", []):
-        keys, ids = nearest.get("keys", []), nearest.get("fact_ids", [])
-        return str(keys[ids.index(fact_id)])
-    within = payload.get("within") or {}
-    for item in within.get("items") or []:
-        if item.get("fact_id") == fact_id:
-            return str(item["key"])
-    raise ValueError("chain_refused")
+# The tables of the figures that the point read calculates, and of the sales.
+_CENTRES, _STATIONS = _LAYERS["layer_health_centres"], _LAYERS["layer_rail_plan"]
+_SALES = "pub_property_sale"
 
 
-def here_metrics(here: Mapping[str, Any] | None) -> dict[str, str]:
-    """The metric of each Fact that the part ``here`` names, by its place there."""
-    if here is None:
-        return {}
-    found: dict[str, str] = {}
+def _text(value: object) -> str:
+    """Codes and identifiers in naming slots are text, never coerced to it."""
+    if not isinstance(value, str):
+        raise ValueError("chain_refused")
+    return value
 
-    def put(metric: str, *fact_ids: str | None) -> None:
-        found.update({key: metric for key in fact_ids if key is not None})
 
+def _public(code: Any) -> dict[str, str]:
+    """The geography of a published figure: the key of its own slot."""
+    return {"kind": "public", "public_code": _text(code)}
+
+
+def _named(
+    metric: str,
+    table: str,
+    geography: Mapping[str, str],
+    qualifiers: Mapping[str, str],
+    *fact_ids: str | None,
+) -> list[Named]:
+    return [
+        Named(_text(key), metric, table, geography, qualifiers)
+        for key in fact_ids
+        if key is not None
+    ]
+
+
+def here_slots(here: Mapping[str, Any], place: Mapping[str, str]) -> list[Named]:
+    """What each slot of the part ``here`` asks of its Fact, by its place there.
+
+    A published figure stands on the key of its own slot: its parcel, its
+    zoning, its district, zone or municipality. A count or a distance of the
+    listed places stands on the pressed place. The qualifiers are the slot's
+    own field, table, place, use, basis, property type or document type."""
+    from eii_product.api.public_layers import GUIDE_BOUNDS
+
+    found: list[Named] = []
     for item in here["plot"]["items"]:
-        put("parcel_area", item["area_fact_id"])
-        put("parcel_date", item["start_fact_id"], item["end_fact_id"])
-    put("permitted_use", *(item["fact_id"] for item in here["zoning"]["items"]))
-    put("places_in_reach", *(item["fact_id"] for item in here["places"]["counts"]))
-    put(
-        "place_straight_distance",
-        *(item["distance_fact_id"] for item in here["places"]["items"]),
-    )
-    prices = here["land_price"]["items"]
-    put("guide_price_class", *(i["fact_id"] for i in prices))
-    put("guide_price_published", *(i["published_fact_id"] for i in prices))
+        at, table = (
+            _public("feature:" + _text(item["key"]).removeprefix("parcels:")),
+            "pub_parcel",
+        )
+        found += _named("parcel_area", table, at, {}, item["area_fact_id"])
+        for field in ("start", "end"):
+            asked = {"field": field + "_date"}
+            found += _named("parcel_date", table, at, asked, item[field + "_fact_id"])
+    for item in here["zoning"]["items"]:
+        at = _public("feature:" + _text(item["key"]).removeprefix("zoning:"))
+        found += _named("permitted_use", "pub_zoning", at, {}, item["fact_id"])
+    for item in here["places"]["counts"]:
+        table, asked = item["table"], {"source_table": item["table"]}
+        found += _named("places_in_reach", table, place, asked, item["fact_id"])
+    for item in here["places"]["items"]:
+        table, key = item["table"], _text(item["key"]).partition(":")[2]
+        asked = {"source_table": table, "feature_key": key}
+        found += _named(
+            "place_straight_distance", table, place, asked, item["distance_fact_id"]
+        )
+    prices = here["land_price"]
+    for item in prices["items"]:
+        at, table = _public(prices["key"]), "pub_land_price"
+        asked = {key: item[key] for key in ("use_category", "price_basis")}
+        found += _named("guide_price_class", table, at, asked, item["fact_id"])
+        found += _named(
+            "guide_price_published", table, at, asked, item["published_fact_id"]
+        )
+    for item in prices.get("ranges", ()):
+        at, table = _public(prices["key"]), "pub_land_price"
+        asked = {key: item[key] for key in ("use_category", "price_basis")}
+        for slot, metric, original, published in GUIDE_BOUNDS:
+            found += _named(metric, table, at, asked, item[slot])
+            found += _named(published, table, at, asked, item[original])
     for area in here["district"]["areas"]:
-        put("district_sale", *(i["median_fact_id"] for i in area["sales"]["items"]))
-        put(
-            "district_sale_count",
-            *(i["count_fact_id"] for i in area["sales"]["items"]),
-        )
-        put("census_residents", *(i["fact_id"] for i in area["residents"]["items"]))
+        at = _public(area["key"])
+        for item in area["sales"]["items"]:
+            asked = {"use_category": item["property_type"], "source_table": _SALES}
+            found += _named("district_sale", _SALES, at, asked, item["median_fact_id"])
+            found += _named(
+                "district_sale_count", _SALES, at, asked, item["count_fact_id"]
+            )
+        census = area["residents"]
+        level = census.get("geography", "")
+        if not census["items"] and level is not None:
+            raise ValueError("chain_refused")
+        for item in census["items"]:
+            at = _public(item["key"])
+            code = at["public_code"]
+            if (
+                level not in ("district", "zone")
+                or not code.startswith(level + ":")
+                or (level == "district" and code != area["key"])
+            ):
+                raise ValueError("chain_refused")
+            table = "pub_census_" + level
+            asked = {"indicator": "residents"}
+            found += _named("census_residents", table, at, asked, item["fact_id"])
     for area in here["municipality"]["areas"]:
-        put("municipality_licences_active", area["licences"]["fact_id"])
-        put(
-            "municipality_permit_documents",
-            *(item["fact_id"] for item in area["permits"]["items"]),
+        at, table = _public(area["key"]), "pub_licence_active"
+        found += _named(
+            "municipality_licences_active", table, at, {}, area["licences"]["fact_id"]
         )
-        put("municipality_residents", area["residents"]["fact_id"])
+        for item in area["permits"]["items"]:
+            asked = {
+                "category": item["document_type"],
+                "breakdown_key": item["permit_type"],
+            }
+            found += _named(
+                "municipality_permit_documents",
+                "pub_building_permits",
+                at,
+                asked,
+                item["fact_id"],
+            )
+        found += _named(
+            "municipality_residents",
+            "pub_population_municipality",
+            at,
+            {"indicator": "residents"},
+            area["residents"]["fact_id"],
+        )
+    return found
+
+
+def named_slots(payload: Mapping[str, Any], area_id: str) -> list[Named]:
+    """Each slot of a point answer that names a Fact, with what its figure must
+    be: the part ``here``, the centres, the station, the count, and the ratio
+    of each holding zone (``series`` holds zone keys and names no Fact).
+
+    The count and each distance stand on the pressed place, a distance under
+    the key of its feature; a ratio stands on the zone of its own row, under
+    the fixed utility of the method and the first year of that row. The
+    period alone is left to the Fact."""
+    place = {"kind": "area_shape", "area_id": area_id}
+    here = payload.get("here")
+    found = here_slots(here, place) if here else []
+    for part, metric, table in (
+        ("nearest", "centre_distance", _CENTRES),
+        ("station", "station_distance", _STATIONS),
+    ):
+        slot = payload.get(part) or {}
+        keys = slot.get("keys", [])
+        ids = slot.get("fact_ids", [])
+        names = slot.get("names", [])
+        if not all(isinstance(items, list) for items in (keys, ids, names)):
+            raise ValueError("chain_refused")
+        try:
+            for key, named, _ in zip(keys, ids, names, strict=True):
+                asked = {"feature_key": _text(key)}
+                found.append(Named(_text(named), metric, table, place, asked))
+        except ValueError:
+            raise ValueError("chain_refused") from None
+    within = payload.get("within") or {}
+    found += _named(
+        "centres_in_radius", _CENTRES, place, {}, within.get("count_fact_id")
+    )
+    for item in within.get("items") or []:
+        asked = {"feature_key": _text(item["key"])}
+        found += _named("centre_distance", _CENTRES, place, asked, item.get("fact_id"))
+    for row in payload.get("multiple") or []:
+        asked = {"utility": "electricity", "base_period": str(row.get("year_before"))}
+        at = _public(row.get("zone_key"))
+        found += _named("ranked_ratio", UTILITY_TABLE, at, asked, row.get("fact_id"))
     return found

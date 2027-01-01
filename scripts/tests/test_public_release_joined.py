@@ -107,7 +107,7 @@ class Joined(WorkspaceCase):
 
     def build(self) -> str:
         cache = self.root / "data/public_cache"
-        inputs(cache, keyed=True)
+        inputs(cache)
         approve(cache)
         producer.produce(cache)
         built = self.root / "exports/INVENTED-building"

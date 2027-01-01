@@ -369,6 +369,7 @@ for (const language of ['en', 'ar'] as const) {
   function checkRangeSource(
     panel: Element,
     input: ReturnType<typeof splitDistrict>['input'],
+    withName: boolean,
   ) {
     expect(panel.querySelector('[data-part="label"]')?.textContent).toBe(
       arabic ? 'الحدّ الأدنى للسعر الاسترشادي' : 'Lower guide price',
@@ -377,7 +378,9 @@ for (const language of ['en', 'ar'] as const) {
       '3,229',
     );
     const caption = panel.querySelector('.context-caption')!;
-    expect(caption.textContent).toContain('INVENTED-district-b');
+    expect(caption.textContent).toContain(
+      arabic && withName ? 'حي مخترع باء' : 'INVENTED-district-b',
+    );
     expect(caption.textContent).toContain(
       arabic ? 'محلات ومكاتب' : 'Shops and offices',
     );
@@ -395,11 +398,12 @@ for (const language of ['en', 'ar'] as const) {
       expect(panel.textContent).not.toContain(hidden);
     expect(numeralsOutsideChips(panel)).toEqual([]);
   }
-  it('follows the striped range to its own source in ' + language, async () => {
+  async function openRangeSource(withName: boolean) {
     serve(null);
     const { handle } = fakeMap();
     const { target } = middleOf(4, 1);
     const { first, input, layerPayload } = splitDistrict();
+    if (withName) first.name_ar = [plain('حي مخترع باء')];
     const limit = input.facts.find(({ fact }) => fact.fact_id === boundIds[0])!;
     limit.fact.label_en = 'Lower guide price';
     limit.fact.label_ar = 'الحدّ الأدنى للسعر الاسترشادي';
@@ -458,8 +462,18 @@ for (const language of ['en', 'ar'] as const) {
     fireEvent.click(
       card().querySelector('[data-fact-id="' + boundIds[0] + '"]')!,
     );
-    checkRangeSource(container.querySelector('[role="dialog"]')!, input);
-  });
+    checkRangeSource(
+      container.querySelector('[role="dialog"]')!,
+      input,
+      withName,
+    );
+  }
+  it.each([false, true])(
+    'T10 follows the striped range to its own source in ' +
+      language +
+      ' with Arabic name %s',
+    openRangeSource,
+  );
   it.each(['b', 'e', 'k', 'd'])(
     'T9 ' + language + ' answers for district %s',
     async (letter) => {

@@ -107,7 +107,7 @@ function wire(): Wire {
       fact_id: fact.fact_id,
       release_id: fact.release_id,
       lineage: input.lineages.find((row) => row.lineageId === fact.lineage_ref),
-      sources: input.sources,
+      sources: input.sources.map((row) => ({ ...row, publisherPage: null })),
       binding: {
         metricKey: held.metricKey,
         presentation: held.presentation,
@@ -319,19 +319,25 @@ describe('remote-check card decision with the page reader', () => {
       'sources.0.termsReadOn',
       'sources.0.retrievalDate',
       'sources.0.sha256',
+      'sources.0.publisherPage',
       'binding.metricKey',
       'binding.presentation',
       'binding.qualifiers',
     ]);
     const read = ['fact_id', 'lineage.method', 'lineage.methodVersion'];
     const named = ['sha256', 'publisher', 'licenceOrTerms'];
-    const cases = await matrix('lineage', [], (path) =>
-      read.includes(path.join('.')) ||
-      (path[0] === 'sources' && named.includes(String(path.at(-1))))
+    const cases = await matrix('lineage', [], (path, index) => {
+      if (
+        path.join('.') === 'sources.0.publisherPage' &&
+        HOSTILE[index] === null
+      )
+        return null;
+      return read.includes(path.join('.')) ||
+        (path[0] === 'sources' && named.includes(String(path.at(-1))))
         ? 'card_lineage_mismatch'
-        : 'card_missing',
-    );
-    expect(cases).toBe(92);
+        : 'card_missing';
+    });
+    expect(cases).toBe(96);
   });
 });
 

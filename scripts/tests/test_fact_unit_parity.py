@@ -30,9 +30,10 @@ WEB = DOCUMENT - set(
     volume_band wage_band""".split()
 )
 LABELS = set(
-    """announced_jobs building_permits buildings count deals decimal_degree firms index
-    kilometres metres minutes paidWorkers percent qar qar_per_ft2 qar_per_m2
-    qar_per_month radiance_nw_cm2_sr ratio residents square_metre usd_million""".split()
+    """announced_jobs building_permits buildings count deals decimal_degree employees
+    employeesPerSite establishments firms index kilometres metres minutes paidWorkers
+    patientVisits percent qar qar_per_ft2 qar_per_m2 qar_per_month radiance_nw_cm2_sr
+    ratio residents square_metre usd_million users visitors""".split()
 )
 
 

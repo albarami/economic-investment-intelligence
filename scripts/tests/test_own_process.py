@@ -362,6 +362,10 @@ SIGNAL_SITES: dict[tuple[str, str], tuple[int, str]] = {
         2,
         "Own uncollected child, self-signal, checked descriptor, or a non-sending test spy.",
     ),
+    ("scripts/tests/test_health_lines.py", "process.terminate"): (
+        1,
+        "An uncollected child/group, or a descriptor followed by require_owned.",
+    ),
     ("scripts/tests/test_s3_p10_regular_file.py", "process.terminate"): (
         1,
         "Own uncollected child, self-signal, checked descriptor, or a non-sending test spy.",

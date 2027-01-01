@@ -10,6 +10,7 @@ from pathlib import Path
 
 import public_release_fixture as fixture
 import pytest
+from custodian.tests import test_s2_t19_health_areas as health
 from hypothesis import example, find, given, settings
 from hypothesis import strategies as st
 from hypothesis.errors import NoSuchExample
@@ -17,12 +18,30 @@ from public_assembly_fixture import dump, inputs
 
 from eii_core.calc.public_series import C2_CALENDAR
 from eii_core.manifest import CATALOGUE, schema_document
+from eii_custodian.conformance.release_tables import KEYS
 from eii_custodian.release import producer
 from eii_custodian.release.assembly import decode
 from eii_custodian.release.public_only import TableWrite, _refuse_table
 from eii_custodian.release.spec_draft import DRAFT, _columns, draft
 
 PHASE = "assembly/gis_property_singles.json"
+
+
+@pytest.fixture(autouse=True)
+def _form_only(monkeypatch):
+    """Most of these tests draw invented columns to prove the draft's form, not a key.
+
+    Only a table without all its key columns passes the key check here; one that has
+    them is checked as in a release. `test_release_declared_keys.py` proves that the
+    producer and the build refuse a table without its declared key.
+    """
+    check = producer.refuse_key_faults
+
+    def keyed_only(table: TableWrite) -> None:
+        if set(KEYS[table.name]) <= {column.name for column in table.columns}:
+            check(table)
+
+    monkeypatch.setattr(producer, "refuse_key_faults", keyed_only)
 
 
 def stored_geometry(kind=1, order=1, flags=0, srid=4326):
@@ -483,6 +502,7 @@ def test_draft_passes_the_producer_spec_checks_unchanged(tmp_path):
             name="pub_bank_credit",
             phase="gis_property_singles",
             columns=[
+                dict(name="activity_key", logical_type="string", nullable=False),
                 dict(name="period", logical_type="string", nullable=False),
                 dict(name="value", logical_type="string", nullable=False),
             ],
@@ -730,6 +750,8 @@ def table_form(name, phase):
         "pub_place": dict.fromkeys(_PHASES, "producer_schema_refused"),
         # The invented record names no dated-event method and no writer.
         "pub_dated_event": dict.fromkeys(_PHASES, "producer_chain_incomplete"),
+        # A health row names the source of its kind; the invented row has neither.
+        "pub_health_centre": dict.fromkeys(_PHASES, "producer_chain_incomplete"),
         # The frame review needs its own sources; the other phases do not.
         producer.place_review.VERIFICATION_TABLE: {
             "frame": "producer_chain_incomplete"
@@ -1442,3 +1464,113 @@ def test_empty_table_unknown_method_version_is_refused(tmp_path):
     with pytest.raises(ValueError, match=r"\Aproducer_schema_refused\Z"):
         draft(cache, listing)
     assert not (cache / DRAFT).exists()
+
+
+def _health_listing(cache: Path) -> dict:
+    """The health pair on its whole way, then the lead's listing without a spec.
+
+    Both keys list the one receipt and the one held body: the areas are read
+    from the body of the centres.
+    """
+    spec = json.loads((cache / producer.SPEC).read_bytes())
+    (cache / producer.SPEC).unlink()
+    return {
+        key: dict(
+            format=ref["format"],
+            receipt=ref["receipt"]["path"],
+            body=ref["body"]["path"],
+        )
+        for key, ref in spec["sources"].items()
+    }
+
+
+def test_a_held_layer_drafts_the_one_reference_of_its_holder(tmp_path):
+    health._whole_way(tmp_path)
+    document = draft(tmp_path, _health_listing(tmp_path))
+    sources = document["sources"]
+    assert set(sources) == {health.CENTRES, health.AREAS}
+    assert sources[health.AREAS] == sources[health.CENTRES]
+
+
+@pytest.mark.parametrize("key", [health.AREAS, health.CENTRES])
+def test_a_second_receipt_of_a_held_body_is_refused_by_the_draft(tmp_path, key):
+    """The draft refuses what the producer refuses, through the same function."""
+    _, snapshot = health._whole_way(tmp_path)
+    listing = _health_listing(tmp_path)
+    second = health._second_receipt(
+        tmp_path, snapshot.sha256, "second.meta.json", terms_read_on="2026-12-01"
+    )
+    listing[key] = dict(listing[key], receipt=second["receipt"]["path"])
+    with pytest.raises(ValueError, match=r"\Aproducer_chain_incomplete\Z"):
+        draft(tmp_path, listing)
+    assert not (tmp_path / DRAFT).exists()
+
+
+@pytest.mark.parametrize("field", health._OTHER_TERMS)
+def test_the_draft_checks_the_shared_receipt_against_the_recorded_terms(
+    tmp_path, field
+):
+    health._replace_pair_receipt(tmp_path, field)
+    listing = _health_listing(tmp_path)
+    assert listing[health.AREAS] == listing[health.CENTRES]
+    with pytest.raises(ValueError, match=r"\Aproducer_chain_incomplete\Z"):
+        draft(tmp_path, listing)
+    assert not (tmp_path / DRAFT).exists()
+
+
+@pytest.mark.parametrize("key", [health.CENTRES, health.AREAS])
+@pytest.mark.parametrize("field", health._OTHER_TERMS)
+def test_the_draft_needs_both_recorded_terms_for_each_held_source(tmp_path, key, field):
+    health._whole_way(tmp_path)
+    listing = _health_listing(tmp_path)
+    rewrite(tmp_path, lambda phase: phase["source_chain"][key].pop(field))
+    with pytest.raises(ValueError, match=r"\Aproducer_chain_incomplete\Z"):
+        draft(tmp_path, listing)
+    assert not (tmp_path / DRAFT).exists()
+
+
+def test_a_later_phase_cannot_hide_different_recorded_terms(tmp_path):
+    health._whole_way(tmp_path)
+    listing = _health_listing(tmp_path)
+    chain = json.loads((tmp_path / PHASE).read_bytes())["source_chain"]
+    dump(
+        tmp_path / "assembly/fsq.json",
+        dict(
+            method="public-assembly.fsq",
+            method_version="1",
+            tables={},
+            source_chain=chain,
+        ),
+    )
+    rewrite(
+        tmp_path,
+        lambda phase: phase["source_chain"][health.CENTRES].update(
+            terms_words="INVENTED other terms"
+        ),
+    )
+    with pytest.raises(ValueError, match=r"\Aproducer_chain_incomplete\Z"):
+        draft(tmp_path, listing)
+    assert not (tmp_path / DRAFT).exists()
+
+
+def test_an_ordinary_source_without_recorded_terms_drafts_and_prepares(tmp_path):
+    spec, listing = setup(tmp_path)
+
+    def remove_terms(phase):
+        link = phase["source_chain"]["INVENTED-source"]
+        del link["terms_words"], link["terms_read_on"]
+
+    rewrite(tmp_path, remove_terms)
+    assert health._outcome(lambda: draft(tmp_path, listing)) == ("", "")
+    assert json.loads((tmp_path / DRAFT).read_bytes())["sources"] == spec["sources"]
+    assert promote(tmp_path)["sources"][0]["source_id"] == "INVENTED-source"
+
+
+def test_the_areas_without_the_centres_are_refused_by_the_draft(tmp_path):
+    health._whole_way(tmp_path)
+    health._one_source(tmp_path, health.AREAS, row=1)
+    listing = _health_listing(tmp_path)
+    assert set(listing) == {health.AREAS}
+    with pytest.raises(ValueError, match=r"\Aproducer_chain_incomplete\Z"):
+        draft(tmp_path, listing)
+    assert not (tmp_path / DRAFT).exists()

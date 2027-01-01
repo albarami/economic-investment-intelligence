@@ -8,7 +8,7 @@ from decimal import ROUND_DOWN, Decimal, localcontext
 from typing import Any
 
 import pytest
-from custodian.tests.test_gis_layers import _grid, _point, _square
+from custodian.tests.test_gis_layers import _HEALTH_SERVICES, _grid, _point, _square
 from custodian.tests.test_gis_paged import _entry, _LayerTransport, _qars_feature
 from shapely import from_wkb
 
@@ -239,6 +239,7 @@ def test_health_names_match_their_kind_and_geometry() -> None:
         [
             {
                 "layer_name": "SYN CENTRE",
+                "service_path": "/SYN/CENTRES",
                 "geometry": "point",
                 "features": [
                     {
@@ -252,6 +253,7 @@ def test_health_names_match_their_kind_and_geometry() -> None:
             },
             {
                 "layer_name": "SYN CATCHMENT",
+                "service_path": "/SYN/AREAS",
                 "geometry": "polygon",
                 "features": [
                     {
@@ -263,7 +265,8 @@ def test_health_names_match_their_kind_and_geometry() -> None:
                     }
                 ],
             },
-        ]
+        ],
+        _HEALTH_SERVICES,
     )
     assert [
         (

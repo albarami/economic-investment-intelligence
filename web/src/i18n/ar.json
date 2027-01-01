@@ -372,6 +372,8 @@
     "opening.fontsUnavailable": "خطوط الواجهة غير متاحة. يرجى إعادة التحميل عند توفر الملفات المحلية.",
     "layers.select": "طبقة الخريطة",
     "layers.key.zoomIn": "قرّب الخريطة لترى كلًّا منها على حدة.",
+    "layers.key.property_prices": "يشير التظليل إلى وجود سجلات مبيعات في الحيّ، ولا يبيّن ترتيبها أو قيمة المبيعات.",
+    "layers.key.construction_pipeline": "يشير التظليل إلى وجود سجلات رخص في البلدية، ولا يبيّن ترتيبها أو عدد الرخص.",
     "layers.sources.more": "أسطر مصادر أخرى",
     "layers.unavailable": "طبقة الخريطة هذه غير متاحة.",
     "story.activityLabel": "النشاط",
@@ -401,7 +403,8 @@
     "credits.wsf3d.publisher": "، المركز الألماني للفضاء الجوي (DLR)، CC BY ",
     "credits.wsf3d.copyright": " حقوق النشر DLR، صدرت هذه النسخة سنة ",
     "credits.wsf3d.yearBasis": "السنة المذكورة في بيان المصدر هي سنة إصدار الناشر لهذه النسخة. ولا يذكر الناشر سنة الإنتاج.",
-    "credits.landingPage": "الصفحة المرجعية للبيانات",
+    "credits.landingPage": "صفحة الناشر لهذه البيانات",
+    "credits.newTab": "تُفتح في علامة تبويب جديدة",
     "credits.heights.refused": "لا تُرسم ارتفاعات المباني البديلة: بيانات الإسناد إلى المصدر غير متوفرة.",
     "buildings.estimates": "الارتفاعات تقديرية.",
     "buildings.shadowEstimated": "الظلال مرسومة من ارتفاعات تقديرية.",
@@ -523,7 +526,13 @@
     "pick.method.saleLayer": "نحسب وسيط أسعار البيع المسجّلة لكل حيّ وفترة وفئة عقارية.",
     "drawer.termsDate": "تاريخ الشروط",
     "unit.qar_per_month": "ريال قطري شهريًا",
-    "unit.paidWorkers": "من العاملين بأجر"
+    "unit.paidWorkers": "من العاملين بأجر",
+    "unit.users": "مستخدمًا",
+    "unit.establishments": "منشأة",
+    "unit.employees": "موظفًا",
+    "unit.employeesPerSite": "موظف لكل منشأة",
+    "unit.patientVisits": "زيارة مريض",
+    "unit.visitors": "زائرًا"
   },
   "review": {
     "drawer.title": "pending-native-review",
@@ -898,6 +907,8 @@
     "opening.fontsUnavailable": "model-review",
     "layers.select": "model-review",
     "layers.key.zoomIn": "pending-native-review",
+    "layers.key.property_prices": "pending-native-review",
+    "layers.key.construction_pipeline": "pending-native-review",
     "layers.sources.more": "pending-native-review",
     "layers.unavailable": "model-review",
     "story.activityLabel": "model-review",
@@ -927,7 +938,8 @@
     "credits.wsf3d.publisher": "model-review",
     "credits.wsf3d.copyright": "pending-native-review",
     "credits.wsf3d.yearBasis": "pending-native-review",
-    "credits.landingPage": "model-review",
+    "credits.landingPage": "pending-native-review",
+    "credits.newTab": "pending-native-review",
     "credits.heights.refused": "model-review",
     "buildings.estimates": "model-review",
     "buildings.shadowEstimated": "model-review",
@@ -1049,6 +1061,12 @@
     "pick.method.saleLayer": "pending-native-review",
     "drawer.termsDate": "pending-native-review",
     "unit.qar_per_month": "pending-native-review",
-    "unit.paidWorkers": "pending-native-review"
+    "unit.paidWorkers": "pending-native-review",
+    "unit.users": "pending-native-review",
+    "unit.establishments": "pending-native-review",
+    "unit.employees": "pending-native-review",
+    "unit.employeesPerSite": "pending-native-review",
+    "unit.patientVisits": "pending-native-review",
+    "unit.visitors": "pending-native-review"
   }
 }

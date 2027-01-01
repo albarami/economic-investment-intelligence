@@ -8,6 +8,7 @@ import {
   useState,
   type ReactElement,
 } from 'react';
+import { NameOptions, useNameOptions, type NameList } from './NameOptions';
 import { postStructuredAddress } from '../api/address-search.mjs';
 import { onGlobe } from '../api/areas';
 import { Glyph } from '../atlas/Identity';
@@ -38,14 +39,19 @@ type SearchProps = {
     clear: () => void;
     reply?: ReactElement;
   };
-  local?: (query: string, clear: () => void) => ReactElement | null;
+  local?:
+    | ((query: string, clear: () => void) => ReactElement | null)
+    | {
+        matches: (query: string, submitted: boolean) => NameList | null;
+        stopPreview?: () => void;
+      };
   /** Coverage of the local lists for the submitted text, including a hit. */
   notices?: ReactElement[];
   /**
    * The page's own place list, asked for a text that `local` did not find.
    * It resolves to what it offers, or to null. It never rejects.
    */
-  listed?: (query: string) => Promise<ReactElement | null>;
+  listed?: (query: string) => Promise<ReactElement | NameList | null>;
 };
 
 /** One building of the offline address list, with the credit of its source. */
@@ -178,7 +184,14 @@ function readAddress(value: unknown, triple: AddressTriple): AddressOutcome {
 }
 
 type NameOutcome =
-  'idle' | 'searchingList' | 'offerPlace' | 'gazetteer_only' | ReactElement;
+  | 'idle'
+  | 'typing'
+  | 'drawn'
+  | 'searchingList'
+  | 'offerPlace'
+  | 'gazetteer_only'
+  | ReactElement
+  | NameList;
 type AddressState = AddressOutcome | 'searchingAddress' | null;
 type PanelProps = SearchProps & {
   camera: AddressCamera | null;
@@ -202,14 +215,8 @@ export function AddressSearch(props: SearchProps) {
   );
 }
 
-function useSearch({
-  local,
-  listed,
-  question,
-  query,
-  setQuery,
-  camera,
-}: PanelProps) {
+function useSearch(props: PanelProps) {
+  const { local, listed, question, query, setQuery, camera } = props;
   const field = useRef<HTMLInputElement>(null);
   const [names, setNames] = useState<NameOutcome>('idle');
   const [address, setAddress] = useState<AddressState>(null);
@@ -232,17 +239,23 @@ function useSearch({
     },
     [],
   );
-  const clear = useCallback((expand = false) => {
-    asked.current += 1;
-    addressRequest.current += 1;
-    setNames('idle');
-    setAddress(null);
-    setOpen(expand);
-  }, []);
+  const stopPreview = typeof local === 'object' ? local.stopPreview : undefined;
+  const clear = useCallback(
+    (expand = false) => {
+      stopPreview?.();
+      asked.current += 1;
+      addressRequest.current += 1;
+      setNames('idle');
+      setAddress(null);
+      setOpen(expand);
+    },
+    [stopPreview],
+  );
   function change(value: string) {
     clear();
     question?.clear();
     setQuery(value);
+    if (value && typeof local === 'object') setNames('typing');
   }
   function miss(result: 'offerPlace' | 'gazetteer_only' = 'gazetteer_only') {
     setNames(result);
@@ -269,13 +282,26 @@ function useSearch({
     question?.clear();
     const triple = camera && addressTriple(query);
     if (triple) return searchAddress(triple);
-    const matches = local?.(query, () => change(''));
-    if (matches) return setNames(matches);
+    if (typeof local === 'object') {
+      if (local.matches(query, true)) return setNames('drawn');
+    } else {
+      const matches = local?.(query, () => change(''));
+      if (matches) return setNames(matches);
+    }
     if (/[?؟]/u.test(query) || query.trim().split(/\s+/u).length > 4)
       return miss('offerPlace');
     return searchList();
   }
+  function reopen() {
+    if (names !== 'idle' || typeof local !== 'object' || open || address)
+      return null;
+    const list = local.matches(query, false);
+    if (list) setNames('typing');
+    return list;
+  }
   return {
+    reopen,
+    stopPreview,
     names,
     address,
     field,
@@ -315,16 +341,17 @@ function SearchPanel(props: PanelProps) {
           clear();
           toggle.current?.focus();
         } else if (local) {
+          if (typeof local === 'object' && props.query) event.stopPropagation();
           clear();
           props.setQuery('');
           field.current?.focus();
         }
       }}
     >
-      {local && <NameForm {...props} search={search} />}
+      {local ? <NameForm {...props} search={search} /> : children}
       {missed && <p role="status">{text(language, 'draw.noMatch')}</p>}
       {missed && children}
-      {names !== 'idle' && notices}
+      {names !== 'idle' && names !== 'typing' && notices}
       {camera && (
         <>
           <button
@@ -353,11 +380,6 @@ function SearchPanel(props: PanelProps) {
               />
             )}
           </div>
-          {!local &&
-            address &&
-            address !== 'searchingAddress' &&
-            address.kind === 'note' &&
-            children}
         </>
       )}
     </div>
@@ -365,36 +387,44 @@ function SearchPanel(props: PanelProps) {
 }
 
 function NameForm({
+  local,
   language,
   query,
-  camera,
   question,
   search,
 }: PanelProps & { search: ReturnType<typeof useSearch> }) {
   const id = useId();
-  const scopeId = camera ? undefined : `${id}-scope`;
+  const scopeId = `${id}-scope`;
   const { names, field, change, find, searchList } = search;
   const busy = names === 'searchingList';
+  const combo = typeof local === 'object';
+  const list =
+    combo && (names === 'typing' || names === 'drawn')
+      ? local.matches(query, names === 'drawn')
+      : typeof names !== 'string' && 'options' in names
+        ? names
+        : null;
+  const walk = useNameOptions(id, list, search);
   return (
     <form
       className="name-search"
       role="search"
+      onBlur={combo ? walk.onBlur : undefined}
       onSubmit={(event) => {
         event.preventDefault();
-        void find();
+        if (!walk.isComposing()) void find();
       }}
     >
       <label className={query ? 'visually-hidden' : undefined} htmlFor={id}>
         <Glyph name="search" />
         {text(language, 'opening.search')}
       </label>
-      {scopeId && (
-        <span id={scopeId} className="search-hint" data-filled={!!query}>
-          {text(language, 'atlas.scope')}
-        </span>
-      )}
+      <span id={scopeId} className="search-hint" data-filled={!!query}>
+        {text(language, 'atlas.scope')}
+      </span>
       <input
         ref={field}
+        {...(combo && walk.input)}
         id={id}
         aria-describedby={scopeId}
         type="search"
@@ -404,7 +434,10 @@ function NameForm({
         maxLength={200}
         value={query}
         readOnly={busy}
-        onChange={(event) => change(event.target.value)}
+        onChange={(event) => {
+          walk.reset();
+          change(event.target.value);
+        }}
       />
       <button type="submit" disabled={!query.trim() || busy}>
         <span className="visually-hidden">{text(language, 'draw.find')}</span>
@@ -425,7 +458,8 @@ function NameForm({
           {text(language, 'opening.placeInstead')}
         </button>
       )}
-      {typeof names !== 'string' && names}
+      {list && <NameOptions list={list} walk={walk} language={language} />}
+      {typeof names !== 'string' && !('options' in names) && names}
     </form>
   );
 }

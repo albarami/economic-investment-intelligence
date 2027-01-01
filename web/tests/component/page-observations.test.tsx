@@ -197,6 +197,28 @@ for (const language of ['en', 'ar'] as const) {
     },
   );
 }
+it('T4 reserves the card target minimum for range ends and zone readings', () => {
+  const sheet = document.createElement('style');
+  sheet.textContent = css('styles/press');
+  document.head.append(sheet);
+  const rules = Array.from(sheet.sheet!.cssRules);
+  sheet.remove();
+  expect(css('styles/tokens')).toContain('--eii-target-min: 44px');
+  for (const axis of ['inline', 'block']) {
+    const targets = rules.flatMap((rule) =>
+      rule instanceof CSSStyleRule &&
+      rule.style.getPropertyValue(`min-${axis}-size`) ===
+        'var(--eii-target-min)'
+        ? rule.selectorText.split(',').map((s) => s.trim().replaceAll("'", '"'))
+        : [],
+    );
+    expect(targets).toEqual([
+      '.place-card .guide-limit button.chip',
+      '.place-card [data-slot="multiple"] .place-value button.chip',
+    ]);
+  }
+});
+
 it('T9gjkop keeps the status above the choices, the steps clear, and the phone controls readable', () => {
   const layout = css('atlas/reading');
   expect(layout).toMatch(/sheet-toggle\s*\{[^}]*flex-shrink:\s*0/);

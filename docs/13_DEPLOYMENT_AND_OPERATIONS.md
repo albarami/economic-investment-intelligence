@@ -544,6 +544,13 @@ and [decision 0257](decisions/0257-a-replay-assembly-for-each-public-release.md)
 refused and each source file admitted by its recorded hash. The producer below
 reads its output like that of any other assembly.
 
+For release sixteen alone,
+[decision 0321](decisions/0321-one-new-receipt-for-the-census-night-of-release-sixteen.md)
+admits one new receipt and one changed key of the selection, `census_hh_type_2020`.
+It is written in a copy of the held folder, before the assembly: the check of the
+receipts, which must name this key alone; the writer; the inputs file with its
+recorded hash; `select`; the three checks again. The old receipt stays.
+
 `eii_custodian.release.producer` adapts the stored table envelopes emitted by
 `publicdata.assembly_adapters.Production.record`. Its closed phases are
 `reviewed_selections`, `frame`, `spine_graph`, `gis_property_singles`, `fsq`, `series_stage`,
@@ -934,7 +941,7 @@ Whether the Linux side stays alive after that task's command returns is not esta
 
 | ID | Requirement |
 |---|---|
-| OPS-39 | The API writes structured JSON lines to standard output and to `data/logs/`. ASSUMPTION: one file per day, kept for 30 days. Each line has time, level, request id, seat key, store, `release_id`, event and duration. |
+| OPS-39 | The API writes structured JSON lines to standard output and to `data/logs/`. ASSUMPTION: one file per day, kept for 30 days. Each line has time, level, request id, seat key, store, `release_id`, event and duration. The installed service keeps only the warning for a refused or slow health probe in the environment’s state folder as `health.jsonl` with one previous file `health.1.jsonl`, each limited to 1 MiB, and the rest of this row remains unimplemented. |
 | OPS-40 | Logs never contain a secret, a full model prompt, a person-level record, a drawn shape's or traffic-aware area's coordinates, a response body of the traffic provider, a response of the imagery provider or of the photorealistic 3D tiles (an address-search result included), audio or a transcript of the voice route ([decision 0023](decisions/0023-ten-additions-and-the-data-rule.md) items A4 and A7), or a case sample file or any value computed from it. Egress content is recorded only in `app.egress_record` (or the local ledger), as defined in [08_BACKEND.md](08_BACKEND.md). |
 | OPS-41 | Backup scope: the `app` schema (custom-format dump), the local ledger file, and the freeze bundle. Release schemas are not backed up: they are rebuilt from Parquet. There is no `app.decision_record` table in version 1; decision records of the typed-decision gateway are files under `evals/` and are covered by the repository's normal version control, not by this backup. Drawn shapes, traffic-aware drive-time areas, case sample files, the tiles of the satellite and photorealistic 3D modes, address-search results and the voice route's audio are never backed up, because they are never persisted (OPS-67, OPS-70, OPS-73 to OPS-75). |
 | OPS-42 | Before and after each session, the operator copies the latest backup (created by the quiesced procedure of OPS-60) and the freeze bundle to removable storage kept apart from the stage machine. |

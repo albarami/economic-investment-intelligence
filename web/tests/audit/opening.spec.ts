@@ -433,7 +433,7 @@ async function expectStartedOver(page: Page) {
       '[data-mark],.opening-feature,.opening-legend,.stage-credits [data-source],[data-action="sources"]',
     ),
   ).toHaveCount(0);
-  await expect(page.getByRole('searchbox')).toHaveValue('');
+  await expect(page.getByRole('combobox')).toHaveValue('');
   await expect(page.locator('[data-context-family]')).toHaveCount(0);
   const reset = page.locator('[data-control="reset"]');
   await expect(reset).toBeFocused();
@@ -457,6 +457,120 @@ const SIZES = [
   [3840, 2160],
 ] as const;
 const EVIDENCE = path.resolve('../.overnight/tmp/S3-T10-captures');
+
+async function checkControl(control: Locator, minimum = 24) {
+  await expect(control).toBeVisible();
+  await expect(control).toBeEnabled();
+  await expect(control).toBeInViewport({ ratio: 1 });
+  const box = await control.evaluate((node) => {
+    const { x, y, width, height } = node.getBoundingClientRect();
+    const hit = document.elementFromPoint(x + width / 2, y + height / 2);
+    return { width, height, reachable: node.contains(hit) };
+  });
+  expect(box.reachable, control.toString()).toBe(true);
+  expect(box.width).toBeGreaterThanOrEqual(minimum);
+  expect(box.height).toBeGreaterThanOrEqual(minimum);
+}
+
+async function disableOutsideMaps(
+  page: Page,
+  origin: string,
+  reason: 'no_key' | 'no_address',
+) {
+  await page.route(`${origin}/api/map-modes`, (route) =>
+    route.fulfill({
+      json: {
+        open: { available: true, reason: null },
+        satellite: { available: false, reason },
+        photoreal: { available: false, reason: 'no_key', meter: null },
+      },
+    }),
+  );
+}
+
+for (const [width, height] of [
+  [360, 640],
+  [1920, 1080],
+] as const)
+  for (const lang of ['en', 'ar'] as const)
+    test(`building numbers with both maps off ${width}x${height} ${lang}`, async ({
+      page,
+      mounted,
+    }) => {
+      await page.setViewportSize({ width, height });
+      await disableOutsideMaps(page, mounted.origin, 'no_key');
+      await page.goto(`${mounted.origin}/?lang=${lang}`);
+      await waitForOpening(page);
+      await page.evaluate(() => document.fonts.ready);
+      const opening = page.locator('.public-opening');
+      const toggle = opening.locator('.address-toggle');
+      const checkWidth = async () =>
+        expect(
+          await page.evaluate(() =>
+            [
+              document.documentElement,
+              ...document.querySelectorAll(
+                '.brief-column,.public-opening,.address-search,.address-fields,.address-numbers',
+              ),
+            ].every((node) => node.scrollWidth <= node.clientWidth),
+          ),
+          'no horizontal scrolling',
+        ).toBe(true);
+      await expect(toggle).toHaveAccessibleName(
+        text(lang, 'field.label.address'),
+      );
+      await expect(opening.locator('.search-hint')).toHaveText(
+        text(lang, 'atlas.scope'),
+      );
+      await checkControl(toggle, 44);
+      await checkWidth();
+      await toggle.click();
+      await expect(toggle).toHaveAttribute('aria-expanded', 'true');
+      const fields = opening.locator('.address-numbers input');
+      await expect(fields).toHaveCount(3);
+      for (const field of await fields.all()) await checkControl(field, 44);
+      await checkControl(opening.locator('.address-fields button'), 44);
+      await checkWidth();
+      await page.screenshot({
+        path: path.join(EVIDENCE, `address-${width}x${height}-${lang}.png`),
+      });
+      const name = page.locator('.atlas-brand .wordmark');
+      const display = page.locator('.topbar .display-toggle');
+      await expect(name).toBeVisible();
+      await checkControl(display, 44);
+      await checkControl(page.locator('.topbar [data-control="language"]'), 44);
+      await checkControl(page.locator('.topbar [data-control="reset"]'), 44);
+      const word = (await name.boundingBox())!;
+      const button = (await display.boundingBox())!;
+      const gap =
+        lang === 'ar'
+          ? word.x - (button.x + button.width)
+          : button.x - (word.x + word.width);
+      expect(gap, 'site name clear of display').toBeGreaterThanOrEqual(0);
+
+      const links = opening.locator('.opening-links > button');
+      await expect(links).toHaveCount(3);
+      for (const link of await links.all()) {
+        await link.scrollIntoViewIfNeeded();
+        await checkControl(link, 44);
+      }
+
+      if (width === 360) {
+        // A map button can cover the lower edge and still miss the centre.
+        const camera = (await page.locator('.opening-camera').boundingBox())!;
+        const row = (await links.last().boundingBox())!;
+        expect(row.y + row.height, 'links above map tools').toBeLessThanOrEqual(
+          camera.y,
+        );
+      } else {
+        await settled(page, 1440, 900);
+        await checkWidth();
+        await toggle.click();
+        await expect(toggle).toHaveAttribute('aria-expanded', 'false');
+        await checkWidth();
+      }
+    });
+
 for (const [width, height] of SIZES)
   for (const lang of ['en', 'ar'] as const)
     for (const theme of ['dark', 'light'] as const) {
@@ -509,22 +623,6 @@ for (const [width, height] of SIZES)
           ),
         ).not.toBe('none');
         mkdirSync(EVIDENCE, { recursive: true });
-        const checkControl = async (control: Locator, minimum = 24) => {
-          await expect(control).toBeVisible();
-          await expect(control).toBeEnabled();
-          await expect(control).toBeInViewport({ ratio: 1 });
-          const box = await control.evaluate((node) => {
-            const { x, y, width, height } = node.getBoundingClientRect();
-            const hit = document.elementFromPoint(
-              x + width / 2,
-              y + height / 2,
-            );
-            return { width, height, reachable: node.contains(hit) };
-          });
-          expect(box.reachable, control.toString()).toBe(true);
-          expect(box.width).toBeGreaterThanOrEqual(minimum);
-          expect(box.height).toBeGreaterThanOrEqual(minimum);
-        };
         await checkControl(
           page.locator('.public-opening input[type="search"]'),
         );
@@ -652,21 +750,12 @@ for (const [width, height] of SIZES)
         await page.keyboard.press('Escape');
         await expect(chip).toBeFocused();
 
-        // The keyless opening above offers the offline place list. On a fresh
-        // opening, exercise the address control with only its capability stubbed.
-        await page.route(`${mounted.origin}/api/map-modes`, (route) =>
-          route.fulfill({
-            json: {
-              open: { available: true, reason: null },
-              satellite: { available: false, reason: 'no_address' },
-              photoreal: { available: false, reason: 'no_key', meter: null },
-            },
-          }),
-        );
+        // Also exercise the offline lookup when a tile address is absent.
+        await disableOutsideMaps(page, mounted.origin, 'no_address');
         await page.goto(`${mounted.origin}/?lang=${lang}&theme=${theme}`);
         await waitForOpening(page);
         await page.evaluate(() => document.fonts.ready);
-        const field = page.getByRole('searchbox');
+        const field = page.getByRole('combobox');
         await checkControl(field);
         if (width === 390 || width === 1440) await tabOpening(page, lang);
         await checkControl(language);
@@ -862,10 +951,15 @@ for (const [width, height] of LAPTOPS)
     }
 
 async function openCentreFromKeyboard(page: Page) {
-  const field = page.getByRole('searchbox');
+  const field = page.getByRole('combobox');
   await field.fill('INVENTED-Aster');
   await field.press('Enter');
-  await page.locator('[data-local-hit]').press('Enter');
+  await field.press('ArrowDown');
+  await expect(page.locator('[data-local-hit]')).toHaveAttribute(
+    'aria-selected',
+    'true',
+  );
+  await page.locator('[data-mark="health_centres"]').press('Enter');
   await expect(page.locator('[data-mark="health_centres"]')).toHaveCount(1);
   await page
     .locator('.opening-feature [data-action="source-chain"]')
@@ -1417,6 +1511,14 @@ async function checkPhoneCredits(
       : 'Map data: the Open Database License (ODbL)';
   const longer = update + (lang === 'ar' ? ' الإلكتروني' : ' acknowledgements');
   await expect(page.locator('.stage-host canvas')).toBeVisible();
+  if (['answer', 'comparison', 'evidence'].includes(scene)) {
+    const sentence = page.locator('[data-part="context-area"]');
+    await expect(sentence).toHaveText(text(lang, 'story.widerArea'));
+    expect(await sentence.evaluate(sentenceBoxes)).toMatchObject({
+      whole: true,
+      onTop: ALL_ON_TOP,
+    });
+  }
   await expect(strip.locator(':scope > p > bdi')).toHaveCSS(
     'font-size',
     '14px',
@@ -1457,18 +1559,29 @@ async function checkPhoneCredits(
   }
 }
 
-for (const lang of ['ar', 'en'] as const)
+for (const [width, height, lang, options] of [
+  [360, 640, 'ar', [false, true]],
+  [360, 640, 'en', [false, true]],
+  [640, 360, 'ar', [true]],
+  [640, 360, 'en', [true]],
+  [360, 641, 'en', [true]],
+  [320, 640, 'ar', [false, true]],
+] as const)
   for (const theme of ['dark', 'light'] as const)
-    for (const notices of [false, true])
-      test(`phone map credits ${lang} ${theme} notices=${notices}`, async ({
+    for (const notices of options) {
+      const name =
+        width === 360 && height === 640
+          ? 'phone map credits'
+          : `free map middle ${width}x${height}`;
+      test(`${name} ${lang} ${theme} notices=${notices}`, async ({
         page,
         mounted,
       }) => {
         const query = `&theme=${theme}`;
         if (notices)
-          await areaPage(page, mounted.origin, 360, 640, lang, 0, query);
+          await areaPage(page, mounted.origin, width, height, lang, 0, query);
         else {
-          await page.setViewportSize({ width: 360, height: 640 });
+          await page.setViewportSize({ width, height });
           await page.goto(`${mounted.origin}/?lang=${lang}${query}`);
           await waitForOpening(page);
           await page.locator('[data-action="guided-story"]').click();
@@ -1484,6 +1597,274 @@ for (const lang of ['ar', 'en'] as const)
           await checkPhoneCredits(page, lang, notices, level);
         }
       });
+    }
+
+const TIGHT_MAPS = [
+  [360, 640],
+  [360, 641],
+  [320, 640],
+  [640, 360],
+  [844, 390],
+] as const;
+
+/** Report the first printed line cut by the key, including a hidden next row. */
+function cutKeyLine(key: Element) {
+  const box = key.getBoundingClientRect();
+  const walker = document.createTreeWalker(key, NodeFilter.SHOW_TEXT);
+  const range = document.createRange();
+  while (walker.nextNode()) {
+    const run = walker.currentNode;
+    if (!run.textContent?.trim()) continue;
+    range.selectNodeContents(run);
+    for (const line of range.getClientRects()) {
+      if (
+        line.width &&
+        (line.top < box.top ||
+          line.bottom > box.bottom ||
+          line.left < box.left ||
+          line.right > box.right)
+      )
+        return {
+          text: run.textContent,
+          line: line.toJSON(),
+          key: box.toJSON(),
+        };
+    }
+  }
+  return null;
+}
+
+async function wholeTools(controls: Locator) {
+  const cuts = await controls.evaluateAll((buttons) => {
+    const issues = [];
+    for (const node of buttons) {
+      const b = node.getBoundingClientRect();
+      const panel = node.closest('.stage-panels')!.getBoundingClientRect();
+      const hit = document.elementFromPoint(
+        b.x + b.width / 2,
+        b.y + b.height / 2,
+      );
+      if (
+        Math.min(b.width, b.height) < 44 ||
+        node.matches(':disabled') ||
+        b.top < panel.top ||
+        b.bottom > panel.bottom ||
+        b.left < panel.left ||
+        b.right > panel.right ||
+        !node.contains(hit)
+      )
+        issues.push({
+          tool: node.getAttribute('data-camera') ?? node.getAttribute('title'),
+          box: b.toJSON(),
+          panel: panel.toJSON(),
+        });
+    }
+    return issues;
+  });
+  expect(cuts, 'whole, reachable map tools').toEqual([]);
+}
+
+async function openShortKey(page: Page, key: Locator, lang: 'en' | 'ar') {
+  const trigger = page.getByRole('button', {
+    name: text(lang, 'opening.legend'),
+    exact: true,
+  });
+  if (!(await trigger.isVisible())) {
+    expect(
+      await key.evaluate(cutKeyLine),
+      'key without a disclosure',
+    ).toBeNull();
+    return null;
+  }
+  const target = await centreHit(trigger);
+  expect(Math.min(target.width, target.height)).toBeGreaterThanOrEqual(44);
+  await trigger.tap();
+  await centreHit(key.locator('strong'));
+  return trigger;
+}
+
+const phoneMarks = [
+  'zoning',
+  'property_prices',
+  'construction_pipeline',
+] as const;
+
+async function checkPhoneMark(
+  page: Page,
+  layer: (typeof phoneMarks)[number],
+  lang: 'en' | 'ar',
+) {
+  const label = text(lang, 'opening.legend');
+  const trigger = page.getByRole('button', { name: label, exact: true });
+  const key = page.locator(`.mark-legend[data-layer="${layer}"]`);
+  const visible = await trigger.isVisible();
+  console.log('Key', layer, lang, page.viewportSize(), {
+    button: visible,
+    inline: await key.isVisible(),
+  });
+  expect.soft(visible, layer).toBe(true);
+  if (!visible) return;
+  await checkControl(trigger, 44);
+  await trigger.tap();
+  const dialog = page.getByRole('dialog', { name: label });
+  await expect(dialog).toBeVisible();
+  await expect(key.locator('strong')).toHaveText(
+    text(lang, `layers.name.${layer}`),
+  );
+  await centreHit(key.locator('strong'));
+  const sample = key.locator('svg rect');
+  await centreHit(key.locator('svg'));
+  await expect(sample).toHaveAttribute('stroke', 'var(--eii-map-boundary)');
+  await expect(key.locator('[data-class], [data-swatch]')).toHaveCount(0);
+  if (layer === 'zoning') {
+    await expect(sample).toHaveAttribute('fill', 'none');
+    const source = key.locator('[data-legend="source"]');
+    await expect(source.locator('bdi').first()).not.toBeEmpty();
+    await centreHit(source);
+  } else {
+    await expect(sample).toHaveAttribute('fill', 'var(--eii-map-boundary)');
+    const words = key.getByText(text(lang, `layers.key.${layer}`), {
+      exact: true,
+    });
+    await centreHit(words);
+  }
+  await page.keyboard.press('Escape');
+  await expect(dialog).toBeHidden();
+  await expect(trigger).toBeFocused();
+  await trigger.press('Enter');
+  await dialog.getByRole('button', { name: text(lang, 'drawer.close') }).tap();
+  await expect(dialog).toBeHidden();
+  await expect(trigger).toBeFocused();
+}
+
+for (const [width, height] of [
+  [360, 640],
+  [390, 844],
+] as const)
+  for (const lang of ['en', 'ar'] as const)
+    test(`phone layer key ${width}x${height} ${lang}`, async ({
+      page,
+      mounted,
+    }) => {
+      await page.setViewportSize({ width, height });
+      await page.goto(`${mounted.origin}/?lang=${lang}`);
+      for (const layer of phoneMarks) {
+        await waitForOpening(page);
+        await page.locator('[data-action="atlas-layers"]').click();
+        await page.locator(`[data-open-layer="${layer}"]`).click();
+        await expect(
+          page.locator(`[data-credit="${layer}"]`).first(),
+        ).toBeAttached();
+        await expect(
+          page.locator('.stage[data-state="ready"]:not([data-layer-loading])'),
+        ).toBeVisible();
+        await settledLayout(page);
+        await checkPhoneMark(page, layer, lang);
+        await page.locator('[data-control="reset"]').click();
+      }
+      // Zoning has outlines only. Check actual bands on a classed zone map.
+      await waitForOpening(page);
+      await page.locator('[data-action="guided-story"]').click();
+      const scale = page.locator('.active-legend');
+      await expect(scale).toBeAttached();
+      // A tall map has its own scrolling scale. The short one opens a dialog.
+      const inline = await scale.isVisible();
+      if (!inline) await openShortKey(page, scale, lang);
+      const bands = scale.locator('li[data-class]');
+      await expect(bands).toHaveCount(5);
+      for (const band of await bands.all()) {
+        if (inline) await scrollKeyTo(scale, band);
+        const swatch = band.locator('[data-swatch]');
+        await expect(swatch).toBeVisible();
+        await expect(swatch).not.toHaveCSS(
+          'background-color',
+          'rgba(0, 0, 0, 0)',
+        );
+        await expect(swatch).toHaveAttribute('title', /\S/);
+        await expect(band.locator('[data-band-label]')).not.toBeEmpty();
+        const chip = band.locator('button[data-fact-id]');
+        await expect(chip.locator('.chip-unit')).not.toBeEmpty();
+        await expect(chip).toBeEnabled();
+      }
+    });
+
+for (const lang of ['ar', 'en'] as const) {
+  test(`short map key shows whole lines or opens in one press ${lang}`, async ({
+    page,
+    mounted,
+  }) => {
+    await areaPage(page, mounted.origin, 360, 640, lang);
+    const key = page.locator('.active-legend');
+    await expect(key).toBeAttached();
+    const check = async () => {
+      const trigger = await openShortKey(page, key, lang);
+      await centreHit(key.locator('[data-legend="direction"]'));
+      await centreHit(key.locator('[data-fact-chip="reference"]'));
+      if (trigger) {
+        await page.keyboard.press('Escape');
+        await expect(trigger).toBeFocused();
+        await trigger.press('Enter');
+        const bands = key.locator('li [data-fact-chip="compact"]');
+        await expect(bands).toHaveCount(5);
+        await centreHit(bands.first().locator('.chip-unit'));
+        await bands.last().focus();
+        await centreHit(bands.last());
+        await bands.last().press('Enter');
+        const drawer = page.locator('.drawer');
+        await expect(drawer).toHaveAttribute(
+          'data-fact-id',
+          (await bands.last().getAttribute('data-fact-id'))!,
+        );
+        expect(
+          await drawer.evaluate((node) =>
+            node.contains(document.activeElement),
+          ),
+          'the source takes focus from the key',
+        ).toBe(true);
+        await page.keyboard.press('Escape');
+        await expect(bands.last()).toBeFocused();
+        await page.keyboard.press('Escape');
+        await expect(trigger).toBeFocused();
+      }
+    };
+    await check();
+    await reachAnswer(page, lang);
+    for (const [width, height] of TIGHT_MAPS) {
+      await settled(page, width, height);
+      await check();
+    }
+  });
+
+  test(`short map tools stay whole and reachable ${lang}`, async ({
+    page,
+    mounted,
+  }) => {
+    await areaPage(page, mounted.origin, 360, 640, lang);
+    await reachAnswer(page, lang);
+    const panels = page.locator('.stage-panels');
+    const camera = panels.locator(':scope > .camera-controls');
+    const buttons = camera.locator('[data-camera]');
+    const menu = panels.locator('.map-control-panel > summary');
+    await expect(buttons).toHaveCount(5);
+    for (const [width, height] of TIGHT_MAPS) {
+      await settled(page, width, height);
+      await wholeTools(panels.locator(':scope > details > summary'));
+      const folded = !(await camera.isVisible());
+      if (folded) {
+        await expect(menu).toHaveAccessibleName(text(lang, 'map.controls'));
+        await menu.tap();
+      }
+      await wholeTools(buttons);
+      if (folded) {
+        const compass = panels.locator('.map-directions button');
+        await expect(compass).toHaveCount(4);
+        await wholeTools(compass);
+        await menu.press('Enter');
+        await expect(camera).toBeHidden();
+      }
+    }
+  });
+}
 
 /** Count the whole visible map, including the controls and credit strip. */
 function drawingGrid(overlay: Element) {
@@ -1871,6 +2252,10 @@ for (const lang of ['en', 'ar'] as const) {
     });
     expect(report.problems).toEqual([]);
     await readable(key, note);
+    await settled(page, 360, 640);
+    await openShortKey(page, key, lang);
+    await centreHit(line);
+    await centreHit(note);
   });
 }
 

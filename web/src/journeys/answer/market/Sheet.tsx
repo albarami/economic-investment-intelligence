@@ -1,6 +1,14 @@
 import type { ReactElement } from 'react';
 import { municipalities } from '../../../api/market-reads';
-import type { Change, Pay, Resident, Town } from '../../../api/sheets';
+import type {
+  Change,
+  Pay,
+  Resident,
+  Rider,
+  SizeRow,
+  Town,
+  VisitRow,
+} from '../../../api/sheets';
 import { text, type Language } from '../../../i18n';
 import type { AnswerPartProps } from '../contract';
 import { valueWord } from '../questions';
@@ -14,7 +22,29 @@ import {
   type Display,
 } from './Market';
 
-type Publication = Change | Pay | Resident;
+type Publication =
+  | Change
+  | Pay
+  | Resident
+  | Rider
+  | SizeRow
+  | VisitRow
+  | (Extract<VisitRow, { status: 'NO_DATA' }> & { kind?: never });
+
+/** A whole refusal has just one explanation, even if every period is withheld. */
+export function WholeGap({
+  d,
+  row,
+}: {
+  d: Display;
+  row: Extract<Publication, { status: 'NO_DATA' }>;
+}) {
+  return (
+    <p className="market-gap" role="status">
+      {text(d.language, `market.sheet.${row.reason_key}`)}
+    </p>
+  );
+}
 
 export function townName(code: Town, language: Language) {
   return Object.hasOwn(municipalities, code)
@@ -68,7 +98,7 @@ export function TownPicker({
 
 /** Put both measures under the same row heading. A worker count is a
  * separate fact, unlike the full-precision amount behind an imports chip. */
-function Figures({
+export function Figures({
   d,
   row,
   repeat,
@@ -92,9 +122,21 @@ function Figures({
   return (
     <>
       <Figure d={d} row={{ status: 'OK', fact_id: row.fact_id }} />
+      {row.kind === 'size' && row.establishments_share_fact_id && (
+        <Figure
+          d={d}
+          row={{ status: 'OK', fact_id: row.establishments_share_fact_id }}
+        />
+      )}
       {second && (
         <div className="sheet-secondary">
           <Figure d={d} row={{ status: 'OK', fact_id: second }} />
+          {row.kind === 'size' && row.employees_share_fact_id && (
+            <Figure
+              d={d}
+              row={{ status: 'OK', fact_id: row.employees_share_fact_id }}
+            />
+          )}
         </div>
       )}
       {row.bar !== undefined && canShow(d, row.fact_id) && (
@@ -113,7 +155,7 @@ export function Line({
 }: {
   d: Display;
   row: Publication;
-  children: (ReactElement | string | false | undefined)[];
+  children: ReactElement | (ReactElement | string | false | undefined)[];
   repeat?: boolean;
   extra?: ReactElement | false;
 }) {
@@ -128,7 +170,13 @@ export function Line({
   );
 }
 
-export function Year({ d, row }: { d: Display; row: Resident | Pay }) {
+export function Year({
+  d,
+  row,
+}: {
+  d: Display;
+  row: Resident | Pay | SizeRow | Rider | VisitRow;
+}) {
   return row.period ? (
     <Reference
       d={d}
@@ -144,11 +192,15 @@ export function Section({
   rows,
   title,
   children,
+  credit = true,
+  remark,
 }: {
   d: Display;
   rows: Publication[];
   title: string;
   children: ReactElement[];
+  credit?: boolean;
+  remark?: ReactElement | null;
 }) {
   if (!rows.length) return null;
   return (
@@ -157,13 +209,15 @@ export function Section({
         <caption>{title}</caption>
         <tbody>{children}</tbody>
       </table>
-      {d.residents && rows.some((row) => row.status === 'OK') ? (
-        <div className="resident-credits">
+      {remark}
+      {credit &&
+        (d.residents && rows.some((row) => row.status === 'OK') ? (
+          <div className="resident-credits">
+            <Sources d={d} rows={rows} />
+          </div>
+        ) : (
           <Sources d={d} rows={rows} />
-        </div>
-      ) : (
-        <Sources d={d} rows={rows} />
-      )}
+        ))}
     </div>
   );
 }

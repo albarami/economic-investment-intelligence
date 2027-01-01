@@ -150,7 +150,7 @@ LABELS.update(
         ),  # pending-native-review
         "size_employees_per_establishment": (
             "Employees per establishment",
-            "الموظفون لكل منشأة",
+            "متوسط عدد الموظفين لكل منشأة",
         ),  # pending-native-review
     }
 )
@@ -162,13 +162,13 @@ LABELS.update(
         ),  # pending-native-review
         "transit_users_year": (
             "Monthly users as the publisher counts them, summed over the year",
-            "المستخدمون الشهريون كما يحصيهم الناشر، مجموع أشهر السنة",
+            "مجموع أعداد المستخدمين كما يحصيهم الناشر في كل شهر من السنة",
         ),  # pending-native-review
         "transit_users_change": (
             "Change in monthly users as the publisher counts them, "
             "against the same month one year before",
-            "التغير في المستخدمين الشهريين كما يحصيهم الناشر، "
-            "مقارنة بالشهر نفسه قبل سنة",
+            "التغير في عدد المستخدمين الشهريين كما يحصيهم الناشر، "
+            "مقارنةً بالشهر نفسه من العام السابق",
         ),  # pending-native-review
     }
 )

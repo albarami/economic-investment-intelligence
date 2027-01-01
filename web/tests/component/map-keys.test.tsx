@@ -1,13 +1,16 @@
 // @vitest-environment jsdom
-import { act, cleanup, fireEvent } from '@testing-library/react';
+import { act, cleanup, fireEvent, render } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { PUBLIC_LAYERS } from '../../src/app/MountedPublicShell';
 import { createRegistry, type RegistryInput } from '../../src/facts/registry';
-import { direction, text } from '../../src/i18n';
+import { direction, hasText, text } from '../../src/i18n';
+import { MarkLegend } from '../../src/stage/layers/MarkLegend';
 import type { LayerPayload } from '../../src/stage/layers/payload';
 import { chooseSale } from '../../src/stage/layers/property-sales';
+import { segmentWords } from '../../src/stage/layers/published-name';
 import { acceptPayload } from '../../src/stage/layers/refuse';
 import { publishViewRevision } from '../../src/state/area-actions';
+import { fakeMap } from '../fixtures/building-stage';
 import permits from '../fixtures/construction-pipeline.json';
 import { fcPayload, fcRegistry } from '../fixtures/fc-firms';
 import { layerRegistry } from '../fixtures/layer-registry';
@@ -70,11 +73,36 @@ afterEach(() => {
 });
 
 describe.each(languages)('map keys in %s', (language) => {
+  it.each(['property_prices', 'construction_pipeline'] as const)(
+    'explains the neutral %s fill without a scale',
+    async (key) => {
+      const view = await mountedStage(language);
+      await view.change(scene(key));
+      const legend = view.container.querySelector(KEY)!;
+      const message = `layers.key.${key}` as const;
+      const expected =
+        key === 'property_prices'
+          ? language === 'en'
+            ? 'Shading marks districts with sales records. It shows neither rank nor sales amount.'
+            : 'يشير التظليل إلى وجود سجلات مبيعات في الحيّ، ولا يبيّن ترتيبها أو قيمة المبيعات.'
+          : language === 'en'
+            ? 'Shading marks municipalities with permit records. It shows neither rank nor permit count.'
+            : 'يشير التظليل إلى وجود سجلات رخص في البلدية، ولا يبيّن ترتيبها أو عدد الرخص.';
+      expect(hasText(message)).toBe(true);
+      expect(text(language, message)).toBe(expected);
+      expect(legend.textContent).toContain(expected);
+      expect(
+        legend.querySelector('[data-class], [data-swatch], [data-ramp]'),
+      ).toBeNull();
+    },
+  );
+
   it.each(simple)(
     'R1 names the mounted %s with its actual mark',
     async (key) => {
       const view = await mountedStage(language);
-      await view.change(scene(key));
+      const input = scene(key);
+      await view.change(input);
       expect(view.container.querySelector('[data-refusal]')).toBeNull();
       const legend = view.container.querySelector<HTMLElement>(KEY);
       expect(legend?.querySelector('strong')?.textContent).toBe(
@@ -114,7 +142,23 @@ describe.each(languages)('map keys in %s', (language) => {
         ).not.toBeNull();
       } else expect(legend!.querySelector('details')).toBeNull();
       size(390, 844);
-      expect(view.container.querySelector(KEY)).toBeNull();
+      const phoneKey = view.container.querySelector(KEY);
+      if (
+        key === 'zoning' ||
+        key === 'property_prices' ||
+        key === 'construction_pipeline'
+      ) {
+        expect(phoneKey?.querySelector('strong')?.textContent).toBe(
+          text(language, `layers.name.${key}`),
+        );
+        expect(phoneKey!.querySelector('[data-class]')).toBeNull();
+        if (key === 'zoning') {
+          const source = input.layerPayload.sources[0]!;
+          expect(
+            phoneKey!.querySelector('[data-legend="source"]')?.textContent,
+          ).toContain(segmentWords(source.attribution));
+        }
+      } else expect(phoneKey).toBeNull();
     },
   );
 
@@ -152,6 +196,27 @@ describe.each(languages)('map keys in %s', (language) => {
 });
 
 describe.each(languages)('visible rows in %s', (language) => {
+  it('keeps the heights note alone when a sale has no polygon', () => {
+    const { layerPayload, registry } = scene('property_prices');
+    delete layerPayload.layers[0]!.features[0]!.ring;
+    const accepted = acceptPayload(layerPayload, registry);
+    if (!accepted.ok) throw new Error(accepted.code);
+    const { container } = render(
+      <MarkLegend
+        compact
+        language={language}
+        layer={accepted.draw.layers[0]!}
+        handle={fakeMap().handle}
+        credits={null}
+        note={<span data-words="heights-estimates" />}
+      />,
+    );
+    expect(container.querySelector('.mark-legend')).toBeNull();
+    expect(
+      container.querySelector('[data-words="heights-estimates"]'),
+    ).not.toBeNull();
+  });
+
   it('R1 needs a position on the project that is actually placed', async () => {
     const view = await mountedStage(language);
     const projects = scene('fdi_projects');
@@ -425,6 +490,9 @@ describe.each(languages)('source shapes in %s', (language) => {
       expect(
         view.container.querySelector(KEY + ' rect')?.getAttribute('fill'),
       ).toBe('none');
+      expect(view.container.querySelector(KEY)?.textContent).toBe(
+        text(language, 'layers.name.construction_pipeline'),
+      );
     },
   );
 

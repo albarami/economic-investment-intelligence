@@ -1,35 +1,31 @@
 import { browserSuite } from '../browser-suite.mjs';
 
 const config = 'playwright.opening.config.ts';
-// Titles that hold the word en; the rest is split by the word dark.
-const AUDIT_EN = 'en';
-const AUDIT_DARK = 'dark';
-const AUDIT_EN_WORD = `\\b${AUDIT_EN}\\b`;
-const AUDIT_DARK_WORD = `\\b${AUDIT_DARK}\\b`;
-const AUDIT_EN_OR_DARK = `\\b(${AUDIT_EN}|${AUDIT_DARK})\\b`;
+const audit = [config, 'audit/opening.spec.ts'];
+// Split each group by the width in the title. Unsized cases go with the smaller windows.
+const EN = '\\ben\\b';
+const WIDE = '\\b\\d{4}x\\d';
 
 // Keep the synchronous proofs in one file so --test-concurrency cannot overlap them.
 browserSuite(
-  'S3-T10 built opening audit en',
-  [config, 'audit/opening.spec.ts', '--grep', AUDIT_EN_WORD],
-  'opening_audit_en_proof_timeout',
+  'S3-T10 built opening audit en wide',
+  [...audit, '--grep', EN, '--grep-invert', `^(?!.*${WIDE})`],
+  'opening_audit_en_wide_proof_timeout',
 );
 browserSuite(
-  'S3-T10 built opening audit rest dark',
-  [
-    config,
-    'audit/opening.spec.ts',
-    '--grep',
-    AUDIT_DARK_WORD,
-    '--grep-invert',
-    AUDIT_EN_WORD,
-  ],
-  'opening_audit_rest_dark_proof_timeout',
+  'S3-T10 built opening audit en other',
+  [...audit, '--grep', EN, '--grep-invert', WIDE],
+  'opening_audit_en_other_proof_timeout',
 );
 browserSuite(
-  'S3-T10 built opening audit rest others',
-  [config, 'audit/opening.spec.ts', '--grep-invert', AUDIT_EN_OR_DARK],
-  'opening_audit_rest_others_proof_timeout',
+  'S3-T10 built opening audit rest wide',
+  [...audit, '--grep', WIDE, '--grep-invert', EN],
+  'opening_audit_rest_wide_proof_timeout',
+);
+browserSuite(
+  'S3-T10 built opening audit rest other',
+  [...audit, '--grep-invert', `${EN}|${WIDE}`],
+  'opening_audit_rest_other_proof_timeout',
 );
 browserSuite(
   'S3-T10 built opening end-to-end',

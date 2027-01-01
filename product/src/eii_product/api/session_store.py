@@ -75,10 +75,14 @@ class SessionStore:
 
     An end is carried out at the next admission, for every ended session, and
     at the next look at that session: no timer and no thread (decision 0273).
+    On a full list a new session takes the place of the oldest one that never
+    came back, and never the place of one that did (decision 0310).
     `forget` is told the key of an ended session before its place is given
     back. It is called under the lock, so it must not call the store, and it
     may be called again for the same key: when it raises, that session stays
-    listed, ended and whole, and the next pass tries again.
+    listed and whole and nobody gets its place. A session that ended after two
+    hours stays ended and the next pass tries again; one that was only chosen
+    to make room is still live, and its own next request brings it back.
     """
 
     def __init__(
@@ -97,6 +101,8 @@ class SessionStore:
         self._sessions: OrderedDict[str, SessionShapes] = OrderedDict()
         # The time of the last request of each listed session, in clock seconds.
         self._seen: dict[str, float] = {}
+        # The listed sessions whose own live key was shown in a later request.
+        self._came_back: set[str] = set()
         self._lock = threading.Lock()
 
     @property
@@ -111,9 +117,15 @@ class SessionStore:
         """Forget first: a refusal there leaves this session listed and whole."""
         if self.forget is not None:
             self.forget(key)
+        self._drop(key)
+
+    def _drop(self, key: str) -> None:
         del self._sessions[key], self._seen[key]
+        self._came_back.discard(key)
 
     def _renew(self, key: str, now: float) -> SessionShapes:
+        """A later request of a live session: it came back, until it ends."""
+        self._came_back.add(key)
         self._seen[key] = now
         self._sessions.move_to_end(key)
         return self._sessions[key]
@@ -146,7 +158,15 @@ class SessionStore:
             if value is not None and value in self._sessions:
                 return SessionKey(value, self._renew(value, now), False)
             if len(self._sessions) >= self._cap:
-                return CapReached()
+                # Sessions that never came back keep the order of their first
+                # requests, so the first of them is the oldest (decision 0310).
+                alone = next(
+                    (key for key in self._sessions if key not in self._came_back),
+                    None,
+                )
+                if alone is None:
+                    return CapReached()
+                self._end(alone)
             key = secrets.token_urlsafe(32)
             while key in self._sessions or key == value:
                 key = secrets.token_urlsafe(32)
@@ -170,4 +190,4 @@ class SessionStore:
         """Undo one request's own new allocation; an existing session stays."""
         with self._lock:
             if found.created and self._sessions.get(found.key) is found.shapes:
-                del self._sessions[found.key], self._seen[found.key]
+                self._drop(found.key)

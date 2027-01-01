@@ -134,7 +134,7 @@ function factWriter({
       fact_id,
       release_id: releaseId,
       lineage,
-      sources: structuredClone(sources),
+      sources: sources.map((row) => ({ ...row, publisherPage: null })),
       binding: { metricKey, presentation: 'ordinary', qualifiers },
     });
     return fact_id;

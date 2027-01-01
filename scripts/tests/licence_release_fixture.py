@@ -9,10 +9,12 @@ from __future__ import annotations
 
 import importlib
 import json
-from collections.abc import Callable
+from collections.abc import Callable, Iterator
+from contextlib import contextmanager
 from decimal import Decimal
 from pathlib import Path
 from typing import Any
+from unittest import mock
 
 import custodian_tests_support  # noqa: F401 - expose invented fixtures under -P
 import public_release_fixture as fixture
@@ -20,7 +22,7 @@ from public_assembly_fixture import approve, dump, inputs
 
 from eii_custodian.publicdata.assembly import AssemblyError
 from eii_custodian.publicdata.fetch.snapshots import read_snapshot
-from eii_custodian.release import assembly, producer, spec_draft
+from eii_custodian.release import assembly, declared_keys, producer, spec_draft
 
 RESTAURANTS = "5610101"
 OTHER_ACTIVITY = "4649501"
@@ -66,6 +68,22 @@ def cancelled_rows() -> list[dict[str, object]]:
         _cancelled(MUNICIPALITIES[0][1], RESTAURANTS, None, None, UNDATED_COUNT)
     )
     return rows
+
+
+@contextmanager
+def undated_row_reviewed() -> Iterator[None]:
+    """Review the one invented undated row, as the published ones were reviewed."""
+    row = {
+        "municipality_code": MUNICIPALITIES[0][0],
+        "activity_code": RESTAURANTS,
+        "period": None,
+        "cancelled_count": UNDATED_COUNT,
+        "bulk_month": False,
+        "source_id": "lic_cancelled",
+    }
+    reviewed = {"pub_licence_cancelled": declared_keys.known_rows([row])}
+    with mock.patch.dict(declared_keys.KNOWN_ROWS, reviewed):
+        yield
 
 
 def _cancelled(
@@ -189,7 +207,7 @@ def prepare_inputs(
     ``change`` edits the stored series record before the spec is drafted: a
     planted fault of the stage, never a repair of its output.
     """
-    spec = inputs(cache, keyed=True)
+    spec = inputs(cache)
     listing = {
         key: dict(
             format=ref["format"],
@@ -216,7 +234,8 @@ def prepare_inputs(
 def build_licence_release(cache: Path, destination: Path) -> str:
     """Draft, approve, produce and build; return the release identity."""
     prepare_inputs(cache)
-    approve(cache)
-    producer.produce(cache)
-    destination.mkdir(parents=True, exist_ok=True)
-    return assembly.build(cache, destination)
+    with undated_row_reviewed():
+        approve(cache)
+        producer.produce(cache)
+        destination.mkdir(parents=True, exist_ok=True)
+        return assembly.build(cache, destination)

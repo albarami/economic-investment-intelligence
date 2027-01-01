@@ -2,13 +2,17 @@
 
 from __future__ import annotations
 
+import fcntl
 import gc
 import importlib.metadata
 import json
+import logging
 import os
+import stat
 import sys
 from collections.abc import Callable, Mapping
 from contextlib import ExitStack, suppress
+from datetime import UTC, datetime
 from pathlib import Path
 from typing import TYPE_CHECKING, Any
 
@@ -168,6 +172,114 @@ def _close(close: Callable[[], None], failures: list[Exception]) -> None:
         failures.append(error)
 
 
+_HEALTH_LOGGER = "eii_product.api.health"
+_HEALTH_FILE_BYTES = 1024 * 1024
+
+
+def _health_fields(record: logging.LogRecord) -> dict[str, str | int]:
+    """Accept only the warning call in _Observation.read. Never format a record."""
+    from eii_core.reasons import closed_code
+
+    args = record.args
+    if (
+        record.name != _HEALTH_LOGGER
+        or record.levelno != logging.WARNING
+        or type(record.msg) is not str
+        or record.msg != "%s %s %s %d %d"
+        or record.exc_info is not None
+        or record.exc_text is not None
+        or record.stack_info is not None
+        or type(args) is not tuple
+    ):
+        raise ValueError
+    event, step, reason, database_ms, comparison_ms = args
+    code = closed_code(reason, "")
+    if (
+        type(event) is not str
+        or event not in ("health_probe_refused", "health_probe_slow")
+        or type(step) is not str
+        or step not in ("database", "comparison")
+        or not code
+        or type(database_ms) is not int
+        or database_ms < 0
+        or type(comparison_ms) is not int
+        or comparison_ms < 0
+    ):
+        raise ValueError
+    return dict(
+        at=datetime.fromtimestamp(record.created, UTC).isoformat(
+            timespec="milliseconds"
+        ),
+        event=event,
+        step=step,
+        reason=code,
+        database_ms=database_ms,
+        comparison_ms=comparison_ms,
+    )
+
+
+class _HealthLines(logging.Handler):
+    def __init__(self, env: Environment, release_id: str) -> None:
+        super().__init__()
+        self.env = env
+        self.release_id = release_id
+        self.dropped = 0
+
+    def handle(self, record: logging.LogRecord) -> bool:
+        # Use the nonblocking directory lock instead of waiting on Handler's lock.
+        self.emit(record)
+        return True
+
+    def _open(self, files: ExitStack, directory: int) -> tuple[str, int, int]:
+        from operations.config import write_target
+
+        path = write_target(self.env, self.env.state / "health.jsonl")
+        flags = os.O_WRONLY | os.O_APPEND | os.O_CREAT | os.O_NOFOLLOW | os.O_NONBLOCK
+        fd = os.open(path.name, flags, 0o600, dir_fd=directory)
+        files.callback(os.close, fd)
+        info = os.fstat(fd)
+        if (
+            not stat.S_ISREG(info.st_mode)
+            or info.st_nlink != 1
+            or info.st_uid != os.geteuid()
+        ):
+            raise OSError
+        if stat.S_IMODE(info.st_mode) != 0o600:
+            os.fchmod(fd, 0o600)
+        return path.name, fd, info.st_size
+
+    def emit(self, record: logging.LogRecord) -> None:
+        from operations.common import encoded
+        from operations.config import write_target
+
+        try:
+            fields = _health_fields(record)
+            with ExitStack() as files:
+                previous = write_target(self.env, self.env.state / "health.1.jsonl")
+                directory = os.open(previous.parent, os.O_DIRECTORY | os.O_NOFOLLOW)
+                files.callback(os.close, directory)
+                fcntl.flock(directory, fcntl.LOCK_EX | fcntl.LOCK_NB)
+                with suppress(FileNotFoundError):
+                    if previous.lstat().st_nlink != 1:
+                        raise OSError
+                dropped = self.dropped
+                fields.update(release_id=self.release_id, dropped=dropped)
+                line = encoded(fields) + b"\n"
+                name, fd, size = self._open(files, directory)
+                if size + len(line) > _HEALTH_FILE_BYTES:
+                    os.replace(
+                        name, previous.name, src_dir_fd=directory, dst_dir_fd=directory
+                    )
+                    _, fd, size = self._open(files, directory)
+                if os.write(fd, line) != len(line):
+                    os.ftruncate(fd, size)
+                    raise OSError
+                self.dropped -= dropped
+        except (OSError, ValueError, TypeError, OverflowError):
+            # Never invoke logging.handleError: it can print the rejected record.
+            self.dropped += 1
+
+
 def main(*, close_errors: list[Exception] | None = None) -> int:
     if sys.argv[1:] == ["--verify-runtime"]:
         verify_runtime()
@@ -295,6 +407,13 @@ def main(*, close_errors: list[Exception] | None = None) -> int:
         gc.set_threshold(*gc.get_threshold()[:2], 50)
         import uvicorn
 
+        logger = logging.getLogger(_HEALTH_LOGGER)
+        handler = _HealthLines(env, identity)
+        resources.callback(handler.close)
+        resources.callback(setattr, logger, "propagate", logger.propagate)
+        logger.propagate = False
+        logger.addHandler(handler)
+        resources.callback(logger.removeHandler, handler)
         sys.setswitchinterval(SWITCH_INTERVAL_S)
         uvicorn.run(app, **server_options(int(sys.argv[sys.argv.index("--port") + 1])))
     if close_errors:

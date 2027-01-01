@@ -14,6 +14,7 @@ from licence_release_fixture import (
     UNDATED_COUNT,
     cancelled_rows,
     prepare_inputs,
+    undated_row_reviewed,
 )
 from public_assembly_fixture import approve
 
@@ -24,6 +25,12 @@ from eii_custodian.release import assembly, producer
 
 TABLE = "pub_licence_cancelled"
 FRAME = tuple(Municipality(code, name) for code, name in MUNICIPALITIES)
+
+
+@pytest.fixture(autouse=True)
+def _undated_row_reviewed():
+    with undated_row_reviewed():
+        yield
 
 
 def emitted():
@@ -173,11 +180,12 @@ def test_the_producer_refuses_a_faulty_flag(tmp_path, fault) -> None:
 def test_the_release_build_refuses_an_older_approved_envelope(
     tmp_path, monkeypatch, fault
 ) -> None:
-    # An envelope approved before the producer held this check.
+    # An envelope approved before the producer held these checks.
     plant, reason = FAULTS[fault]
     prepare_inputs(tmp_path, change=lambda record: plant(record["tables"][TABLE]))
     with monkeypatch.context() as older:
         older.setattr(producer, "refuse_cancelled_faults", lambda table: None)
+        older.setattr(producer, "refuse_key_faults", lambda table: None)
         approve(tmp_path)
         producer.produce(tmp_path)
     destination = tmp_path / "INVENTED-release"

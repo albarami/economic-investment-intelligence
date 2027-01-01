@@ -30,6 +30,8 @@ KEYS = ("places_ovt", "places_ovt/part-00014")
 CHECK_KEYS = (*KEYS, "bldg_ovt", "places_fsq/copy")
 EXTRA = "places_ovt/part-99999"
 HDX_OLD = ("zone", "municipality", "gazetteer", "district")
+CENSUS = "census_hh_type_2020"
+CENSUS_TABLE = "pub_census_night_people"
 RELEASE = "2026-11-17"
 World = tuple[Path, Path, dict[str, Entry]]
 
@@ -82,6 +84,7 @@ def world(tmp_path: Path) -> World:
         )
     ]
     rows.append(dict(_registry_row("bnd_hdx"), release_tables=[*HDX_OLD, "grid_cell"]))
+    rows.append(dict(_registry_row(CENSUS), release_tables=[CENSUS_TABLE]))
     for row in rows:
         if row["source_id"] in {"places_ovt", "bldg_ovt"}:
             row["refetch"] = dict(
@@ -582,3 +585,287 @@ def test_bnd_hdx_refuses_other_field(world: World, tmp_path: Path) -> None:
     assert "key=bnd_hdx result=refused:publisher" in result.stdout
     assert not output.exists()
     assert _tree(world[0]) == before
+
+
+def _set_row_tables(world: World, key: str, tables: list[str]) -> None:
+    _, registry, _ = world
+    rows = yaml.safe_load(registry.read_text())["sources"]
+    next(row for row in rows if row["key"] == key)["release_tables"] = tables
+    registry.write_text(yaml.safe_dump({"sources": rows}))
+
+
+def _held_bundle(cache: Path, key: str, identity: str) -> dict[str, bytes]:
+    held = read_snapshot(cache / key, identity)
+    day = held.receipt_path.parent
+    index = cache / key / "index" / f"{identity}.json"
+    checks = [
+        path
+        for path in (cache / key / "checks").glob("*.json")
+        if identity.encode() in path.read_bytes()
+        or held.sha256.encode() in path.read_bytes()
+    ]
+    found = {"receipt": held.receipt_path.read_bytes(), "index": index.read_bytes()}
+    assert checks, "held check line missing"
+    found["check"] = checks[0].read_bytes()
+    found["receipt_path"] = str(held.receipt_path.relative_to(cache)).encode()
+    found["index_path"] = str(index.relative_to(cache)).encode()
+    found["check_path"] = str(checks[0].relative_to(cache)).encode()
+    found["day"] = str(day.relative_to(cache)).encode()
+    return found
+
+
+def test_census_reissues_empty_list_to_one_table(world: World, tmp_path: Path) -> None:
+    cache, _, entries = world
+    _replace_held(world, CENSUS, release_tables=[])
+    pins = json.loads((cache / "snapshot_pins.json").read_text())
+    old_id = pins[CENSUS]
+    old = read_snapshot(cache / CENSUS, old_id)
+    held_files = _held_bundle(cache, CENSUS, old_id)
+    before = _tree(cache)
+    output = tmp_path / "proposal.json"
+    result = _run(world, output)
+    assert result.returncode == 0, result.stdout
+    assert f"key={CENSUS} result=reissued" in result.stdout
+    proposal = json.loads(output.read_text())
+    new = read_snapshot(cache / CENSUS, proposal["pins"][CENSUS])
+    assert new.sha256 == old.sha256
+    assert new.path.read_bytes() == old.path.read_bytes()
+    assert new.sidecar == dict(old.sidecar, release_tables=[CENSUS_TABLE])
+    assert receipt_disagreement(entries[CENSUS], new.sidecar) == ""
+    after = _tree(cache)
+    assert {name: after[name] for name in before} == before
+    assert (cache / held_files["receipt_path"].decode()).read_bytes() == held_files[
+        "receipt"
+    ]
+    assert (cache / held_files["index_path"].decode()).read_bytes() == held_files[
+        "index"
+    ]
+    assert (cache / held_files["check_path"].decode()).read_bytes() == held_files[
+        "check"
+    ]
+    changed = [
+        name
+        for name in old.sidecar.keys() | new.sidecar.keys()
+        if old.sidecar.get(name) != new.sidecar.get(name)
+    ]
+    assert changed == ["release_tables"]
+
+
+def test_census_already_agrees(world: World, tmp_path: Path) -> None:
+    before = _tree(world[0])
+    result = _run(world, tmp_path / "proposal.json")
+    assert result.returncode == 0, result.stdout
+    assert f"key={CENSUS} result=already" in result.stdout
+    assert _tree(world[0]) == before
+
+
+@pytest.mark.parametrize(
+    "held_tables,row_tables",
+    [
+        (["pub_old_invented"], [CENSUS_TABLE]),
+        ([], ["pub_other_invented"]),
+        ([], [CENSUS_TABLE, "pub_other_invented"]),
+    ],
+)
+def test_census_refuses_wrong_tables(
+    world: World, tmp_path: Path, held_tables: list[str], row_tables: list[str]
+) -> None:
+    _set_row_tables(world, CENSUS, row_tables)
+    _replace_held(world, CENSUS, release_tables=held_tables)
+    before = _tree(world[0])
+    output = tmp_path / "proposal.json"
+    result = _run(world, output)
+    assert result.returncode == 1
+    assert f"key={CENSUS} result=refused:release_tables" in result.stdout
+    assert not output.exists()
+    assert _tree(world[0]) == before
+
+
+@pytest.mark.parametrize(
+    "field,value,reason",
+    [
+        ("publisher", "Other invented publisher", "publisher"),
+        ("licence_id", "other_licence", "licence_id"),
+        ("landing_url", "https://example.org/other-landing", "landing_url"),
+    ],
+)
+def test_census_refuses_other_compared_field(
+    world: World, tmp_path: Path, field: str, value: str, reason: str
+) -> None:
+    _replace_held(world, CENSUS, release_tables=[], **{field: value})
+    before = _tree(world[0])
+    output = tmp_path / "proposal.json"
+    result = _run(world, output)
+    assert result.returncode == 1
+    assert f"key={CENSUS} result=refused:{reason}" in result.stdout
+    assert not output.exists()
+    assert _tree(world[0]) == before
+
+
+def test_census_carries_held_retrieval_time(world: World, tmp_path: Path) -> None:
+    held_stamp = "2026-11-18T00:00:00Z"
+    cache, _, _ = world
+    _replace_held(world, CENSUS, release_tables=[], retrieved_utc=held_stamp)
+    pins = json.loads((cache / "snapshot_pins.json").read_text())
+    old = read_snapshot(cache / CENSUS, pins[CENSUS])
+    assert old.sidecar["retrieved_utc"] == held_stamp
+    output = tmp_path / "proposal.json"
+    result = _run(world, output)
+    assert result.returncode == 0, result.stdout
+    assert f"key={CENSUS} result=reissued" in result.stdout
+    proposal = json.loads(output.read_text())
+    assert proposal["pins"][CENSUS] != pins[CENSUS]
+    new = read_snapshot(cache / CENSUS, proposal["pins"][CENSUS])
+    assert new.sidecar["retrieved_utc"] == held_stamp
+    assert new.sidecar["retrieved_utc"] == old.sidecar["retrieved_utc"]
+
+
+def test_census_refuses_held_bytes_mismatch(world: World, tmp_path: Path) -> None:
+    cache, _, _ = world
+    _replace_held(world, CENSUS, release_tables=[])
+    pins = json.loads((cache / "snapshot_pins.json").read_text())
+    held = read_snapshot(cache / CENSUS, pins[CENSUS])
+    held.path.write_bytes(held.path.read_bytes() + b"x")
+    before = _tree(cache)
+    output = tmp_path / "proposal.json"
+    result = _run(world, output)
+    assert result.returncode == 2
+    assert f"key={CENSUS} unreadable=snapshot_missing" in result.stdout
+    assert not output.exists()
+    assert _tree(cache) == before
+
+
+@pytest.mark.parametrize("fail_at", ["receipt", "index", "check", "proposal"])
+def test_census_failed_write_restores_folder(
+    world: World,
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+    capsys: pytest.CaptureFixture[str],
+    fail_at: str,
+) -> None:
+    _replace_held(world, CENSUS, release_tables=[])
+    command = _module()
+    publish = command.publish_file
+    dumps = command.json.dumps
+
+    def interrupted(*args: Any, **kwargs: Any) -> Snapshot:
+        snapshot = cast(Snapshot, publish(*args, **kwargs))
+        directory = Path(args[0])
+        identity = str(kwargs.get("identity") or snapshot.sha256)
+        if fail_at == "receipt":
+            snapshot.receipt_path.unlink()
+            raise OSError("invented receipt interruption")
+        if fail_at == "index":
+            (directory / "index" / f"{identity}.json").unlink()
+            raise OSError("invented index interruption")
+        if fail_at == "check":
+            for path in (directory / "checks").glob("*.json"):
+                if identity.encode() in path.read_bytes():
+                    path.unlink()
+                    break
+            raise OSError("invented check interruption")
+        return snapshot
+
+    def fail_output(*args: Any, **kwargs: Any) -> str:
+        if fail_at == "proposal" and "indent" in kwargs:
+            raise OSError("invented output interruption")
+        return cast(str, dumps(*args, **kwargs))
+
+    if fail_at == "proposal":
+        monkeypatch.setattr(command.json, "dumps", fail_output)
+    else:
+        monkeypatch.setattr(command, "publish_file", interrupted)
+    before = _tree(world[0])
+    output = tmp_path / "proposal.json"
+    assert command.main([str(world[0]), str(output), "--registry", str(world[1])]) == 1
+    assert "result=refused:reissue_unverified" in capsys.readouterr().out
+    assert not output.exists()
+    assert _tree(world[0]) == before
+
+
+def _replace_held_without_field(world: World, key: str, field: str) -> None:
+    """Invent a historical receipt that lacks one sidecar field."""
+    cache, _, entries = world
+    entry = entries[key]
+    entry = replace(
+        entry,
+        title_en=entry.title_en + " historical missing " + field,
+    )
+    body = json.dumps({"invented": entry.key, "title": entry.title_en}).encode()
+    stored = (
+        replace(entry, key=entry.key + "/listing", extension="json")
+        if entry.key in {"places_ovt", "bldg_ovt"}
+        else entry
+    )
+    side = sidecar_for(
+        stored,
+        digest=hashlib.sha256(body).hexdigest(),
+        nbytes=len(body),
+        fetch_url=entries[key].url,
+        fetch_host=entries[key].fetch_host,
+        retrieved_utc=STAMP,
+        publisher=entries[key].publisher,
+        source_modified="",
+        row_count=None,
+        terms_sha256="b" * 64,
+        observed_periods=(RELEASE, RELEASE)
+        if entries[key].key == "places_fsq/copy"
+        else None,
+    )
+    side["title_en"] = entries[key].title_en
+    del side[field]
+    held = publish_snapshot(_directory(cache, key), "json", body, side)
+    pins = json.loads((cache / "snapshot_pins.json").read_text())
+    pins[key] = held.sha256
+    (cache / "snapshot_pins.json").write_text(json.dumps(pins, sort_keys=True))
+
+
+def test_census_refuses_receipt_without_release_tables(
+    world: World, tmp_path: Path
+) -> None:
+    cache, _, entries = world
+    assert list(entries[CENSUS].release_tables) == [CENSUS_TABLE]
+    _replace_held_without_field(world, CENSUS, "release_tables")
+    pins = json.loads((cache / "snapshot_pins.json").read_text())
+    held = read_snapshot(cache / CENSUS, pins[CENSUS])
+    assert "release_tables" not in held.sidecar
+    before = _tree(cache)
+    output = tmp_path / "proposal.json"
+    result = _run(world, output)
+    assert result.returncode == 1
+    assert f"key={CENSUS} result=refused:absent:release_tables" in result.stdout
+    assert not output.exists()
+    assert _tree(cache) == before
+
+
+def test_check_form_asks_written_keys(world: World) -> None:
+    written = (
+        "places_ovt",
+        "places_ovt/part-00014",
+        "bnd_geob",
+        "bnd_hdx",
+        "census_hh_type_2020",
+        "sec_hr_comp_occ",
+        "util_water",
+        "hotel_segment",
+        "bldg_ovt",
+        "places_fsq/copy",
+    )
+    cache, _, entries = world
+    pins_path = cache / "snapshot_pins.json"
+    original = pins_path.read_text()
+    asked: list[str] = []
+    for key in entries:
+        pins = json.loads(original)
+        del pins[key]
+        pins_path.write_text(json.dumps(pins))
+        result = _run(world, "--check")
+        pins_path.write_text(original)
+        if f"key={key} unreadable=selection_missing" in result.stdout:
+            asked.append(key)
+    assert "census_hh_type_2020" in written
+    missing = [key for key in written if key not in asked]
+    extra = [key for key in asked if key not in written]
+    assert missing == []
+    assert extra == []
+    assert set(asked) == set(written)

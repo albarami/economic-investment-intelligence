@@ -14,16 +14,29 @@ function Months({
 }: {
   dates: string[];
   d: Display;
-  row: Change;
+  row: Change | ((date: string) => Change | undefined);
 }) {
   return dates.map((date) => (
     <span className="sheet-month" key={date}>
-      <Reference value={date} kind="calendar_month" d={d} row={row} />
+      <Reference
+        value={date}
+        kind="calendar_month"
+        d={d}
+        row={typeof row === 'function' ? row(date) : row}
+      />
     </span>
   ));
 }
 
-function MonthList({ row, d }: { row: Change; d: Display }) {
+function MonthList({
+  row,
+  d,
+  entries,
+}: {
+  row: Change;
+  d: Display;
+  entries: Change[];
+}) {
   const { language } = d;
   if ('period' in row)
     return (
@@ -35,6 +48,16 @@ function MonthList({ row, d }: { row: Change; d: Display }) {
           </strong>
         )}
       </>
+    );
+  // A month that a total leaves out opens its own count, never that total.
+  const own = (date: string) =>
+    entries.find(
+      (r) =>
+        'period' in r &&
+        r.series === row.series &&
+        r.period === date &&
+        r.activity_code === row.activity_code &&
+        r.municipality_code === row.municipality_code,
     );
   return (
     <>
@@ -48,7 +71,7 @@ function MonthList({ row, d }: { row: Change; d: Display }) {
       {row.bulk_months && (
         <div className="sheet-bulk">
           {text(language, 'market.sheet.bulk')}{' '}
-          <Months dates={row.bulk_months} row={row} d={d} />
+          <Months dates={row.bulk_months} row={own} d={d} />
         </div>
       )}
       {row.months.length > 0 && (
@@ -60,7 +83,7 @@ function MonthList({ row, d }: { row: Change; d: Display }) {
       {row.missing.length > 0 && (
         <details>
           <summary>{text(language, 'market.sheet.missing')}</summary>
-          <Months dates={row.missing} row={row} d={d} />
+          <Months dates={row.missing} row={own} d={d} />
         </details>
       )}
     </>
@@ -108,7 +131,7 @@ function LicenceRows({ entries, d }: { entries: Change[]; d: Display }) {
                     row={row}
                   >
                     {text(language, `market.sheet.${row.kind}`)}{' '}
-                    <MonthList row={row} d={d} />
+                    <MonthList row={row} d={d} entries={entries} />
                   </Line>
                 ))}
               </tbody>

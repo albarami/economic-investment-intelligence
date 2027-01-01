@@ -3,6 +3,8 @@ import ar from '../../src/i18n/ar.json';
 import en from '../../src/i18n/en.json';
 import answerAr from '../../src/i18n/parts/answer.ar.json';
 import answerEn from '../../src/i18n/parts/answer.en.json';
+import guideAr from '../../src/i18n/parts/guide.ar.json';
+import guideEn from '../../src/i18n/parts/guide.en.json';
 import marketAr from '../../src/i18n/parts/market.ar.json';
 import marketEn from '../../src/i18n/parts/market.en.json';
 import pickAr from '../../src/i18n/parts/pick.ar.json';
@@ -21,6 +23,12 @@ const PARTS: Part[] = [
     en: answerEn.strings,
     ar: answerAr.strings,
     review: answerAr.review,
+  },
+  {
+    name: 'guide',
+    en: guideEn.strings,
+    ar: guideAr.strings,
+    review: guideAr.review,
   },
   {
     name: 'market',

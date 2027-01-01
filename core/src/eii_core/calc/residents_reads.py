@@ -152,6 +152,34 @@ def survey_entries(
     return last, [*_scale(years), *_scale(ranked)]
 
 
+def repeated_since(
+    rows: Sequence[Mapping[str, Any]],
+    municipalities: Sequence[str],
+    period: str,
+    *,
+    sex: bool,
+) -> str:
+    """First year of the unbroken run whose cells all equal those of the period.
+
+    The source can publish one count under several years. Every cell of a year is
+    compared, by municipality, age group and sex. The answer is empty when the year
+    before differs in one cell, holds other cells or is missing.
+    """
+    years: dict[int, dict[tuple[object, ...], Decimal]] = {}
+    for row in rows:
+        if row["municipality_code"] in municipalities:
+            cell = (
+                row["municipality_code"],
+                row["age_group"],
+                row["sex"] if sex else None,
+            )
+            years.setdefault(int(row["period"]), {})[cell] = Decimal(row["value"])
+    first = int(period)
+    while years.get(first - 1) == years[int(period)]:
+        first -= 1
+    return "" if first == int(period) else str(first)
+
+
 def age_entries(
     rows: Sequence[Mapping[str, Any]], municipalities: Sequence[str], *, sex: bool
 ) -> tuple[str, list[dict[str, Any]]]:

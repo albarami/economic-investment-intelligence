@@ -4,6 +4,8 @@ import ar from './ar.json' with { type: 'json' };
 import en from './en.json' with { type: 'json' };
 import answerAr from './parts/answer.ar.json' with { type: 'json' };
 import answerEn from './parts/answer.en.json' with { type: 'json' };
+import guideAr from './parts/guide.ar.json' with { type: 'json' };
+import guideEn from './parts/guide.en.json' with { type: 'json' };
 import marketAr from './parts/market.ar.json' with { type: 'json' };
 import marketEn from './parts/market.en.json' with { type: 'json' };
 import openingAr from './parts/opening.ar.json' with { type: 'json' };
@@ -23,6 +25,7 @@ const ENGLISH = {
   ...en.strings,
   ...atlasEn.strings,
   ...answerEn.strings,
+  ...guideEn.strings,
   ...marketEn.strings,
   ...openingEn.strings,
   ...pickEn.strings,
@@ -40,6 +43,7 @@ const TABLES: Readonly<
     ...ar.strings,
     ...atlasAr.strings,
     ...answerAr.strings,
+    ...guideAr.strings,
     ...marketAr.strings,
     ...openingAr.strings,
     ...pickAr.strings,
@@ -73,6 +77,10 @@ export function unitWord(language: Language, unit: string): string | null {
 
 /** Metrics with a more specific unit than a general count of people. */
 const COUNT_UNITS: Readonly<Record<string, StringKey>> = {
+  transit_users: 'unit.users',
+  transit_users_year: 'unit.users',
+  size_establishments: 'unit.establishments',
+  size_employees: 'unit.employees',
   residents_count: 'unit.residents',
   pay_paid_workers: 'unit.paidWorkers',
   issued_count: 'pick.unit.licences',
@@ -97,6 +105,7 @@ export function unitLabel(
   language: Language,
   unit: string,
   metricKey: string,
+  indicator?: string,
 ): string | null {
   // Their row names what is counted before the figure.
   if (
@@ -104,8 +113,15 @@ export function unitLabel(
     (metricKey === 'active_count' || metricKey === 'facilities')
   )
     return null;
+  if (unit === 'count' && metricKey === 'venue_visits') {
+    if (indicator === 'patient_visits')
+      return text(language, 'unit.patientVisits');
+    if (indicator === 'visitors') return text(language, 'unit.visitors');
+  }
   if (unit === 'count' && Object.hasOwn(COUNT_UNITS, metricKey))
     return text(language, COUNT_UNITS[metricKey] as StringKey);
+  if (unit === 'ratio' && metricKey === 'size_employees_per_establishment')
+    return text(language, 'unit.employeesPerSite');
   return unitWord(language, unit);
 }
 
@@ -114,6 +130,7 @@ export function reviewMarks(): readonly string[] {
     ...ar.review,
     ...atlasAr.review,
     ...answerAr.review,
+    ...guideAr.review,
     ...marketAr.review,
     ...openingAr.review,
     ...pickAr.review,

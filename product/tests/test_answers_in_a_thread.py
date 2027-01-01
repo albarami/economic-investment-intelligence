@@ -484,7 +484,8 @@ def failing_commit(served):
 def full_store(served):
     """No new session fits any more."""
     sessions = SessionStore(1)
-    sessions.admit(None)
+    # The one visit came back: it never makes room for a new one (decision 0310).
+    sessions.admit(sessions.admit(None).key)
     return patch.object(served.app.state, "sessions", sessions)
 
 

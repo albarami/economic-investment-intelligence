@@ -23,6 +23,9 @@ import {
   slotOf,
 } from '../fixtures/pressed-page';
 import {
+  addRange,
+  credit,
+  powerAt,
   areaIdOf,
   emptyPart,
   hereOf,
@@ -32,6 +35,7 @@ import {
   SPOT,
   THIRD_SPOT,
   spotAnswer,
+  withoutZoneRows,
   type SpotAnswer,
 } from '../fixtures/pressed-place';
 import { forgetSeen, INVENTED_TABLE, seen } from '../support/answer-shell';
@@ -96,13 +100,16 @@ function serviceWith(
 }
 
 async function findCentre(root: ParentNode) {
-  const field = screen.getByRole('searchbox');
+  const field = screen.getByRole('combobox');
   fireEvent.change(field, { target: { value: 'Zuhra' } });
   await act(async () => {
     fireEvent.submit(field.closest('form')!);
   });
   await flush();
-  await press(root.querySelector('[data-local-hit]'));
+  expect(root.querySelector('[data-local-hit]')).not.toBeNull();
+  fireEvent.keyDown(field, { key: 'ArrowDown' });
+  expect(root.querySelector('[data-mark]')).not.toBeNull();
+  await press(root.querySelector('[data-mark]'));
 }
 
 function expectCentre(root: ParentNode, present: boolean) {
@@ -255,7 +262,7 @@ describe.each(LANGUAGES)('the %s page', (language) => {
       await moved(type);
     await moved('click');
     await press(root.querySelector('.opening-camera button'));
-    await press(screen.getByRole('searchbox'));
+    await press(screen.getByRole('combobox'));
     expect(service.posted).toStrictEqual([]);
     expect(card(root)).toBeNull();
     await pressGround(MIDDLE, MIDDLE);
@@ -508,8 +515,37 @@ describe.each(LANGUAGES)('the %s page', (language) => {
     },
   );
 
+  it('T3 shows the older card without an electricity section', async () => {
+    const { service, answers } = serviceWith(withoutZoneRows);
+    const { root } = await mountPage({ language, service });
+    await pressGround(MIDDLE, MIDDLE);
+    const place = card(root)!;
+    expect(place.dataset.phase).toBe('accepted');
+    expect(place.querySelector('[role="alert"]')).toBeNull();
+    expect(slotOf(root, 'multiple')).toBeNull();
+    expect(place.textContent).not.toContain(
+      t('layers.name.zone_electricity_growth'),
+    );
+    expect(place.textContent).not.toContain(
+      t('layers.not_ranked.missing_input'),
+    );
+    const { payload, facts } = answers[0]!.body;
+    expect(slotKeys(root)).toStrictEqual(
+      payload.here.order.filter(
+        (key) => key !== 'land_price' && key !== 'multiple',
+      ),
+    );
+    const figures = place.querySelectorAll<HTMLElement>(
+      '[data-fact-chip="value"]',
+    );
+    expect([...figures].map((chip) => chip.dataset.factId).sort()).toEqual(
+      facts.map((fact) => fact.fact_id).sort(),
+    );
+  });
+
   it('T5 the card shows every part in the order of the service, each with its words, date and source', async () => {
     const { service, answers } = serviceWith((answer) => {
+      powerAt(answer, [1.4]);
       // Another order than the page would choose for itself.
       const here = hereOf(answer) as unknown as { order: string[] };
       here.order = [...here.order].reverse();
@@ -519,13 +555,18 @@ describe.each(LANGUAGES)('the %s page', (language) => {
     expect(answers).toHaveLength(1);
     const sent = (
       hereOf(answers[0]!) as unknown as { order: string[] }
-    ).order.filter((key) => key !== 'multiple' && key !== 'land_price');
-    expect(sent[0]).toBe('municipality');
+    ).order.filter((key) => key !== 'land_price');
+    expect(sent[0]).toBe('multiple');
+    expect(sent[1]).toBe('municipality');
     expect(slotKeys(root)).toStrictEqual(sent);
     for (const key of sent) {
       const part = slotOf(root, key)!;
       expect(part.querySelector('h2')?.textContent).toBe(
-        t(`pick.${key}.title` as StringKey),
+        t(
+          key === 'multiple'
+            ? 'layers.name.zone_electricity_growth'
+            : (`pick.${key}.title` as StringKey),
+        ),
       );
       // Each part names its source, with the date on which it was retrieved.
       expect(part.querySelector('[data-source]')?.textContent).toContain(
@@ -738,7 +779,279 @@ describe.each(LANGUAGES)('the %s page', (language) => {
     expect(row?.querySelector('[data-fact-chip]')).toBeNull();
   });
 
-  it('opens the published range from the price row for the same spot', async () => {
+  it('T2 reads both ends and opens the source of each price in its own unit', async () => {
+    let range: ReturnType<typeof addRange>;
+    const { service } = serviceWith((answer) => {
+      range = addRange(answer);
+    });
+    const { root } = await mountPage({ language, service });
+    await pressGround(MIDDLE, MIDDLE);
+    const rows = [
+      ...(slotOf(root, 'district')?.querySelectorAll(
+        '[data-row^="district.0.price."]',
+      ) ?? []),
+    ];
+    expect(rows.map((row) => row.getAttribute('data-row'))).toEqual([
+      'district.0.price.commercial.per_ft2',
+      'district.0.price.ResidentialPrices.per_ft2',
+    ]);
+    const row = rows[1]!;
+    expect(row.querySelector('.place-name')?.textContent).toContain(
+      t('layers.guide.homes'),
+    );
+    expect(row.textContent).toContain(t('pick.district.where'));
+    expect(row.textContent).toContain(t('layers.guide.range'));
+    const years = row.querySelectorAll('[data-kind="calendar_year"]');
+    expect(years).toHaveLength(1);
+    expect(years[0]?.textContent).toBe('2023');
+    const pair = row.querySelector('.guide-range');
+    expect(pair?.getAttribute('dir')).toBe('ltr');
+    expect(pair?.getAttribute('aria-label')).toBe(t('layers.guide.range'));
+    const ends = [...row.querySelectorAll('.guide-limit')];
+    expect(ends.map((end) => end.querySelector('strong')?.textContent)).toEqual(
+      [t('layers.guide.low'), t('layers.guide.high')],
+    );
+    for (const end of ends) {
+      expect(end.textContent).toContain(t('layers.guide.publishedLimit'));
+      expect(
+        [...end.querySelectorAll('.chip-unit')].map((unit) => unit.textContent),
+      ).toEqual([t('unit.qar_per_m2'), t('unit.qar_per_ft2')]);
+    }
+    const chips = [...row.querySelectorAll('[data-fact-chip="value"]')];
+    const ids = [
+      range!.low_fact_id,
+      range!.published_low_fact_id,
+      range!.high_fact_id,
+      range!.published_high_fact_id,
+    ];
+    expect(chips.map((chip) => chip.getAttribute('data-fact-id'))).toEqual(ids);
+    for (const [index, chip] of chips.entries()) {
+      await press(chip);
+      const drawer = root.querySelector('[role="dialog"]');
+      expect(drawer?.getAttribute('data-fact-id')).toBe(ids[index]);
+      expect(drawer?.textContent).toContain(
+        credit('pub_land_price').datasetOrPage,
+      );
+      await press(drawer?.querySelector('.drawer-close'));
+    }
+  });
+
+  it('T2 keeps a metre pair with the guide district when the card district differs', async () => {
+    const { service } = serviceWith((answer) => {
+      addRange(answer, 'commercial', 'per_m2');
+      const area = (
+        hereOf(answer).district!.areas as Record<string, unknown>[]
+      )[0]!;
+      area.key = 'district:INVENTED-elsewhere';
+    });
+    const { root } = await mountPage({ language, service });
+    await pressGround(MIDDLE, MIDDLE);
+    const district = slotOf(root, 'district');
+    const row = district?.querySelector(
+      '[data-row="district.0.price.commercial.per_m2"]',
+    );
+    expect(row?.querySelectorAll('[data-fact-chip="value"]')?.length).toBe(2);
+    expect(row?.querySelector('.guide-range')?.textContent).not.toContain(
+      t('layers.guide.publishedLimit'),
+    );
+    expect(
+      district?.querySelector('[data-row^="pick.district.priceFor."]')
+        ?.textContent,
+    ).toContain(
+      language === 'en' ? 'INVENTED-District one' : 'منطقة مخترعة one',
+    );
+  });
+
+  it('T2 withholds the whole pair when a source cannot be loaded', async () => {
+    const { service } = serviceWith((answer) => {
+      const range = addRange(answer);
+      answer.book.chains.delete(range.published_high_fact_id!);
+    });
+    const { root } = await mountPage({ language, service });
+    await pressGround(MIDDLE, MIDDLE);
+    const row = slotOf(root, 'district')?.querySelector(
+      '[data-row="district.0.price.ResidentialPrices.per_ft2"]',
+    );
+    expect(row).toBeTruthy();
+    expect(row?.textContent).toContain(t('drawer.missing'));
+    expect(row?.querySelector('[data-fact-chip="value"]')).toBeNull();
+    expect(slotOf(root, 'nearest')).not.toBeNull();
+  });
+
+  it.each(['point', 'layer'] as const)(
+    'T5 shows the named whole zone with both years and the %s source',
+    async (binding) => {
+      const { service, answers } = serviceWith((answer) => {
+        powerAt(answer, [1.3], binding);
+      });
+      const { root } = await mountPage({ language, service });
+      await pressGround(MIDDLE, MIDDLE);
+      const part = slotOf(root, 'multiple');
+      expect(part).not.toBeNull();
+      expect(part?.querySelector('h2')?.textContent).toBe(
+        t('layers.name.zone_electricity_growth'),
+      );
+      expect(part?.textContent).toContain(t('pick.method.zone_electricity'));
+      const line = part?.querySelector('.place-row');
+      expect(line?.textContent).toContain(
+        language === 'en' ? 'INVENTED-Zone A' : 'منطقة تجريبية ب',
+      );
+      expect(line?.textContent).toContain(t('pick.zone.whole'));
+      expect(line?.textContent).toContain('2021 – 2025');
+      expect(
+        part?.querySelectorAll('[data-kind="calendar_year"]'),
+      ).toHaveLength(2);
+      expect(part?.textContent).not.toContain(t('pick.zone.border'));
+      const id = answers[0]!.body.payload.multiple[0]!.fact_id;
+      const chip = line?.querySelector('[data-fact-chip="value"]');
+      expect(chip?.getAttribute('data-fact-id')).toBe(id);
+      expect(chip?.textContent).toContain('1.3');
+      expect(chip?.textContent).toContain('×');
+      const source = credit('pub_zone_utility');
+      const inside =
+        /\b(ratio|ranked|multiple|series|proxy)\b|المضاعف المرتب/iu;
+      expect(part?.textContent).not.toMatch(inside);
+      const creditLine = part?.querySelector('[data-source]');
+      expect(creditLine?.textContent).toContain(source.publisher);
+      expect(creditLine?.textContent).toContain(source.datasetOrPage);
+      expect(creditLine?.textContent).not.toContain(
+        credit('zone').datasetOrPage,
+      );
+      await press(chip);
+      const drawer = root.querySelector('[role="dialog"]');
+      expect(drawer?.getAttribute('data-fact-id')).toBe(id);
+      expect(drawer?.textContent).toContain(source.publisher);
+      expect(drawer?.textContent).toContain(source.datasetOrPage);
+      expect(drawer?.textContent).toContain(t('pick.method.power'));
+      expect(drawer?.textContent).toContain('2021 – 2025');
+      expect(drawer?.textContent).not.toMatch(inside);
+    },
+  );
+
+  it('T5 a missing zone proof leaves the name and withholds the years and figure', async () => {
+    const { service } = serviceWith((answer) => {
+      const [id] = powerAt(answer, [1.7]);
+      answer.book.chains.delete(id!);
+    });
+    const { root } = await mountPage({ language, service });
+    await pressGround(MIDDLE, MIDDLE);
+    const part = slotOf(root, 'multiple');
+    expect(part).not.toBeNull();
+    expect(part?.textContent).toContain(
+      language === 'en' ? 'INVENTED-Zone A' : 'منطقة تجريبية ب',
+    );
+    expect(part?.textContent).toContain(t('drawer.missing'));
+    expect(
+      part?.querySelector(
+        '[data-fact-chip="value"],[data-kind="calendar_year"]',
+      ),
+    ).toBeNull();
+  });
+
+  it('T5 credits electricity alone when the source table also holds water', async () => {
+    const { service } = serviceWith((answer) => {
+      const [id] = powerAt(answer, [1.3]);
+      const chain = answer.book.chains.get(id!)!;
+      const sources = ['util_water', 'util_elec'].map((key) => ({
+        ...credit(key),
+        sourceId: key,
+        publisherPage: null,
+      }));
+      chain.sources = sources;
+      (chain.lineage as Record<string, unknown>).sourceIds = sources.map(
+        (row) => row.sourceId,
+      );
+    });
+    const { root } = await mountPage({ language, service });
+    await pressGround(MIDDLE, MIDDLE);
+    const part = slotOf(root, 'multiple');
+    expect(part).not.toBeNull();
+    expect(part?.textContent).toContain(credit('util_elec').publisher);
+    expect(part?.textContent).not.toContain(credit('util_water').publisher);
+  });
+
+  it('T5 on a border names each zone beside its own figure in the order of the answer', async () => {
+    const { service, answers } = serviceWith((answer) => {
+      powerAt(answer, [1.2, 2.4]);
+      const payload = answer.body.payload;
+      payload.multiple.reverse();
+      delete (payload.zone.outlines[1] as Record<string, unknown>).name_ar;
+      payload.here.order.splice(2, 0, payload.here.order.pop()!);
+    });
+    const { root } = await mountPage({ language, service });
+    await pressGround(MIDDLE, MIDDLE);
+    expect(slotKeys(root)[2]).toBe('multiple');
+    const part = slotOf(root, 'multiple')!;
+    expect(part.textContent!.split(t('pick.zone.border'))).toHaveLength(2);
+    const rows = [...part.querySelectorAll('.place-row')];
+    expect(rows).toHaveLength(2);
+    for (const [index, row] of rows.entries()) {
+      const { multiple, zone } = answers[0]!.body.payload;
+      const id = multiple.find(
+        (m) => m.zone_key === zone.outlines[index]!.feature_id,
+      )!.fact_id;
+      expect(row.textContent).toContain(
+        index === 1
+          ? 'INVENTED-Zone B'
+          : language === 'en'
+            ? 'INVENTED-Zone A'
+            : 'منطقة تجريبية ب',
+      );
+      expect(
+        row
+          .querySelector('[data-fact-chip="value"]')
+          ?.getAttribute('data-fact-id'),
+      ).toBe(id);
+      expect(row.textContent).toContain('2021 – 2025');
+    }
+  });
+
+  it.each(['missing_input', 'below_ranking_floor', 'no_denominator'] as const)(
+    'T5 keeps the name and reason for %s without a figure',
+    async (reason) => {
+      const { service } = serviceWith((answer) => {
+        powerAt(answer, [reason]);
+      });
+      const { root } = await mountPage({ language, service });
+      await pressGround(MIDDLE, MIDDLE);
+      const part = slotOf(root, 'multiple');
+      expect(part).not.toBeNull();
+      expect(part?.textContent).toContain(
+        language === 'en' ? 'INVENTED-Zone A' : 'منطقة تجريبية ب',
+      );
+      expect(part?.textContent).toContain(t(`layers.not_ranked.${reason}`));
+      expect(
+        part?.querySelector(
+          '[data-fact-chip="value"],[data-kind="calendar_year"]',
+        ),
+      ).toBeNull();
+      expect(part?.textContent).not.toContain(
+        t('pick.method.zone_electricity'),
+      );
+    },
+  );
+
+  it.each(['no_zone', 'no_coverage'] as const)(
+    'T5 one sentence for %s without a figure',
+    async (state) => {
+      const { service } = serviceWith((answer) => {
+        const payload = answer.body.payload;
+        Object.assign(payload.zone, { state, outlines: [] });
+        payload.multiple = [];
+      });
+      const { root } = await mountPage({ language, service });
+      await pressGround(MIDDLE, MIDDLE);
+      const part = slotOf(root, 'multiple');
+      expect(part).not.toBeNull();
+      expect(part?.querySelectorAll('p')).toHaveLength(1);
+      expect(part?.querySelector('p')?.textContent).toBe(
+        t(`pick.zone.${state}`),
+      );
+      expect(part?.querySelector('[data-fact-chip]')).toBeNull();
+    },
+  );
+
+  it('opens the legacy published range from the price row for the same spot', async () => {
     const { service } = serviceWith((answer) => {
       const price = hereOf(answer).land_price!;
       answer.body.facts = answer.body.facts.filter(
@@ -959,7 +1272,7 @@ describe.each(LANGUAGES)('the %s page', (language) => {
     });
     await pressGround(MIDDLE, MIDDLE);
     const before = service.posted.length;
-    const field = screen.getByRole('searchbox');
+    const field = screen.getByRole('combobox');
     fireEvent.change(field, {
       target: { value: question('land_prices')[`text_${language}`] },
     });

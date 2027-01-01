@@ -10,6 +10,7 @@ import {
 } from '@testing-library/react';
 import { PMTiles, type Header } from 'pmtiles';
 import { afterEach, expect, it, vi } from 'vitest';
+import { areaIdOf, MARK_SPOT, placeService } from '../fixtures/pressed-place';
 import { addressAnswer, building } from '../fixtures/address';
 import * as areas from '../../src/api/areas';
 import { MountedPublicShell } from '../../src/app/MountedPublicShell';
@@ -27,6 +28,7 @@ import { shownName } from '../../src/journeys/CandidateName';
 import { PublicOpening } from '../../src/journeys/PublicOpening';
 import type { OpeningView } from '../../src/stage/layers/opening';
 import {
+  resetArea,
   selectedAreaRequest,
   submitPlaceArea,
 } from '../../src/state/area-actions';
@@ -96,6 +98,14 @@ const addressLabel = {
   ar: 'أرقام المنطقة والشارع والمبنى',
 };
 const path = '/api/address-search/structured';
+const addressRequest = [
+  path,
+  {
+    method: 'POST',
+    headers: { 'content-type': 'application/json' },
+    body: JSON.stringify(triple),
+  },
+];
 const gazetteer = {
   tool: 'resolve',
   status: 'OK',
@@ -151,15 +161,18 @@ const placeList: ListReply = (init) => {
   );
 };
 const listPath = '/api/tools/resolve';
-// A public point preview contains neither a visitor's text nor an area choice.
-const landmarkPreview = [
-  '/api/layers/landmarks',
+const firstReach = { mode: 'distance', cutoff: 500 };
+const firstId = areaIdOf(MARK_SPOT, firstReach);
+const pointRequest = [
+  '/api/tools/point_context',
   {
-    credentials: 'same-origin',
-    redirect: 'error',
-    signal: expect.any(AbortSignal),
+    method: 'POST',
+    headers: { 'content-type': 'application/json' },
+    body: JSON.stringify({ area_id: firstId }),
   },
 ];
+const cardName = () =>
+  document.querySelector('[data-part="place-card"] h1 bdi');
 /** What the opening sends to the page's own place list for one text. */
 const listRequest = (typed: string, language: Language) => [
   listPath,
@@ -191,6 +204,7 @@ const made = {
 
 afterEach(() => {
   cleanup();
+  resetArea();
   vi.restoreAllMocks();
   vi.unstubAllGlobals();
   renderer.maps.length = renderer.overlays.length = 0;
@@ -215,6 +229,8 @@ async function mount(
     minLat: 24,
     maxLat: 26,
   } as Header);
+  // The picker and card read the same invented release, including on Back.
+  const service = placeService({ release: gazetteer.release_id });
   const transport = vi.fn(async (url: string, init?: RequestInit) => {
     if (url === '/api/map-modes')
       return Response.json({
@@ -224,6 +240,23 @@ async function mount(
       });
     if (url === path && init?.method === 'POST') return reply();
     if (url === listPath) return list(init);
+    if (
+      url === '/api/tools/point_context' ||
+      (url === '/api/tools/make_area' &&
+        (JSON.parse(String(init?.body)) as { cutoff: number }).cutoff ===
+          firstReach.cutoff)
+    ) {
+      const response = await service.fetchLike(url, {
+        body: String(init?.body),
+      });
+      return Response.json(await response.json(), { status: response.status });
+    }
+    if (url === '/api/release' || url.startsWith('/api/facts/')) {
+      const response = await service.chainFetch(url);
+      return Response.json((await response.json()) ?? null, {
+        status: response.ok ? 200 : 404,
+      });
+    }
     if (url === '/api/tools/make_area') return Response.json(made);
     return new Response(null, { status: 404 });
   });
@@ -281,10 +314,10 @@ function picker() {
 }
 
 function searchInput(controls: Controls, language: Language = 'en') {
-  const field = controls.queryByRole('searchbox');
+  const field = controls.queryByRole('combobox');
   if (field) {
     expect(
-      controls.queryByRole('searchbox', {
+      controls.queryByRole('combobox', {
         name: language === 'en' ? 'Search for a place' : 'البحث عن مكان',
       }),
     ).toBe(field);
@@ -346,6 +379,8 @@ function browserState() {
 it.each([
   ['ask bar', 'en', null],
   ['place picker', 'ar', null],
+  ['ask bar', 'ar', 'no_key'],
+  ['place picker', 'en', 'no_key'],
   ['ask bar without an imagery tile address', 'ar', 'no_address'],
 ] as const)(
   '%s sends only the query body and flies without storing a hit (%s)',
@@ -391,31 +426,23 @@ it.each([
     expect(controls.queryAllByText(addressText)).toHaveLength(0);
     expect(browserState()).toEqual(before);
     expect(writes).not.toHaveBeenCalled();
-    expect(calls()).toEqual([
-      [
-        path,
-        {
-          method: 'POST',
-          headers: { 'content-type': 'application/json' },
-          body: JSON.stringify(triple),
-        },
-      ],
-    ]);
+    expect(calls()).toEqual([addressRequest]);
   },
 );
 
 it.each(['no_key', 'offline', 'network', 'unknown'])(
-  '%s leaves only the gazetteer in the ask bar and picker',
+  '%s keeps the gazetteer alongside building numbers in the opening and picker',
   async (reason) => {
     const { bar, calls } = await mount(reason);
-    expect(bar.queryByRole('button', { name: addressLabel.en })).toBeNull();
+    const numbers = { name: addressLabel.en };
+    expect(bar.queryByRole('button', numbers)).not.toBeNull();
     submit(searchInput(bar));
     const local = await bar.findByRole('button', {
       name: text('en', 'atlas.list'),
     });
     expect(local, 'the ask bar offers the offline place list').not.toBeNull();
     fireEvent.click(local!);
-    expect(screen.queryByRole('button', { name: addressLabel.en })).toBeNull();
+    expect(picker().queryByRole('button', numbers)).not.toBeNull();
     expect(screen.queryByRole('searchbox')).toBeNull();
     expect(picker().queryByText(text('en', 'draw.searchScope'))).toBeTruthy();
     const field = picker().getByLabelText(text('en', 'draw.namedPlace'));
@@ -496,7 +523,7 @@ it.each([
     );
     expect(document.body.textContent).not.toContain('SYN-private');
     expect(bar.queryAllByText(addressText)).toHaveLength(0);
-    expect(bar.queryByRole('searchbox')).toBe(input);
+    expect(bar.queryByRole('combobox')).toBe(input);
     expect(input).toHaveProperty('value', query);
     await act(async () => submit(input));
     fireEvent.click(
@@ -531,6 +558,9 @@ it('keeps a picker miss separate from the named-place request', async () => {
   await picker().findByText('SYN-Grove');
   expect(calls().map(([url]) => url)).toEqual([path, '/api/tools/resolve']);
   expect(bar.queryByRole('searchbox')).toBeNull();
+  expect(
+    bar.queryByRole('combobox', { name: text('en', 'opening.search') }),
+  ).toBeNull();
 });
 
 it('removes hits when edited and when the containing picker closes', async () => {
@@ -580,7 +610,7 @@ it('drops an outstanding search on close and clears the ask bar on reset', async
   fireEvent.keyDown(zone, { key: 'Escape' });
   expect(input).toHaveProperty('value', query);
   fireEvent.keyDown(input, { key: 'Escape' });
-  expect(bar.getByRole('searchbox')).toHaveProperty('value', '');
+  expect(bar.getByRole('combobox')).toHaveProperty('value', '');
   const next = searchInput(bar);
   await act(async () => complete(results()));
   expect(bar.queryAllByText(addressText)).toHaveLength(0);
@@ -594,10 +624,80 @@ it('drops an outstanding search on close and clears the ask bar on reset', async
   expect(calls().map(([url]) => url)).toEqual([listPath, path, listPath, path]);
 });
 
-// S3-T10: the opening keeps its field after a miss. A miss comes three ways.
 const languages = ['en', 'ar'] as const;
+const publicEntries = ['opening', 'picker', 'bar', 'single field'] as const;
+it.each(
+  languages.flatMap((language) =>
+    publicEntries.map((surface) => [language, surface] as const),
+  ),
+)(
+  'both maps off: one structured request in %s from the %s',
+  async (language, surface) => {
+    let reply = addressAnswer('missing-source');
+    const { bar, transport } = await mount('no_key', language, () =>
+      Response.json(reply),
+    );
+    if (surface === 'picker' || surface === 'bar')
+      chooseElectricity(language, bar);
+    const controls =
+      surface === 'picker'
+        ? picker()
+        : surface === 'bar'
+          ? within(
+              document.querySelector<HTMLElement>('[data-part="ask-bar"]')!,
+            )
+          : bar;
+    const before = browserState();
+    transport.mockClear();
+    const input =
+      surface === 'single field'
+        ? controls.getByRole('combobox')
+        : openNumbers(controls, language);
+    if (surface !== 'single field') numbers(input);
+    expect(transport.mock.calls).toEqual([]);
+    const one = building('hit', hit.point);
+    for (const [answer, message] of [
+      [addressAnswer('found', [one]), null],
+      [
+        addressAnswer('ambiguous', [one, building('other', other.point)]),
+        'field.address.ambiguous',
+      ],
+      [addressAnswer('not-found'), 'field.address.none'],
+      [addressAnswer('missing-source'), 'field.address.unavailable'],
+    ] as const) {
+      transport.mockClear();
+      reply = answer;
+      await act(async () => {
+        if (surface === 'single field') enter(input, addressText);
+        else fireEvent.submit(input.closest('form')!);
+      });
+      expect(transport.mock.calls, answer.status).toEqual([addressRequest]);
+      expect(
+        controls.queryAllByRole('button', { name: addressText }),
+      ).toHaveLength(answer.candidates.length);
+      if (message)
+        expect(
+          controls.queryByText(text(language, message)),
+          answer.status,
+        ).not.toBeNull();
+      else
+        expect(
+          input
+            .closest('.address-search')
+            ?.querySelector(
+              '[data-source="gis_address"] > [data-credit-publisher]',
+            )?.textContent,
+        ).toBe(one.publisher);
+      expect(renderer.flyTo).not.toHaveBeenCalled();
+      expect(browserState()).toEqual(before);
+    }
+  },
+);
+
+// A miss keeps the name field, with or without a working camera.
 const ways = [
   ['no camera', 'offline', results, 0],
+  ['offline with a camera', 'offline', results, 1],
   [
     'an answer with nothing usable',
     null,
@@ -683,12 +783,12 @@ function enter(input: HTMLElement, value = query) {
 
 it.each(misses)(
   'keeps the opening field and its text above the sentence and the place list after %s (%s)',
-  async (_, language, reason, reply, sent, list) => {
+  async (_, language, reason, reply, hasCamera, list) => {
     const { bar, calls } = await mount(
       reason,
       language,
       reply,
-      undefined,
+      hasCamera ? undefined : null,
       list,
     );
     const before = browserState();
@@ -698,7 +798,7 @@ it.each(misses)(
     );
     const input = searchInput(bar, language);
     await act(async () => enter(input));
-    if (!sent)
+    if (!hasCamera)
       expect(
         bar.queryByRole('button', { name: addressLabel[language] }),
       ).toBeNull();
@@ -707,7 +807,7 @@ it.each(misses)(
         bar.queryByRole('button', { name: addressLabel[language] }),
       ).not.toBeNull();
     await bar.findByText(text(language, 'draw.noMatch'));
-    expect(bar.queryByRole('searchbox'), 'the field stays').toBe(input);
+    expect(bar.queryByRole('combobox'), 'the field stays').toBe(input);
     expect(input).toHaveProperty('value', query);
     const sentence = input.closest('form')!.nextElementSibling;
     expect(sentence?.getAttribute('role')).toBe('status');
@@ -727,19 +827,20 @@ it.each(misses)(
 );
 
 it.each(
-  misses.flatMap(([way, language, reason, reply, , list]) =>
+  misses.flatMap(([way, language, reason, reply, hasCamera, list]) =>
     (['Enter', 'Find'] as const).map(
-      (press) => [press, way, language, reason, reply, list] as const,
+      (press) =>
+        [press, way, language, reason, reply, hasCamera, list] as const,
     ),
   ),
 )(
   'leaves the focus in the opening field when %s meets %s (%s)',
-  async (press, _, language, reason, reply, list) => {
+  async (press, _, language, reason, reply, hasCamera, list) => {
     const { bar, calls } = await mount(
       reason,
       language,
       reply,
-      undefined,
+      hasCamera ? undefined : null,
       list,
     );
     const input = searchInput(bar, language);
@@ -772,12 +873,12 @@ it.each(languages)(
     fireEvent.change(input, { target: { value: 'SYN-other' } });
     expect(bar.queryByText(noMatch), 'the sentence goes').toBeNull();
     expect(bar.queryByRole('button', list)).toBeNull();
-    expect(bar.queryByRole('searchbox')).toBe(input);
+    expect(bar.queryByRole('combobox')).toBe(input);
     expect(input).toHaveProperty('value', 'SYN-other');
     await act(async () => enter(input, 'SYN-other'));
     expect(await bar.findByText(noMatch)).not.toBeNull();
     fireEvent.keyDown(input, { key: 'Escape' });
-    const cleared = bar.getByRole('searchbox');
+    const cleared = bar.getByRole('combobox');
     expect(cleared).toHaveProperty('value', '');
     expect(document.activeElement).toBe(cleared);
     expect(bar.queryByText(noMatch)).toBeNull();
@@ -833,7 +934,7 @@ it.each(languages)(
       ),
     ).toEqual([drawnName]);
     expect(bar.queryByText(text(language, 'draw.noMatch'))).toBeNull();
-    expect(bar.queryByRole('searchbox')).toBe(input);
+    expect(bar.queryByRole('combobox')).toBe(input);
     // The text of the local name went nowhere: both requests are of the miss.
     await act(async () => undefined);
     expect(transport.mock.calls).toEqual([
@@ -882,7 +983,7 @@ it.each(languages)(
     expect(
       top.queryByRole('button', {
         name: text(language, 'atlas.list'),
-        description: '',
+        description: text(language, 'atlas.scope'),
       }),
     ).not.toBeNull();
     expect(calls().map(([url]) => url)).toEqual([path]);
@@ -939,21 +1040,45 @@ const sizes = () => [
     '[data-part="named-presets"] [data-place-preset]',
   ),
 ];
-const areaRequest = (key: string) => [
+const areaRequest = (key: string, cutoff = 250) => [
   '/api/tools/make_area',
   {
     method: 'POST',
     headers: { 'content-type': 'application/json' },
-    body: JSON.stringify({ place_key: key, mode: 'distance', cutoff: 250 }),
+    body: JSON.stringify({ place_key: key, mode: 'distance', cutoff }),
   },
 ];
+
+function expectFirstReach() {
+  const reaches = [
+    ...document.querySelectorAll<HTMLElement>('.place-reach [data-reach]'),
+  ];
+  expect(reaches.map((size) => size.dataset.reach)).toEqual(
+    [...DISTANCE_PRESETS, ...WALK_PRESETS, ...DRIVE_PRESETS].map(
+      (preset) => preset.id,
+    ),
+  );
+  expect(reaches[0]?.closest('details')).toHaveProperty('open', false);
+  expect(reaches[1]?.getAttribute('aria-pressed')).toBe('true');
+  expect(document.activeElement).toBe(cardName()?.closest('h1'));
+  expect(getArea().presented).toMatchObject({
+    outline: {
+      type: 'Circle',
+      coordinates: [MARK_SPOT.longitude, MARK_SPOT.latitude],
+      radius_m: firstReach.cutoff,
+    },
+    namedPlace: true,
+    showRefusal: false,
+  });
+  expect(document.querySelector('[data-part="summary-reason"]')).toBeNull();
+}
 
 it.each(
   languages.flatMap((language) =>
     (['on', 'off'] as const).map((live) => [language, live] as const),
   ),
 )(
-  'offers the entries of the place list under the opening field and opens the area on a press (%s, camera %s)',
+  'T7 offers the entries of the place list under the opening field and opens the card on a press (%s, satellite %s)',
   async (language, live) => {
     const { bar, calls, holding } = await mount(
       live === 'on' ? null : 'offline',
@@ -1004,7 +1129,7 @@ it.each(
       ]),
     ).toEqual([['src-invented', 'INVENTED-publisher']]);
     // The field, its text and the focus stay; no sentence and no list button.
-    expect(bar.queryByRole('searchbox')).toBe(input);
+    expect(bar.queryByRole('combobox')).toBe(input);
     expect(input).toHaveProperty('value', typedName);
     expect(input).toHaveProperty('readOnly', false);
     expect(document.activeElement).toBe(input);
@@ -1015,40 +1140,27 @@ it.each(
     // One request: the address search is not asked, and no area is asked.
     expect(calls()).toEqual([listRequest(typedName, language)]);
     expect(browserState()).toEqual(before);
-    // A press opens the area scene with that place chosen and named.
-    fireEvent.click(entries()[1]!);
-    expect(document.querySelector('[data-scene="opening"]')).toBeNull();
-    const name = document.querySelector(
-      '[data-scene="area"] [data-part="place-selected"] bdi',
-    );
-    expect(name?.textContent).toBe(pavilion.label_en);
-    expect(name?.getAttribute('lang')).toBe(language === 'en' ? null : 'en');
-    // Its sizes are in view, and the first one has the focus.
-    expect(sizes().map((size) => size.dataset.placePreset)).toEqual(
-      [...DISTANCE_PRESETS, ...WALK_PRESETS, ...DRIVE_PRESETS].map(
-        (preset) => preset.id,
-      ),
-    );
-    expect(sizes()[0]?.closest('details')).toHaveProperty('open', true);
-    expect(document.activeElement).toBe(sizes()[0]);
-    // No area is asked before a size is pressed.
-    expect(calls()).toEqual([
+    await act(async () => fireEvent.click(entries()[1]!));
+    expect(cardName()?.textContent).toBe(pavilion.label_en);
+    expect(cardName()?.getAttribute('lang')).toBe('en');
+    expect(input).toHaveProperty('value', '');
+    expect(document.querySelector('[data-scene="opening"]')).not.toBeNull();
+    expect(document.querySelector('[data-scene="area"]')).toBeNull();
+    expectFirstReach();
+    expect(calls().slice(0, 3)).toEqual([
       listRequest(typedName, language),
-      landmarkPreview,
+      areaRequest(pavilion.key, firstReach.cutoff),
+      pointRequest,
     ]);
-    expect(getArea().presented).toBeNull();
-    fireEvent.click(sizes()[0]!);
-    await waitFor(() => expect(getArea().presented?.outline).toEqual(outline));
-    expect(getArea().presented).toMatchObject({
-      namedPlace: true,
-      showRefusal: false,
-    });
-    expect(document.querySelector('[data-part="summary-reason"]')).toBeNull();
-    expect(calls()).toEqual([
-      listRequest(typedName, language),
-      landmarkPreview,
-      areaRequest(pavilion.key),
-    ]);
+    expect(
+      calls()
+        .slice(3)
+        .every(
+          ([url]) =>
+            url === '/api/release' ||
+            /^\/api\/facts\/[^/]+\/lineage$/.test(url),
+        ),
+    ).toBe(true);
     // The typed text stood in the body of that one request and nowhere else.
     expect(holding(typedName)).toEqual([listRequest(typedName, language)]);
     expect(browserState()).toEqual(before);
@@ -1079,17 +1191,20 @@ it.each(languages)(
     await waitFor(() => expect(entries()).not.toHaveLength(0));
     expect(getArea().presented, 'finding leaves nothing').not.toBeNull();
     fireEvent.click(entries()[0]!);
+    expect(cardName()?.textContent).toBe(
+      shownName(language, offered[0]!)?.name,
+    );
     expect(getArea().presented).toBeNull();
     expect(getArea().filtered).toBeNull();
     expect(selectedAreaRequest()).toBeNull();
-    expect(
-      document.querySelector('[data-part="place-selected"] bdi')?.textContent,
-    ).toBe(shownName(language, offered[0]!)?.name);
     expect(document.querySelector('[data-part="summary-reason"]')).toBeNull();
     expect(calls()).toEqual([
       areaRequest(listed.key),
       listRequest(typedName, language),
+      areaRequest(offered[0]!.key, firstReach.cutoff),
     ]);
+    await act(async () => undefined);
+    expect(getArea().pointAreaId).toBe(firstId);
   },
 );
 
@@ -1100,11 +1215,12 @@ it.each(languages)(
     const input = searchInput(bar, language);
     await act(async () => enter(input, typedName));
     await waitFor(() => expect(entries()).not.toHaveLength(0));
-    fireEvent.click(entries()[0]!);
-    expect(
-      document.querySelector('[data-part="place-selected"]'),
-    ).not.toBeNull();
-    fireEvent.click(document.querySelector('[data-action="story-reset"]')!);
+    await act(async () => fireEvent.click(entries()[0]!));
+    expect(cardName()?.textContent).toBe(
+      shownName(language, offered[0]!)?.name,
+    );
+    fireEvent.click(document.querySelector('[data-control="reset"]')!);
+    expect(cardName()).toBeNull();
     await waitFor(() =>
       expect(document.querySelector('[data-scene="opening"]')).not.toBeNull(),
     );
@@ -1236,7 +1352,7 @@ it.each(
       expect(document.querySelector('[data-scene="area"]')).not.toBeNull();
       return;
     }
-    const field = bar.getByRole('searchbox');
+    const field = bar.getByRole('combobox');
     expect(field).toHaveProperty('readOnly', false);
     expect(field).toHaveProperty(
       'value',
@@ -1254,19 +1370,22 @@ for (const language of languages) {
     language === 'en'
       ? 'Place search covers names on this map.'
       : 'يشمل البحث أسماء الأماكن الواردة في الخريطة.';
-  it.each(['offline', null])(
-    `explains the saved list before typing on the opening and top bar only while offline (${language}, %s)`,
-    async (reason) => {
-      const { bar, calls } = await mount(reason, language);
-      const field = bar.getByRole('searchbox');
+  it.each([
+    ['offline', 'offline', undefined],
+    ['no key', 'no_key', undefined],
+    ['available', null, undefined],
+    ['no map', 'offline', null],
+  ] as const)(
+    `explains the saved list before typing on the opening and top bar (${language}, %s)`,
+    async (_, reason, extract) => {
+      const { bar, calls } = await mount(reason, language, results, extract);
+      const field = bar.getByRole('combobox');
       expect(field).toHaveProperty('value', '');
-      expect(bar.queryByText(scope) !== null, 'opening scope').toBe(
-        reason !== null,
-      );
+      expect(bar.queryByText(scope), 'opening scope').not.toBeNull();
       expect(
-        bar.queryByRole('searchbox', {
+        bar.queryByRole('combobox', {
           name: language === 'en' ? 'Search for a place' : 'البحث عن مكان',
-          description: reason === null ? '' : scope,
+          description: scope,
         }),
         'opening field scope',
       ).toBe(field);
@@ -1274,24 +1393,24 @@ for (const language of languages) {
       const top = within(
         document.querySelector<HTMLElement>('[data-part="ask-bar"]')!,
       );
-      expect(top.queryByText(scope) !== null, 'bar scope').toBe(
-        reason !== null,
-      );
-      const button = top.getByRole('button');
-      const name =
-        reason === null ? addressLabel[language] : text(language, 'atlas.list');
+      expect(top.queryByText(scope), 'bar scope').not.toBeNull();
+      const name = text(language, 'atlas.list');
+      const button = top.getByRole('button', { name });
       expect.soft(button.textContent, 'bar button text').toBe(name);
-      if (reason !== null)
-        expect.soft(top.getByText(scope).hidden, 'no extra line').toBe(true);
+      expect.soft(top.getByText(scope).hidden, 'no extra line').toBe(true);
       expect(
-        top.queryByRole('button', {
-          name,
-          description: reason === null ? '' : scope,
-        }),
+        top.queryByRole('button', { name, description: scope }),
         'bar button scope',
       ).toBe(button);
-      if (reason === null)
+      const toggle = top.queryByRole('button', {
+        name: addressLabel[language],
+        description: '',
+      });
+      if (extract === null) expect(toggle).toBeNull();
+      else {
+        expect(toggle?.textContent).toBe(addressLabel[language]);
         expect(searchInput(top, language)).toHaveProperty('value', '');
+      }
       expect(calls()).toEqual([]);
     },
   );
@@ -1360,9 +1479,10 @@ for (const language of languages) {
       expect(
         entries()[1]!.querySelector('[data-part="place-line"]')?.textContent,
       ).toBe(line);
-      const button = bar.getByRole('button', { name: name + ' ' + line });
+      const role = inPicker ? 'button' : 'option';
+      const button = bar.getByRole(role, { name: name + ' ' + line });
       expect(button.dataset.candidate).toBe(chosen.key);
-      expect(bar.getByRole('button', { name: name + ' ' + firstLine })).toBe(
+      expect(bar.getByRole(role, { name: name + ' ' + firstLine })).toBe(
         entries()[0],
       );
       const mark = button.querySelector('[data-part="place-line"] bdi');
@@ -1374,6 +1494,15 @@ for (const language of languages) {
       expect(entries()[2]!.textContent).toBe(
         language === 'ar' ? alone.label_ar : alone.label_en,
       );
+      if (!inPicker) {
+        await act(async () => fireEvent.click(button));
+        expect(cardName()?.textContent).toBe(name);
+        expect(calls()).toContainEqual(
+          areaRequest(chosen.key, firstReach.cutoff),
+        );
+        expect(getArea().choice?.centre).toEqual(MARK_SPOT);
+        return;
+      }
       fireEvent.click(button);
       expect(sizes().length).toBeGreaterThan(0);
       fireEvent.click(sizes()[0]!);
@@ -1408,20 +1537,17 @@ for (const language of languages) {
       );
     }
     await act(async () => fireEvent.click(entries()[1]!));
+    expect(cardName()?.textContent).toBe(pavilion.label_en);
     expect(
-      document.querySelector(
-        '[data-scene="area"] [data-part="place-selected"]',
-      ),
-    ).not.toBeNull();
-    expect(calls()).toHaveLength(5);
+      calls().filter(([url]) => url.startsWith('/api/tools/')),
+    ).toHaveLength(6);
     expect(
       calls()
         .slice(0, 4)
         .map(([path]) => path),
     ).toEqual([listPath, listPath, listPath, listPath]);
-    expect(calls()[4]).toEqual(landmarkPreview);
-    await act(async () => fireEvent.click(sizes()[0]!));
-    expect(calls()).toContainEqual(areaRequest(offered[1]!.key));
+    expect(calls()[4]).toEqual(areaRequest(offered[1]!.key, firstReach.cutoff));
+    expect(calls()[5]).toEqual(pointRequest);
   });
 }
 
@@ -1493,9 +1619,9 @@ for (const language of languages) {
       language,
     async () => {
       const { bar, calls } = await mount(null, language);
-      const field = bar.getByRole('searchbox');
+      const field = bar.getByRole('combobox');
       expect(
-        bar.queryByRole('searchbox', {
+        bar.queryByRole('combobox', {
           name: text(language, 'opening.search'),
         }),
       ).toBe(field);
@@ -1529,17 +1655,23 @@ for (const language of languages) {
         bar.queryByRole('button', { name: addressLabel[language] }),
       ).not.toBeNull();
       expect(bar.queryAllByText(addressText)).toHaveLength(0);
-      fireEvent.click(entries()[0]!);
+      await act(async () => fireEvent.click(entries()[0]!));
+      expect(cardName()?.textContent).toBe(name);
       expect(
-        document.querySelector('[data-part=place-selected]')?.textContent,
-      ).toContain(name);
-      expect(calls().map(([url]) => url)).toEqual([listPath, path, listPath]);
+        calls()
+          .slice(0, 3)
+          .map(([url]) => url),
+      ).toEqual([listPath, path, listPath]);
+      expect(calls().slice(3, 5)).toEqual([
+        areaRequest(listed.key, firstReach.cutoff),
+        pointRequest,
+      ]);
     },
   );
 
   it('T3 limits each request to its own press ' + language, async () => {
     const { bar, transport } = await mount(null, language);
-    const input = bar.getByRole('searchbox');
+    const input = bar.getByRole('combobox');
     const before = browserState();
     const records = [
       vi.spyOn(history, 'pushState'),
@@ -1634,24 +1766,41 @@ for (const language of languages) {
       expect(get('[data-check]')?.dataset.check).toBe('atlas.check.hotels');
       fireEvent.click(get('[data-action=answer-back]')!);
       const name = language === 'en' ? listed.label_en : listed.label_ar;
-      await act(async () => enter(bar.getByRole('searchbox'), name));
-      fireEvent.click(entries()[0]!);
-      await act(async () => fireEvent.click(sizes()[0]!));
-      expect(getArea().pointAreaId).toBe('SYN-area');
+      await act(async () => enter(bar.getByRole('combobox'), name));
+      await act(async () => fireEvent.click(entries()[0]!));
+      expect(cardName()?.textContent).toBe(name);
+      expect(getArea().pointAreaId).toBe(firstId);
       const keys = ['electricity_growth', 'land_prices', 'hotel_season'];
       for (const key of keys) {
-        expect(get('[data-part=place-selected]')?.textContent).toContain(name);
+        expect(cardName()?.textContent).toBe(name);
         expect(get('[data-follow], .atlas-follow')).toBeNull();
-        const nav = get(
-          'nav[aria-label="' + text(language, 'opening.examples') + '"]',
-        );
+        const nav = get('nav[aria-label="' + text(language, 'pick.ask') + '"]');
         expect(nav).not.toBeNull();
         expect(
           [...nav!.querySelectorAll('button')].map((b) => b.dataset.question),
+        ).toEqual([
+          ...new Set([
+            ...keys.slice(0, keys.indexOf(key)).reverse(),
+            'electricity_growth',
+            'hotel_season',
+            'land_prices',
+            'places_nearby',
+          ]),
+        ]);
+        // The general card questions have no business topic. The ready plans
+        // still carry one, including after a miss below an accepted place.
+        await act(async () =>
+          enter(bar.getByRole('combobox'), 'SYN?Elsewhere'),
+        );
+        const plans = get(
+          'nav[aria-label="' + text(language, 'opening.examples') + '"]',
+        );
+        expect(
+          [...plans!.querySelectorAll('button')].map((b) => b.dataset.question),
         ).toEqual(['electricity_growth', 'hotel_season', 'land_prices']);
-        fireEvent.click(nav!.querySelector('[data-question=' + key + ']')!);
+        fireEvent.click(plans!.querySelector('[data-question=' + key + ']')!);
         expect(get('[data-part=answer-page]')?.dataset.question).toBe(key);
-        expect(getTurns().present?.asked.areaId).toBe('SYN-area');
+        expect(getTurns().present?.asked.areaId).toBe(firstId);
         if (key !== 'hotel_season') {
           expect(get('[data-check]')?.dataset.check).toBe(
             key === 'land_prices' ? 'atlas.check.shop' : 'atlas.check.factory',
@@ -1659,9 +1808,13 @@ for (const language of languages) {
           expect(get('[data-next=hotel_season]')).toBeNull();
         }
         expect(get('[data-follow], [data-part=answer-field]')).toBeNull();
-        fireEvent.click(get('[data-action=answer-back]')!);
+        await act(async () =>
+          fireEvent.click(
+            get('[data-action=back-to-place],[data-action=answer-back]')!,
+          ),
+        );
         expect(getTurns().present).toBeNull();
-        expect(getArea().pointAreaId).toBe('SYN-area');
+        expect(getArea().pointAreaId).toBe(firstId);
       }
     },
   );

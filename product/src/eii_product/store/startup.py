@@ -8,7 +8,8 @@ from __future__ import annotations
 
 import hashlib
 import os
-from collections.abc import Callable, Mapping, Sequence
+from collections.abc import Callable, Iterator, Mapping, Sequence
+from contextlib import contextmanager
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Any, cast
@@ -18,6 +19,7 @@ from eii_product.store.postgres import release_schema
 from eii_product.store.receipt import read_receipt
 from eii_product.store.release_check import (
     CheckedRelease,
+    ParquetReader,
     check_release,
     digest_rows,
     manifest_rows,
@@ -34,6 +36,12 @@ INVENTORY_SQL = (
     "SELECT c.relname FROM pg_catalog.pg_class AS c JOIN pg_catalog.pg_namespace AS n "
     "ON n.oid = c.relnamespace WHERE n.nspname = %s "
     "AND c.relkind IN ('r','p','v','m','f') ORDER BY c.relname"
+)
+
+# One reader for many files keeps the freed blocks of each file and of each of its
+# threads: give them back at once, and read on one thread.
+LOW_MEMORY_READER = (
+    "SET allocator_bulk_deallocation_flush_threshold = '1MB'; SET threads = 1"
 )
 
 
@@ -108,6 +116,19 @@ def verify_artefacts(checked: CheckedRelease) -> None:
             raise StartupRefusal("startup_artefact_mismatch") from None
 
 
+@contextmanager
+def table_reader() -> Iterator[ParquetReader]:
+    """The one reader of the release's table files, closed on every way out."""
+    import duckdb
+
+    reader = duckdb.connect()
+    try:
+        reader.execute(LOW_MEMORY_READER)
+        yield reader
+    finally:
+        reader.close()
+
+
 def verify_snapshots(
     checked: CheckedRelease,
     receipt: Mapping[str, Any],
@@ -129,29 +150,31 @@ def verify_snapshots(
             raise StartupRefusal("startup_inventory_mismatch")
         require_manifest_identity(snapshot, expected_manifest)
     require_receipt_inventory(receipt, names)
-    for name in names:
-        columns = loader._columns(checked, name)
-        key = loader._key(name)
-        for snapshot in (embedded,) if postgres is None else (embedded, postgres):
-            rows = snapshot.rows[name]
-            if (
-                len(rows) != receipt["row_counts"][name]
-                or digest_rows(rows, columns, key) != receipt["digests"][name]
-            ):
-                raise StartupRefusal("startup_parity_failed")
-        # The receipt cannot substitute for the immutable exported table.
-        table_entries = cast(list[dict[str, Any]], checked.document["tables"])
-        expected = (
-            expected_manifest
-            if name == "release_manifest"
-            else loader._parquet_rows(
-                checked.folder
-                / next(str(e["file"]) for e in table_entries if e["name"] == name),
-                columns,
+    with table_reader() as reader:
+        for name in names:
+            columns = loader._columns(checked, name)
+            key = loader._key(name)
+            for snapshot in (embedded,) if postgres is None else (embedded, postgres):
+                rows = snapshot.rows[name]
+                if (
+                    len(rows) != receipt["row_counts"][name]
+                    or digest_rows(rows, columns, key) != receipt["digests"][name]
+                ):
+                    raise StartupRefusal("startup_parity_failed")
+            # The receipt cannot substitute for the immutable exported table.
+            table_entries = cast(list[dict[str, Any]], checked.document["tables"])
+            expected = (
+                expected_manifest
+                if name == "release_manifest"
+                else loader._parquet_rows(
+                    checked.folder
+                    / next(str(e["file"]) for e in table_entries if e["name"] == name),
+                    columns,
+                    reader,
+                )
             )
-        )
-        if digest_rows(expected, columns, key) != receipt["digests"][name]:
-            raise StartupRefusal("startup_parity_failed")
+            if digest_rows(expected, columns, key) != receipt["digests"][name]:
+                raise StartupRefusal("startup_parity_failed")
 
 
 def embedded_snapshot(checked: CheckedRelease) -> Snapshot:

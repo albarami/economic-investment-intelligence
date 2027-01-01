@@ -7,11 +7,18 @@ from pathlib import Path
 import pytest
 from custodian.tests.repository_root import repository_root
 from custodian.tests.test_production_adapters import context
+from custodian.tests.test_s2_t19_health_areas import _outcome
 from custodian.tests.test_source_completeness import entry, receipt
 
 from eii_custodian.publicdata.assembly import AssemblyError
 from eii_custodian.publicdata.assembly_io import write_record
-from eii_custodian.publicdata.assembly_reports import draw_tables, write_reports
+from eii_custodian.publicdata.assembly_reports import (
+    _draw_row_sources,
+    draw_tables,
+    write_reports,
+)
+
+HEALTH = "pub_health_centre"
 
 
 def build(tmp_path: Path):
@@ -337,6 +344,91 @@ def test_partly_tagged_multisource_table_refuses(tmp_path: Path, series: bool) -
     with pytest.raises(AssemblyError, match="assembly_draw_lineage_ambiguous"):
         readers = draw_tables(state)
         readers["pub_invented"]()
+
+
+def _health_build(tmp_path: Path, tags: list[object], keys=("invented", "second")):
+    """An invented health table; a row names its source in ``source_id``.
+
+    A tag of ``None`` leaves its row without one. No row holds a number, so
+    the draw has no figure of this table: what it resolves is each row's source.
+    """
+    state = build(tmp_path)
+    second = entry(source="second", url="https://example.org/other")
+    state.receipts[second.key] = {**receipt(second), "sha256": "c" * 64}
+    rows = [
+        {"feature_kind": "INVENTED", **({} if tag is None else {"source_id": tag})}
+        for tag in tags
+    ]
+    state.table(HEALTH, rows, keys)
+    data = {"tables": state.tables, "source_tables": state.source_tables}
+    state.record("gis_property_singles", data)
+    return state, data
+
+
+def test_the_draw_reads_the_source_of_each_health_row(tmp_path: Path) -> None:
+    tags = ["invented", "second", "invented"]
+    state, data = _health_build(tmp_path, tags)
+    assert _draw_row_sources(state, HEALTH, data) == tags
+    assert set(draw_tables(state)) == {"pub_invented", HEALTH}
+    assert state.draw_exclusions == []
+
+
+@pytest.mark.parametrize(
+    "tags",
+    [
+        [None, "second"],
+        ["invented", None],
+        [None, None],
+        ["invented", "third"],
+        ["invented", ""],
+        ["invented", 7],
+        ["invented", ["second"]],
+    ],
+    ids=[
+        "the_first_without",
+        "the_last_without",
+        "none_with_one",
+        "another_source",
+        "an_empty_source",
+        "a_number",
+        "a_list",
+    ],
+)
+def test_a_health_row_without_a_source_of_its_table_refuses_the_draw(
+    tmp_path: Path, tags: list[object]
+) -> None:
+    """A health row with no source, or another one, is never given one."""
+    state, data = _health_build(tmp_path, tags)
+    refused = ("AssemblyError", "assembly_draw_lineage_ambiguous")
+    assert _outcome(lambda: _draw_row_sources(state, HEALTH, data)) == refused
+    assert _outcome(lambda: draw_tables(state)) == refused
+
+
+def test_a_health_table_of_one_source_is_answered_as_before(tmp_path: Path) -> None:
+    """One source: every row is that source's, named on the row or not."""
+    state, data = _health_build(tmp_path, [None, "invented"], keys=("invented",))
+    assert _draw_row_sources(state, HEALTH, data) == ["invented", "invented"]
+
+
+def test_the_source_id_of_every_other_table_is_never_read(tmp_path: Path) -> None:
+    """Only the health table names a row's source in ``source_id``.
+
+    The rows of this other table name their sources there and nowhere else:
+    it stays out of the draw, recorded as ambiguous, as before.
+    """
+    state = _multisource_build(tmp_path)
+    for row in state.tables["pub_invented"]:
+        row["source_id"] = row.pop("source_key")
+    state.table("pub_checkable", [{"value": i} for i in range(25)], ("invented",))
+    state.record("gis_property_singles", {"tables": state.tables})
+    assert set(draw_tables(state)) == {"pub_checkable"}
+    assert state.draw_exclusions == [
+        {
+            "table": "pub_invented",
+            "sources": ["invented", "second"],
+            "reason": "assembly_draw_lineage_ambiguous",
+        }
+    ]
 
 
 @pytest.mark.parametrize("value", ["NaN", "Infinity", "-Infinity"])

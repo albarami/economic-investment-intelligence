@@ -130,6 +130,7 @@ INPUT_PARTITION: Mapping[
         "review/additions_property_venues.yaml": "shared fetch-pass",
         "review/additions_splits.yaml": "shared fetch-pass",
         "review/arabic_tag.txt": "post-loop-only",
+        "review/asking_rent_areas.csv": "shared fetch-pass",
         "review/baskets.yaml": "shared fetch-pass",
         "review/benchmark_capture_pins.yaml": "shared fetch-pass",
         "review/busy_besttime_requests.yaml": "shared fetch-pass",

@@ -111,15 +111,27 @@ def test_t2_registered_read(loaded, kind, query, params):
     assert actual == expected
 
 
-def test_t2_point_query_has_no_range_ends(loaded):
-    """The layer returns both ends. The point projection exposes only the null single."""
+def test_t2_point_query_has_both_range_ends(loaded):
+    """The layer returns both ends, and so does the point projection, beside
+    the null single: the same values under the same types, in the same place."""
     rows, _, store = loaded
     result = store.fetch(PACKAGED.lookup("point_here_land_prices"), {})
     (row,) = result.rows
     (expected,) = stored_rows(rows["range"])
-    for key in ("as_of", "guide_price_low", "guide_price_high"):
-        del expected[key]
+    del expected["as_of"]
     assert expected.pop("outline_meets_district") is True
     expected["outline_relation"] = "meets"
-    assert dict(zip(result.columns, row, strict=True)) == expected
+    found = dict(zip(result.columns, row, strict=True))
+    ends = ("guide_price_low", "guide_price_high")
+    assert [name for name in result.columns if name in ends] == list(ends)
+    assert found == expected
+    assert found["guide_price"] is None
+    layer = store.fetch(PACKAGED.lookup("layer_land_prices"), {})
+    (drawn,) = layer.rows
+    on_map = dict(zip(layer.columns, drawn, strict=True))
+    assert [(found[e], type(found[e])) for e in ends] == [
+        (on_map[e], type(on_map[e])) for e in ends
+    ]
+    at = result.columns.index("guide_price")
+    assert result.columns[at : at + 3] == layer.columns[at : at + 3]
     assert rows["range"][0]["guide_price_low"] < rows["range"][0]["guide_price_high"]

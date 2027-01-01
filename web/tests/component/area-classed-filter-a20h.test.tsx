@@ -302,7 +302,7 @@ function installCardFetch(calls: CapturedCall[], served: ServedArea) {
         lineage: input.lineages.find(
           (row) => row.lineageId === binding.fact.lineage_ref,
         ),
-        sources: input.sources,
+        sources: input.sources.map((row) => ({ ...row, publisherPage: null })),
         binding: {
           metricKey: binding.metricKey,
           presentation: binding.presentation,

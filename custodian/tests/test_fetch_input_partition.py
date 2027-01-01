@@ -167,7 +167,12 @@ def test_open_auditor_refuses_a_post_loop_read(
 
 
 @pytest.mark.parametrize(
-    "name", ["review/country_iso3.csv", "review/landmark_heights.yaml"]
+    "name",
+    [
+        "review/asking_rent_areas.csv",
+        "review/country_iso3.csv",
+        "review/landmark_heights.yaml",
+    ],
 )
 def test_dynamic_fdi_targets_remain_bound(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch, name: str

@@ -139,6 +139,36 @@ function results() {
 }
 
 it.each(cases)(
+  'keeps the name scope beside a ready address search (%s %s)',
+  (lang, surface) => {
+    const { toggle, transport } = mount(lang, surface);
+    expect(toggle()).not.toBeNull();
+    const scope = text(lang, 'atlas.scope');
+    if (surface === 'opening') {
+      expect(
+        screen.queryByRole('searchbox', { description: scope }),
+      ).not.toBeNull();
+      expect(screen.getByText(scope).hidden).toBe(false);
+    } else if (surface === 'picker') {
+      const input = screen.getByLabelText(text(lang, 'draw.namedPlace'));
+      const picker = input.closest<HTMLElement>('[data-picker="place"]')!;
+      expect(
+        within(picker).queryByText(text(lang, 'draw.searchScope')),
+      ).not.toBeNull();
+    } else {
+      expect(
+        screen.queryByRole('button', {
+          name: text(lang, 'atlas.list'),
+          description: scope,
+        }),
+      ).not.toBeNull();
+      expect(screen.getByText(scope).hidden).toBe(true);
+    }
+    expect(transport).not.toHaveBeenCalled();
+  },
+);
+
+it.each(cases)(
   'T1 submits three digit strings only, with zeros (%s %s)',
   async (lang, surface) => {
     const { open, transport } = mount(lang, surface);

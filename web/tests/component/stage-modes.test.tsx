@@ -1,6 +1,12 @@
 // @vitest-environment jsdom
 /** Invented scenario and transport fixtures; no provider is contacted. */
-import { cleanup, fireEvent, render, waitFor } from '@testing-library/react';
+import {
+  act,
+  cleanup,
+  fireEvent,
+  render,
+  waitFor,
+} from '@testing-library/react';
 import { afterEach, expect, it, vi } from 'vitest';
 import { basePayload, CHAIN_ID, NIGHT_PARENT, plain } from '../fixtures/layers';
 import { nightRegistry } from '../fixtures/layer-registry';
@@ -68,6 +74,78 @@ const comparison = {
   baselineFactId: factId(0),
   changedFactId: factId(1),
 } as const;
+
+it.each([
+  ['no_key', 'no_key'],
+  ['offline', 'offline'],
+  ['no_address', 'no_key'],
+  [null, 'no_key'],
+  ['no_key', null],
+  ['failure', 'network'],
+  ['pending', 'network'],
+] as const)(
+  'hands the ready address camera through with satellite %s and photoreal %s',
+  async (satellite, photoreal) => {
+    const fetcher = vi.fn(async () => {
+      if (satellite === 'failure') throw new Error('SYN-unavailable');
+      if (satellite === 'pending')
+        return Promise.withResolvers<Response>().promise;
+      return Response.json({
+        open: modes.open,
+        satellite: { available: satellite === null, reason: satellite },
+        photoreal: {
+          available: photoreal === null,
+          reason: photoreal,
+          meter: null,
+        },
+      });
+    });
+    vi.stubGlobal('fetch', fetcher);
+    const camera = vi.fn();
+    const receive = vi.fn();
+    const props = {
+      language: 'en',
+      theme: 'dark',
+      extractUrl: '/SYN-map.pmtiles',
+      mapStarter: () => ({
+        ...drawingMembers(),
+        remove: vi.fn(),
+        mountOverlay: vi.fn(),
+        camera,
+      }),
+    } as const;
+    const view = render(<Stage {...props} onAddressCamera={receive} />);
+    expect(receive.mock.calls).toEqual([[null]]);
+    // Flush the camera effect as well as the render that marks the map ready.
+    await act(async () => undefined);
+    expect(
+      view.container.querySelector('.stage')?.getAttribute('data-state'),
+    ).toBe('ready');
+    expect(fetcher).toHaveBeenCalledWith('/api/map-modes', expect.anything());
+    const buttons = view.queryAllByRole<HTMLButtonElement>('radio');
+    expect(
+      buttons.map((button) => [
+        button.textContent,
+        button.disabled,
+        button.getAttribute('aria-checked'),
+      ]),
+    ).toEqual(
+      satellite === 'no_key' && photoreal === 'no_key'
+        ? []
+        : [
+            ['Open map', false, 'true'],
+            ...(satellite === 'no_key'
+              ? []
+              : [['Satellite', satellite !== null, 'false']]),
+            ['Photorealistic view', photoreal !== null, 'false'],
+          ],
+    );
+    expect(receive).toHaveBeenLastCalledWith({ flyTo: camera });
+    const paused = vi.fn();
+    view.rerender(<Stage {...props} paused onAddressCamera={paused} />);
+    expect(paused.mock.calls).toEqual([[null]]);
+  },
+);
 
 it('mounts the controls, reads local availability without cache and keeps open on refusal', async () => {
   const fetcher = vi
@@ -183,6 +261,7 @@ it.each(['en', 'ar'] as const)(
 );
 
 it('routes a selected mode to the renderer and confines its runtime credit to that mode', async () => {
+  const receive = vi.fn();
   vi.stubGlobal(
     'fetch',
     vi.fn().mockResolvedValue({
@@ -208,6 +287,7 @@ it('routes a selected mode to the renderer and confines its runtime credit to th
       theme="dark"
       extractUrl="/SYN-map.pmtiles"
       mapStarter={() => handle}
+      onAddressCamera={receive}
     />,
   );
   await waitFor(() =>
@@ -220,6 +300,10 @@ it('routes a selected mode to the renderer and confines its runtime credit to th
     expect(setMode).toHaveBeenCalledWith('satellite', expect.any(Function)),
   );
   const credit = view.getByText('SYN-runtime-credit');
+  expect(receive).toHaveBeenLastCalledWith(null);
+  expect(receive, 'the handle has no camera').not.toHaveBeenCalledWith(
+    expect.anything(),
+  );
   expect(credit.closest('details')?.open).toBe(false);
   expect(credit.closest('[data-part="attribution"]')).not.toBeNull();
   fireEvent.click(view.getByRole('radio', { name: 'Open map' }));

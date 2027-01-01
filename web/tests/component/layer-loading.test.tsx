@@ -37,7 +37,7 @@ function open(language: Language) {
     chain.lineages[fact.fact_id] = {
       fact_id: fact.fact_id,
       release_id: fact.release_id,
-      sources: row.sources,
+      sources: row.sources.map((s) => ({ ...s, publisherPage: null })),
       lineage: row.lineage,
       binding: {
         metricKey: row.binding.metricKey,

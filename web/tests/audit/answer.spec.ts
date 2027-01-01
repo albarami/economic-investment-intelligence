@@ -1,4 +1,6 @@
 import { expect, test, type Page } from '@playwright/test';
+import { test as mapTest } from '../e2e/opening-fixture';
+import { waitForOpening } from './opening-ready';
 
 const VIEWPORTS = [
   { width: 3840, height: 2160 },
@@ -246,6 +248,145 @@ async function settledDrawer(page: Page) {
   );
   return dialog;
 }
+
+async function priceCard(page: Page, origin: string, lang: string) {
+  await page.goto(`${origin}/?lang=${lang}`);
+  await waitForOpening(page);
+  await page.locator('[data-part="place-target"]').press('Enter');
+  const prices = page.locator('.place-card .guide-range');
+  await expect(prices.first()).toBeVisible();
+  await page.evaluate(() => document.fonts.ready);
+  return prices.first().locator('button[data-fact-chip]').first();
+}
+
+function closeTargets(panel: Element) {
+  const close = panel.querySelector('.drawer-close')!;
+  const box = panel.getBoundingClientRect();
+  const end = panel.scrollHeight - panel.clientHeight;
+  return [0, end / 2, end].map((offset) => {
+    panel.scrollTop = offset;
+    const { top, bottom, left, right, width, height } =
+      close.getBoundingClientRect();
+    // Points just inside the rounded corners, and the centre.
+    const inset = height / 6;
+    const hits = [
+      [left + width / 2, top + height / 2],
+      [left + inset, top + inset],
+      [right - inset, top + inset],
+      [left + inset, bottom - inset],
+      [right - inset, bottom - inset],
+    ].map(([x, y]) => close.contains(document.elementFromPoint(x!, y!)));
+    const whole =
+      top >= Math.max(0, box.top) &&
+      left >= Math.max(0, box.left) &&
+      right <= Math.min(innerWidth, box.right) &&
+      bottom <= Math.min(innerHeight, box.bottom);
+    return { scroll: panel.scrollTop, top, width, height, whole, hits };
+  });
+}
+
+function answerOverlaps(column: Element) {
+  const brand = document.querySelector('.atlas-brand')!.getBoundingClientRect();
+  const clip = column.getBoundingClientRect();
+  const end = column.scrollHeight - column.clientHeight;
+  const range = document.createRange();
+  return [0, 0.25, 0.5, 0.75, 1].map((fraction) => {
+    column.scrollTop = fraction * end;
+    const walker = document.createTreeWalker(column, NodeFilter.SHOW_TEXT);
+    let visible = 0;
+    let overlaps = 0;
+    while (walker.nextNode()) {
+      const node = walker.currentNode;
+      if (!node.textContent?.trim()) continue;
+      range.selectNodeContents(node);
+      for (const box of range.getClientRects()) {
+        const left = Math.max(box.left, clip.left);
+        const right = Math.min(box.right, clip.right);
+        const top = Math.max(box.top, clip.top);
+        const bottom = Math.min(box.bottom, clip.bottom);
+        if (right <= left || bottom <= top) continue;
+        visible++;
+        if (
+          left < brand.right &&
+          right > brand.left &&
+          top < brand.bottom &&
+          bottom > brand.top
+        )
+          overlaps++;
+      }
+    }
+    return {
+      scroll: column.scrollTop,
+      visible,
+      overlaps,
+      gap: clip.top - brand.bottom,
+    };
+  });
+}
+
+mapTest.describe('place prices', () => {
+  for (const lang of ['en', 'ar'] as const) {
+    mapTest(
+      `source Close stays reachable throughout scroll ${lang}`,
+      async ({ page, mounted }) => {
+        const chip = await priceCard(page, mounted.origin, lang);
+        for (const [width, height] of [
+          [360, 640],
+          [390, 844],
+          [1440, 900],
+        ] as const) {
+          await page.setViewportSize({ width, height });
+          await chip.click();
+          const panel = await settledDrawer(page);
+          await expect(
+            panel.locator('[data-part="source"]').first(),
+          ).toBeVisible();
+          const positions = await panel.evaluate(closeTargets);
+          console.log('Close', width, lang, JSON.stringify(positions));
+          expect(new Set(positions.map((p) => p.scroll)).size).toBe(3);
+          for (const p of positions) {
+            const label = `${width} ${lang} scroll ${p.scroll}`;
+            expect(p.width).toBeGreaterThanOrEqual(44);
+            expect(p.height).toBeGreaterThanOrEqual(44);
+            expect.soft(p.whole, label).toBe(true);
+            expect.soft(p.hits, label).toEqual([true, true, true, true, true]);
+          }
+          await panel.locator('.drawer-close').tap();
+          await expect(chip).toBeFocused();
+        }
+      },
+    );
+
+    mapTest(
+      `place text stays clear of the brand throughout scroll ${lang}`,
+      async ({ page, mounted }) => {
+        await priceCard(page, mounted.origin, lang);
+        for (const [width, height] of [
+          [1440, 900],
+          [1920, 1080],
+        ] as const) {
+          await page.setViewportSize({ width, height });
+          await expect(page.locator('.atlas-brand .wordmark')).toBeInViewport();
+          await expect(page.locator('.atlas-brand svg')).toBeInViewport();
+          const positions = await page
+            .locator('.brief-column')
+            .evaluate(answerOverlaps);
+          console.log('Brand', width, lang, JSON.stringify(positions));
+          expect(new Set(positions.map((p) => p.scroll)).size).toBe(5);
+          for (const p of positions) {
+            expect(p.visible).toBeGreaterThan(0);
+            expect
+              .soft(p.overlaps, `${width} ${lang} scroll ${p.scroll}`)
+              .toBe(0);
+            expect
+              .soft(p.gap, 'the scroll port clears the brand')
+              .toBeGreaterThanOrEqual(0);
+          }
+        }
+      },
+    );
+  }
+});
 
 for (const viewport of VIEWPORTS) {
   test(`drawer placement at ${viewport.width}`, async ({ page }) => {

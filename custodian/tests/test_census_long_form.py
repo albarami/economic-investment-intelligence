@@ -570,12 +570,38 @@ def restore_grid_cell_declaration(rows) -> None:
     hdx[0]["release_tables"] = prior_tables
 
 
+def restore_health_areas_row(rows) -> None:
+    """Assert the one row of the health service areas, then take it out.
+
+    The row is the row of the centres with eight fields of its own, among
+    them its one skip reason, and the note of the centres gains one sentence
+    that names it. Both are asserted exactly; then the row is left out and
+    the note put back for the comparison with the registry before it.
+    """
+    from custodian.tests.test_citation_page_not_served import (
+        HEALTH_AREAS_FIELDS,
+        HEALTH_AREAS_ROW,
+        HEALTH_CENTRES_HELD_NOTE,
+        HEALTH_CENTRES_NOTE,
+    )
+
+    centres = [row for row in rows if row["key"] == "gis_phcc"]
+    assert len(centres) == 1
+    assert [row for row in rows if row["key"] == HEALTH_AREAS_ROW] == [
+        dict(centres[0], **HEALTH_AREAS_FIELDS)
+    ]
+    assert centres[0]["basis_note"] == HEALTH_CENTRES_NOTE + HEALTH_CENTRES_HELD_NOTE
+    centres[0]["basis_note"] = HEALTH_CENTRES_NOTE
+    rows[:] = [row for row in rows if row["key"] != HEALTH_AREAS_ROW]
+
+
 def test_n1_registry_exact_long_shape_and_other_rows_unchanged():
     rows = yaml.safe_load(registry_path().read_text())["sources"]
     restore_weekly_property_counts_2026_12_18(rows)
     restore_grid_cell_declaration(rows)
     restore_dated_event_declaration(rows)
     restore_census_people_declaration(rows)
+    restore_health_areas_row(rows)
     for change in APPROVED_FIELD_CHANGES:
         label = f"{change.row_key}.{change.field}"
         matches = [row for row in rows if row["key"] == change.row_key]

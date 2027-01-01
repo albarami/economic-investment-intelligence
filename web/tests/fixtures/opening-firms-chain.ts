@@ -105,7 +105,7 @@ export function firmsChain(): FirmsChain {
           fact_id: fact.fact_id,
           release_id: LINEAGE.releaseId,
           lineage: LINEAGE,
-          sources: [SOURCE],
+          sources: [{ ...SOURCE, publisherPage: null }],
           binding: {
             metricKey: 'firms_per_tower',
             presentation: 'ordinary',

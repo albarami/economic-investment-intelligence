@@ -54,12 +54,33 @@ const readers = {
   'residents here': () => loadResidents('SYN-m1'),
   changes: () => loadChanges(medicine),
   'changes here': () => loadChanges(medicine, 'SYN-m1'),
+  transit: () => sheets.loadRiders(),
+  'transit of a mode': () => sheets.loadRiders('metro'),
+  'marked transit': () => sheets.loadRiders('bus'),
+  'sizes of a pair': () => sheets.loadSizes('561'),
+  'visits of centres': () => sheets.loadVisits('health_centres'),
+  'visits of museums': () => sheets.loadVisits('museums'),
+  'visits of a centre': () =>
+    sheets.loadVisits('health_centres', 'venue:visits_phcc:2'),
+  'visits of a museum with gaps': () =>
+    sheets.loadVisits('museums', 'venue:visits_museum:9'),
+  'visits of a noted museum': () =>
+    sheets.loadVisits('museums', 'venue:visits_museum:3'),
+  'visits of incomplete museums': () => sheets.loadVisits('museums'),
+  'visits of an incomplete museum': () =>
+    sheets.loadVisits('museums', 'venue:visits_museum:7'),
 };
 
 it.each(Object.keys(answers) as Case[])(
   'T1 reads every server fact and chain for %s',
   async (name) => {
     const answer = answers[name];
+    if (answer.body.tool === 'transit_sheet')
+      expect(sheets).toHaveProperty('loadRiders');
+    if (answer.body.tool === 'business_size_sheet')
+      expect(sheets).toHaveProperty('loadSizes');
+    if (answer.body.tool === 'visits_sheet')
+      expect(sheets).toHaveProperty('loadVisits');
     mount(answer);
     // FactRegistry only exposes lookup. Count its inputs without replacing it.
     const create = vi.spyOn(registries, 'createRegistry');
@@ -359,7 +380,7 @@ const expected = {
 function population(name: Place) {
   const raw = readFileSync('tests/fixtures/residents-sources.json', 'utf8');
   expect(createHash('sha256').update(raw).digest('hex')).toBe(
-    'd33e34d9d2c58688e123331c5f7a7584783490db86d1073c59e4a5d57ce3d7c9',
+    '761cb58fe318c2e01a8e815a12e16319ae7c65516f5375a19732e6c779295156',
   );
   expect(raw).toBe(JSON.stringify(cases, null, 2) + '\n');
   expect(cases[name].body.facts).toHaveLength(totals[name]);
@@ -520,6 +541,77 @@ function hold(sample: Population) {
 }
 
 const pathOf = (id: string) => '/api/facts/' + id + '/lineage';
+
+it.each(['en', 'ar'] as const)(
+  'G12 names the first repeated year only beside a figure whose source is there in %s',
+  async (language) => {
+    const sample = answers['residents'];
+    const { waiting } = hold(sample as unknown as Population);
+    const rows = (kind: string) =>
+      sample.body.payload.entries.flatMap((e) =>
+        e.kind === kind && 'fact_id' in e && e.fact_id ? [e.fact_id] : [],
+      );
+    const [first, second, ...others] = rows('age_sex');
+    const late = [first!, second!, ...others];
+    await act(async () => {
+      render(<Card language={language} />);
+    });
+    const remarks = () => all('[data-repeated-since]');
+    expect(remarks()).toHaveLength(0);
+    for (let i = 0; i <= sample.body.facts.length; i++)
+      await waiting.find((r) => !late.includes(r.id))?.answer();
+    // The table by age has its sources; the one by age and sex still waits.
+    expect(waiting.map((r) => r.id)).toContain(first);
+    expect(remarks()).toHaveLength(1);
+    await waiting.find((r) => r.id === second)!.answer();
+    expect(waiting.map((r) => r.id)).toContain(first);
+    expect(remarks()).toHaveLength(2);
+    const year = remarks()[1]!.querySelector('[data-record]')!;
+    expect(year.getAttribute('data-record')).toBe(
+      sample.body.payload.sex_since,
+    );
+    fireEvent.click(year.closest('button')!);
+    expect(dialog()?.getAttribute('data-fact-id')).toBe(second);
+  },
+);
+
+it.each(['en', 'ar'] as const)(
+  'G12 names the first repeated year beside a share when no count of the table loads in %s',
+  async (language) => {
+    const sample = answers['residents'];
+    const { waiting } = hold(sample as unknown as Population);
+    const ages = sample.body.payload.entries.flatMap((e) =>
+      e.kind === 'age' && 'share_fact_id' in e && e.share_fact_id
+        ? [{ count: e.fact_id, share: e.share_fact_id }]
+        : [],
+    );
+    expect(ages.length).toBeGreaterThan(1);
+    const counts = sample.body.payload.entries.flatMap((e) =>
+      e.kind === 'age' && 'fact_id' in e && e.fact_id ? [e.fact_id] : [],
+    );
+    const shares = ages.map((a) => a.share);
+    await act(async () => {
+      render(<Card language={language} />);
+    });
+    const remark = () =>
+      all('[data-repeated-since]').find(
+        (r) =>
+          r.querySelector('[data-record]')!.getAttribute('data-record') ===
+            sample.body.payload.age_since &&
+          r.closest('.market-group')?.querySelector('[data-row="age"]'),
+      );
+    for (let i = 0; i <= sample.body.facts.length; i++) {
+      const next = waiting.find((r) => !shares.includes(r.id));
+      await next?.answer(counts.includes(next.id) ? offline : undefined);
+    }
+    expect(waiting.map((r) => r.id)).toContain(shares[0]);
+    expect(remark()).toBeUndefined();
+    await waiting.find((r) => r.id === shares[1])!.answer();
+    const year = remark()!.querySelector('[data-record]')!;
+    fireEvent.click(year.closest('button')!);
+    expect(dialog()?.getAttribute('data-fact-id')).toBe(shares[1]);
+  },
+);
 
 it.each(places)(
   'G3 requests each figure once, four in flight in %s',

@@ -36,10 +36,12 @@ from eii_custodian.publicdata.fetch.private_use import (
 )
 from eii_custodian.publicdata.fetch.registry import (
     CITATION_PARENTS,
+    HELD_LAYERS,
     PUBLIC_RECEIPT_KINDS,
     TERMS_READ_ON_PENDING,
     RegistryError,
     citation_sibling,
+    held_layer_rows,
     load_registry,
 )
 from eii_custodian.publicdata.fetch.relabels import (
@@ -51,12 +53,14 @@ from eii_custodian.publicdata.fetch.snapshots import (
     reviewed_selections,
     utc,
 )
+from eii_custodian.publicdata.gis.layers import health_source, held_layer_receipt
 from eii_custodian.publicdata.grids.build import FACT_LINEAGE, SOURCE_REGISTRY
 from eii_custodian.publicdata.places.display import DISPLAY_CONTEXT_TRANSFORM
 from eii_custodian.release import phase_stream, pinned, place_review
 from eii_custodian.release.approval import approval_reason
 from eii_custodian.release.assembly import decode, read_assembly
 from eii_custodian.release.cancelled_flags import refuse_cancelled_faults
+from eii_custodian.release.declared_keys import refuse_key_faults
 from eii_custodian.release.public_only import (
     TableWrite,
     WriterRefusal,
@@ -88,6 +92,7 @@ PHASES = _AutomaticPhases(
 )
 _ACCIDENT_PHASE = "accident_zones"
 _ACCIDENT_TABLE = "pub_accident_zone"
+_HEALTH_TABLE = "pub_health_centre"
 _DATED_EVENT_TABLE = "pub_dated_event"
 _DATED_EVENT_METHOD = "dated_event_rows@v1"
 _DATED_EVENT_WRITER = "page_acquire.fetch@v2"
@@ -301,9 +306,12 @@ def _source(
         receipt.get("licence_id") == PRIVATE_USE_MARKER or REGISTRY_FIELD in receipt
     )
     listing = receipt.get("key") == key + "/listing"
+    # A held layer's receipt is the receipt of the body that holds it, so that
+    # row's key is the one every check below reads the receipt against.
+    stored = HELD_LAYERS[key][0] if key in HELD_LAYERS else key
     entry = sibling
     if sibling is None and (private_format or not listing):
-        registry_key = receipt["key"] if listing else key
+        registry_key = receipt["key"] if listing else stored
         entry = next((row for row in load_registry() if row.key == registry_key), None)
     if private_format and entry is None:
         raise ValueError("producer_receipt_registry_entry_missing")
@@ -316,11 +324,13 @@ def _source(
             except ReceiptRelabelError:
                 # Preserve the producer's existing validation and refusal reasons.
                 pass
-    refusal = _receipt_reason(receipt, sibling.key if sibling is not None else key)
+    refusal = _receipt_reason(receipt, sibling.key if sibling is not None else stored)
     if refusal is not None:
         raise ValueError(refusal)
     if receipt["sha256"] != hashlib.sha256(body).hexdigest():
         raise ValueError("producer_receipt_body_hash_mismatch")
+    if key in HELD_LAYERS:
+        receipt, _ = _held_receipt(key, receipt, _decode(body).get("layers"))
     url = approve_url(receipt["fetch_url"])
     if (
         not url.host
@@ -333,6 +343,7 @@ def _source(
     except ValueError as error:
         raise ValueError(reason(error, "producer_receipt_date_invalid")) from None
     words, read_on = _terms_pair(receipt)
+    address = _holder_address(key, receipt, body) or receipt["fetch_url"]
     row = dict(
         source_id=key,
         kind="reviewed_config"
@@ -342,7 +353,7 @@ def _source(
         else "public_dataset",
         title=receipt["title_en"],
         publisher=receipt["publisher"],
-        url=receipt["fetch_url"],
+        url=address,
         licence=released_licence_id(receipt),
         licence_basis=receipt["licence_basis"],
         terms_words=words,
@@ -354,6 +365,77 @@ def _source(
         public_splits=";".join(receipt.get("public_splits", [])) or None,
     )
     return row, receipt
+
+
+def _held_receipt(
+    key: str, receipt: dict[str, Any], layers: Any
+) -> tuple[dict[str, Any], str]:
+    """The source row of a held layer, from the verified receipt of its body.
+
+    The body's hash already matched this receipt: one body holds both layers,
+    so that hash, the retrieval day, the licence and the terms are true of both
+    source rows. Only the title and the address are the held row's own. The
+    second value is the registry address of the row that holds the body, which
+    the same check has just compared with the receipt and that row's layer.
+    """
+    try:
+        entry, holder = held_layer_rows(key, load_registry())
+        if not isinstance(layers, list) or not all(
+            isinstance(layer, dict) for layer in layers
+        ):
+            raise ValueError("producer_schema_refused")
+        return held_layer_receipt(entry, holder, receipt, layers), holder.url
+    except RegistryError:
+        raise ValueError("producer_chain_incomplete") from None
+
+
+def _holder_address(key: str, receipt: dict[str, Any], body: bytes) -> str | None:
+    """The address the row of a holder shows, or None for the ordinary way.
+
+    The collector reads the held layer last and keeps the last address, so the
+    receipt of a body that holds it names a query of the held layer's service.
+    The receipt keeps that address of the fetch. The source row of the holder
+    shows the holder's own registry address instead, and only after the check
+    that binds the held layer has passed. Every other source, and a holder
+    whose body holds no such layer, shows the address of its fetch.
+    """
+    for held, (holder, path) in sorted(HELD_LAYERS.items()):
+        if holder != key:
+            continue
+        try:
+            layers = _decode(body).get("layers")
+        except ValueError:
+            return None
+        if isinstance(layers, list) and any(
+            isinstance(layer, dict) and layer.get("service_path") == path
+            for layer in layers
+        ):
+            return _held_receipt(held, receipt, layers)[1]
+    return None
+
+
+def _held_references(
+    sources: dict[str, Any], receipts: dict[str, Any], chains: list[dict[str, Any]]
+) -> None:
+    """Refuse a held layer whose reference is not its holder's in every part.
+
+    One held body has one receipt. Each source is checked by itself first; a
+    second receipt of the same body passes that with another reading of the
+    terms. So the two references are compared whole: format, path and hash of
+    the receipt, path and hash of the body. A held layer without its holder
+    is refused as well. Even identical references can name a different
+    receipt, so check both sources against every phase that records them.
+    """
+    for key, (holder, _path) in HELD_LAYERS.items():
+        if key not in sources:
+            continue
+        if sources.get(holder) != sources[key]:
+            raise ValueError("producer_chain_incomplete")
+        for member in (key, holder):
+            terms = _terms_pair(receipts[member])
+            records = [chain[member] for chain in chains if member in chain]
+            if not records or any(_terms_pair(record) != terms for record in records):
+                raise ValueError("producer_chain_incomplete")
 
 
 def _receipt_reason(receipt: dict[str, Any], key: str) -> str | None:
@@ -869,6 +951,8 @@ def _candidate(cache: Path, fc_register_sha256: str | None) -> dict[str, Any]:
         data = _phase(cache, phase, files, deferred)
         if data is not None:
             phases[phase] = data
+    chains = [data.get("source_chain", {}) for data in phases.values()]
+    _held_references(spec["sources"], receipts, chains)
     owners: dict[str, str] = {}
     for phase, data in phases.items():
         if not isinstance(data.get("tables"), dict):
@@ -1027,6 +1111,12 @@ def _candidate(cache: Path, fc_register_sha256: str | None) -> dict[str, Any]:
                 if not tag and name in _PRIMARY_SOURCE:
                     tag = _PRIMARY_SOURCE[name]
                 row["source_id"] = _source_key(tag, keys, receipts)
+                if name == _HEALTH_TABLE and row["source_id"] != health_source(
+                    row.get("feature_kind")
+                ):
+                    # A centre names the centres and an area names the areas:
+                    # being one of the table's keys is not enough.
+                    raise ValueError("producer_chain_incomplete")
                 if (
                     phase == "additions"
                     and name == "pub_establishment_size"
@@ -1130,6 +1220,7 @@ def _candidate(cache: Path, fc_register_sha256: str | None) -> dict[str, Any]:
         written = TableWrite(table["name"], columns, decoded_rows)
         _refuse_table(written)
         refuse_cancelled_faults(written)
+        refuse_key_faults(written)
         held.append(ChainTable(table["name"], decoded_rows))
     require_public_chain(sources, held)
     artefacts = spec["artefacts"]

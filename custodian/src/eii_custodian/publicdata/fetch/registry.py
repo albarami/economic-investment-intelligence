@@ -1018,6 +1018,67 @@ def citation_sibling(parent_key: str, entries: Sequence[Entry]) -> Entry:
     return sibling
 
 
+# One held body, two services of one publisher. The key on the left is never
+# fetched by itself: its one layer is read from the held body of the key on the
+# right, and that body's receipt covers it. The path is the service path the
+# collector writes beside that layer. Closed; no registry row extends it.
+HELD_LAYERS: dict[str, tuple[str, str]] = {
+    "gis_phcc_areas": (
+        "gis_phcc",
+        "/server/rest/services/Vector/PHCC_CATCHMENT_2026_Q/MapServer",
+    ),
+}
+# What a held layer's row shares with the row that holds its body.
+_HELD_SHARED = (
+    "kind",
+    "publisher",
+    "licence_id",
+    "licence_basis",
+    "decision_record",
+    "fetch_host",
+    "terms_url",
+    "terms_words",
+    "terms_read_on",
+)
+
+
+def held_skip_reason(key: str) -> str:
+    """The one skip reason of a held layer's row: the word of the fetch log.
+
+    The word says where the layer is read, not that it is absent: the check
+    of the selections asks such a row for no snapshot of its own, and the
+    layer step binds it to the held body of the row that holds it.
+    """
+    return "held_with_" + HELD_LAYERS[key][0]
+
+
+def held_layer_rows(key: str, entries: Sequence[Entry]) -> tuple[Entry, Entry]:
+    """Resolve one held-layer key to its own row and the row that holds its body."""
+    if key not in HELD_LAYERS:
+        raise RegistryError("held_layer_unknown")
+    holder_key, path = HELD_LAYERS[key]
+    own = [row for row in entries if key in {row.key, row.source_id}]
+    holders = [row for row in entries if holder_key in {row.key, row.source_id}]
+    if len(own) != 1 or len(holders) != 1:
+        raise RegistryError("held_layer_count")
+    row, holder = own[0], holders[0]
+    try:
+        address = canonical_https(row.fetch_host, path, ())
+    except ValueError:
+        raise RegistryError("held_layer_mismatch") from None
+    if (
+        (row.key, row.source_id) != (key, key)
+        or (holder.key, holder.source_id) != (holder_key, holder_key)
+        or row.kind != "paged_layer"
+        or row.skip_reason != held_skip_reason(key)
+        or holder.skip_reason
+        or row.url != address
+        or any(getattr(row, name) != getattr(holder, name) for name in _HELD_SHARED)
+    ):
+        raise RegistryError("held_layer_mismatch")
+    return row, holder
+
+
 def is_citation_sibling(entry: Entry) -> bool:
     """Use the same resolution rule for the closed reference-page family."""
     parent_key = next(

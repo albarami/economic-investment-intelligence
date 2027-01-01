@@ -22,7 +22,7 @@ const words = {
     lead: 'Building footprints: ',
     globfp:
       'Building heights: 3D-GloBFP, Che et al. 2024, CC BY 4.0, retrieved November 1, 2026. Heights are estimates.',
-    wsf: 'Building heights: WSF 3D, German Aerospace Center (DLR), CC BY 4.0, retrieved November 2, 2026. Heights are estimates. Copyright DLR, edition released in 2016 Landing page',
+    wsf: 'Building heights: WSF 3D, German Aerospace Center (DLR), CC BY 4.0, retrieved November 2, 2026. Heights are estimates. Copyright DLR, edition released in 2016 Publisher’s page for this data',
     refusal:
       'Fallback building heights are not drawn: their credit is missing.',
     error: 'Mean absolute error',
@@ -34,7 +34,7 @@ const words = {
     lead: 'حدود المباني: ',
     globfp:
       'ارتفاعات المباني: 3D-GloBFP، Che et al. 2024، CC BY 4.0، استُرجعت في 1 نوفمبر 2026. الارتفاعات تقديرات.',
-    wsf: 'ارتفاعات المباني: WSF 3D، المركز الألماني للفضاء الجوي (DLR)، CC BY 4.0، استُرجعت في 2 نوفمبر 2026. الارتفاعات تقديرات. حقوق النشر DLR، صدرت هذه النسخة سنة 2016 الصفحة المرجعية للبيانات',
+    wsf: 'ارتفاعات المباني: WSF 3D، المركز الألماني للفضاء الجوي (DLR)، CC BY 4.0، استُرجعت في 2 نوفمبر 2026. الارتفاعات تقديرات. حقوق النشر DLR، صدرت هذه النسخة سنة 2016 صفحة الناشر لهذه البيانات',
     refusal:
       'لا تُرسم ارتفاعات المباني البديلة: بيانات الإسناد إلى المصدر غير متوفرة.',
     error: 'متوسط الخطأ المطلق',

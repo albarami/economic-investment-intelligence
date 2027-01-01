@@ -22,6 +22,9 @@ const stubRun = (file) =>
 const runs = [
   stubRun('scripts/tests/opening-browser.node-test.mjs'),
   stubRun('scripts/tests/answer-width-browser.node-test.mjs'),
+  stubRun('scripts/tests/national-answers-browser.node-test.mjs'),
+  stubRun('scripts/tests/choose-name-browser.node-test.mjs'),
+  stubRun('scripts/tests/visits-browser.node-test.mjs'),
 ];
 
 function stubLaunches(from = runs) {
@@ -51,7 +54,11 @@ function listCases(args) {
     {
       cwd: webRoot,
       encoding: 'utf8',
-      env: { PATH: process.env.PATH ?? '', LANG: 'C' },
+      env: {
+        PATH: process.env.PATH ?? '',
+        LANG: 'C',
+        TMPDIR: process.env.TMPDIR,
+      },
     },
   );
   const titles = listedTitles(listed.stdout);
@@ -74,48 +81,28 @@ test('opening proofs launch separately in order with their own 600 s limits', ()
     assert.equal(run.status, 1, run.stdout + run.stderr);
     assert.match(run.stdout, /code: 'ERR_ASSERTION'/);
   }
-  // Five runs stand in the opening file, one in the file of the answer width.
+  // Six runs stand in the opening file, one in each file beside it.
   assert.deepEqual(
     runs.map((run) => stubLaunches([run]).length),
-    [5, 1],
+    [6, 1, 1, 1, 1],
   );
   const launches = stubLaunches();
+  const audit = [
+    'test',
+    '--config',
+    'playwright.opening.config.ts',
+    'audit/opening.spec.ts',
+  ];
+  const en = '\\ben\\b';
+  const wide = '\\b\\d{4}x\\d';
   assert.deepEqual(launches, [
     [
-      [
-        'test',
-        '--config',
-        'playwright.opening.config.ts',
-        'audit/opening.spec.ts',
-        '--grep',
-        '\\ben\\b',
-      ],
+      [...audit, '--grep', en, '--grep-invert', '^(?!.*\\b\\d{4}x\\d)'],
       600_000,
     ],
-    [
-      [
-        'test',
-        '--config',
-        'playwright.opening.config.ts',
-        'audit/opening.spec.ts',
-        '--grep',
-        '\\bdark\\b',
-        '--grep-invert',
-        '\\ben\\b',
-      ],
-      600_000,
-    ],
-    [
-      [
-        'test',
-        '--config',
-        'playwright.opening.config.ts',
-        'audit/opening.spec.ts',
-        '--grep-invert',
-        '\\b(en|dark)\\b',
-      ],
-      600_000,
-    ],
+    [[...audit, '--grep', en, '--grep-invert', wide], 600_000],
+    [[...audit, '--grep', wide, '--grep-invert', en], 600_000],
+    [[...audit, '--grep-invert', '\\ben\\b|\\b\\d{4}x\\d'], 600_000],
     [
       [
         'test',
@@ -142,6 +129,39 @@ test('opening proofs launch separately in order with their own 600 s limits', ()
       ],
       600_000,
     ],
+    [
+      [
+        'test',
+        '--config',
+        'playwright.opening.config.ts',
+        'audit/riders-sizes.spec.ts',
+        '--output',
+        '../.overnight/tmp/S6-T03-national-answers-results',
+      ],
+      600_000,
+    ],
+    [
+      [
+        'test',
+        '--config',
+        'playwright.opening.config.ts',
+        'audit/choose-name.spec.ts',
+        '--output',
+        '../.overnight/tmp/S3-T39-choose-name-results',
+      ],
+      600_000,
+    ],
+    [
+      [
+        'test',
+        '--config',
+        'playwright.opening.config.ts',
+        'audit/visits.spec.ts',
+        '--output',
+        '../.overnight/tmp/S4-visits-results',
+      ],
+      600_000,
+    ],
   ]);
 });
 
@@ -152,46 +172,73 @@ test('opening proofs report a distinct exact timeout reason for each spec', () =
     ].map((match) => match[0]),
   );
   assert.deepEqual(messages, [
-    'opening_audit_en_proof_timeout: no result within 600000 ms',
-    'opening_audit_rest_dark_proof_timeout: no result within 600000 ms',
-    'opening_audit_rest_others_proof_timeout: no result within 600000 ms',
+    'opening_audit_en_wide_proof_timeout: no result within 600000 ms',
+    'opening_audit_en_other_proof_timeout: no result within 600000 ms',
+    'opening_audit_rest_wide_proof_timeout: no result within 600000 ms',
+    'opening_audit_rest_other_proof_timeout: no result within 600000 ms',
     'opening_e2e_proof_timeout: no result within 600000 ms',
     'opening_press_proof_timeout: no result within 600000 ms',
     'opening_sideways_proof_timeout: no result within 600000 ms',
+    'opening_national_proof_timeout: no result within 600000 ms',
+    'opening_choose_name_proof_timeout: no result within 600000 ms',
+    'opening_visits_proof_timeout: no result within 600000 ms',
   ]);
 });
 
-test('the three audit launches partition every opening audit case by title', () => {
+test('the four audit launches partition every opening audit case by title', () => {
   const launches = stubLaunches();
   const auditLaunches = launches.filter((entry) =>
     entry[0].includes('audit/opening.spec.ts'),
   );
   assert.equal(
     auditLaunches.length,
-    3,
-    'the runner must print three audit launches',
+    4,
+    'the runner must print four audit launches',
   );
-  const listed = auditLaunches.map((launch) => listCases(launch[0]));
+  const parts = auditLaunches.map((entry) => listCases(entry[0]));
   const whole = listCases([
     'test',
     '--config',
     'playwright.opening.config.ts',
     'audit/opening.spec.ts',
   ]);
-  const assigned = listed.flat();
-  const leftOut = whole.filter((title) => !assigned.includes(title));
+  for (const [index, part] of parts.entries())
+    assert.ok(part.length > 0, `audit list ${index + 1} is empty`);
+  const runsOf = (title) => parts.filter((part) => part.includes(title)).length;
+  const leftOut = whole.filter((title) => runsOf(title) === 0);
   assert.deepEqual(leftOut, [], `cases left out: ${leftOut.join(' | ')}`);
-  const shared = assigned.filter(
-    (title, index) => assigned.indexOf(title) !== index,
-  );
-  assert.deepEqual(shared, [], `cases in two runs: ${shared.join(' | ')}`);
-  for (const [index, titles] of listed.entries()) {
-    assert.ok(titles.length > 0, `audit list ${index + 1} is empty`);
-  }
-  assert.deepEqual([...assigned].sort(), [...whole].sort());
+  const shared = whole.filter((title) => runsOf(title) > 1);
+  assert.deepEqual(shared, [], `cases in multiple runs: ${shared.join(' | ')}`);
+  assert.deepEqual(parts.flat().sort(), [...whole].sort());
   // A case that is dropped must be a decision, so the whole list is pinned.
-  const OPENING_AUDIT_CASE_COUNT = 130;
+  const phoneKeys = [
+    'phone layer key 360x640 en',
+    'phone layer key 360x640 ar',
+    'phone layer key 390x844 en',
+    'phone layer key 390x844 ar',
+  ];
+  assert.deepEqual(
+    whole.filter((title) => title.startsWith('phone layer key ')),
+    phoneKeys,
+  );
+  const OPENING_AUDIT_CASE_COUNT = 148 + phoneKeys.length;
   assert.equal(whole.length, OPENING_AUDIT_CASE_COUNT);
+
+  const answers = listCases([
+    'test',
+    '--config',
+    'playwright.answer.config.ts',
+    'audit/answer.spec.ts',
+  ]);
+  assert.deepEqual(
+    answers.filter((title) => title.startsWith('place prices › ')),
+    [
+      'place prices › source Close stays reachable throughout scroll en',
+      'place prices › place text stays clear of the brand throughout scroll en',
+      'place prices › source Close stays reachable throughout scroll ar',
+      'place prices › place text stays clear of the brand throughout scroll ar',
+    ],
+  );
 });
 
 test('the pressed card suite is exactly the named browser cases', () => {
@@ -199,6 +246,7 @@ test('the pressed card suite is exactly the named browser cases', () => {
   const ground = 'a press on the ground chooses that point and shows the card';
   const sheet = 'the card keeps inside its sheet';
   const pin = 'the pin and the keyboard target stand on the ground they name';
+  const pair = "a guide range and the zone's electricity at one place";
   const expected = [
     `${ground} (en)`,
     `${ground} (ar)`,
@@ -223,6 +271,12 @@ test('the pressed card suite is exactly the named browser cases', () => {
     `${pin} (844x390 ar)`,
     `${pin} (390x844 en)`,
     `${pin} (390x844 ar)`,
+    `${pair} (360x640 en)`,
+    `${pair} (360x640 ar)`,
+    `${pair} (390x844 en)`,
+    `${pair} (390x844 ar)`,
+    `${pair} (1440x900 en)`,
+    `${pair} (1440x900 ar)`,
   ];
   const cases = listCases([
     'test',
