@@ -11539,3 +11539,16 @@ FAILED product/tests/test_release_off_the_loop.py::test_a_chain_opened_beside_a_
 - NEEDED: the feed check keeps the names of the keys when a value cannot be read, as the release check does.
 - CLOSES: when that change is on main with the three cases, read by another maker.
 - OWNER: lead 3.
+
+## OI-616 — Two lanes of one whole test in one folder: a scan of the whole folder meets files that come and go
+
+- ID: OI-616
+- TYPE: OPEN (the way the lanes of a whole test are started; no fault of the product)
+- RAISED BY: lead 2 and the observer, 2027-01-01
+- CONCERNS: the starters of the whole-test lanes on the build machine; `custodian/tests/test_worldgen_register.py`
+- EVIDENCE: whole test of train twenty-three, seed 1871844906, on `301114973699`. Custodian part 6 ended at 04:22 with 8,512 passed and 1 failed: `test_standin_register_values_never_leave_the_register` lists every file of the folder and then reads each one. Between the two, `web/test-results/.last-run.json` went away. The web lane ran in the same folder from 04:06, and its browser tests make and remove that folder. The error was a missing file; no assertion failed.
+- WHAT IT MEANS: the red says nothing about the register values, and the part was not proved green either. It runs again, whole, with the same seed, on the head that is merged and in a folder where no web lane runs. A green second run alone does not close this.
+- NEEDED: the starter refuses custodian part 6 while a web lane runs in the same folder, and a web lane while part 6 runs there. The scan stays as strict as it is: no folder is taken out of it and no read error is swallowed.
+- PROOF WANTED: a start in each of the two orders is refused, each with a planted case; two lanes in two folders start.
+- CLOSES: when the starters hold that rule, read by another maker, and two whole tests in a row end without this error.
+- OWNER: lead 2.
