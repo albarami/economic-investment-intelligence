@@ -539,8 +539,9 @@ class SourceGuardSelectionTests(unittest.TestCase):
     def _assert_no_selection_options(self, name: str, options: Iterable[str]) -> None:
         """Refuse all suite options except the exact custodian part sequences."""
         args = tuple(options)
-        if args in (
-            (
+        if any(
+            args
+            == (
                 "custodian/tests",
                 "-p",
                 "pytest_custodian_part",

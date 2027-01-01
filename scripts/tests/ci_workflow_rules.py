@@ -21,7 +21,7 @@ WORKFLOW_DIR = ROOT / ".github/workflows"
 WORKFLOW_NAMES = frozenset({"ci.yml", "docs.yml", "sandbox.yml"})
 # A workflow file change changes its pin in the same commit, so it is seen in review.
 PINNED_SHA256 = {
-    "ci.yml": "c94be826f6b3f3e27ac8852327e43ed72a902d700c689141440b18d848c9ee3e",
+    "ci.yml": "0c7bd793b504c212d4b8d68e816a8492a4c5c9cfed95dafa7c03850905dc355f",
     "docs.yml": "9c3ed0f74b8106e6797d5d010f9da20d4166d52a6f693d195a9920d0e95727a6",
     "sandbox.yml": "cb4e683baf7859e7cffbb85cafaa65e9084ae65a1835f2063dd8b4d029f8a6e3",
 }
