@@ -1036,7 +1036,8 @@ def test_folder_removal_failure_is_reported(
     if earlier:
         monkeypatch.setattr(EmploymentRows, "end", end)
     error = RuntimeError if earlier else WorkFolderRefusal
-    message = "^earlier$" if earlier else "^WORK_CLEANUP$"
+    # A note beside the error is part of the text that is compared here.
+    message = "^earlier\nWORK_CLEANUP$" if earlier else "^WORK_CLEANUP$"
     with pytest.raises(error, match=message) as caught:
         check_feed(
             bundle, "employment.v1", main, centre, cells, deps, GROUPS, work_parent=work
