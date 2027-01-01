@@ -9,7 +9,7 @@ import subprocess
 import sys
 import tempfile
 import unittest
-from contextlib import ExitStack
+from contextlib import ExitStack, nullcontext
 from pathlib import Path
 from typing import Any
 from unittest.mock import patch
@@ -190,5 +190,8 @@ def fixture_reads(
             "eii_product.store.loader._parquet_rows",
             side_effect=lambda path, columns, reader=None: left.rows[path.stem],
         )
+    )
+    stack.enter_context(
+        patch("eii_product.store.startup.table_reader", return_value=nullcontext())
     )
     return stack

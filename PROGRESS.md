@@ -78886,3 +78886,26 @@ The third column names the last read of each piece and the maker of the reader, 
 **Runs on this machine, on the files of this commit.** Each group below is every test file that reaches the changed files. Product: 3,959 tests ran and 1 was skipped; 3,950 passed and 9 failed, 8 in `test_release_off_the_loop.py` and `test_layer_and_point_bytes` in `test_source_pages.py`. All nine compare the recorded bytes of the former invented release. After the recorded bytes were replaced as told above, these two files and two more that use the same bytes ran again: 100 passed. Custodian: 679 passed in the two changed test files and 2,197 in 35 further files. Scripts: 181 tests of 16 unittest files, 218 of the pytest files and 258 of the three with live and end-to-end forms, all passed. Page: 302 passed in three component files, 32 in the browser test of the card in both languages; type check, lint, formatting and the build are clean. `ruff` and `mypy` (1,038 files) are clean.
 
 **Left for after the opening, when they become open rows:** the long function of the visits card and the long test beside it; the helpers that `visits.spec.ts` and `riders-sizes.spec.ts` both hold. **Not run on this commit:** the complete test and the hosted checks. They run on the merge result.
+
+### After the guard parts on the merge result (2027-01-01)
+
+**The three guard parts on `b3c9e69ef9c8`, seed 2248850463:** part 1, 1,762 passed and 2 failed; part 2, 1,448 passed and 1 failed; part 3, 1,847 passed and 2 failed. All five failures come from changes of this release. The three parts had not run whole on any earlier head of this release; the entries above name the single guard files that had.
+
+**Five tests, four causes, all repaired in the commit that holds this entry. No guard is loosened.**
+
+- `test_real_tree_static_passes` and `test_real_tree_forbids_gateway_in_core`: the test `product/tests/test_point_here_http.py` imported custodian code by itself. It now takes the writer from the shared invented release, `scripts/tests/public_release_fixture.py`, as the other product tests do. The boundary check is unchanged.
+- `test_T9_tracked_senders_have_closed_reasons`: `scripts/tests/test_health_lines.py` ends its own child and stood on no list. It has its line in the closed list of senders, with one of the existing reasons.
+- `test_all_new_tests_run_with_both_store_drivers_denied`: since the start check reads all table files on one reader, a unit test with invented tables reached the real store driver. Opening and closing that reader is now one named function of the start check, `table_reader`; the unit tests put an empty one in its place, and the driver stays denied. What the start check reads and compares is unchanged.
+- `test_unit_lists_match_reviewed_pins`: the two unit words `patientVisits` and `visitors` of the card of visits stood in both languages and not on the reviewed list. Exactly these two names join it. The comparison stays an equality. The checks after it in the same test, which had not run on that head, pass.
+
+**Runs on the repaired text, before the commit.** The type check is clean in 1,038 files, and ruff is clean in 736 files. The direct checks and every test file that touches the changed code:
+
+| Files | Result |
+|---|---|
+| `product/tests/test_point_here_http.py` | 243 passed |
+| the two start-check files of the release readers, the health lines and the list of senders | 68 passed, 270 subtests |
+| the ten files of the release load of S3-T28 and the two import-boundary files | 232 passed, 720 subtests |
+| six product files of the start and the mounted stores | 226 passed |
+| `scripts/tests/test_fact_unit_parity.py`, whole | 3 passed |
+
+**Not run when this was written.** The complete test and the hosted checks on the head that holds this entry.

@@ -8,7 +8,8 @@ from __future__ import annotations
 
 import hashlib
 import os
-from collections.abc import Callable, Mapping, Sequence
+from collections.abc import Callable, Iterator, Mapping, Sequence
+from contextlib import contextmanager
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Any, cast
@@ -18,6 +19,7 @@ from eii_product.store.postgres import release_schema
 from eii_product.store.receipt import read_receipt
 from eii_product.store.release_check import (
     CheckedRelease,
+    ParquetReader,
     check_release,
     digest_rows,
     manifest_rows,
@@ -114,6 +116,19 @@ def verify_artefacts(checked: CheckedRelease) -> None:
             raise StartupRefusal("startup_artefact_mismatch") from None
 
 
+@contextmanager
+def table_reader() -> Iterator[ParquetReader]:
+    """The one reader of the release's table files, closed on every way out."""
+    import duckdb
+
+    reader = duckdb.connect()
+    try:
+        reader.execute(LOW_MEMORY_READER)
+        yield reader
+    finally:
+        reader.close()
+
+
 def verify_snapshots(
     checked: CheckedRelease,
     receipt: Mapping[str, Any],
@@ -135,11 +150,7 @@ def verify_snapshots(
             raise StartupRefusal("startup_inventory_mismatch")
         require_manifest_identity(snapshot, expected_manifest)
     require_receipt_inventory(receipt, names)
-    import duckdb
-
-    reader = duckdb.connect()
-    try:
-        reader.execute(LOW_MEMORY_READER)
+    with table_reader() as reader:
         for name in names:
             columns = loader._columns(checked, name)
             key = loader._key(name)
@@ -164,8 +175,6 @@ def verify_snapshots(
             )
             if digest_rows(expected, columns, key) != receipt["digests"][name]:
                 raise StartupRefusal("startup_parity_failed")
-    finally:
-        reader.close()
 
 
 def embedded_snapshot(checked: CheckedRelease) -> Snapshot:

@@ -15,6 +15,7 @@ from dataclasses import replace
 from datetime import date
 from decimal import ROUND_HALF_EVEN, Decimal
 
+import public_release_fixture
 import pytest
 from fastapi.encoders import jsonable_encoder
 from hypothesis import given, settings
@@ -4128,8 +4129,6 @@ def mixed_prices(tmp_path_factory):
     """Mount a release whose writer let through the rows it refuses today: a
     single price with one bound or both. One stands alone on F. The three
     beside the good rows of A credit another publisher."""
-    from eii_custodian.release import public_only
-
     mixed = [case for case in SPAN_FAULTS if case.startswith("single with ")]
     assert len(mixed) == 3
 
@@ -4148,7 +4147,9 @@ def mixed_prices(tmp_path_factory):
         return tuple(_rows(table, rows[table.name]) for table in widened)
 
     with pytest.MonkeyPatch.context() as patch:
-        patch.setattr(public_only, "_refuse_land_price", lambda row: None)
+        patch.setattr(
+            public_release_fixture.public_only, "_refuse_land_price", lambda row: None
+        )
         with world(tmp_path_factory.mktemp("mixed-prices"), change) as held:
             yield held
 
