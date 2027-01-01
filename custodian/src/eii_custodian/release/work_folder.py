@@ -13,10 +13,12 @@ between two of our steps is not.
 Held in memory: the identity, line count, byte count and SHA-256 of each
 finished part; for each open writer the lines that wait to be written, at
 most one buffer and one line; for each open reader one piece of at most one
-mebibyte with its lines, and one unfinished line. No whole part is held.
+mebibyte with its lines, and one unfinished line, no longer than the longest
+line that was written. No whole part is held.
 Open handles: the pinned parent chain, the held folder, one handle for each
 part whose writer is open, one handle for each part whose reader is open, and
-one handle kept open for each finished part so its inode cannot be reused.
+one handle for each part from its making until nothing of it is left, so that
+its inode cannot be reused and rows under another name are seen.
 """
 
 from __future__ import annotations
@@ -27,8 +29,9 @@ import re
 import secrets
 import stat
 from collections.abc import Callable, Iterable, Iterator, Sequence
-from contextlib import ExitStack, contextmanager
+from contextlib import contextmanager
 from dataclasses import dataclass, field
+from functools import partial
 from pathlib import Path
 from typing import Any, NoReturn
 
@@ -51,7 +54,8 @@ PART_MODE = 0o600
 NAME_RULE = re.compile(r"[a-z0-9][a-z0-9._-]*\Z")
 _FOLDER = os.O_RDONLY | os.O_DIRECTORY | os.O_NOFOLLOW | os.O_CLOEXEC
 _NEW_PART = os.O_WRONLY | os.O_CREAT | os.O_EXCL | os.O_NOFOLLOW | os.O_CLOEXEC
-_READ_PART = os.O_RDONLY | os.O_NOFOLLOW | os.O_CLOEXEC
+# A pipe under the name of a part must not hold the opening up.
+_READ_PART = os.O_RDONLY | os.O_NOFOLLOW | os.O_CLOEXEC | os.O_NONBLOCK
 _LINE_END = b"\n"
 _FORBIDDEN_IN_LINE = (b"\n", b"\r")
 
@@ -65,8 +69,23 @@ class WorkFolderRefusal(Exception):
         self.reason = word
 
 
-def _refuse(reason: str) -> NoReturn:
-    raise WorkFolderRefusal(reason)
+def _tell(error: BaseException) -> None:
+    """Say once, beside an earlier error, that something could not be cleared."""
+    told = isinstance(error, WorkFolderRefusal) and error.reason == "WORK_CLEANUP"
+    if not told and "WORK_CLEANUP" not in getattr(error, "__notes__", ()):
+        error.add_note("WORK_CLEANUP")
+
+
+def _refuse(reason: str, *, noted: bool = False) -> NoReturn:
+    """Raise the word alone: an error that the caller is handling names a path."""
+    refusal = WorkFolderRefusal(reason)
+    if noted:
+        _tell(refusal)
+    try:
+        raise refusal
+    except WorkFolderRefusal:
+        refusal.__context__ = None
+        raise
 
 
 def _asked[T](call: Callable[[], T], word: str) -> T:
@@ -74,9 +93,7 @@ def _asked[T](call: Callable[[], T], word: str) -> T:
     try:
         return call()
     except (OSError, ValueError):
-        # The refusal is raised below, outside the handler: it keeps no context.
-        pass
-    _refuse(word)
+        _refuse(word)
 
 
 def _tried(call: Callable[[], object]) -> bool:
@@ -85,6 +102,17 @@ def _tried(call: Callable[[], object]) -> bool:
         return call() is not False
     except OSError:
         return False
+
+
+def _tried_again(call: Callable[[], object], halted: list[BaseException]) -> bool:
+    """One step of the last cleanup. An interruption is kept for the end, and the
+    step is taken up once more; every step may be asked twice."""
+    for _ in range(2):
+        try:
+            return _tried(call)
+        except BaseException as raised:
+            halted.append(raised)
+    return False
 
 
 def identity_of(info: os.stat_result) -> tuple[int, int]:
@@ -131,7 +159,7 @@ def only_this_user(above: pinned.Target) -> None:
 
 def open_made_folder(above: int, name: str) -> tuple[int, tuple[int, int]]:
     """Open a folder just made, and prove it is the one that stands there."""
-    descriptor, word = -1, "WORK_IO"
+    descriptor, word, closed = -1, "WORK_IO", True
     try:
         made = os.stat(name, dir_fd=above, follow_symlinks=False)
         descriptor = os.open(name, _FOLDER, dir_fd=above)
@@ -150,8 +178,8 @@ def open_made_folder(above: int, name: str) -> tuple[int, tuple[int, int]]:
     except OSError:
         pass
     finally:
-        _closed(descriptor)
-    _refuse(word)
+        closed = _closed(descriptor)
+    _refuse(word, noted=not closed)
 
 
 def make_folder(above: int, name: str) -> tuple[int, tuple[int, int]]:
@@ -206,10 +234,13 @@ def _inside_or_equal(inner: Path, outer: Path) -> bool:
 
 
 def _ask_apart(parent: Path, apart_from: Sequence[Path]) -> None:
-    """After links are followed, refuse a parent that meets an input either way."""
-    here = _asked(parent.resolve, "WORK_IO")
+    """After links are followed, refuse a parent that meets an input either way.
+
+    An input that cannot be followed to its end is not known to lie apart.
+    """
+    here = _asked(partial(parent.resolve, strict=True), "WORK_IO")
     for item in apart_from:
-        other = _asked(item.resolve, "WORK_IO")
+        other = _asked(partial(item.resolve, strict=True), "WORK_IO")
         if _inside_or_equal(here, other) or _inside_or_equal(other, here):
             _refuse("WORK_INSIDE_INPUT")
 
@@ -227,6 +258,7 @@ class _Part:
     identity: tuple[int, int] | None = None
     lines: int = 0
     nbytes: int = 0
+    longest: int = 0
     digest: str = ""
     failed: bool = True
     ready: bool = False
@@ -234,12 +266,20 @@ class _Part:
     keeper: int = -1
     hasher: Any = field(default_factory=hashlib.sha256)
 
+    def let_go(self) -> bool:
+        """Close both handles. A second call finds nothing to close."""
+        writer, self.writer = self.writer, -1
+        done = _closed(writer)
+        keeper, self.keeper = self.keeper, -1
+        return _closed(keeper) and done
+
 
 class PartWriter:
     """Write one part, one line at a time. A context manager.
 
     The lines are gathered and written in pieces. The part is whole, and can be
-    read, only after the writer was closed without an error.
+    read, only after the writer was closed without an error. A line that was
+    refused ends the part, also when the caller caught the refusal.
     """
 
     def __init__(self, folder: WorkFolder, part: _Part) -> None:
@@ -250,18 +290,22 @@ class PartWriter:
 
     def line(self, text: bytes) -> None:
         """One line without a line end in it."""
+        part = self._part
         self._folder._not_released()
-        if self._ended or self._part.failed:
+        if self._ended or part.failed:
             _refuse("WORK_PART")
+        part.failed = True
         if not isinstance(text, (bytes, bytearray)):
             _refuse("WORK_PART")
         if any(mark in text for mark in _FORBIDDEN_IN_LINE):
             _refuse("WORK_PART")
         self._waiting += text
         self._waiting += _LINE_END
-        self._part.lines += 1
+        part.lines += 1
+        part.longest = max(part.longest, len(text))
         if len(self._waiting) >= BUFFER:
             self._write()
+        part.failed = False
 
     def _write(self) -> None:
         """Write what waits. The part has failed until all of it is written."""
@@ -278,29 +322,34 @@ class PartWriter:
         self._folder._alive()
         return self
 
-    def __exit__(self, kind: object, *_raised: object) -> None:
+    def __exit__(
+        self, _kind: object, raised: BaseException | None, _trace: object
+    ) -> None:
         if self._ended:
             return
         self._ended = True
-        part = self._part
-        good = kind is None and not part.failed
+        part, earlier = self._part, raised
+        good = earlier is None and not part.failed
+        closed = True
         try:
             if good:
                 self._write()
+        except BaseException as error:
+            earlier = error
+            raise
         finally:
             part.failed = True
             descriptor, part.writer = part.writer, -1
             closed = _closed(descriptor)
-        if kind is not None:
+            if earlier is not None and not closed:
+                _tell(earlier)
+        if earlier is not None:
             return
         if not good:
-            _refuse("WORK_PART")
+            _refuse("WORK_PART", noted=not closed)
         if not closed:
             _refuse("WORK_IO")
         folder = self._folder.descriptor
-        part.keeper = _asked(
-            lambda: os.open(part.name, _READ_PART, dir_fd=folder), "WORK_IO"
-        )
         if not _asked(lambda: _as_written(folder, part.keeper, part), "WORK_IO"):
             _refuse("WORK_PART")
         part.digest = part.hasher.hexdigest()
@@ -319,6 +368,7 @@ def _as_written(folder: int, descriptor: int, part: _Part) -> bool:
     info = os.fstat(descriptor)
     return (
         identity_of(info) == part.identity
+        and stat.S_ISREG(info.st_mode)
         and info.st_size == part.nbytes
         and part.identity is not None
         and name_stands(folder, part.name, part.identity) is True
@@ -328,16 +378,26 @@ def _as_written(folder: int, descriptor: int, part: _Part) -> bool:
 class WorkFolder:
     """A held work folder. ``descriptor`` is the folder, for KeyLogs."""
 
-    def __init__(
-        self, pin: pinned.Target, name: str, identity: tuple[int, int]
-    ) -> None:
+    def __init__(self, pin: pinned.Target) -> None:
         self.descriptor = -1
         self._pin = pin
-        self._name = name
-        self._identity = identity
+        # Nobody can foresee it. Until the identity is known, whatever stands
+        # under this name is told and not removed.
+        self._name = secrets.token_hex(16)
+        self._identity: tuple[int, int] | None = None
         self._parts: dict[str, _Part] = {}
         self._released = False
-        self._cleaned = False
+        self._result: bool | None = None
+        self._halted: list[BaseException] = []
+        self._left_open = False
+
+    def _make(self) -> None:
+        above, name = self._pin.parent, self._name
+        _asked(lambda: os.mkdir(name, FOLDER_MODE, dir_fd=above), "WORK_IO")
+        made = _asked(
+            lambda: os.stat(name, dir_fd=above, follow_symlinks=False), "WORK_CLEANUP"
+        )
+        self._identity = identity_of(made)
 
     def _open(self) -> None:
         self.descriptor, proved = open_made_folder(self._pin.parent, self._name)
@@ -355,7 +415,8 @@ class WorkFolder:
         def stands() -> bool:
             self._pin.check()
             return (
-                name_stands(self._pin.parent, self._name, self._identity) is True
+                self._identity is not None
+                and name_stands(self._pin.parent, self._name, self._identity) is True
                 and identity_of(os.fstat(self.descriptor)) == self._identity
             )
 
@@ -374,13 +435,14 @@ class WorkFolder:
         # Known from here on, so that the cleanup finds it whatever follows.
         part = self._parts[name] = _Part(name, descriptor)
 
+        part.keeper = _asked(lambda: os.dup(descriptor), "WORK_IO")
+
         def proved() -> bool:
             part.identity = identity_of(os.fstat(descriptor))
             os.fchmod(descriptor, PART_MODE)
             info = os.fstat(descriptor)
             return (
                 _as_written(folder, descriptor, part)
-                and stat.S_ISREG(info.st_mode)
                 and info.st_uid == os.geteuid()
                 and stat.S_IMODE(info.st_mode) == PART_MODE
             )
@@ -400,7 +462,8 @@ class WorkFolder:
         too. Lines given out before the end are not yet proved, so a caller may
         publish only after the reading has ended. A reader that was stopped
         before the end leaves the part as not proved; release does not hide
-        that, and says nothing of it.
+        that, and says nothing of it. A handle that could not be closed there
+        is told by release.
         """
         self._alive()
         part = self._parts.get(name)
@@ -410,6 +473,7 @@ class WorkFolder:
         descriptor = _asked(
             lambda: os.open(name, _READ_PART, dir_fd=folder), "WORK_PART"
         )
+        earlier: BaseException | None = None
         try:
             if not _asked(lambda: _as_written(folder, descriptor, part), "WORK_PART"):
                 _refuse("WORK_PART")
@@ -422,6 +486,10 @@ class WorkFolder:
                 if nbytes > part.nbytes:
                     _refuse("WORK_PART")
                 *whole, rest = (rest + piece).split(_LINE_END)
+                # Neither a whole line nor the unfinished one is longer than any
+                # that was written: a part without its line ends stops here.
+                if max(map(len, (*whole, rest))) > part.longest:
+                    _refuse("WORK_PART")
                 lines += len(whole)
                 yield from whole
             told = (part.lines, part.nbytes, part.digest)
@@ -430,8 +498,17 @@ class WorkFolder:
                 _refuse("WORK_PART")
             if not _asked(lambda: _the_same(folder, descriptor, part), "WORK_PART"):
                 _refuse("WORK_PART")
+        except BaseException as raised:
+            earlier = raised
+            raise
         finally:
-            _closed(descriptor)
+            if not _closed(descriptor):
+                if earlier is None:
+                    _refuse("WORK_IO")
+                if isinstance(earlier, GeneratorExit):
+                    # Nobody sees this error, so release tells it.
+                    self._left_open = True
+                _tell(earlier)
 
     def drop_part(self, name: str) -> None:
         """Unlink one part whose writer is closed, while its name still shows it."""
@@ -443,57 +520,77 @@ class WorkFolder:
             _refuse("WORK_CLEANUP")
 
     def _part_gone(self, part: _Part) -> bool:
-        """Unlink the part while its name shows it, and let its handles go.
+        """Unlink the part while its name shows it, then let its handles go.
 
         True when nothing of it is left on the disk, under no other name either.
+        Otherwise the handles stay, and a later attempt asks them again.
         """
-        if part.dropped:
-            return True
         part.ready = False
-        identity, folder = part.identity, self.descriptor
-        held = part.keeper if part.keeper >= 0 else part.writer
+        folder, held = self.descriptor, max(part.keeper, part.writer)
 
         def removed() -> bool:
-            if identity is None:
-                return False
+            identity = part.identity or identity_of(os.fstat(held))
             stands = name_stands(folder, part.name, identity)
             if stands:
                 os.unlink(part.name, dir_fd=folder)
             return stands is not False
 
-        gone = _tried(removed)
-        if held >= 0:
-            gone = _tried(lambda: os.fstat(held).st_nlink == 0) and gone
-        part.dropped = gone
-        (writer, part.writer), (keeper, part.keeper) = (
-            (part.writer, -1),
-            (part.keeper, -1),
-        )
-        return all([_closed(writer), _closed(keeper), gone])
+        if not part.dropped:
+            gone = _tried(removed)
+            part.dropped = _tried(lambda: os.fstat(held).st_nlink == 0) and gone
+        return part.dropped and part.let_go()
 
     def _folder_gone(self) -> bool:
-        """An empty folder goes while its name shows it; nothing else ever does."""
+        """An empty folder goes while its name shows it; nothing else ever does.
+
+        True when nothing of ours stands: a folder whose name is free counts
+        only if it has no name left anywhere.
+        """
         above = self._pin.parent
-        if name_stands(above, self._name, self._identity) is not True:
-            return False
-        os.rmdir(self._name, dir_fd=above)
-        return True
+        if self._identity is None:
+            return name_stands(above, self._name, (-1, -1)) is None
+        stands = name_stands(above, self._name, self._identity)
+        if stands:
+            os.rmdir(self._name, dir_fd=above)
+        elif stands is None and self.descriptor >= 0:
+            return os.fstat(self.descriptor).st_nlink == 0
+        return stands is True
+
+    def _let_go(self) -> bool:
+        descriptor, self.descriptor = self.descriptor, -1
+        return _closed(descriptor)
 
     def _clean(self) -> bool:
-        """Every removal is tried, whatever the one before it did."""
+        """Every removal is tried, whatever the one before it did.
+
+        The answer is kept: what stayed behind is told again to whoever asks.
+        """
         self._released = True
-        if self._cleaned:
-            return True
-        steps = [self._part_gone(part) for part in self._parts.values()]
-        steps.append(_tried(self._folder_gone))
-        descriptor, self.descriptor = self.descriptor, -1
-        steps.append(_closed(descriptor))
-        self._cleaned = True
-        return all(steps)
+        if self._result is None:
+            parts = list(self._parts.values())
+            calls: list[Callable[[], bool]] = [
+                *(partial(self._part_gone, part) for part in parts),
+                self._folder_gone,
+                *(part.let_go for part in parts),
+                self._let_go,
+            ]
+            steps = [_tried_again(call, self._halted) for call in calls]
+            self._result = all(steps) and not self._left_open
+        return self._result
 
     def release(self) -> None:
-        """Remove what is ours now. A second call does nothing."""
-        if not self._clean():
+        """Remove what is ours now. A second call gives the same answer.
+
+        An interruption of the cleanup is raised after the last step of it.
+        """
+        done = self._clean()
+        if self._halted:
+            halt = self._halted[0]
+            self._halted.clear()
+            if not done:
+                _tell(halt)
+            raise halt
+        if not done:
             _refuse("WORK_CLEANUP")
 
 
@@ -508,42 +605,44 @@ def _the_same(folder: int, descriptor: int, part: _Part) -> bool:
     return hasher.hexdigest() == part.digest and _as_written(folder, descriptor, part)
 
 
-def _make_named(pin: pinned.Target) -> WorkFolder:
-    """A new folder under a name nobody can foresee, known to its cleanup."""
-    name = secrets.token_hex(16)
-    _asked(lambda: os.mkdir(name, FOLDER_MODE, dir_fd=pin.parent), "WORK_IO")
-    # Without its identity an empty folder stays, and the word says so.
-    made = _asked(
-        lambda: os.stat(name, dir_fd=pin.parent, follow_symlinks=False),
-        "WORK_CLEANUP",
-    )
-    return WorkFolder(pin, name, identity_of(made))
-
-
 @contextmanager
 def work_folder(
     parent: Path, *, apart_from: Sequence[Path] = ()
 ) -> Iterator[WorkFolder]:
-    """Hold one private folder beneath ``parent``, then remove what is ours."""
+    """Hold one private folder beneath ``parent``, then remove what is ours.
+
+    An error of the caller comes out as it is; what stayed is told beside it. An
+    interruption of the cleanup comes out after the last step, unless there was
+    an error before it.
+    """
     held: WorkFolder | None = None
     earlier: BaseException | None = None
-    with ExitStack() as stack:
-        pin = _asked(
-            lambda: stack.enter_context(pinned.root(parent, "WORK_PLACE")),
-            "WORK_PLACE",
-        )
+    place = pinned.root(parent, "WORK_PLACE")
+    pin = _asked(place.__enter__, "WORK_PLACE")
+    try:
         only_this_user(pin)
         _ask_apart(parent, apart_from)
-        try:
-            held = _make_named(pin)
-            held._open()
-            yield held
-        except BaseException as raised:
-            earlier = raised
-            raise
-        finally:
-            if held is not None and not held._clean():
-                if earlier is None:
-                    _refuse("WORK_CLEANUP")
-                # That error comes out as it is; what stayed is told beside it.
-                earlier.add_note("WORK_CLEANUP")
+        # Known from here on, so that the cleanup finds it whatever follows.
+        held = WorkFolder(pin)
+        held._make()
+        held._open()
+        yield held
+    except BaseException as raised:
+        earlier = raised
+        raise
+    finally:
+        done = held is None or held._clean()
+        halted = [] if held is None else held._halted
+        done = (
+            _tried_again(lambda: place.__exit__(None, None, None) or True, halted)
+            and done
+        )
+        if earlier is None and halted:
+            earlier = halted[0]
+            if not done:
+                _tell(earlier)
+            raise earlier
+        if not done:
+            if earlier is None:
+                _refuse("WORK_CLEANUP")
+            _tell(earlier)
