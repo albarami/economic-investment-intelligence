@@ -79,7 +79,7 @@ SUITES: tuple[Suite, ...] = (
             3600,
             hosted_timeout=2400,
         )
-        for part in range(1, 8)
+        for part in range(1, 11)
     ),
     *(
         Suite(

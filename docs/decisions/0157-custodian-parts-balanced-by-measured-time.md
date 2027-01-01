@@ -3,6 +3,7 @@
 | | |
 |---|---|
 | Status | Accepted, 2026-12-04 |
+| Amended by | [Decision 0342](0342-the-custodian-suite-runs-in-ten-parts.md) items 1 and 2 amend items 3 and 4 below. |
 | Date | 2026-12-04 |
 | Owner | The owner |
 | Decided by | The observer's decision of 2026-12-04 20:02 for the owner. Item 2 is quoted exactly below this table |

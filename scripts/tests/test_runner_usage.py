@@ -11,6 +11,7 @@ import unittest
 from pathlib import Path
 from unittest.mock import patch
 
+import custodian_part_support as manifests
 import runner_support as support
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "scripts"))
@@ -18,6 +19,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "scripts"))
 import run_tests
 import run_tests_counts as counts
 
+COUNT = manifests.CUSTODIAN_COUNT
 ROOT = support.ROOT
 SEED_DETAIL = "seed must be ten decimal digits from 1000000000 to 4294967295"
 ARABIC = "".join(chr(0x0660 + digit) for digit in (1, 7, 9, 4, 0, 0, 0, 0, 0, 0))
@@ -100,13 +102,7 @@ class RunnerUsage(unittest.TestCase):
             "python-guards-2",
             "python-guards-3",
             "python-core",
-            "python-custodian-1",
-            "python-custodian-2",
-            "python-custodian-3",
-            "python-custodian-4",
-            "python-custodian-5",
-            "python-custodian-6",
-            "python-custodian-7",
+            *(f"python-custodian-{part}" for part in range(1, COUNT + 1)),
             "python-product-1",
             "python-product-2",
             "python-product-3",
@@ -135,82 +131,19 @@ class RunnerUsage(unittest.TestCase):
                 for part in "123"
             ),
             ("python-core", ("core/tests",), 600),
-            (
-                "python-custodian-1",
+            *(
                 (
-                    "custodian/tests",
-                    "-p",
-                    "pytest_custodian_part",
-                    "--custodian-part",
-                    "1",
-                ),
-                3600,
-            ),
-            (
-                "python-custodian-2",
-                (
-                    "custodian/tests",
-                    "-p",
-                    "pytest_custodian_part",
-                    "--custodian-part",
-                    "2",
-                ),
-                3600,
-            ),
-            (
-                "python-custodian-3",
-                (
-                    "custodian/tests",
-                    "-p",
-                    "pytest_custodian_part",
-                    "--custodian-part",
-                    "3",
-                ),
-                3600,
-            ),
-            (
-                "python-custodian-4",
-                (
-                    "custodian/tests",
-                    "-p",
-                    "pytest_custodian_part",
-                    "--custodian-part",
-                    "4",
-                ),
-                3600,
-            ),
-            (
-                "python-custodian-5",
-                (
-                    "custodian/tests",
-                    "-p",
-                    "pytest_custodian_part",
-                    "--custodian-part",
-                    "5",
-                ),
-                3600,
-            ),
-            (
-                "python-custodian-6",
-                (
-                    "custodian/tests",
-                    "-p",
-                    "pytest_custodian_part",
-                    "--custodian-part",
-                    "6",
-                ),
-                3600,
-            ),
-            (
-                "python-custodian-7",
-                (
-                    "custodian/tests",
-                    "-p",
-                    "pytest_custodian_part",
-                    "--custodian-part",
-                    "7",
-                ),
-                3600,
+                    f"python-custodian-{part}",
+                    (
+                        "custodian/tests",
+                        "-p",
+                        "pytest_custodian_part",
+                        "--custodian-part",
+                        str(part),
+                    ),
+                    3600,
+                )
+                for part in range(1, COUNT + 1)
             ),
             *(
                 (
@@ -287,7 +220,7 @@ class RunnerUsage(unittest.TestCase):
             for suite in run_tests.SUITES
             if suite.name.startswith("python-custodian-")
         ]
-        self.assertEqual(len(parts), 7)
+        self.assertEqual(len(parts), COUNT)
         rows: tuple[tuple[dict[str, str], int], ...] = (
             ({}, 3600),
             ({"GITHUB_ACTIONS": "true", "RUNNER_ENVIRONMENT": "github-hosted"}, 2400),
@@ -300,7 +233,7 @@ class RunnerUsage(unittest.TestCase):
             with self.subTest(environ=environ):
                 self.assertEqual(
                     tuple(run_tests.suite_timeout(suite, environ) for suite in parts),
-                    (expected,) * 7,
+                    (expected,) * COUNT,
                 )
         others = [suite for suite in run_tests.SUITES if suite not in parts]
         self.assertTrue(all(suite.hosted_timeout is None for suite in others))
