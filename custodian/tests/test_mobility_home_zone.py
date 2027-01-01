@@ -40,6 +40,7 @@ from eii_custodian.mobility.feed import _factors
 from eii_custodian.mobility.home_zone import home_zone_state, hour_balance
 from eii_custodian.mobility.models import (
     ACTIVITY_SEGMENTS,
+    EXACT,
     CellWeight,
     HomeZoneCount,
     LabourPlacement,
@@ -740,6 +741,71 @@ def test_t7_balance_sees_one_person(tmp_path, change, where):
         if pair.placed != pair.handed
     ]
     assert moved == [(*where, change)]
+
+
+@pytest.mark.parametrize(
+    ("season", "delta", "refused"),
+    [
+        # 4,000 office workers of the gravity step may differ by four of them,
+        # by 3.6 in the summer, when a tenth is away.
+        ("regular", "4", False),
+        ("regular", "-4", False),
+        ("regular", "-4.0000000000000000000000000001", True),
+        ("regular", "4.0000000000000000000000000001", True),
+        ("summer", "3.6", False),
+        ("summer", "3.6000000000000000000000000001", True),
+        ("ramadan", "-5", True),
+    ],
+)
+def test_t8_the_build_refuses_a_half_hour_that_lost_people(
+    tmp_path, monkeypatch, season, delta, refused
+):
+    """The last half hour of a season alone is changed, after the whole build."""
+    request = _crowd(tmp_path)
+    projected = cube._project
+
+    def changed(*given):
+        result = projected(*given)
+        rows = list(result.half_hours)
+        index = max(i for i, r in enumerate(rows) if (r.season, r.slot) == (season, 47))
+        rows[index] = replace(
+            rows[index], people=EXACT.add(rows[index].people, Decimal(delta))
+        )
+        result.half_hours = tuple(rows)
+        return result
+
+    monkeypatch.setattr(cube, "_project", changed)
+    if refused:
+        with pytest.raises(MobilityRefusal, match=r"^half_hour_people_lost$"):
+            cube.build_presence(request)
+    else:
+        assert cube.build_presence(request).half_hours
+
+
+@pytest.mark.parametrize("delta", ["1E-20", "-1E-20"])
+def test_t8_people_outside_the_gravity_step_have_no_tolerance(
+    tmp_path, monkeypatch, delta
+):
+    request = _town(
+        tmp_path,
+        (
+            stock(ZONE_A, "0", "200", "0", "0", "0"),
+            stock(ZONE_B, "0", "0", "0", "0", "0"),
+        ),
+    )
+    assert cube.build_presence(request).half_hours
+    projected = cube._project
+
+    def changed(*given):
+        result = projected(*given)
+        first, *others = result.half_hours
+        moved = replace(first, people=EXACT.add(first.people, Decimal(delta)))
+        result.half_hours = (moved, *others)
+        return result
+
+    monkeypatch.setattr(cube, "_project", changed)
+    with pytest.raises(MobilityRefusal, match=r"^half_hour_people_lost$"):
+        cube.build_presence(request)
 
 
 def test_feed_counts_them_among_the_residents_of_their_zone(tmp_path):

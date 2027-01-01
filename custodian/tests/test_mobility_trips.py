@@ -34,7 +34,7 @@ from custodian.tests.test_mobility_home_zone import (
 from hypothesis import example, given, settings
 from hypothesis import strategies as st
 
-from eii_custodian.mobility import cube, feed, inputs
+from eii_custodian.mobility import cube, feed, home_zone, inputs
 from eii_custodian.mobility.models import (
     SEASONS,
     CategoryLevel,
@@ -72,6 +72,8 @@ def _handed(request, **clocks):
 
     with pytest.MonkeyPatch.context() as patch:
         patch.setattr(feed, "project_hourly", closing)
+        # The stand-in gives no half hours back, so their balance has nothing to count.
+        patch.setattr(home_zone, "require_hour_balance", lambda *_: None)
         if clocks:
             checked = inputs.admit_inputs(request)
             checked = replace(checked, schedule=replace(checked.schedule, **clocks))

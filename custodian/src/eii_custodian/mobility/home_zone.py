@@ -15,9 +15,12 @@ from eii_custodian.mobility.models import (
     EXACT,
     GOVERNMENT_RAMADAN_WORK,
     GOVERNMENT_WORK,
+    GRAVITY_TOLERANCE,
     HALF_HOURS,
     OFFICE_DAYS,
+    WORKER_ACTIVITIES,
     HalfHourPresence,
+    MobilityRefusal,
     Schedule,
 )
 
@@ -95,3 +98,26 @@ def hour_balance(
         for slot in range(HALF_HOURS):
             pairs.append(HourPair(day, season, slot, placed[day, season, slot], handed))
     return tuple(pairs)
+
+
+def require_hour_balance(
+    inputs: CheckedInputs, half_hours: tuple[HalfHourPresence, ...]
+) -> None:
+    """Every finished half hour holds the people handed in, or the build refuses.
+
+    Only the workers that the gravity step distributes may differ, by its own
+    tolerance and after the summer absence. Everybody else is counted exactly.
+    """
+    gravity = [
+        group
+        for group in _handed_groups(inputs)
+        if group.family and group.activity in WORKER_ACTIVITIES and not group.home_bound
+    ]
+    limits = {
+        season: EXACT.multiply(GRAVITY_TOLERANCE, _handed(inputs, gravity, season))
+        for season in {season for _, season in inputs.profiles}
+    }
+    for pair in hour_balance(inputs, half_hours):
+        difference = EXACT.subtract(pair.placed, pair.handed).copy_abs()
+        if difference > limits[pair.season]:
+            raise MobilityRefusal("half_hour_people_lost")
