@@ -75,7 +75,7 @@ def test_t1_exact_computed_item() -> None:
         "sources": [
             {
                 "source_id": "invented_first",
-                "file_key": "invented_first",
+                "file_key": "invented_first/first",
                 "publisher": "Invented publisher",
                 "dataset": "Invented dataset",
                 "licence": "Invented test licence",
@@ -84,7 +84,7 @@ def test_t1_exact_computed_item() -> None:
             },
             {
                 "source_id": "invented_second",
-                "file_key": "invented_second",
+                "file_key": "invented_second/first",
                 "publisher": "Invented publisher",
                 "dataset": "Invented dataset",
                 "licence": "Invented test licence",
@@ -282,7 +282,18 @@ def test_t4_item_closed(field: str, operation: str) -> None:
         read(item)
 
 
-@pytest.mark.parametrize("field", list(document()["computed_entries"][0]["sources"][0]))
+@pytest.mark.parametrize(
+    "field",
+    [
+        "source_id",
+        "file_key",
+        "publisher",
+        "dataset",
+        "licence",
+        "retrieved_on",
+        "sha256",
+    ],
+)
 @pytest.mark.parametrize("operation", ["extra", "missing"])
 def test_t4_source_closed(field: str, operation: str) -> None:
     item = document()
