@@ -17,11 +17,12 @@ def periods(
     tally: Tally, contract: str, tables: Mapping[str, Rows], period: str
 ) -> None:
     """The period reasons of rows, then those that need every table."""
+    span = feed._period_span(contract, period)
     present: dict[str, set[str]] = {name: set() for name in tables}
     for name, rows in tables.items():
         for index, row in enumerate(rows):
-            feed._period_row(tally, contract, name, index, row, period, present)
-    feed._period_end(tally, contract, present, period)
+            feed._period_row(tally, contract, name, index, row, span, present)
+    feed._period_end(tally, contract, present, span)
 
 
 def grain(tally: Tally, name: str, rows: Rows) -> None:
@@ -57,6 +58,7 @@ def semantics(
         period,
         None,
     )
+    span = feed._period_span(contract, period)
     present: dict[str, set[str]] = {name: set() for name in tables}
     for name, rows in tables.items():
         log = KeyLog()
@@ -73,12 +75,12 @@ def semantics(
                 log,
                 main_numbers,
                 fc_numbers,
-                period,
+                span,
                 present,
             )
         feed._table_end(
             tally, contract, name, headers.get(name, ()), adapter, repaired, log
         )
-    feed._period_end(tally, contract, present, period)
+    feed._period_end(tally, contract, present, span)
     if checker is not None:
         checker.end(tally)

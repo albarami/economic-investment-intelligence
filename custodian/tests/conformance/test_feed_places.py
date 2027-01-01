@@ -879,7 +879,7 @@ GENDER_DECLARATION = GenderDeclaration(
 
 
 def _gender_feed(
-    root: Path, fault: str, monkeypatch: pytest.MonkeyPatch
+    root: Path, fault: str, monkeypatch: pytest.MonkeyPatch, *, compare: bool = True
 ) -> RecordingTally:
     """One feed with the faults of the sibling cases and one gender fault."""
     status = {"filled": "not_drawn", "join": "not_drawn"}.get(fault, "drawn")
@@ -902,7 +902,20 @@ def _gender_feed(
             gender_declaration=declaration,
         ),
     )
-    return _run_feed(root, "employment.v1", "mapping", monkeypatch)
+    placed = _run_feed(root, "employment.v1", "mapping", monkeypatch)
+    if compare:
+        main, centre = root / "main.csv", root / "centre.csv"
+        whole = whole_check(
+            root / "bundle",
+            "employment.v1",
+            main,
+            centre,
+            root / "cells.csv",
+            _dependencies(root, "mapping"),
+            GROUPS,
+        )
+        assert tuple(placed.entries()) == whole.entries
+    return placed
 
 
 @pytest.mark.parametrize("fault", GENDER_FAULTS)
@@ -913,7 +926,7 @@ def test_gender_refusals_have_places_and_keep_the_order_of_arrival(
         placed = _gender_feed(tmp_path, fault, patch)
     with monkeypatch.context() as patch:
         patch.setattr(Tally, "at", lambda self, step, table, part=0: None)
-        arrival = _gender_feed(tmp_path, fault, patch)
+        arrival = _gender_feed(tmp_path, fault, patch, compare=False)
     said = [saying for saying in placed.sayings if saying[2] == "DAT-170"]
     assert said, "the case must reach a gender refusal"
     assert all(saying[0] is not None for saying in placed.sayings)

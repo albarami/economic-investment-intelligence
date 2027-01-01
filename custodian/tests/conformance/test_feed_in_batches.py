@@ -8,7 +8,10 @@ import os
 import random
 import stat
 import sys
+import weakref
+from collections import Counter
 from collections.abc import Iterator
+from decimal import Decimal, InvalidOperation
 from pathlib import Path
 
 import pytest
@@ -17,7 +20,6 @@ from builders import (
     CELL,
     ESTABLISHMENT,
     GROUPS,
-    MAIN_NUMBER,
     PERSON,
     SALARY_FILE,
     employment_row,
@@ -25,7 +27,6 @@ from builders import (
     write_bundle,
     write_catalogue,
     write_parquet,
-    write_register,
 )
 from feed_builders import (
     catalogue,
@@ -34,10 +35,18 @@ from feed_builders import (
     mobility_feed,
     occupation_map,
     parquet_feed,
+    presence_row,
     register_feed,
     residence_feed,
     residence_row,
+    split_row,
+    write_coverage,
 )
+from feed_builders import (
+    registers as _registers,
+)
+from test_rows_wages import _file as wage_file
+from test_rows_wages import _record as wage_record
 from whole_feed import check_feed as whole_check
 
 from eii_custodian.conformance import feed, readers
@@ -66,31 +75,27 @@ def _wage_tables(
     return {
         "salary_file": files
         or [
-            {
-                "file_id": SALARY_FILE,
-                "employer_establishment_id": ESTABLISHMENT,
-                "salary_month": "2026-01",
-                "file_created_at": "2026-01-31T00:00:00Z",
-                "total_salaries": "3000.00",
-                "record_count": "1",
-                "sif_version": "1",
-            }
+            wage_file(
+                file_id=SALARY_FILE,
+                employer_establishment_id=ESTABLISHMENT,
+                file_created_at="2026-01-31T00:00:00Z",
+                total_salaries="3000.00",
+                sif_version="1",
+            )
         ],
         "salary_record": records
         or [
-            {
-                "file_id": SALARY_FILE,
-                "record_sequence": "1",
-                "person_id": PERSON,
-                "payment_frequency": "M",
-                "working_days": "20",
-                "net_salary": "3000.00",
-                "basic_salary": "2500.00",
-                "extra_hours": "0.00",
-                "extra_income": "0.00",
-                "deductions": "0.00",
-                "payment_type": "normal",
-            }
+            wage_record(
+                file_id=SALARY_FILE,
+                person_id=PERSON,
+                payment_frequency="M",
+                net_salary="3000.00",
+                basic_salary="2500.00",
+                extra_hours="0.00",
+                extra_income="0.00",
+                deductions="0.00",
+                payment_type="normal",
+            )
         ],
     }
 
@@ -122,15 +127,6 @@ def _clean(
             None,
         )
     return mobility_feed(root / "feed"), mobility_catalogue(root / "cells"), None
-
-
-def _registers(root: Path) -> tuple[Path, Path]:
-    root.mkdir(parents=True, exist_ok=True)
-    main = root / "main.csv"
-    centre = root / "centre.csv"
-    write_register(main, (MAIN_NUMBER,))
-    write_register(centre, ())
-    return main, centre
 
 
 def _pair(
@@ -180,93 +176,96 @@ def test_a_clean_feed_matches_the_whole_table_measure(
     _each_batch(monkeypatch, headed, "employment.v1", tmp_path, None, _deps())
 
 
-def test_planted_feed_faults_match_the_measure(
-    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
-) -> None:
-    plants: list[tuple[Path, str, Path | None, FeedDependencies | None]] = []
+def _fault_hash(root: Path) -> tuple[Path, str, Path | None, FeedDependencies | None]:
     bundle = write_bundle(
-        tmp_path / "hash", "employment.v1", {"employment_spell": [employment_row()]}
+        root / "hash", "employment.v1", {"employment_spell": [employment_row()]}
     )
-    manifest = json.loads((bundle / "feed_manifest.json").read_text(encoding="utf-8"))
+    manifest = json.loads((bundle / "feed_manifest.json").read_text())
     manifest["tables"][0]["sha256"] = "0" * 64
-    (bundle / "feed_manifest.json").write_text(json.dumps(manifest), encoding="utf-8")
-    plants.append((bundle, "employment.v1", None, _deps()))
+    (bundle / "feed_manifest.json").write_text(json.dumps(manifest))
+    return bundle, "employment.v1", None, _deps()
 
-    reversed_bundle = write_bundle(
-        tmp_path / "reversed",
+
+def _fault_reversed(
+    root: Path,
+) -> tuple[Path, str, Path | None, FeedDependencies | None]:
+    bundle = write_bundle(
+        root / "reversed",
         "employment.v1",
-        {"employment_spell": [employment_row(spell_end="2025-12-01")]},
+        {
+            "employment_spell": [employment_row(spell_end="2025-12-01")],
+        },
     )
-    plants.append((reversed_bundle, "employment.v1", None, _deps()))
+    return bundle, "employment.v1", None, _deps()
 
-    cells = tmp_path / "cells.csv"
+
+def _fault_placed(root: Path) -> tuple[Path, str, Path | None, FeedDependencies | None]:
+    cells = root / "cells.csv"
     write_catalogue(cells, ((CELL, "9", "true"),))
-    placed = residence_feed(
-        tmp_path / "placed", [residence_row(cell_status="unresolved")]
-    )
-    plants.append((placed, "residence.v1", cells, None))
+    bundle = residence_feed(root / "placed", [residence_row(cell_status="unresolved")])
+    return bundle, "residence.v1", cells, None
 
-    wages = write_bundle(tmp_path / "wage", "wages.v1", _wage_tables())
-    wage_manifest = json.loads(
-        (wages / "feed_manifest.json").read_text(encoding="utf-8")
-    )
-    wage_manifest["tables"][0]["row_count"] = 9
-    (wages / "feed_manifest.json").write_text(
-        json.dumps(wage_manifest), encoding="utf-8"
-    )
-    plants.append((wages, "wages.v1", None, _deps()))
 
+def _fault_wage(root: Path) -> tuple[Path, str, Path | None, FeedDependencies | None]:
+    bundle = write_bundle(root / "wage", "wages.v1", _wage_tables())
+    manifest = json.loads((bundle / "feed_manifest.json").read_text())
+    manifest["tables"][0]["row_count"] = 9
+    (bundle / "feed_manifest.json").write_text(json.dumps(manifest))
+    return bundle, "wages.v1", None, _deps()
+
+
+def _fault_pending(
+    root: Path,
+) -> tuple[Path, str, Path | None, FeedDependencies | None]:
     titles = occupation_map(
-        tmp_path / "titles.csv",
-        (("stand in title", "1111", "pending", "2026-01-01"),),
+        root / "titles.csv", (("stand in title", "1111", "pending", "2026-01-01"),)
     )
-    pending = write_bundle(
-        tmp_path / "pending",
+    bundle = write_bundle(
+        root / "pending", "employment.v1", {"employment_spell": [employment_row()]}
+    )
+    deps = FeedDependencies(
+        register_months=(RegisterMonth("2026-01", frozenset({ESTABLISHMENT})),),
+        occupation_map=titles,
+        occupation_release=(("stand in title", "unmapped"),),
+    )
+    return bundle, "employment.v1", None, deps
+
+
+def _fault_grain(root: Path) -> tuple[Path, str, Path | None, FeedDependencies | None]:
+    cells = root / "grain-cells.csv"
+    write_catalogue(cells, ((CELL, "9", "true"),))
+    bundle = register_feed(root / "grain", legal_rows=[legal_entity(), legal_entity()])
+    return bundle, "business_register.v1", cells, None
+
+
+def _fault_mixed(
+    root: Path, other_rows: tuple[int, ...]
+) -> tuple[Path, str, Path | None, FeedDependencies | None]:
+    bundle = write_bundle(
+        root / f"mixed-{other_rows[0]}",
         "employment.v1",
-        {"employment_spell": [employment_row()]},
+        {
+            "employment_spell": [
+                employment_row(person_id=person(index)) for index in range(3)
+            ],
+        },
     )
-    plants.append(
-        (
-            pending,
-            "employment.v1",
-            None,
-            FeedDependencies(
-                register_months=(RegisterMonth("2026-01", frozenset({ESTABLISHMENT})),),
-                occupation_map=titles,
-                occupation_release=(("stand in title", "unmapped"),),
-            ),
-        )
-    )
-    grain_cells = tmp_path / "grain-cells.csv"
-    write_catalogue(grain_cells, ((CELL, "9", "true"),))
-    doubled_grain = register_feed(
-        tmp_path / "grain",
-        legal_rows=[legal_entity(), legal_entity()],
-    )
-    plants.append((doubled_grain, "business_register.v1", grain_cells, None))
+    path = bundle / "employment_spell.csv"
+    lines = path.read_text().splitlines()
+    header = lines[0].split(",")
+    for line_no in other_rows:
+        cells = lines[line_no].split(",")
+        cells[header.index("generator_version")] = "vb"
+        lines[line_no] = ",".join(cells)
+    path.write_text("\n".join(lines) + "\n")
+    return bundle, "employment.v1", None, _deps()
 
-    for other_rows in ((1, 2), (3,)):
-        mixed = write_bundle(
-            tmp_path / f"mixed-{other_rows[0]}",
-            "employment.v1",
-            {
-                "employment_spell": [
-                    employment_row(person_id=person(index)) for index in range(3)
-                ]
-            },
-        )
-        mixed_path = mixed / "employment_spell.csv"
-        mixed_lines = mixed_path.read_text(encoding="utf-8").splitlines()
-        header = mixed_lines[0].split(",")
-        for line_no in other_rows:
-            cells = mixed_lines[line_no].split(",")
-            cells[header.index("generator_version")] = "vb"
-            mixed_lines[line_no] = ",".join(cells)
-        mixed_path.write_text("\n".join(mixed_lines) + "\n", encoding="utf-8")
-        plants.append((mixed, "employment.v1", None, _deps()))
 
-    ordered = write_bundle(
-        tmp_path / "ordered",
+def _fault_ordered(
+    root: Path,
+) -> tuple[Path, str, Path | None, FeedDependencies | None]:
+    bundle = write_bundle(
+        root / "ordered",
         "employment.v1",
         {
             "employment_spell": [
@@ -276,30 +275,43 @@ def test_planted_feed_faults_match_the_measure(
             ]
         },
     )
-    plants.append((ordered, "employment.v1", None, _deps()))
+    return bundle, "employment.v1", None, _deps()
 
-    crowded = [
+
+def _fault_crowded(
+    root: Path,
+) -> tuple[Path, str, Path | None, FeedDependencies | None]:
+    rows = [
         employment_row(
             person_id=person(index),
             employer_sector="other" if index in {0, 2} else "private",
         )
         for index in range(101)
     ]
-    plants.append(
-        (
-            write_bundle(
-                tmp_path / "crowded",
-                "employment.v1",
-                {"employment_spell": crowded},
-            ),
-            "employment.v1",
-            None,
-            _deps(),
-        )
-    )
+    bundle = write_bundle(root / "crowded", "employment.v1", {"employment_spell": rows})
+    return bundle, "employment.v1", None, _deps()
 
-    for bundle, contract, cat, deps in plants:
-        _each_batch(monkeypatch, bundle, contract, tmp_path, cat, deps)
+
+FAULT_CASES = {
+    "hash": _fault_hash,
+    "reversed": _fault_reversed,
+    "placed": _fault_placed,
+    "wage": _fault_wage,
+    "pending": _fault_pending,
+    "grain": _fault_grain,
+    "mixed-first": lambda root: _fault_mixed(root, (1, 2)),
+    "mixed-last": lambda root: _fault_mixed(root, (3,)),
+    "ordered": _fault_ordered,
+    "crowded": _fault_crowded,
+}
+
+
+@pytest.mark.parametrize("case", tuple(FAULT_CASES))
+def test_planted_feed_faults_match_the_measure(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, case: str
+) -> None:
+    bundle, contract, cat, deps = FAULT_CASES[case](tmp_path)
+    _each_batch(monkeypatch, bundle, contract, tmp_path, cat, deps)
 
 
 def test_two_and_three_faults_in_different_steps_match(
@@ -614,8 +626,11 @@ def test_the_work_folder_is_private_and_removed(
     def mkdir_wrap(
         path: str | os.PathLike[str], mode: int = 0o777, **kwargs: object
     ) -> None:
-        real_mkdir(path, mode)
-        if Path(path).parent == work:
+        real_mkdir(path, mode, **kwargs)
+        parent = kwargs.get("dir_fd")
+        if parent is not None and os.path.samestat(os.fstat(parent), work.stat()):
+            seen_mode.append(stat.S_IMODE(os.stat(path, dir_fd=parent).st_mode))
+        elif Path(path).parent == work:
             seen_mode.append(stat.S_IMODE(os.stat(path).st_mode))
 
     monkeypatch.setattr(os, "mkdir", mkdir_wrap)
@@ -734,3 +749,390 @@ def test_producer_files_and_sums_stay_as_before(tmp_path: Path) -> None:
     reg_root.mkdir()
     write_december_month(*month_args(reg_root), seed=MONTH_SEED, interim=True)
     assert _digest_tree(reg_root / "month") == PRODUCER_HASHES["register"]
+
+
+@pytest.mark.parametrize("table", ["presence_hourly", "presence_split_hourly"])
+@pytest.mark.parametrize("broken", [False, True])
+def test_nan_waits_for_the_table_end(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, table: str, broken: bool
+) -> None:
+    monkeypatch.setattr(feed, "FEED_BATCH", 2)
+    presence = [presence_row(expansion_factor="NaN"), presence_row("worker")]
+    splits = [split_row("gender", "other", "NaN"), split_row("age_band", "other", "60")]
+    bundle = mobility_feed(
+        tmp_path / "feed",
+        presence=presence if table == "presence_hourly" else None,
+        presence_split=splits if table == "presence_split_hourly" else None,
+    )
+    if broken:
+        path = bundle / f"{table}.csv"
+        with path.open("a") as handle:
+            handle.write("too,few\n")
+    main, centre = _registers(tmp_path / "regs")
+    args = (bundle, "mobility.v1", main, centre, None, None, GROUPS)
+    if broken:
+        expected = whole_check(*args)
+        actual = check_feed(*args)
+        assert actual == expected
+        assert "ROW_WIDTH" in {entry.reason for entry in actual.entries}
+    else:
+        with pytest.raises(InvalidOperation):
+            whole_check(*args)
+        with pytest.raises(InvalidOperation):
+            check_feed(*args)
+
+
+@pytest.mark.parametrize("place", ["bundle", "inside", "link", "outside"])
+def test_work_parent_is_apart_from_the_bundle(tmp_path: Path, place: str) -> None:
+    from eii_custodian.release.work_folder import WorkFolderRefusal
+
+    bundle, cells, deps = _clean(tmp_path, "employment.v1")
+    parents = {
+        "bundle": bundle,
+        "inside": bundle / "inside",
+        "outside": tmp_path / "work",
+    }
+    parents["inside"].mkdir()
+    parents["outside"].mkdir()
+    link = tmp_path / "link"
+    link.symlink_to(parents["inside"], target_is_directory=True)
+    parents["link"] = link
+    main, centre = _registers(tmp_path / "regs")
+    before = _digest_tree(bundle)
+    args = (bundle, "employment.v1", main, centre, cells, deps, GROUPS)
+    if place == "outside":
+        assert check_feed(*args, work_parent=parents[place]) == whole_check(*args)
+    else:
+        word = "WORK_PLACE" if place == "link" else "WORK_INSIDE_INPUT"
+        with pytest.raises(WorkFolderRefusal, match=f"^{word}$"):
+            check_feed(*args, work_parent=parents[place])
+    assert _digest_tree(bundle) == before
+    assert list(parents["inside"].iterdir()) == []
+    assert list(parents["outside"].iterdir()) == []
+
+
+def test_grain_closes_when_table_end_raises(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    bundle, cells, deps = _clean(tmp_path, "business_register.v1")
+    main, centre = _registers(tmp_path / "regs")
+    made: list[KeyLog] = []
+    original = feed.KeyLog
+
+    def log(folder: int | None = None) -> KeyLog:
+        value = original(folder)
+        made.append(value)
+        return value
+
+    def fail(*args: object) -> None:
+        raise RuntimeError("table-end")
+
+    monkeypatch.setattr(feed, "KeyLog", log)
+    monkeypatch.setattr(feed, "_hash_and_count", fail)
+    with pytest.raises(RuntimeError, match="^table-end$"):
+        check_feed(bundle, "business_register.v1", main, centre, cells, deps, GROUPS)
+    assert made
+    assert all(not log._waiting and not log.files_held for log in made)
+
+
+def test_the_last_row_dies_before_the_next_batch(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    class Watched(dict[str, str]):
+        pass
+
+    bundle, cells, deps = _clean(tmp_path, "employment.v1")
+    main, centre = _registers(tmp_path / "regs")
+    write_bundle(
+        bundle,
+        "employment.v1",
+        {
+            "employment_spell": [
+                employment_row(person_id=person(index)) for index in range(3)
+            ]
+        },
+    )
+    real = readers.csv_batches
+
+    def batches(path: Path, size: int) -> Iterator[object]:
+        stream = real(path, 1)
+        yield next(stream)
+        previous = None
+        for batch in stream:
+            if previous is not None:
+                assert previous() is None, "the last row outlived its batch"
+            rows = [Watched(row) for row in batch]
+            previous = weakref.ref(rows[-1])
+            yield rows
+        assert previous is not None and previous() is None
+
+    monkeypatch.setattr(readers, "csv_batches", batches)
+    check_feed(bundle, "employment.v1", main, centre, cells, deps, GROUPS)
+
+
+def test_a_broken_tables_months_are_forgotten(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    bundle = write_bundle(
+        tmp_path / "feed",
+        "employment.v1",
+        {"employment_spell": [employment_row(), employment_row(person_id=person(2))]},
+        reference_period="2026-01/2026-02",
+    )
+    write_coverage(
+        bundle,
+        [
+            {"month": "2026-01", "status": "complete"},
+            {"month": "2026-02", "status": "complete"},
+        ],
+        known_gaps=["Employment gender: not drawn"],
+    )
+    with (bundle / "employment_spell.csv").open("a") as handle:
+        handle.write("too,few\n")
+    monkeypatch.setattr(feed, "FEED_BATCH", 2)
+    _pair(bundle, "employment.v1", tmp_path, None, _deps())
+    main, centre = _registers(tmp_path / "regs")
+    actual = check_feed(bundle, "employment.v1", main, centre, None, _deps(), GROUPS)
+    assert "PERIOD_MONTH_MISSING" not in {entry.reason for entry in actual.entries}
+
+
+def test_months_are_prepared_once_for_many_batches(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    rows = [employment_row(person_id=person(index)) for index in range(9)]
+    bundle = write_bundle(
+        tmp_path / "feed", "employment.v1", {"employment_spell": rows}
+    )
+    calls: list[str] = []
+    original = feed.span_months
+
+    def months(period: str) -> tuple[str, ...]:
+        calls.append(period)
+        return original(period)
+
+    monkeypatch.setattr(feed, "span_months", months)
+    monkeypatch.setattr(feed, "FEED_BATCH", 2)
+    _pair(bundle, "employment.v1", tmp_path, None, _deps())
+    assert calls == ["2026-01/2026-01"]
+
+
+@pytest.mark.parametrize(
+    "period",
+    [
+        "2026-01/2026-02",
+        "2026-02/2026-01",
+        "2026-01",
+        "",
+        None,
+        7,
+    ],
+)
+def test_period_edges_have_the_same_report_hash(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, period: object
+) -> None:
+    rows = [
+        employment_row(person_id=person(index), reference_month=month)
+        for index, month in enumerate(("2025-12", "2026-01", "2026-02", "2026-03", ""))
+    ]
+    rows.insert(2, dict(rows[1]))
+    bundle = write_bundle(
+        tmp_path / "feed", "employment.v1", {"employment_spell": rows}
+    )
+    path = bundle / "feed_manifest.json"
+    manifest = json.loads(path.read_text())
+    manifest["reference_period"] = period
+    path.write_text(json.dumps(manifest))
+    main, centre = _registers(tmp_path / "regs")
+    args = (bundle, "employment.v1", main, centre, None, _deps(), GROUPS)
+    monkeypatch.setattr(feed, "FEED_BATCH", 2)
+    expected, actual = whole_check(*args), check_feed(*args)
+    assert (
+        hashlib.sha256(repr(actual).encode()).hexdigest()
+        == hashlib.sha256(repr(expected).encode()).hexdigest()
+    )
+    assert actual == expected
+
+
+def test_each_wage_condition_is_asked_once(monkeypatch: pytest.MonkeyPatch) -> None:
+    from test_rows_wages import _record
+
+    from eii_custodian.conformance import rows_wages, rules_wages
+    from eii_custodian.conformance.tally import Tally
+
+    calls: Counter[str] = Counter()
+    real_amount = rules_wages.readable_amount
+    real_full = rules_wages._full_month
+
+    class Amount(Decimal):
+        def __lt__(self, other: object) -> bool:
+            calls["below_floor"] += 1
+            return super().__lt__(other)
+
+    def amount(text: str) -> Decimal | None:
+        calls["readable_amount"] += 1
+        value = real_amount(text)
+        return None if value is None else Amount(str(value))
+
+    def full(row: Row) -> bool:
+        calls["full_month"] += 1
+        return real_full(row)
+
+    monkeypatch.setattr(rules_wages, "readable_amount", amount)
+    monkeypatch.setattr(rules_wages, "_full_month", full)
+    if hasattr(rows_wages, "readable_amount"):
+        monkeypatch.setattr(rows_wages, "readable_amount", amount)
+    if hasattr(rows_wages, "_full_month"):
+        monkeypatch.setattr(rows_wages, "_full_month", full)
+    with rows_wages.WageRows(_deps(), ()) as checker:
+        for index in range(9):
+            checker.row(Tally(), "salary_record", index, _record())
+    assert calls == {"readable_amount": 18, "full_month": 9, "below_floor": 9}
+
+
+def test_wage_row_reason_order_and_feed_share(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    from test_rows_wages import _file, _record
+
+    rows = [
+        _record(basic_salary="-1", deductions="2"),
+        _record(person_id=person(2), record_sequence="2", basic_salary="1"),
+        _record(person_id=person(3), record_sequence="3", basic_salary="NaN"),
+    ]
+    bundle = write_bundle(tmp_path / "feed", "wages.v1", _wage_tables([_file()], rows))
+    main, centre = _registers(tmp_path / "regs")
+    args = (bundle, "wages.v1", main, centre, None, _deps(), GROUPS)
+    monkeypatch.setattr(feed, "FEED_BATCH", 2)
+    actual, expected = check_feed(*args), whole_check(*args)
+    assert actual == expected
+    assert (
+        hashlib.sha256(repr(actual).encode()).digest()
+        == hashlib.sha256(repr(expected).encode()).digest()
+    )
+    reasons = [entry.reason for entry in actual.entries]
+    assert reasons.index("BASIC_NOT_POSITIVE") < reasons.index("DEDUCTION_REASON")
+    assert "QUALITY_SHARE_MISMATCH" in reasons
+
+
+@pytest.mark.parametrize("earlier", [False, True])
+def test_folder_removal_failure_is_reported(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, earlier: bool
+) -> None:
+    from eii_custodian.conformance.rows_employment import EmploymentRows
+    from eii_custodian.release.work_folder import WorkFolderRefusal
+
+    bundle, cells, deps = _clean(tmp_path, "employment.v1")
+    main, centre = _registers(tmp_path / "regs")
+    work = tmp_path / "work"
+    work.mkdir()
+
+    def removal(*args: object, **kwargs: object) -> None:
+        raise OSError("removal")
+
+    def end(self: EmploymentRows, *args: object) -> None:
+        raise RuntimeError("earlier")
+
+    monkeypatch.setattr(os, "rmdir", removal)
+    if earlier:
+        monkeypatch.setattr(EmploymentRows, "end", end)
+    error = RuntimeError if earlier else WorkFolderRefusal
+    message = "^earlier$" if earlier else "^WORK_CLEANUP$"
+    with pytest.raises(error, match=message) as caught:
+        check_feed(
+            bundle, "employment.v1", main, centre, cells, deps, GROUPS, work_parent=work
+        )
+    if earlier:
+        assert "WORK_CLEANUP" in getattr(caught.value, "__notes__", ())
+
+
+def test_an_exchanged_work_folder_and_its_contents_stay(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    from eii_custodian.release.work_folder import WorkFolderRefusal
+
+    bundle, cells, deps = _clean(tmp_path, "employment.v1")
+    main, centre = _registers(tmp_path / "regs")
+    work = tmp_path / "work"
+    work.mkdir()
+    names: list[Path] = []
+    original = feed._hash_and_count
+
+    def exchange(*args: object) -> None:
+        original(*args)
+        (folder,) = work.iterdir()
+        folder.rename(tmp_path / "moved")
+        folder.mkdir()
+        (folder / "foreign").write_text("theirs")
+        names.append(folder)
+
+    monkeypatch.setattr(feed, "_hash_and_count", exchange)
+    with pytest.raises(WorkFolderRefusal, match="^WORK_CLEANUP$"):
+        check_feed(
+            bundle, "employment.v1", main, centre, cells, deps, GROUPS, work_parent=work
+        )
+    assert (names[0] / "foreign").read_text() == "theirs"
+    assert list((tmp_path / "moved").iterdir()) == []
+
+
+def test_failed_folder_rights_leave_no_work_files(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    from eii_custodian.release.work_folder import WorkFolderRefusal
+
+    bundle, cells, deps = _clean(tmp_path, "employment.v1")
+    main, centre = _registers(tmp_path / "regs")
+    work = tmp_path / "work"
+    work.mkdir()
+    real = os.mkdir
+
+    def wrong_mode(path: object, mode: int = 0o777, **kwargs: object) -> None:
+        real(path, mode, **kwargs)
+        if kwargs.get("dir_fd") is not None:
+            os.chmod(path, 0o755, dir_fd=kwargs["dir_fd"])
+
+    monkeypatch.setattr(os, "mkdir", wrong_mode)
+    with pytest.raises(WorkFolderRefusal, match="^WORK_LOST$"):
+        check_feed(
+            bundle, "employment.v1", main, centre, cells, deps, GROUPS, work_parent=work
+        )
+    assert list(work.iterdir()) == []
+
+
+def test_a_failed_spilled_log_close_still_releases_the_folder(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    from eii_custodian.conformance.key_log import KeyLogFailure
+
+    bundle, cells, deps = _clean(tmp_path, "business_register.v1")
+    main, centre = _registers(tmp_path / "regs")
+    work = tmp_path / "work"
+    work.mkdir()
+    original = feed.KeyLog
+    close = KeyLog.close
+    spilled: list[bool] = []
+
+    def log(folder: int | None = None) -> KeyLog:
+        return original(folder, run_bytes=1)
+
+    def fail_after_close(self: KeyLog) -> None:
+        failed = self.files_held and not spilled
+        close(self)
+        if failed:
+            spilled.append(True)
+            raise KeyLogFailure("planted-close")
+
+    monkeypatch.setattr(feed, "KeyLog", log)
+    monkeypatch.setattr(KeyLog, "close", fail_after_close)
+    with pytest.raises(KeyLogFailure, match="^planted-close$"):
+        check_feed(
+            bundle,
+            "business_register.v1",
+            main,
+            centre,
+            cells,
+            deps,
+            GROUPS,
+            work_parent=work,
+        )
+    assert spilled == [True]
+    assert list(work.iterdir()) == []

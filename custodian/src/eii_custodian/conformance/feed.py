@@ -2,16 +2,12 @@
 
 import calendar
 import json
-import os
 import re
-import secrets
-import shutil
-import sys
-from collections.abc import Iterator, Mapping, Sequence
-from contextlib import closing, contextmanager
+from collections.abc import Mapping, Sequence
+from contextlib import closing, nullcontext
 from decimal import Decimal, InvalidOperation
 from pathlib import Path
-from typing import Any, cast
+from typing import Any, NamedTuple, cast
 
 from eii_custodian.conformance import readers
 from eii_custodian.conformance.constants import (
@@ -88,6 +84,7 @@ from eii_custodian.conformance.schema_check import (
     row_errors,
 )
 from eii_custodian.conformance.tally import Tally
+from eii_custodian.release.work_folder import work_folder
 
 REFERENCE_PERIOD = re.compile(r"^[0-9]{4}-(0[1-9]|1[0-2])(/[0-9]{4}-(0[1-9]|1[0-2]))?$")
 FEED_BATCH = 1024
@@ -95,12 +92,25 @@ _PARQUET_INSTANT = re.compile(
     r"^([0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2})\.[0-9]+Z$"
 )
 _TIMESTAMP_TYPES = frozenset({"TIMESTAMPTZ", "TIMESTAMPWITHTIMEZONE"})
-_WORK_MODE = 0o700
-_WORK_PREFIX = ".feed-keys-"
 
 Row = dict[str, str]
 Json = dict[str, Any]
 RowChecker = EmploymentRows | MobilityRows | RegisterRows | ResidenceRows | WageRows
+
+
+class PeriodSpan(NamedTuple):
+    """The reversed flag and allowed months, prepared once for a feed."""
+
+    reversed: bool
+    months: frozenset[str]
+
+
+def _period_span(contract: str, reference_period: str) -> PeriodSpan:
+    if contract not in PERIOD_MONTH_CONTRACTS:
+        return PeriodSpan(False, frozenset())
+    reversed_period = span_reversed(reference_period)
+    months = () if reversed_period else span_months(reference_period)
+    return PeriodSpan(reversed_period, frozenset(months))
 
 
 def check_feed(
@@ -132,7 +142,13 @@ def check_feed(
         return _finish(tally, ())
     adapter = str(manifest.get("adapter", ""))
     reference_period = str(manifest.get("reference_period", ""))
-    with _work_folder(work_parent) as folder:
+    scope = (
+        nullcontext(None)
+        if work_parent is None
+        else work_folder(work_parent, apart_from=(bundle,))
+    )
+    with scope as held:
+        folder = None if held is None else held.descriptor
         tally.at(Step.COVERAGE, 0)
         coverage_months = read_coverage(
             bundle, tally, contract, reference_period, manifest, supplied.gender_status
@@ -160,7 +176,7 @@ def check_feed(
             reference_period,
             folder,
         )
-        try:
+        with checker if checker is not None else nullcontext():
             with ParquetReader() as reader:
                 counts = _walk_feeds(
                     bundle,
@@ -178,9 +194,6 @@ def check_feed(
                 if checker is not None:
                     checker.end(tally)
             _quarantine(counts, tally)
-        finally:
-            if checker is not None:
-                checker.close()
     forbidden = tuple(
         token
         for token in (*_numbers(main_numbers), *_numbers(fc_numbers))
@@ -520,32 +533,6 @@ def _numbers(values: frozenset[str] | None) -> tuple[str, ...]:
     return tuple(values)
 
 
-@contextmanager
-def _work_folder(parent: Path | None) -> Iterator[int | None]:
-    """Make a private work folder, or yield none so keys wait in memory."""
-    if parent is None:
-        yield None
-        return
-    folder = parent / f"{_WORK_PREFIX}{secrets.token_hex(8)}"
-    os.mkdir(folder, _WORK_MODE)
-    os.chmod(folder, _WORK_MODE)
-    descriptor = os.open(folder, os.O_RDONLY | os.O_DIRECTORY | os.O_CLOEXEC)
-    try:
-        yield descriptor
-    finally:
-        problem = sys.exc_info()[1]
-        try:
-            os.close(descriptor)
-        except OSError:
-            if problem is None:
-                raise
-        try:
-            shutil.rmtree(folder)
-        except OSError:
-            if problem is None:
-                raise
-
-
 def _checker(
     contract: str,
     dependencies: FeedDependencies,
@@ -603,6 +590,7 @@ def _walk_feeds(
         seen_names.add(item_name)
     counts: dict[str, int] = {}
     present: dict[str, set[str]] = {}
+    period = _period_span(contract, reference_period)
     for name in expected:
         tally.at(Step.FILES, TABLE_ORDINALS[name])
         if name not in named:
@@ -635,7 +623,7 @@ def _walk_feeds(
             checker,
             main_numbers,
             fc_numbers,
-            reference_period,
+            period,
             present,
         )
         if kept is not None:
@@ -646,7 +634,7 @@ def _walk_feeds(
             extra = True
     if extra:
         tally.once("DAT-09", "EXTRA_FILE")
-    _period_end(tally, contract, present, reference_period)
+    _period_end(tally, contract, present, period)
     return counts
 
 
@@ -663,85 +651,84 @@ def _walk_table(
     checker: RowChecker | None,
     main_numbers: frozenset[str] | None,
     fc_numbers: frozenset[str] | None,
-    reference_period: str,
+    period: PeriodSpan,
     present: dict[str, set[str]],
 ) -> int | None:
     """Walk one table in batches. A break says only the read failure."""
     ordinal = TABLE_ORDINALS[name]
     draft = tally.draft()
-    grain = KeyLog(folder)
-    marker = CsvFileMarker()
-    schema = load_schema(contract, name)
-    rows_read = 0
-    repaired = 0
-    header: tuple[str, ...] = ()
-    physical: tuple[str, ...] = ()
-    try:
-        stream = _open_batches(path, reader, FEED_BATCH)
-        with closing(stream) as batches:
-            header, physical = next(batches)
-            header_ok = _header_matches(header, schema)
-            for batch in batches:
-                if path.suffix == ".parquet":
-                    _today_instants(batch, header, physical)
-                for row in batch:
-                    if path.suffix == ".csv":
-                        marker.add(row)
-                    if header_ok:
-                        repaired += _judge_row(
-                            contract,
-                            name,
-                            rows_read,
-                            row,
-                            schema,
-                            draft,
-                            checker,
-                            grain,
-                            main_numbers,
-                            fc_numbers,
-                            reference_period,
-                            present,
-                        )
-                        draft.at(Step.MARKERS, ordinal)
-                        check_row(
-                            draft, contract, name, rows_read, row, adapter, manifest
-                        )
-                    rows_read += 1
-                batch.clear()
-    except ReadFailure as exc:
-        grain.close()
-        if checker is not None:
-            checker.forget(name)
-        present.pop(name, None)
-        tally.at(Step.FILES, TABLE_ORDINALS[name])
-        rule_id = "DAT-09" if exc.reason == "MISSING_FILE" else "DAT-08"
-        tally.once(rule_id, exc.reason)
-        return None
-    except BaseException:
-        grain.close_beside_error()
-        raise
-    draft.at(Step.FILES, TABLE_ORDINALS[name])
-    if path.suffix == ".parquet":
-        check_file(draft, contract, path, (), manifest, reader)
-    else:
-        check_csv_file(draft, contract, marker, manifest)
-    if physical:
-        _parquet_types(schema, header, physical, draft)
-    _columns(contract, name, header, adapter, draft)
-    if not _header_ok(draft, header, schema, path.suffix):
-        grain.close()
-        if checker is not None:
-            checker.forget(name)
-        present.pop(name, None)
+    with KeyLog(folder) as grain:
+        marker = CsvFileMarker()
+        schema = load_schema(contract, name)
+        rows_read = 0
+        repaired = 0
+        header: tuple[str, ...] = ()
+        physical: tuple[str, ...] = ()
+        try:
+            stream = _open_batches(path, reader, FEED_BATCH)
+            with closing(stream) as batches:
+                header, physical = next(batches)
+                header_ok = _header_matches(header, schema)
+                for batch in batches:
+                    if path.suffix == ".parquet":
+                        _today_instants(batch, header, physical)
+                    for row in batch:
+                        if path.suffix == ".csv":
+                            marker.add(row)
+                        if header_ok:
+                            repaired += _judge_row(
+                                contract,
+                                name,
+                                rows_read,
+                                row,
+                                schema,
+                                draft,
+                                checker,
+                                grain,
+                                main_numbers,
+                                fc_numbers,
+                                period,
+                                present,
+                            )
+                            draft.at(Step.MARKERS, ordinal)
+                            check_row(
+                                draft, contract, name, rows_read, row, adapter, manifest
+                            )
+                        rows_read += 1
+                    if batch:
+                        del row
+                    batch.clear()
+        except ReadFailure as exc:
+            grain.close()
+            if checker is not None:
+                checker.forget(name)
+            present.pop(name, None)
+            tally.at(Step.FILES, TABLE_ORDINALS[name])
+            rule_id = "DAT-09" if exc.reason == "MISSING_FILE" else "DAT-08"
+            tally.once(rule_id, exc.reason)
+            return None
+        draft.at(Step.FILES, TABLE_ORDINALS[name])
+        if path.suffix == ".parquet":
+            check_file(draft, contract, path, (), manifest, reader)
+        else:
+            check_csv_file(draft, contract, marker, manifest)
+        if physical:
+            _parquet_types(schema, header, physical, draft)
+        _columns(contract, name, header, adapter, draft)
+        if not _header_ok(draft, header, schema, path.suffix):
+            grain.close()
+            if checker is not None:
+                checker.forget(name)
+            present.pop(name, None)
+            tally.take(draft)
+            return None
+        if item is not None:
+            _hash_and_count(draft, path, item, rows_read)
+        _table_end(draft, contract, name, header, adapter, repaired, grain)
+        tally.at(Step.MARKERS, ordinal)
         tally.take(draft)
-        return None
-    if item is not None:
-        _hash_and_count(draft, path, item, rows_read)
-    _table_end(draft, contract, name, header, adapter, repaired, grain)
-    tally.at(Step.MARKERS, ordinal)
-    tally.take(draft)
-    present.setdefault(name, set())
-    return rows_read
+        present.setdefault(name, set())
+        return rows_read
 
 
 def _open_batches(path: Path, reader: ParquetReader, size: int) -> Any:
@@ -781,7 +768,7 @@ def _judge_row(
     grain: KeyLog,
     main_numbers: frozenset[str] | None,
     fc_numbers: frozenset[str] | None,
-    reference_period: str,
+    period: PeriodSpan,
     present: dict[str, set[str]],
 ) -> int:
     """Schema, periods, omissions, identifiers and grain, then the row check.
@@ -798,7 +785,7 @@ def _judge_row(
     _omission(draft, schema, name, index, row)
     repaired = _identifiers(draft, name, index, row, main_numbers, fc_numbers)
     _grain_row(grain, name, index, row)
-    _period_row(draft, contract, name, index, row, reference_period, present)
+    _period_row(draft, contract, name, index, row, period, present)
     if checker is not None:
         checker.row(draft, name, index, row)
     return repaired
@@ -810,16 +797,13 @@ def _period_row(
     name: str,
     index: int,
     row: Row,
-    reference_period: str,
+    period: PeriodSpan,
     present: dict[str, set[str]],
 ) -> None:
     """A feed holds every month of its period, and no row lies outside it."""
     if contract not in PERIOD_MONTH_CONTRACTS:
         return
-    if span_reversed(reference_period):
-        return
-    span = span_months(reference_period)
-    if not span:
+    if not period.months:
         return
     months = present.setdefault(name, set())
     tally.at(Step.PERIODS, TABLE_ORDINALS[name])
@@ -831,7 +815,7 @@ def _period_row(
         if MONTH.fullmatch(month) is None:
             continue
         months.add(month)
-        if month not in span:
+        if month not in period.months:
             tally.hit("DAT-05", "PERIOD_OUTSIDE", name, index)
         if contract in AS_OF_DATE_CONTRACTS and field == "as_of_date":
             parsed = _calendar_date(value)
@@ -846,20 +830,19 @@ def _period_end(
     tally: Tally,
     contract: str,
     present: dict[str, set[str]],
-    reference_period: str,
+    period: PeriodSpan,
 ) -> None:
     tally.at(Step.PERIODS, 0)
     if contract not in PERIOD_MONTH_CONTRACTS:
         return
-    if span_reversed(reference_period):
+    if period.reversed:
         tally.once("DAT-05", "PERIOD_REVERSED")
         return
-    span = span_months(reference_period)
-    if not span:
+    if not period.months:
         return
     tally.at(Step.PERIODS_END, 0)
     for months in present.values():
-        if any(month not in months for month in span):
+        if any(month not in months for month in period.months):
             tally.once("DAT-05", "PERIOD_MONTH_MISSING")
 
 

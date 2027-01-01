@@ -133,12 +133,17 @@ class CsvFileMarker:
         }
 
 
-def _csv_marker(rows: tuple[dict[str, str], ...]) -> dict[str, str]:
-    """Only a uniform, well-formed column can speak for a CSV file."""
+def _csv_file_marker(rows: tuple[dict[str, str], ...]) -> CsvFileMarker:
+    """Accumulate the marker of rows already read whole."""
     marker = CsvFileMarker()
     for row in rows:
         marker.add(row)
-    return marker.document()
+    return marker
+
+
+def _csv_marker(rows: tuple[dict[str, str], ...]) -> dict[str, str]:
+    """Only a uniform, well-formed column can speak for a CSV file."""
+    return _csv_file_marker(rows).document()
 
 
 def check_csv_file(
@@ -177,10 +182,7 @@ def check_file(
             level="file",
         )
     elif contract in CONTRACT_MARKERS:
-        marker = CsvFileMarker()
-        for row in rows:
-            marker.add(row)
-        check_csv_file(tally, contract, marker, manifest)
+        check_csv_file(tally, contract, _csv_file_marker(rows), manifest)
 
 
 def check_row(
