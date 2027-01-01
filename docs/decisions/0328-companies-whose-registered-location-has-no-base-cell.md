@@ -79,7 +79,7 @@ Read “employee count” in decision 0022 items 4 and 5 and in ARC-131 with thi
 
 Add to the application of decision 0138, Decision, first paragraph.
 
-> A job of a company without a registered cell must supply no geographic workplace, payroll pair or work destination under this rule, even if a separate worksite is suggested. Its coverage and valid home attachment must be accounted for. All other requirements for supported work locations stand.
+> A job of a company without a registered cell must supply no geographic workplace, pay-sum pair or work destination under this rule, even if a separate worksite is suggested. Its coverage and valid home attachment must be accounted for. All other requirements for supported work locations stand.
 
 ### Document 05
 
@@ -247,7 +247,7 @@ The detailed one-fault trials, dependencies and first failing assertions in the 
 
 ## What remains open
 
-The acceptance of this record, with the four choices that it holds: people count at a known home (items 2 and 5), the last count is withheld with its own reason and the contract changes (items 4 and 10), these workers stay in the home zone in their work and commute hours (item 5, after the counts of item 11), and only dated, checked places are used (item 6). Then the two counts of item 11 and the building of the protections in their tasks. The remainder of OI-166, missing activity under decision 0245, finer home geography under OI-147, source acquisition and any change to the parameter sets are outside this record. A new source or timing rule must have its own authority. Reversing this rule must require a new reviewed decision.
+The acceptance of this record, with the four choices that it holds: people count at a known home (items 2 and 5), the last count is withheld with its own reason and the contract changes (items 4 and 10), these workers stay in the home zone in their work and commute hours (item 5, after the counts of item 11), and a checked, dated change of place within the window changes membership only where the basis changes (item 6). Then the two counts of item 11 and the building of the protections in their tasks. The remainder of OI-166, missing activity under decision 0245, finer home geography under OI-147, source acquisition and any change to the parameter sets are outside this record. A new source or timing rule must have its own authority. Reversing this rule must require a new reviewed decision.
 
 ## Sources
 
