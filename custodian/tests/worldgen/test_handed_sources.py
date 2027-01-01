@@ -158,13 +158,30 @@ def test_the_reader_returns_an_immutable_row_for_each_handed_key() -> None:
 
 
 def test_a_null_bound_is_a_valid_unconfirmed_row() -> None:
-    held = read_handed_sources(COMMITTED.read_bytes())
+    empty = {"bound": None, "day": None, "evidence": None}
+    rows = {key: _row(**empty, fills=FILLS[key]) for key in HANDED}
+    held = read_handed_sources(_document(rows))
     for key in HANDED:
         row = held.rows[key]
         assert row.byte_bound is None
         assert row.confirmed_on is None
         assert row.evidence is None
         assert row.fills == FILLS[key]
+
+
+def test_the_committed_bounds_are_the_sizes_the_lead_confirmed() -> None:
+    """Two held copies were measured. Nobody holds a copy of the third source."""
+    held = read_handed_sources(COMMITTED.read_bytes())
+    assert {key: row.byte_bound for key, row in held.rows.items()} == {
+        "fc_register": 353996,
+        "events_visit_qatar": None,
+        "weather_openmeteo/2024-2025/point": 421335,
+    }
+    for key, row in held.rows.items():
+        assert row.fills == FILLS[key]
+        confirmed = row.byte_bound is not None
+        assert (row.confirmed_on is not None) == confirmed
+        assert (row.evidence is not None) == confirmed
 
 
 def test_the_committed_file_names_each_handed_key_and_no_other() -> None:
@@ -188,11 +205,11 @@ def test_each_fills_name_is_one_the_registry_allows() -> None:
             assert row.fills in tables
 
 
-def test_the_committed_file_beside_whole_copies_makes_all_three_missing(
+def test_the_committed_file_beside_whole_copies_misses_the_unmeasured_one(
     tmp_path: Path,
 ) -> None:
     inputs = _world(tmp_path, bounds=COMMITTED)
-    assert start.missing_conditions(inputs) == HANDED
+    assert start.missing_conditions(inputs) == ("events_visit_qatar",)
     error = starts._refusal(inputs)
     assert error.args == ("start_source",)
 
