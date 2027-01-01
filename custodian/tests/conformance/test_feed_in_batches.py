@@ -245,24 +245,25 @@ def test_planted_feed_faults_match_the_measure(
     )
     plants.append((doubled_grain, "business_register.v1", grain_cells, None))
 
-    mixed = write_bundle(
-        tmp_path / "mixed",
-        "employment.v1",
-        {
-            "employment_spell": [
-                employment_row(person_id=person(index)) for index in range(3)
-            ]
-        },
-    )
-    mixed_path = mixed / "employment_spell.csv"
-    mixed_lines = mixed_path.read_text(encoding="utf-8").splitlines()
-    header = mixed_lines[0].split(",")
-    for line_no in (1, 2):
-        cells = mixed_lines[line_no].split(",")
-        cells[header.index("generator_version")] = "vb"
-        mixed_lines[line_no] = ",".join(cells)
-    mixed_path.write_text("\n".join(mixed_lines) + "\n", encoding="utf-8")
-    plants.append((mixed, "employment.v1", None, _deps()))
+    for other_rows in ((1, 2), (3,)):
+        mixed = write_bundle(
+            tmp_path / f"mixed-{other_rows[0]}",
+            "employment.v1",
+            {
+                "employment_spell": [
+                    employment_row(person_id=person(index)) for index in range(3)
+                ]
+            },
+        )
+        mixed_path = mixed / "employment_spell.csv"
+        mixed_lines = mixed_path.read_text(encoding="utf-8").splitlines()
+        header = mixed_lines[0].split(",")
+        for line_no in other_rows:
+            cells = mixed_lines[line_no].split(",")
+            cells[header.index("generator_version")] = "vb"
+            mixed_lines[line_no] = ",".join(cells)
+        mixed_path.write_text("\n".join(mixed_lines) + "\n", encoding="utf-8")
+        plants.append((mixed, "employment.v1", None, _deps()))
 
     ordered = write_bundle(
         tmp_path / "ordered",
@@ -321,22 +322,21 @@ def test_two_and_three_faults_in_different_steps_match(
 def test_the_end_of_a_table_speaks_before_its_periods(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    """One row outside the period, one twice, and one person spelled otherwise."""
-    rows = [
-        employment_row(reference_month="1999-01"),
-        employment_row(person_id=person(2).lower()),
-        employment_row(person_id=person(2)),
-        employment_row(person_id=person(3)),
-    ]
-    bundle = write_bundle(
-        tmp_path / "ends", "employment.v1", {"employment_spell": rows}
+    """One row outside the period, one twice, and one identifier spelled otherwise."""
+    usual = legal_entity()
+    other = dict(usual, legal_entity_id=usual["legal_entity_id"].lower())
+    assert other != usual
+    bundle = register_feed(
+        tmp_path / "ends", legal_rows=[legal_entity("1999-01-31"), other, usual]
     )
-    _each_batch(monkeypatch, bundle, "employment.v1", tmp_path, None, _deps())
+    cells = catalogue(tmp_path / "cells")
+    _each_batch(monkeypatch, bundle, "business_register.v1", tmp_path, cells, None)
     main, centre = _registers(tmp_path / "regs")
-    report = check_feed(bundle, "employment.v1", main, centre, None, _deps(), GROUPS)
+    report = check_feed(
+        bundle, "business_register.v1", main, centre, cells, None, GROUPS
+    )
     reasons = [entry.reason for entry in report.entries]
-    told = ("SPELLING_REPAIRED_EMPLOYMENT_SPELL", "DUPLICATE_GRAIN", "PERIOD_OUTSIDE")
-    assert set(told) <= set(reasons)
+    assert "SPELLING_REPAIRED_LEGAL_ENTITY" in reasons
     assert reasons.index("DUPLICATE_GRAIN") < reasons.index("PERIOD_OUTSIDE")
 
 

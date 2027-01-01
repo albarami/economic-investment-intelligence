@@ -53,11 +53,14 @@ from eii_custodian.conformance.identifiers import (
 from eii_custodian.conformance.key_log import KeyLog, repeated
 from eii_custodian.conformance.locate import PathRefusal, resolve_inside, under_vault
 from eii_custodian.conformance.marker import (
+    CONTRACT_MARKERS,
     MARKER_KEYS,
     MISSING_AT,
-    check_file,
+    NULL_ADAPTERS,
+    _differs,
+    _footer,
+    _formed,
     check_level,
-    check_rows,
 )
 from eii_custodian.conformance.models import FeedDependencies, NationalityList
 from eii_custodian.conformance.nationality import resolve_nationality_groups
@@ -90,6 +93,68 @@ REFERENCE_PERIOD = re.compile(r"^[0-9]{4}-(0[1-9]|1[0-2])(/[0-9]{4}-(0[1-9]|1[0-
 
 Row = dict[str, str]
 Json = dict[str, Any]
+
+
+def _csv_marker(rows: tuple[dict[str, str], ...]) -> dict[str, str]:
+    """Only a uniform, well-formed column can speak for a CSV file."""
+    first: dict[str, str] = {}
+    mixed: set[str] = set()  # another value, or a row without the column
+    for row in rows:
+        for key in MARKER_KEYS:
+            if key not in row or first.setdefault(key, row[key]) != row[key]:
+                mixed.add(key)
+    return {
+        key: first[key]
+        for key in MARKER_KEYS
+        if key in first and key not in mixed and _formed(key, first[key])
+    }
+
+
+def check_file(
+    tally: Tally,
+    contract: str,
+    path: Path,
+    rows: tuple[dict[str, str], ...],
+    manifest: Mapping[str, object],
+    reader: ParquetReader,
+) -> None:
+    """Read the footer, or the CSV's own rows; never borrow manifest keys."""
+    if path.suffix == ".parquet":
+        check_level(
+            tally,
+            contract,
+            _footer(path, reader),
+            manifest,
+            "DAT-173",
+            "MARKER_MISSING",
+            level="file",
+        )
+    elif contract in CONTRACT_MARKERS:
+        if not rows:
+            tally.once("DAT-173", "MARKER_MISSING")
+            tally.once("DAT-173", MISSING_AT["file"])
+        elif _differs(_csv_marker(rows), manifest, known_only=True):
+            tally.once("DAT-173", "MARKER_DIFFERS")
+
+
+def check_rows(
+    tally: Tally,
+    contract: str,
+    table: str,
+    rows: tuple[dict[str, str], ...],
+    adapter: str,
+    manifest: Mapping[str, object],
+) -> None:
+    """Compare every row, including rows quarantined by an earlier check."""
+    if contract not in CONTRACT_MARKERS:
+        return
+    for index, row in enumerate(rows):
+        if adapter not in NULL_ADAPTERS and any(
+            key in row and not row[key].strip() for key in MARKER_KEYS
+        ):
+            tally.hit("DAT-173", "MARKER_BLANK", table, index)
+        if _differs(row, manifest, known_only=True):
+            tally.hit("DAT-173", "MARKER_DIFFERS", table, index)
 
 
 def check_feed(
