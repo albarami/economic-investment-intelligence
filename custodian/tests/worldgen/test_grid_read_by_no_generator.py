@@ -42,7 +42,17 @@ WEIGHT = "pop.within_zone_weight_agesex"
 
 # The weather of the public cache is checked by the package that also holds the
 # grid. Nothing else of that package is used, see the third case.
-LOADED = {"mobility/cache_admission.py": {f"{GRIDS}.build", f"{GRIDS}.weather"}}
+# The entry of the hourly weather takes the same check and its error, both by name.
+PROFILES = "worldgen/calibration/weather_profiles.py"
+LOADED = {
+    "mobility/cache_admission.py": {f"{GRIDS}.build", f"{GRIDS}.weather"},
+    PROFILES: {
+        f"{GRIDS}.contracts",
+        f"{GRIDS}.contracts.GridError",
+        f"{GRIDS}.weather",
+        f"{GRIDS}.weather.validate_weather",
+    },
+}
 NAMED = {
     "mobility/cache_admission.py": {f"{GRIDS}.build", f"{GRIDS}.weather"},
     "worldgen/population_weights.py": {WEIGHT, "worldpop_qat_agesex", "grids"},
@@ -222,6 +232,22 @@ def grid_use(tree: ast.Module) -> dict[str, Counter[str]]:
 def test_no_generator_loads_the_grid_package_but_for_the_weather() -> None:
     assert len(modules(SOURCE)) > 100
     assert grid_loads(SOURCE) == LOADED
+
+
+@pytest.mark.parametrize(
+    "line",
+    [
+        f"from {GRIDS}.build import cached_bytes",
+        f"from {GRIDS}.weather import read_weather",
+        f"from {GRIDS} import weather",
+        f"import {GRIDS}.population",
+    ],
+)
+def test_each_further_load_in_the_weather_entry_is_seen(line: str) -> None:
+    """The planted line stands in the real file, beside the two names it may take."""
+    text = (SOURCE / PROFILES).read_text("utf-8")
+    found = loaded(PROFILES, ast.parse(f"{text}\n{line}\n"))
+    assert {load for load in found if load.startswith(GRIDS)} > LOADED[PROFILES]
 
 
 def test_the_grid_is_named_in_the_weight_reader_and_the_homes_choice_only() -> None:
