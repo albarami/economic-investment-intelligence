@@ -78741,3 +78741,48 @@ Correction to the row "S3-T11 box 2, the reviewer checks every closure": S3L2-GA
 - **OI-431 stays closed,** with only what its two rulings carry, and with its two limits.
 - **The count.** Decision 0217 item 1 names 14 closed rows. From today 13 of them are closed, and OI-412 is open in S3-T11. The record itself is not edited.
 - **Personas.** A senior records editor; a strict gate reviewer. Skills: sanad-provenance, spec-to-code-compliance, verification-before-completion.
+## The train after twenty of slice four is merged, as train twenty-one (2026-12-31)
+
+| Field | Value |
+|---|---|
+| Merge | Pull request 564, merged 31 December 2026, 16:52:02 (the time that GitHub gives, turned into UTC+3), `7dd0b2aad267`, tree `810a16508dcb`, the tree of its head `37e125532596`. |
+| Boxes of slice four | 85 of 170 ticked before, 91 after: S4-T04 one, S4-T08 two, S4-T09 two, S4-T12 one. In all of TASKS.md 737 before, 743 after. The reads and the limits of each box stand in the entry of that train. |
+| Whole test on the merge result | WT-T21H, seed 1970518516, 31 December, on the head `37e125532596`, whose tree is the merge result. It has 21 parts. In the first run 20 of them ended with exit 0: 63,660 cases passed, none failed, 1 skipped (in `python-product-5`). The part `python-guards-1` ended with exit 1 and, repeated with the same seed as WT-T21HR, with exit 0: 1,702 passed. So every part has a green run on this head with this seed, 65,362 cases in all, and one part has a red run beside it. |
+| `python-guards-1`, first run | RED, 1,693 passed, 9 failed, all nine in `scripts/tests/test_hooks_commit.py`. Its log shows the document check and the tree check stopping at pictures of another piece of work that lay in the folder of the run, read as text: bytes that look like an e-mail address and an eight-digit number. None of those files is in the repository. No test and no check was changed. |
+| Hosted checks | 28 of 28 passed on the head `37e125532596`. |
+| Confirmation | S4L3-CONFIRMT21RD.rv1, Google, APPROVED on `b76930f7d910`, before the three commits of the repairs. These were read by S4L1-T21FIXRD.rv3 (OpenAI, APPROVED on `629654be4103`). |
+| Not claimed | No task finished, no gate and no release. No real record was read, no world was built. |
+
+## Train twenty-two of slice four: six pieces and one record (2026-12-31)
+
+Base: `7dd0b2aad267`. Each piece is one commit; one more repairs the join, and one brings decision 0325. Lane two joined them; Claude (Anthropic) is the maker of the join.
+
+| Read commit | Here | What | Built by | Read by |
+|---|---|---|---|---|
+| `a7ac156ed628` | `cc3ebac6df94` | test(web): the long run of the opening page audit becomes two, 20 and 51 cases; all 130 cases stay, each in exactly one run, and no limit changes (OI-606) | xAI, grok-4.7-high | S3L2-OPENSPLITRD.rv2 (OpenAI, APPROVED, with comments) |
+| `23ed385524741b` | `c74ebdd220fb` | test(s4): each JSON contract refuses the plural of a personal field (S4-T02) | OpenAI, gpt-6.1-sol | S4L2-RECLIMITSRD.rv1 (Google, APPROVED) |
+| `6891a851eb43` | `6403b31627c6` | feat(s4): the mean length of stay is computed from the public files by tested code | OpenAI, gpt-6.1-sol | S4L3-STAYLENRD.rv1 (Google, APPROVED) |
+| `ef4b468b`, `ef92936f`, `412ad1a5f23c`, three commits as one | `3bfbab9ba0ef` | feat(s4): an entry that the build computes has a closed form, and every anchored entry names its registry sources (decision 0313) | OpenAI, gpt-6.1-sol | S4L3-COMPFORMRD.rv1 (Google, APPROVED, the first two) and S4L3-COMPFORMRD.rv2 (Google, APPROVED, all three) |
+| `40df84cfc036` | `01448f8e3c7c` | feat(s4): the unsigned input record names each computed entry, its sources and its digests | OpenAI, gpt-6.1-sol | S4L3-COMPRECORDRD.rv1 (Google, APPROVED) |
+| `224ee479dcf8` | `4d6b3bbc1cd3` | feat(s4): the declared computations get one runner, and the mean length of stay stands ready for it, switched off | OpenAI, gpt-6.1-sol; Claude added two tests | S4L2-STAYENTRYRD.rv2 (Google, APPROVED) |
+| made for the join | `4a8ddcd63397` | test(s4): every source mark of the calibration manifest stands on the known list, beside the registry keys | Claude, lane two | S4L2-NEXTTRAINRD.rv2 (Google, APPROVED), the finding of rv1 |
+| `565a131e48ab`, the index row put beside others | `2b8a52c955cd` | docs(s4): propose that one venue gives a count and no shape, and the range of the smallest number (decision 0325) | Claude, lead 1 | S4L1-DEC0325RD.rv1 (Google, APPROVED) |
+
+**The same lines, by program.** Five of the six pieces have the changed lines that were read. The closed form of computed entries differs in two test files, and the join forced both.
+
+- `custodian/tests/worldgen/test_calibration_manifest_gate.py`: train twenty-one made one shared list of the marks that an entry may name, `TRACKED_IDS`. The piece compares registry keys and no longer marks. So the shared list now holds the 17 keys that the piece had written into the test itself.
+- `custodian/tests/worldgen/test_sweep_list.py`: the piece's own copy of the list falls away, since the file takes the shared one. The line that train twenty-one added asks `source_keys`, no longer `source_ids`.
+
+Three faults were planted against the two edits. A key taken out of the shared list turned both tests red; `source_ids` put back turned the second red at that line; an unknown key in the manifest turned both red. Rule 33 asks another maker to confirm the two edits.
+
+**The confirmation found a fault, and it was right.** S4L2-NEXTTRAINRD.rv1 (Google, REJECTED on `4d6b3bbc1cd3`, 17:05) passed five of its six points. The sixth: main had asked that every mark in `source_ids` stands on the known list, and the second edit asked the keys in its place, so an unknown mark was no longer seen. `4a8ddcd63397` asks both, against two lists, and for every entry; on main the entries that are refused left the loop before the line and were never asked. Planted again: an unknown mark in two entries without keys, one beside a right key, a mark missing from the list and an unknown key; all red. Without the repair the unknown mark beside a right key is green. The second read, of this finding alone: S4L2-NEXTTRAINRD.rv2 (Google, APPROVED on `4a8ddcd63397`, 17:17, no finding).
+
+**Runs.** On the tree of `4d6b3bbc1cd3`, every test file that the six pieces touch, and three neighbours: 1,552 passed. ruff, the formatter, mypy, the document check and the tree check: exit 0. On `4a8ddcd63397`: the two repaired files, 93 passed; ruff, the formatter and mypy: exit 0. The five node tests of the audit split that need no browser passed on the same commit before it was laid on this base.
+
+**No box is ticked.** The test of the plural names closes a gap behind a box of S4-T02 that is ticked already: with that part of the scan taken out, all 512 older cases stayed green, and 72 new ones turn red.
+
+**What stays switched off.** No entry of the calibration manifest is computed by the build yet: the table of build functions has no row that is switched on, and the nine entries without a value are refused as before. The entry for the length of stay waits for the publisher's own words on what a night counts and for the years of the table. Decision 0325 is a proposed text and changes no program.
+
+**Not claimed.** No task finished, no gate and no release. No value of the simulated world changes. The world build stays shut. OI-606 stays open.
+
+**Not run when this was written.** The three page audits in a real browser on the new runs, which the hosted checks do; the hosted checks and the whole test on the head that holds this entry.

@@ -57,7 +57,7 @@ from eii_custodian.linkage import link
 from eii_custodian.linkage.spells import covers_month
 from eii_custodian.worldgen.employment.company_lists import company_lists
 from eii_custodian.worldgen.employment.identifiers import ID_STREAMS, IdentifierSequence
-from eii_custodian.worldgen.employment.inputs import WorldRefusal
+from eii_custodian.worldgen.employment.inputs import Parameters, WorldRefusal
 from eii_custodian.worldgen.employment.spells import company_months
 from eii_custodian.worldgen.employment.stock import build_december_stock
 from eii_custodian.worldgen.employment.streams import RNG_STREAMS
@@ -128,6 +128,8 @@ BASE_DECEMBER = {
         "1e86f5bc43e02b81a5ac5befcac53596fb95a8027e604bedb578735896c16896"
     ),
 }
+# The declarations of that day. Entries were added since; no byte of a record moved.
+BASE_DECLARATIONS = "6b28d0069f18c2dd60f18bd41e9cdcdf68dabfbfb87a1a76e086110a05808ddb"
 BASE_STOCK_STREAMS = (
     "establishment_ids",
     "legal_ids",
@@ -637,6 +639,12 @@ def test_generated_wages_refuse_each_place_column_with_a_valid_hash(
     assert ("DAT-09", "HASH_MISMATCH") not in refused(report)
 
 
+def sidecar_bytes(sidecar: dict[str, Any]) -> bytes:
+    return json.dumps(
+        sidecar, sort_keys=True, ensure_ascii=True, separators=(",", ":")
+    ).encode()
+
+
 def test_t4_the_four_present_kinds_and_the_december_files_keep_the_base_bytes(
     tmp_path: Path,
 ) -> None:
@@ -645,10 +653,20 @@ def test_t4_the_four_present_kinds_and_the_december_files_keep_the_base_bytes(
         text = "\n".join(sequence.next() for _ in range(100))
         assert hashlib.sha256(text.encode()).hexdigest() == expected
     args = stock_inputs(tmp_path)
+    (declarations,) = (arg for arg in args if isinstance(arg, Parameters))
     build_december_stock(*args, seed=BASE_SEED, destination=tmp_path / "out")
+    written = {path.name: path.read_bytes() for path in (tmp_path / "out").iterdir()}
+    # The sidecar names the declarations and carries a sum over itself: with the old
+    # declarations named in it, every other byte has to be the one of the base.
+    sidecar = json.loads(written["december.json"])
+    assert written["december.json"] == sidecar_bytes(sidecar)
+    assert sidecar["input_hashes"]["manifest"] == declarations.sha256
+    sidecar["input_hashes"]["manifest"] = BASE_DECLARATIONS
+    del sidecar["sha256"]
+    sidecar["sha256"] = hashlib.sha256(sidecar_bytes(sidecar)).hexdigest()
+    written["december.json"] = sidecar_bytes(sidecar)
     assert {
-        path.name: hashlib.sha256(path.read_bytes()).hexdigest()
-        for path in sorted((tmp_path / "out").iterdir())
+        name: hashlib.sha256(body).hexdigest() for name, body in written.items()
     } == BASE_DECEMBER
     assert RNG_STREAMS == BASE_STOCK_STREAMS
     assert {kind: ID_STREAMS[kind] for kind in "ELPG"} == {

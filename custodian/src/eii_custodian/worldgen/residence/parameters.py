@@ -43,7 +43,17 @@ ANCHORED = frozenset(
     }
 )
 ENTRY_FIELDS = frozenset(
-    {"status", "value", "range", "sweep", "source_ids", "kind", "rule", "unit"}
+    {
+        "status",
+        "value",
+        "range",
+        "sweep",
+        "source_ids",
+        "source_keys",
+        "kind",
+        "rule",
+        "unit",
+    }
 )
 
 
@@ -102,6 +112,8 @@ def _closed(raw: dict[str, object]) -> None:
 def _entry(raw: dict[str, object], key: str) -> dict[str, object]:
     entry = raw[key]
     if not isinstance(entry, dict) or set(entry) - ENTRY_FIELDS:
+        raise WorldRefusal("invalid_calibration")
+    if "source_keys" in entry and key not in ANCHORED:
         raise WorldRefusal("invalid_calibration")
     if "value" not in entry:
         raise WorldRefusal("missing_calibration")

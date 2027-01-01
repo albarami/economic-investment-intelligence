@@ -84,7 +84,7 @@ def test_manifest_plants_prevent_generator(body):
 
 def test_anchor_receipt_and_assumed_dependency():
     source = anchor()
-    body = b'"test.anchor": {status: ANCHORED, value: public_value, source_ids: [test_public]}\n'
+    body = b'"test.anchor": {status: ANCHORED, value: public_value, source_keys: [test_public], source_ids: [test_public]}\n'
     assert (
         validate_manifest(body, (source,)).parameter("test.anchor").status == "ANCHORED"
     )

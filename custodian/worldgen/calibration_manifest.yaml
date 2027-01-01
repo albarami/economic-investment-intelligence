@@ -18,6 +18,7 @@
   status: ANCHORED
   value: lic_active
   source_ids: [lic_active]
+  source_keys: [lic_active]
   kind: Public
 "wage.joiner_rate":
   status: ASSUMED
@@ -73,6 +74,7 @@
     police, financial-centre employees, casual, domestic, employer's family,
     agriculture and shepherding
   source_ids: [S8]
+  source_keys: [ref_wps_report]
 "wage.minimum":
   status: ANCHORED
   value: "1000"
@@ -81,6 +83,7 @@
     basic QAR 1,000 a month; the housing and food amounts have keys of their
     own (proposed decision 0242 item 1)
   source_ids: [S10]
+  source_keys: [ref_min_wage]
 # S4-T04. Values that section 3.1 marks "fixed at slice S1" are not written.
 # Sibling tasks own visitor level, pooled shape, weather and population weights.
 "mob.split_nationality_from_simulated":
@@ -130,91 +133,113 @@
   status: ANCHORED
   value: 90
   source_ids: ["S23"]
+  source_keys: [ref_friday_closure]
 "sched.summer_start":
   status: ANCHORED
   value: "1 June"
   source_ids: ["S25"]
+  source_keys: [ref_summer_work]
 "sched.summer_end":
   status: ANCHORED
   value: "15 September"
   source_ids: ["S25"]
+  source_keys: [ref_summer_work]
 # S4-T04, document 05 §12.5. Each interval belongs to its opening day.
 "sched.government_work":
   status: ANCHORED
   value: "07:00 to 14:00"
   source_ids: ["S22"]
+  source_keys: [ref_gov_hours]
 "sched.government_arrival":
   status: ANCHORED
   value: "06:30 to 08:30"
   source_ids: ["S22"]
+  source_keys: [ref_gov_hours]
 "sched.metro":
   status: ANCHORED
   value: "05:00 to 01:00 next day"
   source_ids: ["S24"]
+  source_keys: [ref_transit_hours]
 "sched.metro_friday":
   status: ANCHORED
   value: "09:00 to 01:00 next day"
   source_ids: ["S24"]
+  source_keys: [ref_transit_hours]
 "sched.tram":
   status: ANCHORED
   value: "05:00 to 01:30 next day"
   source_ids: ["S24"]
+  source_keys: [ref_transit_hours]
 "sched.tram_friday":
   status: ANCHORED
   value: "14:00 to 01:30 next day"
   source_ids: ["S24"]
+  source_keys: [ref_transit_hours]
 "sched.outdoor_ban":
   status: ANCHORED
   value: "10:00 to 15:30"
   source_ids: ["S25"]
+  source_keys: [ref_summer_work]
 "sched.doha_bus_passengers_over":
   status: ANCHORED
   value: 25
   source_ids: ["S26"]
+  source_keys: [ref_truck_hours]
 "sched.doha_morning":
   status: ANCHORED
   value: "06:00 to 08:00"
   source_ids: ["S26"]
+  source_keys: [ref_truck_hours]
 "sched.doha_midday":
   status: ANCHORED
   value: "12:00 to 15:00"
   source_ids: ["S26"]
+  source_keys: [ref_truck_hours]
 "sched.doha_evening":
   status: ANCHORED
   value: "17:00 to 20:00"
   source_ids: ["S26"]
+  source_keys: [ref_truck_hours]
 "sched.ramadan_work_year":
   status: ANCHORED
   value: 2026
   source_ids: ["S27", "S28"]
+  source_keys: [ref_ramadan_public_hours, ref_ramadan_private_hours]
 "sched.ramadan_government":
   status: ANCHORED
   value: "09:00 to 14:00"
   source_ids: ["S27"]
+  source_keys: [ref_ramadan_public_hours]
 "sched.ramadan_private_daily_hours":
   status: ANCHORED
   value: 6
   source_ids: ["S28"]
+  source_keys: [ref_ramadan_private_hours]
 "sched.ramadan_private_weekly_hours":
   status: ANCHORED
   value: 36
   source_ids: ["S28"]
+  source_keys: [ref_ramadan_private_hours]
 "sched.ramadan_rail_year":
   status: ANCHORED
   value: 2026
   source_ids: ["S29"]
+  source_keys: [ref_ramadan_transit_hours]
 "sched.ramadan_metro":
   status: ANCHORED
   value: "05:30 to 01:30 next day"
   source_ids: ["S29"]
+  source_keys: [ref_ramadan_transit_hours]
 "sched.ramadan_metro_friday_start":
   status: ANCHORED
   value: "09:30"
   source_ids: ["S29"]
+  source_keys: [ref_ramadan_transit_hours]
 "sched.ramadan_tram_friday":
   status: ANCHORED
   value: "14:30 to 02:00 next day"
   source_ids: ["S29"]
+  source_keys: [ref_ramadan_transit_hours]
 # S4-T07. Visitor season. The five slice S1 values stay unwritten.
 "mob.visitor_month_shape":
   status: ANCHORED
@@ -405,6 +430,7 @@
 "mob.expansion_cap":
   status: ANCHORED
   source_ids: ["S17"]
+  source_keys: [ref_expansion_method]
   value: "50"
   rule: >-
     home zones with a larger expansion factor are dropped.
@@ -444,6 +470,7 @@ pop.within_zone_weight_agesex:
   status: ANCHORED
   value: worldpop_qat_agesex
   source_ids: [worldpop_qat_agesex]
+  source_keys: [worldpop_qat_agesex]
   kind: Public
 
 pop.within_zone_weight_source:
@@ -463,6 +490,7 @@ pop.municipal_total:
   status: ANCHORED
   value: S1
   source_ids: [S1]
+  source_keys: [pop_muni]
   kind: Public
   rule: >-
     3,219,982 residents in 2025, by municipality; Qatar Open Data
@@ -471,6 +499,7 @@ pop.housing_split:
   status: ANCHORED
   value: S5
   source_ids: [S5]
+  source_keys: [census_hh_type_2020]
   kind: Public
   rule: >-
     2020 shares by municipality: households 1,516,965; labour camps
@@ -491,6 +520,7 @@ pop.labour_zone_weight:
   status: ANCHORED
   value: S6
   source_ids: [S6]
+  source_keys: [census_zone_lab]
   kind: Public
   rule: >-
     small (2 to 6 persons) and large (7 or more) labour gatherings
@@ -511,6 +541,7 @@ pop.occupation_by_zone:
   status: ANCHORED
   value: S6
   source_ids: [S6]
+  source_keys: [census_zone_occ]
   kind: Public
   rule: employed residents by occupation group per zone, 2020; census layer [S6]
 pop.residence_not_measured:

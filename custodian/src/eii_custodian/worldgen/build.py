@@ -484,6 +484,7 @@ class _Admission:
         # No private member, group confirmation or list was opened by this pass.
         self.identity = build_identity(
             command=inputs.command,
+            computed_entries=ABSENT,
             public_files=tuple(
                 (places.public + "/" + name, digest) for name, digest in self.files
             ),

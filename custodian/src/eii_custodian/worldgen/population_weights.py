@@ -89,6 +89,7 @@ def read_parameters(path: Path) -> PopulationParameters:
         "range",
         "sweep",
         "source_ids",
+        "source_keys",
         "kind",
         "rule",
     }:
