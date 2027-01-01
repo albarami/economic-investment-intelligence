@@ -15,6 +15,8 @@ from tempfile import TemporaryDirectory
 from typing import Any, cast
 from unittest.mock import patch
 
+from custodian_part_support import CUSTODIAN_COUNT
+
 
 class MutationRunnerTests(unittest.TestCase):
     def test_unexplained_survivor_refused_and_explained_survivor_accepted(self) -> None:
@@ -538,13 +540,14 @@ class SourceGuardSelectionTests(unittest.TestCase):
         """Refuse all suite options except the exact custodian part sequences."""
         args = tuple(options)
         if args in (
-            ("custodian/tests", "-p", "pytest_custodian_part", "--custodian-part", "1"),
-            ("custodian/tests", "-p", "pytest_custodian_part", "--custodian-part", "2"),
-            ("custodian/tests", "-p", "pytest_custodian_part", "--custodian-part", "3"),
-            ("custodian/tests", "-p", "pytest_custodian_part", "--custodian-part", "4"),
-            ("custodian/tests", "-p", "pytest_custodian_part", "--custodian-part", "5"),
-            ("custodian/tests", "-p", "pytest_custodian_part", "--custodian-part", "6"),
-            ("custodian/tests", "-p", "pytest_custodian_part", "--custodian-part", "7"),
+            (
+                "custodian/tests",
+                "-p",
+                "pytest_custodian_part",
+                "--custodian-part",
+                str(part),
+            )
+            for part in range(1, CUSTODIAN_COUNT + 1)
         ):
             return
         offenders = [option for option in args if option.startswith("-")]
@@ -617,7 +620,7 @@ class SourceGuardSelectionTests(unittest.TestCase):
         )
 
     def test_only_exact_custodian_partition_options_accepted(self) -> None:
-        for value in ("1", "2", "3", "4", "5", "6", "7"):
+        for value in map(str, range(1, CUSTODIAN_COUNT + 1)):
             self._assert_no_selection_options(
                 "python-custodian-" + value,
                 (
@@ -632,7 +635,13 @@ class SourceGuardSelectionTests(unittest.TestCase):
         for args in (
             ("core/tests", "--co"),
             ("core/tests", "-p", "some_plugin"),
-            ("custodian/tests", "-p", "pytest_custodian_part", "--custodian-part", "8"),
+            (
+                "custodian/tests",
+                "-p",
+                "pytest_custodian_part",
+                "--custodian-part",
+                str(CUSTODIAN_COUNT + 1),
+            ),
             ("core/tests", "-x"),
             ("core/tests", "--maxfail=1"),
             ("core/tests", "-c", "alternate.toml"),

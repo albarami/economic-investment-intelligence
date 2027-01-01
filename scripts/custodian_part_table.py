@@ -284,11 +284,15 @@ def refuse_empty_part(assignment: Mapping[str, int], parts: int) -> None:
 
 
 def _build_table(
-    paths: Sequence[Path], parts: int, product: Sequence[Path] | None = None
+    paths: Sequence[Path],
+    parts: int,
+    product: Sequence[Path] | None = None,
+    *,
+    durations: Path | None = None,
 ) -> tuple[PartTable, dict[str, Decimal]]:
     if parts < 1:
         raise TableError("--parts is below 1")
-    cases, inputs = _read_cases(paths, product[0] if product else None)
+    cases, inputs = _read_cases(paths, product[0] if product else durations)
     if parts > len(cases):
         raise TableError("--parts is greater than the module count")
     # One local context covers both testcase sums and all running part totals.
@@ -330,7 +334,13 @@ def main(argv: Sequence[str] | None = None) -> int:
     parser.add_argument("--parts", type=int, required=True)
     parser.add_argument("--output", type=Path, required=True)
     parser.add_argument("--durations-output", type=Path)
-    parser.add_argument(
+    input_evidence = parser.add_mutually_exclusive_group()
+    input_evidence.add_argument(
+        "--durations-input",
+        type=Path,
+        help="reuse recorded exact module seconds and input identities, without weighting",
+    )
+    input_evidence.add_argument(
         "--product-weights",
         type=Path,
         nargs=3,
@@ -339,10 +349,12 @@ def main(argv: Sequence[str] | None = None) -> int:
     )
     parser.add_argument("junit", nargs="*", type=Path)
     args = parser.parse_args(None if argv is None else list(argv))
-    if not args.junit and args.product_weights is None:
+    if not args.junit and args.product_weights is None and args.durations_input is None:
         parser.error("the following arguments are required: junit")
     try:
-        table, times = _build_table(args.junit, args.parts, args.product_weights)
+        table, times = _build_table(
+            args.junit, args.parts, args.product_weights, durations=args.durations_input
+        )
         text = render_table(table)
     except (TableError, ValueError) as exc:
         print(str(exc), file=sys.stderr)

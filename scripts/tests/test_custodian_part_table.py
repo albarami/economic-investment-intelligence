@@ -246,12 +246,79 @@ class CustodianPartTableTests(unittest.TestCase):
             ),
         ):
             output = Path(directory) / "table.json"
-            argv = ["--parts", "7", "--output", str(output), "original.xml"]
+            from custodian_part_support import CUSTODIAN_COUNT
+
+            argv = [
+                "--parts",
+                str(CUSTODIAN_COUNT),
+                "--output",
+                str(output),
+                "original.xml",
+            ]
             self.assertEqual(self.generator.main(argv), 0)
             self.assertEqual(
                 output.read_bytes(),
                 (support.SCRIPTS / "custodian_part_table.json").read_bytes(),
             )
+
+    def test_duration_input_rebuilds_the_same_bytes_without_junit(self) -> None:
+        with tempfile.TemporaryDirectory() as temporary:
+            folder = Path(temporary)
+            paths = self.write_inputs(
+                folder,
+                {
+                    "times.xml": junit(
+                        "custodian.tests.test_a 2.01", "custodian.tests.test_b 1.02"
+                    )
+                },
+            )
+            output, durations = folder / "table.json", folder / "seconds.json"
+            argv = ["--parts", "2", "--output", str(output)]
+            self.assertEqual(
+                self.generator.main(
+                    [*argv, "--durations-output", str(durations), *map(str, paths)]
+                ),
+                0,
+            )
+            original, evidence = output.read_bytes(), durations.read_bytes()
+            result = subprocess.run(
+                [
+                    sys.executable,
+                    str(support.SCRIPTS / "custodian_part_table.py"),
+                    *argv,
+                    "--durations-input",
+                    str(durations),
+                ],
+                capture_output=True,
+                text=True,
+            )
+            self.assertEqual(result.returncode, 0, result.stderr)
+            self.assertEqual(output.read_bytes(), original)
+            self.assertEqual(durations.read_bytes(), evidence)
+
+    def test_duration_input_and_product_weights_are_mutually_exclusive(self) -> None:
+        with tempfile.TemporaryDirectory() as temporary:
+            folder = Path(temporary)
+            self.weighted_inputs(folder)
+            err = StringIO()
+            with redirect_stderr(err), self.assertRaises(SystemExit) as caught:
+                self.generator.main(
+                    [
+                        "--parts",
+                        "2",
+                        "--output",
+                        str(folder / "table.json"),
+                        "--durations-input",
+                        str(folder / "durations.json"),
+                        "--product-weights",
+                        str(folder / "durations.json"),
+                        str(folder / "hosted.json"),
+                        str(folder / "local.json"),
+                    ]
+                )
+            self.assertEqual(caught.exception.code, 2)
+            self.assertIn("not allowed with argument", err.getvalue())
+            self.assertFalse((folder / "table.json").exists())
 
     def run_weighted(
         self, folder: Path, *junit_paths: Path
