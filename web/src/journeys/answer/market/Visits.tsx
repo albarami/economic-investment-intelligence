@@ -5,6 +5,7 @@ import {
   type VisitKind,
   type VisitRow,
 } from '../../../api/sheets';
+import { FactChip } from '../../../facts/FactChip';
 import { direction, text, type Language } from '../../../i18n';
 import type { AnswerPartProps } from '../contract';
 import { Read, Reference, Sources, type Display } from './Market';
@@ -12,7 +13,6 @@ import { Figures, Line, Section, WholeGap, Year } from './Sheet';
 
 const LIST_SHOWN = 5;
 const MEDICAL = new Set(['clinic', 'pharmacy', 'medical']);
-const heldNames = new Map<string, VisitRow>();
 
 /** The subject is a kind, or a kind and the venue that was opened. */
 function chosen({ subject = '', values }: AnswerPartProps['asked']): {
@@ -30,14 +30,18 @@ function chosen({ subject = '', values }: AnswerPartProps['asked']): {
   return visitKey(named, venue) ? { kind: named, venue } : { kind: named };
 }
 
+/** One venue is read only when the list of its kind holds its key; the row of
+ * that list gives its name. Any other key leaves the list. */
 async function loadVisitCard(kind: VisitKind, venue?: string) {
-  if (venue) {
-    const list = await loadVisits(kind);
-    for (const row of list.payload?.entries ?? [])
-      if ('venue_key' in row && typeof row.venue_key === 'string')
-        heldNames.set(row.venue_key, row as VisitRow);
-  }
-  return loadVisits(kind, venue);
+  const list = await loadVisits(kind);
+  const named = list.payload?.entries.find(
+    (row): row is VisitRow => 'venue_key' in row && row.venue_key === venue,
+  );
+  const answer = named ? await loadVisits(kind, venue) : list;
+  return {
+    ...answer,
+    payload: answer.payload && { ...answer.payload, named },
+  };
 }
 
 function venueName(row: VisitRow, language: Language) {
@@ -53,7 +57,17 @@ function Name({ row, language }: { row: VisitRow; language: Language }) {
   const named = venueName(row, language);
   return (
     <span lang={named.lang} dir={named.dir}>
-      {named.text}
+      {/\p{Nd}/u.test(named.text) ? (
+        <FactChip
+          variant="reference"
+          kind="published_text"
+          language={named.lang}
+          value={named.text}
+          recordId={named.text}
+        />
+      ) : (
+        named.text
+      )}
     </span>
   );
 }
@@ -143,12 +157,15 @@ function VisitList({
 }) {
   const shown = rows.slice(0, LIST_SHOWN);
   const rest = rows.slice(LIST_SHOWN);
-  for (const row of rows) if (row.venue_key) heldNames.set(row.venue_key, row);
+  // Every row is of the one year above the list: a figure of it opens the source.
+  const figured = rows.find((row) => row.status === 'OK');
   return (
     <>
-      <p>
-        <Reference d={d} value={period} kind="calendar_year" />
-      </p>
+      {period && (
+        <p>
+          <Reference d={d} value={period} kind="calendar_year" row={figured} />
+        </p>
+      )}
       <Section
         d={d}
         rows={shown}
@@ -193,13 +210,13 @@ function VisitVenue({
   rows,
   d,
   language,
-  venue,
+  named,
   onBack,
 }: {
   rows: VisitRow[];
   d: Display;
   language: Language;
-  venue: string;
+  named: VisitRow;
   onBack: () => void;
 }) {
   const years = rows.filter((row) => row.kind === 'year');
@@ -207,14 +224,11 @@ function VisitVenue({
   const newest =
     [...years].reverse().find((row) => row.status === 'OK') ?? years.at(-1)!;
   const change = rows.find((row) => row.kind === 'change')!;
-  const named = rows.find((row) => row.name_en) ?? heldNames.get(venue);
   return (
     <>
-      {named && (
-        <p>
-          <Name row={named} language={language} />
-        </p>
-      )}
+      <p>
+        <Name row={named} language={language} />
+      </p>
       <Note row={newest} language={language} />
       <div className="sheet-headline" data-headline="" data-row="year">
         <div>
@@ -223,22 +237,25 @@ function VisitVenue({
         <Figures row={newest} d={d} />
       </div>
       <div data-row="change" className="sheet-change">
-        <span>
-          {text(language, 'market.sheet.change')}{' '}
-          <Reference
-            d={d}
-            kind="calendar_year"
-            value={change.against!}
-            row={change}
-          />{' '}
-          {text(language, 'market.sheet.to')}{' '}
-          <Reference
-            d={d}
-            kind="calendar_year"
-            value={change.period}
-            row={change}
-          />
-        </span>
+        {/* Without one whole year no two years are compared: the reason stands alone. */}
+        {change.period && (
+          <span>
+            {text(language, 'market.sheet.change')}{' '}
+            <Reference
+              d={d}
+              kind="calendar_year"
+              value={change.against!}
+              row={change}
+            />{' '}
+            {text(language, 'market.sheet.to')}{' '}
+            <Reference
+              d={d}
+              kind="calendar_year"
+              value={change.period}
+              row={change}
+            />
+          </span>
+        )}
         <Figures row={change} d={d} />
       </div>
       <details data-history="">
@@ -323,15 +340,18 @@ export function VisitsPart({
         language={language}
         onOpen={onOpen}
       >
-        {({ entries, period }, d) => {
+        {({ entries, period, venue_key, named }, d) => {
           const first = entries[0]!;
+          const rows = entries.filter((row) => row.kind !== undefined);
+          // Museums without one whole year still have months behind each name.
+          const months = !venue_key && !period && rows.length > 0;
           if (
+            !months &&
             first.status === 'NO_DATA' &&
             !entries.some((row) => row.status === 'OK')
           )
             return <WholeGap row={first} d={d} />;
-          const rows = entries.filter((row) => row.kind !== undefined);
-          if (!venue)
+          if (!venue_key || !named)
             return (
               <VisitList
                 rows={rows}
@@ -347,7 +367,7 @@ export function VisitsPart({
               rows={rows}
               d={d}
               language={language}
-              venue={venue}
+              named={named}
               onBack={() => onAsk({ ...asked, subject: kind })}
             />
           );

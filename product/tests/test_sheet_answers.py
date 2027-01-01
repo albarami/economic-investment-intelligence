@@ -20,6 +20,8 @@ from product.tests.transit_reads_support import (
     transit_rows,
 )
 from product.tests.visit_reads_support import (
+    SOURCE_HEALTH,
+    SOURCE_MUSEUM,
     VisitStore,
     centre,
     museum,
@@ -51,6 +53,8 @@ CASES = (
     "visits of a centre",
     "visits of a museum with gaps",
     "visits of a noted museum",
+    "visits of incomplete museums",
+    "visits of an incomplete museum",
 )
 # Invented releases whose fact IDs avoid runs of eight or eleven digits.
 RELEASES = {
@@ -66,6 +70,8 @@ RELEASES = {
     "visits of a centre": "e023",
     "visits of a museum with gaps": "e024",
     "visits of a noted museum": "e025",
+    "visits of incomplete museums": "e026",
+    "visits of an incomplete museum": "e027",
     "visits_sheet": "e021",
 }
 CALL_ID = "aaaaaaaa-aaaa-4aaa-aaaa-aaaaaaaaaaaa"
@@ -89,6 +95,15 @@ def _gapped_museum():
     return visit_store(rows)
 
 
+def _incomplete_museums():
+    """Two museums, each one month short of a whole year."""
+    rows = [
+        *museum_year(7, "2023", [4] * 11 + [None]),
+        *museum_year(8, "2024", [None] + [6] * 11),
+    ]
+    return visit_store(rows)
+
+
 VISITS = {
     "visits of centres": (VisitStore, {"kind": "health_centres"}),
     "visits of museums": (VisitStore, {"kind": "museums"}),
@@ -103,6 +118,11 @@ VISITS = {
     "visits of a noted museum": (
         VisitStore,
         {"kind": "museums", "venue_key": museum(3)},
+    ),
+    "visits of incomplete museums": (_incomplete_museums, {"kind": "museums"}),
+    "visits of an incomplete museum": (
+        _incomplete_museums,
+        {"kind": "museums", "venue_key": museum(7)},
     ),
 }
 
@@ -122,9 +142,9 @@ def _answer(name):
             source["title"] = "SYN monthly public transport users"
         if source["source_id"] == "sec_hr_size":
             source["title"] = "SYN survey of hotels and restaurants"
-        if source["source_id"] == "visits_phcc":
+        if source["source_id"] == SOURCE_HEALTH:
             source["title"] = "SYN annual patient visits of health centres"
-        if source["source_id"] == "visits_museum":
+        if source["source_id"] == SOURCE_MUSEUM:
             source["title"] = "SYN monthly visitors of museums"
     store.release_id = RELEASES.get(name, RELEASES[tool]) * 16
     for row in store.tables["release_manifest"]:
@@ -192,6 +212,8 @@ def test_visit_examples_hold_lists_gaps_and_the_name_note():
         "visits of a centre",
         "visits of a museum with gaps",
         "visits of a noted museum",
+        "visits of incomplete museums",
+        "visits of an incomplete museum",
     }
     assert wanted <= set(answers)
     centres = answers["visits of centres"]["body"]["payload"]
@@ -215,6 +237,18 @@ def test_visit_examples_hold_lists_gaps_and_the_name_note():
     noted = answers["visits of a noted museum"]["body"]["payload"]["entries"]
     assert noted and all(row["note"] == "name_may_continue" for row in noted)
     assert all(row["name_ar"] is None for row in museums["entries"])
+    short = answers["visits of incomplete museums"]["body"]
+    assert (short["status"], short["facts"]) == ("NO_DATA", [])
+    assert short["payload"]["period"] == ""
+    assert {
+        (row["period"], row["reason_key"]) for row in short["payload"]["entries"]
+    } == {("", "period_incomplete")}
+    months = answers["visits of an incomplete museum"]["body"]
+    assert months["status"] == "OK"
+    assert len(months["facts"]) == 11
+    change = months["payload"]["entries"][-1]
+    assert (change["period"], change["against"]) == ("", "")
+    assert change["reason_key"] == "no_earlier_year"
 
 
 def test_sheet_answers_match_the_page_fixture():

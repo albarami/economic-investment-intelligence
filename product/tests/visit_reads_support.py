@@ -19,8 +19,8 @@ TABLE = "pub_venue_visits"
 QUERY = "visit_reads_venues"
 # The names that the registry gives the two publications of this table. Their
 # publisher, title, address, hash and every figure here are invented.
-SOURCE_HEALTH = "visits_phcc"
-SOURCE_MUSEUM = "visits_museum"
+SOURCE_HEALTH = "visits_phcc/phcc-patient-visits-by-health-center-and-region"
+SOURCE_MUSEUM = "visits_museum/visitors-of-museums-and-exhibition-by-month-and-museum"
 YEARS = ("2020", "2021", "2022", "2023", "2024")
 AR_CENTRE = "مركز-اختبار"
 

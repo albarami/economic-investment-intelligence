@@ -1257,17 +1257,46 @@ const visitExamples = [
   'visits of a centre',
   'visits of a museum with gaps',
   'visits of a noted museum',
+  'visits of incomplete museums',
+  'visits of an incomplete museum',
 ] as const;
 type VisitExample = (typeof visitExamples)[number];
 const visitsKey = 'venue_visits';
+
+/** The list that a venue is opened from: it holds the venue's own row. */
+function visitList(name: VisitExample) {
+  const { kind, venue_key } = answers[name].body.payload as Fields;
+  const list = structuredClone(
+    answers[
+      kind === 'health_centres'
+        ? 'visits of centres'
+        : name === 'visits of an incomplete museum'
+          ? 'visits of incomplete museums'
+          : 'visits of museums'
+    ],
+  );
+  const rows = list.body.payload.entries as Fields[];
+  // The museum with gaps is of another recorded release than this list.
+  if (!rows.some((row) => row.venue_key === venue_key))
+    rows.push({
+      kind: 'venue',
+      venue_key,
+      name_en: 'SYN-museum-9',
+      name_ar: null,
+      region: null,
+      period: list.body.payload.period,
+      status: 'NO_DATA',
+      reason_key: 'period_incomplete',
+      note: null,
+    });
+  return list;
+}
 
 function recordedVisitCard(name: VisitExample) {
   const answer = answers[name];
   const payload = answer.body.payload as Fields;
   if (payload.venue_key == null) return recorded(answer);
-  const listName =
-    payload.kind === 'museums' ? 'visits of museums' : 'visits of centres';
-  const list = recorded(answers[listName]);
+  const list = recorded(visitList(name));
   const series = recorded(answer);
   return {
     mount() {
@@ -1379,11 +1408,17 @@ it.each(visitExamples)('T3 bars, kinds and chronology of %s', async (name) => {
           p.rows[i]!.bar = invalid;
         });
   }
+  // Without one whole year the list has no figure, so no chain to refuse.
+  if (visitSample(name).body.facts.length === 0) {
+    expect(name).toBe('visits of incomplete museums');
+    return;
+  }
   await visitRefuses(name, 'binding', ({ answer }) => {
     answer.chains[0]!.binding.qualifiers.period = 'other';
   });
   await visitRefuses(name, 'identity', ({ rows, body }) => {
-    rows[0]!.fact_id = body.facts[0]!.fact_id = 'f_' + 'a'.repeat(32);
+    const figured = rows.find((r) => r.fact_id === body.facts[0]!.fact_id)!;
+    figured.fact_id = body.facts[0]!.fact_id = 'f_' + 'a'.repeat(32);
   });
   await visitRefuses(name, 'pay_source', ({ answer }) => {
     const first = answer.chains[0]!;
@@ -1432,6 +1467,61 @@ it('T3 checks the requested kind, venue key and the other kind', async () => {
   await visitRefuses('visits of a noted museum', 'note', (p) => {
     p.rows[0]!.note = 'other';
   });
+});
+
+it('T3 a row without a year is an incomplete museum and nothing else', async () => {
+  const list = 'visits of incomplete museums';
+  const one = 'visits of an incomplete museum';
+  for (const name of [list, one] as const) {
+    const p = visitSample(name);
+    recorded(p.answer).mount();
+    await expect(p.load(), name).resolves.toHaveProperty('payload');
+  }
+  await visitRefuses(list, 'period_order', (p) => {
+    p.rows[0]!.reason_key = 'not_published';
+  });
+  await visitRefuses(list, 'structure', (p) => {
+    p.rows[0]!.period = '2024';
+  });
+  await visitRefuses('visits of museums', 'period_order', (p) => {
+    p.payload.period = p.rows[0]!.period = '';
+  });
+  await visitRefuses('visits of centres', 'period_order', (p) => {
+    p.payload.period = p.rows[0]!.period = '';
+  });
+  for (const [key, value] of [
+    ['against', '2022'],
+    ['period', '2023'],
+  ] as const)
+    await visitRefuses(
+      one,
+      key === 'period' ? 'against' : 'period_order',
+      (p) => {
+        p.rows.at(-1)![key] = value;
+      },
+    );
+});
+
+it('T3 the longest venue key is the longest that the server accepts', async () => {
+  const key = (length: number) => 'venue:' + 'a'.repeat(length - 8) + ':1';
+  expect(key(64)).toHaveLength(64);
+  expect(sheets.visitKey('museums', key(64))).toBe(true);
+  expect(sheets.visitKey('museums', key(65))).toBe(false);
+  await expect(async () =>
+    sheets.loadVisits('museums', key(65)),
+  ).rejects.toThrow(/^request$/);
+});
+
+it('T3 a chain that names the source by its first word alone is refused', async () => {
+  for (const name of ['visits of centres', 'visits of museums'] as const)
+    await visitRefuses(name, 'pay_source', ({ answer }) => {
+      for (const chain of answer.chains) {
+        const short = chain.sources[0]!.sourceId.split('/')[0]!;
+        expect(short).not.toBe(chain.sources[0]!.sourceId);
+        chain.lineage.sourceIds = [short];
+        chain.sources[0]!.sourceId = short;
+      }
+    });
 });
 
 it('T3 a venue key may name any source word that the server allows', async () => {
@@ -1584,10 +1674,22 @@ for (const language of langs) {
       );
       expect(panel().textContent).toContain(word(language, 'visitsNotPeople'));
       if (listed) {
-        expect(
-          panel().querySelector('[data-record="' + payload.period + '"]'),
-        ).toBeTruthy();
         const venues = rows.filter((r) => r.kind === 'venue');
+        expect(panel().querySelectorAll('[data-record=""]')).toHaveLength(0);
+        if (payload.period) {
+          // The year above the list opens the source of a figure of that year.
+          const year = panel().querySelector(
+            '[data-fact-chip="reference"][data-record="' +
+              payload.period +
+              '"]',
+          );
+          expect(year?.getAttribute('data-fact-id')).toBe(
+            venues.find((r) => r.status === 'OK')!.fact_id,
+          );
+        } else
+          expect(
+            panel().querySelector('[data-kind="calendar_year"]'),
+          ).toBeNull();
         const shown = venues.slice(0, 5);
         for (const [i, row] of shown.entries()) {
           const line = [...panel().querySelectorAll('[data-row="venue"]')][i];
@@ -1596,6 +1698,12 @@ for (const language of langs) {
           const label = [
             ...(line?.querySelectorAll('[lang],[dir]') ?? []),
           ].find((el) => el.textContent === named.text);
+          expect(line?.textContent).toContain(named.text);
+          expect(
+            line?.querySelector('[data-record="' + named.text + '"]') != null,
+            'a name with a digit is a reference chip',
+          ).toBe(/\d/u.test(named.text));
+          expect(line?.querySelector('button.sheet-venue')).toBeTruthy();
           if (named.lang) {
             expect(label?.getAttribute('lang')).toBe(named.lang);
             expect(label?.getAttribute('dir')).toBe(named.dir);
@@ -1627,50 +1735,38 @@ for (const language of langs) {
         expect(panel().textContent).not.toContain(String(total));
       } else {
         const years = rows.filter((r) => r.kind === 'year');
-        const newest = [...years].reverse().find((r) => r.status === 'OK')!;
-        const listName =
-          payload.kind === 'museums'
-            ? 'visits of museums'
-            : 'visits of centres';
-        const named = (answers[listName].body.payload.entries as Fields[]).find(
+        const newest =
+          [...years].reverse().find((r) => r.status === 'OK') ?? years.at(-1)!;
+        const named = (visitList(name).body.payload.entries as Fields[]).find(
           (entry) => entry.venue_key === payload.venue_key,
-        );
-        if (named)
-          expect(panel().textContent).toContain(
-            visitName(named, language).text,
-          );
+        )!;
+        expect(panel().textContent).toContain(visitName(named, language).text);
         const headline = panel().querySelector('[data-headline]')!;
         expect(
           headline.querySelector('[data-record="' + newest.period + '"]'),
         ).toBeTruthy();
-        expect(
-          headline.querySelector(
-            chips + '[data-fact-id="' + newest.fact_id + '"]',
-          ),
-        ).toBeTruthy();
-        const change = row('change')!;
-        for (const value of [change, newest])
+        if (newest.status === 'OK')
           expect(
-            panel().querySelector(
-              '[data-row="change"] [data-record="' +
-                (value === change
-                  ? rows.find((r) => r.kind === 'change')!.against
-                  : newest.period) +
-                '"]',
-            ) ??
-              change.querySelector(
-                '[data-record="' +
-                  rows.find((r) => r.kind === 'change')!.against +
-                  '"]',
-              ),
+            headline.querySelector(
+              chips + '[data-fact-id="' + newest.fact_id + '"]',
+            ),
           ).toBeTruthy();
+        else
+          expect(headline.textContent).toContain(
+            word(language, String(newest.reason_key)),
+          );
+        const change = row('change')!;
         const changeRow = rows.find((r) => r.kind === 'change')!;
-        expect(
-          change.querySelector('[data-record="' + changeRow.against + '"]'),
-        ).toBeTruthy();
-        expect(
-          change.querySelector('[data-record="' + changeRow.period + '"]'),
-        ).toBeTruthy();
+        if (changeRow.period) {
+          expect(change.textContent).toContain(word(language, 'change'));
+          for (const year of [changeRow.against, changeRow.period])
+            expect(
+              change.querySelector('[data-record="' + year + '"]'),
+            ).toBeTruthy();
+        } else
+          expect(change.textContent).toBe(
+            word(language, String(changeRow.reason_key)),
+          );
         if (changeRow.status === 'NO_DATA')
           expect(change.textContent).toContain(
             word(language, String(changeRow.reason_key)),
@@ -1683,10 +1779,10 @@ for (const language of langs) {
           expect(host.textContent).toContain(
             word(language, String(gap.reason_key)),
           );
-          const line = [
-            ...host.querySelectorAll('[data-record="' + gap.period + '"]'),
-          ];
-          expect(line.length).toBeGreaterThan(0);
+          if (gap.period)
+            expect(
+              host.querySelector('[data-record="' + gap.period + '"]'),
+            ).toBeTruthy();
         }
         expect(history.querySelector('summary')?.textContent).toBe(
           word(
@@ -1734,7 +1830,8 @@ for (const language of langs) {
         const chip = panel().querySelector(
           chips + '[data-fact-id="' + f.fact_id + '"]',
         );
-        if (!chip) continue;
+        expect(chip, f.fact_id).toBeTruthy();
+        if (!chip) return;
         expect(chip.getAttribute('data-state'), f.fact_id).toBe('ready');
         expect(chip.textContent, f.fact_id).toContain(unit);
         expect(chip.textContent).not.toContain(ar ? 'أشخاص' : 'people');
@@ -1871,6 +1968,24 @@ for (const language of langs) {
       expect(JSON.stringify(requestBodies(mismatch))).not.toContain(
         'visits_phcc',
       );
+      cleanup();
+      startOver();
+      // A well-formed key that the list does not hold is never asked for.
+      const unknown = await show(
+        recordedVisitCard('visits of a noted museum'),
+        visitsKey,
+        language,
+        {
+          key: visitsKey,
+          values: {},
+          subject: 'museums/venue:visits_museum:404',
+        },
+      );
+      expect(requestBodies(unknown)).toEqual([
+        ['/api/tools/visits_sheet', { kind: 'museums' }],
+      ]);
+      expect(panel().querySelector('button.sheet-venue')).toBeTruthy();
+      expect(panel().querySelector('[data-action="visits-back"]')).toBeNull();
     },
   );
 }

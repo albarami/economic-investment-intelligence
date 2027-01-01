@@ -124,16 +124,18 @@ for (const [width, height] of [
             ).toBeVisible();
           }
           await page.evaluate(() => document.fonts.ready.then(() => undefined));
-          for (const look of [
-            sheet.locator('[data-sheet-lead]'),
-            sheet.locator('button[data-choice="kind"]').first(),
-          ])
-            await expect(look).toBeInViewport({ ratio: 1 });
-          await checkLayout(sheet);
           const figures = sheet.locator(
             'button[data-fact-chip="value"][data-state="ready"]',
           );
-          await expect(figures.first()).toBeVisible();
+          // The first look, before anything is focused or scrolled.
+          for (const look of [
+            sheet.locator('[data-sheet-lead]'),
+            sheet.locator('button[data-choice="kind"]').first(),
+            sheet.locator('[data-kind="calendar_year"]').first(),
+            figures.first(),
+          ])
+            await expect(look).toBeInViewport({ ratio: 1 });
+          await checkLayout(sheet);
           await sourceByKeyboard(page, figures.first());
           await testInfo.attach('first look', {
             body: await page.screenshot(),

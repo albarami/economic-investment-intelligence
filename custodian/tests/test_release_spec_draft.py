@@ -18,6 +18,7 @@ from public_assembly_fixture import dump, inputs
 
 from eii_core.calc.public_series import C2_CALENDAR
 from eii_core.manifest import CATALOGUE, schema_document
+from eii_custodian.conformance.release_tables import KEYS
 from eii_custodian.release import producer
 from eii_custodian.release.assembly import decode
 from eii_custodian.release.public_only import TableWrite, _refuse_table
@@ -28,12 +29,19 @@ PHASE = "assembly/gis_property_singles.json"
 
 @pytest.fixture(autouse=True)
 def _form_only(monkeypatch):
-    """These tests draw invented columns to prove the draft's form, not a table's key.
+    """Most of these tests draw invented columns to prove the draft's form, not a key.
 
-    `test_release_declared_keys.py` proves that the producer and the build refuse a
-    table without its declared key.
+    Only a table without all its key columns passes the key check here; one that has
+    them is checked as in a release. `test_release_declared_keys.py` proves that the
+    producer and the build refuse a table without its declared key.
     """
-    monkeypatch.setattr(producer, "refuse_key_faults", lambda table: None)
+    check = producer.refuse_key_faults
+
+    def keyed_only(table: TableWrite) -> None:
+        if set(KEYS[table.name]) <= {column.name for column in table.columns}:
+            check(table)
+
+    monkeypatch.setattr(producer, "refuse_key_faults", keyed_only)
 
 
 def stored_geometry(kind=1, order=1, flags=0, srid=4326):

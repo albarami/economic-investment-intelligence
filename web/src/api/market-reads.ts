@@ -130,8 +130,8 @@ export type Claim = {
     | 'wage_act'
     | 'transit_monthly'
     | 'sec_hr_size'
-    | 'visits_phcc'
-    | 'visits_museum';
+    | 'visits_phcc/phcc-patient-visits-by-health-center-and-region'
+    | 'visits_museum/visitors-of-museums-and-exhibition-by-month-and-museum';
 };
 export type Claims = Claim[];
 export const YEAR = /^[1-9][0-9]{3}$/;
@@ -812,8 +812,7 @@ async function registryFor(
     const key =
       claim.source === 'transit_monthly' ||
       claim.source === 'sec_hr_size' ||
-      claim.source === 'visits_phcc' ||
-      claim.source === 'visits_museum'
+      claim.table === 'pub_venue_visits'
         ? claim.id
         : claim.metric + ':' + chainKey;
     let group = groups.get(key);

@@ -955,17 +955,20 @@ const visitForms = {
   health_centres: {
     prefix: 'venue:visits_phcc:',
     indicator: 'patient_visits',
-    source: 'visits_phcc' as const,
+    source:
+      'visits_phcc/phcc-patient-visits-by-health-center-and-region' as const,
     monthly: false,
   },
   museums: {
     prefix: 'venue:visits_museum:',
     indicator: 'visitors',
-    source: 'visits_museum' as const,
+    source:
+      'visits_museum/visitors-of-museums-and-exhibition-by-month-and-museum' as const,
     monthly: true,
   },
 };
 const VISIT_KEY = /^venue:[a-z0-9_]+:[1-9][0-9]{0,5}$/;
+const VISIT_KEY_MAX = 64;
 export type VisitRow = Entry & {
   kind: 'venue' | 'year' | 'month' | 'change';
   period: string;
@@ -985,10 +988,12 @@ type Visits = {
   entries: (VisitRow | Gap)[];
 };
 
-/** The server's own form of a key. A key of the other kind's source is none. */
+/** The server's own form of a key, and no longer than it accepts. A key with the
+ * word of the other kind is none. */
 export function visitKey(kind: VisitKind, value: unknown): value is string {
   return (
     typeof value === 'string' &&
+    value.length <= VISIT_KEY_MAX &&
     VISIT_KEY.test(value) &&
     visitKinds.every(
       (other) => other === kind || !value.startsWith(visitForms[other].prefix),
@@ -1022,8 +1027,18 @@ function visitRow(
       ];
   shape(r, fields, reasons, change ? [] : ['bar']);
   visitNote(r.note);
+  // Without one whole year a museum has months only: the server names no year.
+  const yearless =
+    form.monthly &&
+    r.period === '' &&
+    r.status === absent &&
+    ((listed && r.reason_key === 'period_incomplete') ||
+      (change && r.against === '' && r.reason_key === 'no_earlier_year'));
   check(
-    listed || change || r.kind === 'year' ? year(r.period) : month(r.period),
+    yearless ||
+      (listed || change || r.kind === 'year'
+        ? year(r.period)
+        : month(r.period)),
     'period_order',
   );
   if (listed) {
@@ -1042,7 +1057,8 @@ function visitRow(
   }
   if (change)
     check(
-      year(r.against) && Number(r.period) - Number(r.against) === 1,
+      yearless ||
+        (year(r.against) && Number(r.period) - Number(r.against) === 1),
       'against',
     );
   if (r.status === absent) return;
@@ -1098,7 +1114,7 @@ function visits(
   for (const r of list) visitRow(r, kind, venue, claims);
   if (listed) {
     check(
-      year(body.period) &&
+      (body.period === '' || year(body.period)) &&
         list.every((r) => r.kind === 'venue' && r.period === body.period),
       'structure',
     );

@@ -148,32 +148,44 @@ def test_the_reviewed_rows_pass_in_any_order_and_beside_sound_rows(reviewed) -> 
     refuse_key_faults(reviewed(*same))
 
 
+EMPTY = "null_not_allowed"  # an empty key is named before a repeated one
+
+
 @pytest.mark.parametrize(
-    "rows",
+    ("rows", "code"),
     [
-        (*KNOWN, SOUND, SOUND),
-        (*KNOWN, KNOWN[0]),
-        (*KNOWN, KNOWN[2]),
-        (*KNOWN, (" ", "INVENTED-3", Decimal("1"))),
-        (*KNOWN[:2], (None, "INVENTED-2", Decimal("0.01"))),
-        ((*KNOWN[0][:2], Decimal("5.01")), *KNOWN[1:]),
-        KNOWN[:2],
-        KNOWN[2:],
-    ],
-    ids=[
-        "one more pair",
-        "a reviewed pair three times",
-        "a reviewed empty row twice",
-        "one more empty row",
-        "another value without a key",
-        "another value in a pair",
-        "the empty row gone",
-        "the pair gone",
+        pytest.param((*KNOWN, SOUND, SOUND), EMPTY, id="one more pair"),
+        pytest.param((*KNOWN, KNOWN[0]), EMPTY, id="a reviewed pair three times"),
+        pytest.param((*KNOWN, KNOWN[2]), EMPTY, id="a reviewed empty row twice"),
+        pytest.param(
+            (*KNOWN, (" ", "INVENTED-3", Decimal("1"))), EMPTY, id="one more empty row"
+        ),
+        pytest.param(
+            (*KNOWN[:2], (None, "INVENTED-2", Decimal("0.01"))),
+            EMPTY,
+            id="another value without a key",
+        ),
+        pytest.param(
+            ((*KNOWN[0][:2], Decimal("5.01")), *KNOWN[1:]),
+            EMPTY,
+            id="another value in a pair",
+        ),
+        pytest.param(KNOWN[:2], "duplicate_key", id="the empty row gone"),
+        pytest.param(KNOWN[2:], EMPTY, id="the pair gone"),
     ],
 )
-def test_anything_but_the_reviewed_rows_is_refused(reviewed, rows) -> None:
-    with pytest.raises(ValueError, match=r"^(null_not_allowed|duplicate_key)$"):
+def test_anything_but_the_reviewed_rows_is_refused(reviewed, rows, code) -> None:
+    with pytest.raises(ValueError, match=rf"^{code}$"):
         refuse_key_faults(reviewed(*rows))
+
+
+def test_a_repeated_key_beside_geometry_is_named_as_a_repeated_key() -> None:
+    """Stored geometry is bytes, which the digest of reviewed rows cannot write."""
+    name = next(table.name for table in KEYED if table.name not in KNOWN_ROWS)
+    key = by_name(name).key
+    row = (*_row(key, 1), b"INVENTED-geometry")
+    with pytest.raises(ValueError, match=r"^duplicate_key$"):
+        refuse_key_faults(_table(name, (*key, "geometry"), row, row))
 
 
 def _first(record, names):

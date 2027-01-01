@@ -93,8 +93,10 @@ PAY_GROUPS = (
 )
 # The table of visits has one publication for each kind of venue (visits card).
 VISITS_TABLE = "pub_venue_visits"
-VISITS_MUSEUM_SOURCE = "visits_museum"
-VISITS_HEALTH_SOURCE = "visits_phcc"
+VISITS_MUSEUM_SOURCE = (
+    "visits_museum/visitors-of-museums-and-exhibition-by-month-and-museum"
+)
+VISITS_HEALTH_SOURCE = "visits_phcc/phcc-patient-visits-by-health-center-and-region"
 WAGE_COLUMN = "value"
 WAGE_RAW = Decimal("9876543210123456.98765432101234567")
 # Document 04 names access_score_grid on the worldpop_qat_2020 registry row, so

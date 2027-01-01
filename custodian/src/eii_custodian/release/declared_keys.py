@@ -71,6 +71,9 @@ def refuse_key_faults(table: TableWrite) -> None:
         for row, part in zip(table.rows, parts, strict=True)
         if part in empty or uses[part] > 1
     ]
-    if not faulty or known_rows(faulty) == KNOWN_ROWS.get(table.name):
+    if not faulty:
+        return
+    known = KNOWN_ROWS.get(table.name)
+    if known is not None and known_rows(faulty) == known:
         return
     raise ValueError("null_not_allowed" if empty else "duplicate_key")

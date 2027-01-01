@@ -66,6 +66,9 @@ const readers = {
     sheets.loadVisits('museums', 'venue:visits_museum:9'),
   'visits of a noted museum': () =>
     sheets.loadVisits('museums', 'venue:visits_museum:3'),
+  'visits of incomplete museums': () => sheets.loadVisits('museums'),
+  'visits of an incomplete museum': () =>
+    sheets.loadVisits('museums', 'venue:visits_museum:7'),
 };
 
 it.each(Object.keys(answers) as Case[])(
