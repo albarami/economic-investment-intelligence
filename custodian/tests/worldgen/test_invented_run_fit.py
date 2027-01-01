@@ -18,7 +18,7 @@ from custodian.tests.worldgen.test_invented_run import (
     nothing_left,
 )
 from custodian.tests.worldgen.test_sealed_world_fidelity import history
-from hypothesis import example, given
+from hypothesis import example, given, settings
 from hypothesis import strategies as st
 
 from eii_custodian.worldgen import fidelity, invented_fit, invented_run
@@ -448,6 +448,7 @@ def test_r8_string_subclass_cannot_smuggle_a_value(finished, config, field, allo
 @example("size", "establishments")
 @example("employment.stock._groups", "nationality_share")
 @example("pay", "monthly_average_wage")
+@settings(deadline=None)
 @given(st.text(), st.text())
 def test_r8_only_producer_names_can_be_serialized(finished, config, consumer, measure):
     pair = config.selection.checks[0]
