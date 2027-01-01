@@ -2,10 +2,13 @@
 
 from __future__ import annotations
 
+import copy
 import hashlib
 import os
+import pickle
 import signal
 import stat
+import tracemalloc
 from collections.abc import Callable, Iterator
 from contextlib import contextmanager
 from pathlib import Path
@@ -16,6 +19,7 @@ import pytest
 from hypothesis import given, settings
 from hypothesis import strategies as st
 
+from eii_custodian.release import pinned
 from eii_custodian.release import work_folder as module
 from eii_custodian.release.work_folder import (
     WorkFolder,
@@ -503,11 +507,11 @@ def test_t4_a_folder_exchanged_before_its_opening_is_not_used(tmp_path: Path) ->
     real = module.open_made_folder
     theirs: list[Path] = []
 
-    def exchanged(above: int, name: str) -> tuple[int, tuple[int, int]]:
+    def exchanged(above: int, name: str, held: Any) -> tuple[int, int]:
         (parent / name).rename(tmp_path / "ours")
         (parent / name).mkdir(mode=0o700)
         theirs.append(parent / name)
-        return real(above, name)
+        return real(above, name, held)
 
     with patch.object(module, "open_made_folder", exchanged):
         error = _refusal(lambda: work_folder(parent).__enter__(), "WORK_LOST")
@@ -610,14 +614,18 @@ def test_t5_a_failure_while_a_part_is_closed(tmp_path: Path) -> None:
             raise OSError(5, "invented close fault")
         real(descriptor)
 
-    with work_folder(parent) as folder:
-        writer = folder.new_part(PART)
-        writer.__enter__()
-        writer.line(LINE_A)
-        with patch("os.close", closed):
-            error = _refusal(lambda: writer.__exit__(None, None, None), "WORK_IO")
-        _no_leak(error, str(tmp_path))
-        _refusal(lambda: _read(folder, PART), "WORK_PART")
+    ctx = work_folder(parent)
+    folder = ctx.__enter__()
+    writer = folder.new_part(PART)
+    writer.__enter__()
+    writer.line(LINE_A)
+    with patch("os.close", closed):
+        error = _refusal(lambda: writer.__exit__(None, None, None), "WORK_IO")
+    _no_leak(error, str(tmp_path))
+    _refusal(lambda: _read(folder, PART), "WORK_PART")
+    # Nobody can prove that closing, so the end tells it again.
+    _refusal(lambda: ctx.__exit__(None, None, None), "WORK_CLEANUP")
+    assert _listing(parent) == []
 
 
 def test_t5_a_failure_while_one_part_is_removed(tmp_path: Path) -> None:
@@ -950,15 +958,18 @@ def test_t5_a_reader_that_cannot_be_closed_is_told(
     tmp_path: Path, damaged: bool
 ) -> None:
     parent = _parent(tmp_path)
-    with work_folder(parent) as folder:
-        _write(folder, PART, [LINE_A])
-        if damaged:
-            _part_path(parent).write_bytes(LINE_B + b"\n")
-        with _closing_fails(1):
-            error = _refusal(
-                lambda: _read(folder, PART), "WORK_PART" if damaged else "WORK_IO"
-            )
+    ctx = work_folder(parent)
+    folder = ctx.__enter__()
+    _write(folder, PART, [LINE_A])
+    if damaged:
+        _part_path(parent).write_bytes(LINE_B + b"\n")
+    with _closing_fails(1):
+        error = _refusal(
+            lambda: _read(folder, PART), "WORK_PART" if damaged else "WORK_IO"
+        )
     assert getattr(error, "__notes__", []) == (["WORK_CLEANUP"] if damaged else [])
+    _refusal(lambda: ctx.__exit__(None, None, None), "WORK_CLEANUP")
+    assert _listing(parent) == []
 
 
 def test_t5_a_stopped_reader_that_cannot_be_closed_is_told_by_release(
@@ -985,22 +996,24 @@ def test_t5_a_writer_that_cannot_be_closed_is_told_beside_the_error(
     def broken(_descriptor: int, _data: Any) -> int:
         raise OSError(28, "invented full disk")
 
-    with work_folder(parent) as folder:
-        writer = folder.new_part(PART)
+    ctx = work_folder(parent)
+    writer = ctx.__enter__().new_part(PART)
 
-        def body() -> None:
-            with writer:
-                writer.line(LINE_A)
-                if how == "raised":
-                    raise RuntimeError("invented writer fault")
-                if how == "caught":
-                    _caught(lambda: writer.line(b"a\nb"))
+    def body() -> None:
+        with writer:
+            writer.line(LINE_A)
+            if how == "raised":
+                raise RuntimeError("invented writer fault")
+            if how == "caught":
+                _caught(lambda: writer.line(b"a\nb"))
 
-        with _closing_fails(1), patch("os.write", broken):
-            error = _caught(body)
-        words = {"raised": "invented writer fault", "caught": "WORK_PART"}
-        assert str(error) == words.get(how, "WORK_IO")
-        assert getattr(error, "__notes__", []) == ["WORK_CLEANUP"]
+    with _closing_fails(1), patch("os.write", broken):
+        error = _caught(body)
+    words = {"raised": "invented writer fault", "caught": "WORK_PART"}
+    assert str(error) == words.get(how, "WORK_IO")
+    assert getattr(error, "__notes__", []) == ["WORK_CLEANUP"]
+    _refusal(lambda: ctx.__exit__(None, None, None), "WORK_CLEANUP")
+    assert _listing(parent) == []
 
 
 @pytest.mark.parametrize("failed", (False, True))
@@ -1011,7 +1024,7 @@ def test_t5_a_pinned_folder_that_cannot_be_closed_is_told(
     earlier = RuntimeError("invented earlier fault")
 
     def body() -> None:
-        # The work folder itself is closed first, then the parent and those above.
+        # The lent handle is closed first, then the folder, the parent and those above.
         with _closing_fails(2):
             with work_folder(parent):
                 if failed:
@@ -1034,7 +1047,8 @@ def test_t5_an_opened_folder_that_cannot_be_closed_is_told(tmp_path: Path) -> No
         (parent / "made").mkdir(mode=0o755)
         with _closing_fails(1):
             error = _refusal(
-                lambda: module.open_made_folder(above, "made"), "WORK_LOST"
+                lambda: module.open_made_folder(above, "made", module._Handle()),
+                "WORK_LOST",
             )
         assert getattr(error, "__notes__", []) == ["WORK_CLEANUP"]
     finally:
@@ -1345,6 +1359,767 @@ def test_descriptor_is_the_held_folder(tmp_path: Path) -> None:
         info = os.fstat(folder.descriptor)
         named = held.stat()
         assert (info.st_dev, info.st_ino) == (named.st_dev, named.st_ino)
-        digest = hashlib.sha256()
-        digest.update(LINE_A)
-        assert digest.hexdigest()
+
+
+# The six blocking findings and the comments of the second independent read.
+
+
+class _Closing:
+    """``os.close`` from before the pinning on, with one fault once it is armed.
+
+    The pins keep the function that stood there when they were made, so a fault
+    put in afterwards would never reach them.
+    """
+
+    def __init__(self) -> None:
+        self.at = 0
+        self.seen = 0
+        self.done = True
+        self.fault: BaseException | None = None
+        self.real = os.close
+        self.withheld: list[int] = []
+
+    def arm(self, fault: BaseException | None, at: int, *, done: bool = True) -> None:
+        self.fault, self.at, self.done, self.seen = fault, at, done, 0
+
+    def __call__(self, descriptor: int) -> None:
+        self.seen += 1
+        now = self.fault is not None and self.seen == self.at
+        if not now or self.done:
+            self.real(descriptor)
+        else:
+            self.withheld.append(descriptor)
+        if now and self.fault is not None:
+            raise self.fault
+
+
+@pytest.fixture
+def closing() -> Iterator[_Closing]:
+    fault = _Closing()
+    with patch("os.close", fault):
+        yield fault
+    # What a case left open on purpose is not left to the next one.
+    for descriptor in fault.withheld:
+        fault.real(descriptor)
+
+
+@pytest.mark.parametrize("caught", (False, True))
+def test_b1_a_writer_is_entered_once(tmp_path: Path, caught: bool) -> None:
+    parent = _parent(tmp_path)
+    fault = RuntimeError("invented outer fault")
+    with work_folder(parent) as folder:
+        writer = folder.new_part(PART)
+
+        def inner() -> None:
+            with writer:
+                writer.line(LINE_B)
+
+        def outer() -> None:
+            with writer:
+                writer.line(LINE_A)
+                _refusal(inner, "WORK_PART")
+                if not caught:
+                    raise fault
+
+        if caught:
+            _refusal(outer, "WORK_PART")
+        else:
+            assert _caught(outer) is fault
+        _refusal(lambda: next(folder.read_part(PART)), "WORK_PART")
+        folder.drop_part(PART)
+
+
+def test_b1_a_finished_writer_is_not_entered_again(tmp_path: Path) -> None:
+    with work_folder(_parent(tmp_path)) as folder:
+        writer = folder.new_part(PART)
+        with writer:
+            writer.line(LINE_A)
+        _refusal(writer.__enter__, "WORK_PART")
+        # What was proved before stays proved: nothing more was written.
+        assert _read(folder, PART) == [LINE_A]
+
+
+@pytest.mark.parametrize("how", ("release", "drop"))
+def test_b2_a_held_reader_ends_with_its_part(tmp_path: Path, how: str) -> None:
+    parent = _parent(tmp_path)
+    before = _handles()
+    with work_folder(parent) as folder:
+        _write(folder, PART, [LINE_A, LINE_B])
+        readers: list[Any] = [folder.read_part(PART) for _ in range(2)]
+        assert [next(reader) for reader in readers] == [LINE_A, LINE_A]
+        held = _handles()
+        if how == "release":
+            folder.release()
+            assert _handles() == before
+        else:
+            folder.drop_part(PART)
+            # Both readers and the handle of the part itself.
+            assert _handles() == held - 3
+        word = "WORK_LOST" if how == "release" else "WORK_PART"
+        for reader in readers:
+            _refusal(lambda reader=reader: next(reader), word)
+            reader.close()
+        folder.release() if how == "release" else None
+    assert _handles() == before
+
+
+def test_b2_a_held_reader_that_cannot_be_closed_is_told_by_every_release(
+    tmp_path: Path,
+) -> None:
+    parent = _parent(tmp_path)
+    published: list[str] = []
+    ctx = work_folder(parent)
+    folder = ctx.__enter__()
+    _write(folder, PART, [LINE_A, LINE_B])
+    reader: Any = folder.read_part(PART)
+    assert next(reader) == LINE_A
+
+    def publish() -> None:
+        folder.release()
+        published.append("published")
+
+    # The handle of the part is closed first, the one of its reader after it.
+    with _closing_fails(2):
+        _refusal(publish, "WORK_CLEANUP")
+    _refusal(publish, "WORK_CLEANUP")
+    reader.close()
+    _refusal(publish, "WORK_CLEANUP")
+    assert published == [] == _listing(parent)
+    _refusal(lambda: ctx.__exit__(None, None, None), "WORK_CLEANUP")
+
+
+def _close_places(tmp_path: Path, closing: _Closing) -> int:
+    """How many handles one release closes: part, reader, both of the folder, above."""
+    parent = _parent(tmp_path)
+    ctx = work_folder(parent)
+    folder = ctx.__enter__()
+    _write(folder, PART, [LINE_A, LINE_B])
+    reader: Any = folder.read_part(PART)
+    next(reader)
+    closing.arm(None, 0)
+    ctx.__exit__(None, None, None)
+    seen = closing.seen
+    parent.rmdir()
+    assert seen == 4 + len(parent.parts)
+    return seen
+
+
+@pytest.mark.parametrize("earlier", (False, True))
+@pytest.mark.parametrize("done", (False, True))
+def test_b3_an_interrupted_closing_is_told_whatever_handle_it_was(
+    tmp_path: Path, closing: _Closing, done: bool, earlier: bool
+) -> None:
+    for at in range(1, _close_places(tmp_path, closing) + 1):
+        parent = _parent(tmp_path)
+        before = _handles()
+        ctx = work_folder(parent)
+        folder = ctx.__enter__()
+        _write(folder, PART, [LINE_A, LINE_B])
+        reader: Any = folder.read_part(PART)
+        next(reader)
+        halt = KeyboardInterrupt("invented interruption")
+        fault = RuntimeError("invented earlier fault") if earlier else None
+        kind = type(fault) if fault else None
+        closing.arm(halt, at, done=done)
+        outcome = _caught(lambda ctx=ctx, k=kind, f=fault: _left(ctx, k, f))
+        closing.arm(None, 0)
+        assert outcome is (fault or halt), at
+        assert getattr(outcome, "__notes__", []) == ["WORK_CLEANUP"], at
+        # Never closed twice: what was not closed is open still, and was told.
+        assert _handles() == before + (0 if done else 1), at
+        _refusal(folder.release, "WORK_CLEANUP")
+        assert _listing(parent) == [], at
+        parent.rmdir()
+
+
+def _left(ctx: Any, kind: Any, fault: BaseException | None) -> None:
+    """Leave the block as ``with`` does: an error that is not taken goes on."""
+    if not ctx.__exit__(kind, fault, None) and fault is not None:
+        raise fault
+
+
+@pytest.mark.parametrize("done", (False, True))
+def test_b3_an_interrupted_closing_of_a_writer_is_told(
+    tmp_path: Path, closing: _Closing, done: bool
+) -> None:
+    parent = _parent(tmp_path)
+    before = _handles()
+    ctx = work_folder(parent)
+    writer = ctx.__enter__().new_part(PART)
+    writer.__enter__()
+    writer.line(LINE_A)
+    halt = KeyboardInterrupt("invented interruption")
+    closing.arm(halt, 1, done=done)
+    assert _caught(lambda: writer.__exit__(None, None, None)) is halt
+    closing.arm(None, 0)
+    assert _caught(lambda: _left(ctx, type(halt), halt)) is halt
+    assert getattr(halt, "__notes__", []) == ["WORK_CLEANUP"]
+    assert _handles() == before + (0 if done else 1)
+    assert _listing(parent) == []
+
+
+def test_b4_a_folder_above_that_cannot_be_closed_is_told_before_publish(
+    tmp_path: Path, closing: _Closing
+) -> None:
+    parent = _parent(tmp_path)
+    before = _handles()
+    published: list[str] = []
+    ctx = work_folder(parent)
+    folder = ctx.__enter__()
+
+    def publish() -> None:
+        folder.release()
+        published.append("published")
+
+    # The lent handle is closed first, then the folder, the parent and those above.
+    closing.arm(OSError(5, "invented close fault"), 2)
+    _refusal(publish, "WORK_CLEANUP")
+    _refusal(publish, "WORK_CLEANUP")
+    _refusal(lambda: ctx.__exit__(None, None, None), "WORK_CLEANUP")
+    assert published == [] == _listing(parent)
+    assert _handles() == before
+
+
+def test_b4_every_handle_is_closed_before_a_good_release_returns(
+    tmp_path: Path,
+) -> None:
+    parent = _parent(tmp_path)
+    before = _handles()
+    with work_folder(parent) as folder:
+        _write(folder, PART, [LINE_A])
+        next(folder.read_part(PART))
+        folder.release()
+        assert _handles() == before
+        assert _listing(parent) == []
+
+
+@pytest.mark.parametrize("meets", ("input is the parent", "input is above", "below"))
+def test_b5_an_input_under_a_second_name_refuses(tmp_path: Path, meets: str) -> None:
+    """A second mount of one folder: another path, the same device and inode."""
+    parent = _parent(tmp_path)
+    other = tmp_path / "second-name"
+    (other / "deep").mkdir(parents=True)
+    same_as = {
+        "input is the parent": (other / "deep", parent),
+        "input is above": (other / "deep", tmp_path.parent),
+        "below": (other, parent),
+    }
+    alias, true = same_as[meets]
+    real = os.stat
+
+    def mounted(name: Any, *args: Any, **kwargs: Any) -> os.stat_result:
+        return real(true if name == alias else name, *args, **kwargs)
+
+    made: list[str] = []
+    with patch("os.stat", mounted), patch("os.mkdir", lambda *a, **_k: made.append(a)):
+        _refusal(
+            lambda: work_folder(parent, apart_from=(other / "deep",)).__enter__(),
+            "WORK_INSIDE_INPUT",
+        )
+    assert made == [] == _listing(parent)
+    with work_folder(parent, apart_from=(other / "deep",)):
+        pass
+
+
+def test_b5_an_input_that_cannot_be_asked_what_it_is_refuses(tmp_path: Path) -> None:
+    parent = _parent(tmp_path)
+    other = tmp_path / "input"
+    other.mkdir()
+    real = os.stat
+
+    def blind(name: Any, *args: Any, **kwargs: Any) -> os.stat_result:
+        if name == other:
+            raise OSError(5, "invented fault")
+        return real(name, *args, **kwargs)
+
+    with patch("os.stat", blind):
+        _refusal(
+            lambda: work_folder(parent, apart_from=(other,)).__enter__(), "WORK_IO"
+        )
+    assert _listing(parent) == []
+
+
+@pytest.mark.parametrize("wrong", (b"rows", ["rows"], None, 3, "", ".a", "a/b", "A"))
+@pytest.mark.parametrize("call", ("new_part", "read_part", "drop_part"))
+def test_b6_a_name_of_any_type_gives_the_closed_word_alone(
+    tmp_path: Path, call: str, wrong: Any
+) -> None:
+    with work_folder(_parent(tmp_path)) as folder:
+        _write(folder, PART, [LINE_A])
+
+        def asked() -> None:
+            given = getattr(folder, call)(wrong)
+            if call == "read_part":
+                next(given)
+
+        try:
+            raise OSError(2, "invented", str(tmp_path / "private"))
+        except OSError:
+            _no_leak(_refusal(asked, "WORK_PART"), "private")
+        assert _read(folder, PART) == [LINE_A]
+
+
+@pytest.mark.parametrize("wrong", (None, "a place", 3))
+def test_b6_a_place_of_any_type_gives_a_closed_word(tmp_path: Path, wrong: Any) -> None:
+    _refusal(lambda: work_folder(wrong).__enter__(), "WORK_PLACE")
+    parent = _parent(tmp_path)
+    _refusal(lambda: work_folder(parent, apart_from=(wrong,)).__enter__(), "WORK_IO")
+    assert _listing(parent) == []
+
+
+def test_c1_the_root_folder_is_asked_for_its_rights(tmp_path: Path) -> None:
+    parent = _parent(tmp_path)
+    root = os.stat("/")
+    real = os.fstat
+
+    def opened(descriptor: int) -> os.stat_result:
+        info = real(descriptor)
+        if (info.st_dev, info.st_ino) != (root.st_dev, root.st_ino):
+            return info
+        return os.stat_result([info.st_mode | 0o022, *info[1:]])
+
+    with pinned.root(parent, "WORK_PLACE") as pin, patch("os.fstat", opened):
+        module.only_this_user(pin)
+        _refusal(lambda: module.only_this_user(pin, from_root=True), "WORK_PLACE")
+        _refusal(lambda: work_folder(parent).__enter__(), "WORK_PLACE")
+    assert _listing(parent) == []
+
+
+@pytest.mark.parametrize("handled", (False, True))
+@pytest.mark.parametrize("unclosed", (False, True))
+def test_c2_a_handle_left_by_a_refused_place_is_told(
+    tmp_path: Path, unclosed: bool, handled: bool
+) -> None:
+    parent = _parent(tmp_path) / "missing"
+    before = _handles()
+
+    def asked() -> BaseException:
+        if not unclosed:
+            return _refusal(lambda: work_folder(parent).__enter__(), "WORK_PLACE")
+        with _closing_fails(1):
+            return _refusal(lambda: work_folder(parent).__enter__(), "WORK_PLACE")
+
+    if handled:
+        try:
+            raise OSError(2, "invented", str(tmp_path / "private"))
+        except OSError:
+            error = asked()
+    else:
+        error = asked()
+    assert getattr(error, "__notes__", []) == (["WORK_CLEANUP"] if unclosed else [])
+    assert _handles() == before
+
+
+def test_c3_a_part_is_read_line_by_line(tmp_path: Path) -> None:
+    """One piece of short lines is never turned into a list of them."""
+    lines = 200_000
+    with work_folder(_parent(tmp_path)) as folder:
+        with folder.new_part(PART) as writer:
+            for _ in range(lines):
+                writer.line(b"ab")
+        tracemalloc.start()
+        try:
+            count = sum(1 for _ in folder.read_part(PART))
+            peak = tracemalloc.get_traced_memory()[1]
+        finally:
+            tracemalloc.stop()
+    assert count == lines
+    # The piece twice, once read and once joined; a list would take 8 more each.
+    assert peak < 3 * module.PIECE
+
+
+def test_c4_an_unproved_part_gives_no_line(tmp_path: Path) -> None:
+    with work_folder(_parent(tmp_path)) as folder:
+        writer = folder.new_part(PART)
+        writer.__enter__()
+        for _ in range(module.BUFFER // 64 + 1):
+            writer.line(b"x" * 63)
+        given: list[bytes] = []
+
+        def first() -> None:
+            given.append(next(folder.read_part(PART)))
+
+        assert _part_path_size(folder) > 0
+        _refusal(first, "WORK_PART")
+        assert given == []
+        writer.__exit__(None, None, None)
+        first()
+        assert given == [b"x" * 63]
+
+
+def _part_path_size(folder: WorkFolder) -> int:
+    return os.stat(PART, dir_fd=folder.descriptor).st_size
+
+
+def test_c4_an_empty_file_of_another_is_not_taken_as_a_part(tmp_path: Path) -> None:
+    parent = _parent(tmp_path)
+    ctx = work_folder(parent)
+    folder = ctx.__enter__()
+    theirs = _held_name(parent) / PART
+    theirs.touch(mode=0o600)
+    _refusal(lambda: folder.new_part(PART), "WORK_IO")
+    assert theirs.stat().st_size == 0
+    _refusal(lambda: ctx.__exit__(None, None, None), "WORK_CLEANUP")
+    assert theirs.exists()
+
+
+# ---- The third read: one thing stands once, and is known before it is opened ----
+
+
+@pytest.mark.parametrize("how", (copy.copy, copy.deepcopy, pickle.dumps))
+def test_d1_nothing_of_a_work_folder_can_be_copied(
+    tmp_path: Path, how: Callable[[object], object]
+) -> None:
+    with work_folder(_parent(tmp_path)) as folder:
+        with folder.new_part(PART) as writer:
+            writer.line(LINE_A)
+            for thing in (folder, writer, writer._part, writer._part.writer):
+                _refusal(lambda thing=thing: how(thing), "WORK_IO")
+        assert _read(folder, PART) == [LINE_A]
+
+
+@pytest.mark.parametrize("second", ("enters", "only ends"))
+def test_d1_a_second_hand_on_a_part_never_makes_a_failed_part_whole(
+    tmp_path: Path, second: str
+) -> None:
+    """The writer fails after something else has ended its part."""
+    fault = RuntimeError("invented outer fault")
+    with work_folder(_parent(tmp_path)) as folder:
+        writer = folder.new_part(PART)
+        other = module.PartWriter(folder, writer._part)
+
+        def body() -> None:
+            with writer:
+                writer.line(LINE_A)
+                if second == "enters":
+                    _refusal(other.__enter__, "WORK_PART")
+                else:
+                    other.__exit__(None, None, None)
+                    assert _read(folder, PART) == [LINE_A]
+                raise fault
+
+        assert _caught(body) is fault
+        given: list[bytes] = []
+        _refusal(lambda: given.extend(folder.read_part(PART)), "WORK_PART")
+        assert given == []
+
+
+def test_d1_a_reader_stops_when_its_part_fails(tmp_path: Path) -> None:
+    with work_folder(_parent(tmp_path)) as folder:
+        _write(folder, PART, [LINE_A, LINE_B])
+        reader = folder.read_part(PART)
+        assert next(reader) == LINE_A
+        folder._parts[PART].failed = True
+        _refusal(lambda: next(reader), "WORK_PART")
+
+
+class _Opening:
+    """``os.open`` or ``os.dup`` that is interrupted once, after it has opened."""
+
+    def __init__(self, name: str) -> None:
+        self.real = getattr(os, name)
+        self.armed = False
+        self.opened: list[int] = []
+
+    def __call__(self, *args: Any, **kwargs: Any) -> int:
+        descriptor: int = self.real(*args, **kwargs)
+        if self.armed:
+            self.armed = False
+            self.opened.append(descriptor)
+            raise KeyboardInterrupt
+        return descriptor
+
+
+@contextmanager
+def _interrupted(name: str) -> Iterator[_Opening]:
+    opening = _Opening(name)
+    with patch(f"os.{name}", opening):
+        yield opening
+    for descriptor in opening.opened:
+        os.close(descriptor)
+
+
+@pytest.mark.parametrize(
+    ("call", "what"), (("open", "reader"), ("open", "part"), ("dup", "part"))
+)
+def test_d2_an_interrupted_opening_is_told_by_every_release(
+    tmp_path: Path, call: str, what: str
+) -> None:
+    """The file is open and nobody knows its number: that is never called clean."""
+    before = _handles()
+    with _interrupted(call) as opening:
+        ctx = work_folder(_parent(tmp_path))
+        folder = ctx.__enter__()
+        _write(folder, PART, [LINE_A])
+        opening.armed = True
+        asked = {
+            "reader": lambda: next(folder.read_part(PART)),
+            "part": lambda: folder.new_part("another"),
+        }
+        assert isinstance(_caught(asked[what]), KeyboardInterrupt)
+        _refusal(folder.release, "WORK_CLEANUP")
+        _refusal(folder.release, "WORK_CLEANUP")
+        _refusal(lambda: ctx.__exit__(None, None, None), "WORK_CLEANUP")
+    assert _handles() == before
+
+
+@pytest.mark.parametrize("call", ("open", "dup"))
+def test_d2_an_interrupted_opening_of_the_folder_is_told(
+    tmp_path: Path, call: str
+) -> None:
+    parent = _parent(tmp_path)
+    with _interrupted(call) as opening:
+        real = module.open_made_folder
+
+        def armed(*args: Any) -> tuple[int, int]:
+            opening.armed = True
+            return real(*args)
+
+        with patch.object(module, "open_made_folder", armed):
+            error = _caught(lambda: work_folder(parent).__enter__())
+    assert isinstance(error, KeyboardInterrupt)
+    assert getattr(error, "__notes__", []) == ["WORK_CLEANUP"]
+    assert _listing(parent) == []
+
+
+@pytest.mark.parametrize("what", ("reader", "part"))
+def test_d2_an_opening_that_failed_for_sure_leaves_nothing_to_tell(
+    tmp_path: Path, what: str
+) -> None:
+    before = _handles()
+    real = os.open
+
+    def full(name: Any, *args: Any, **kwargs: Any) -> int:
+        if kwargs.get("dir_fd") is not None and name in (PART, "another"):
+            raise OSError(24, "invented: too many files", name)
+        return real(name, *args, **kwargs)
+
+    with work_folder(_parent(tmp_path)) as folder:
+        _write(folder, PART, [LINE_A])
+        with patch("os.open", full):
+            if what == "reader":
+                _refusal(lambda: next(folder.read_part(PART)), "WORK_PART")
+            else:
+                _refusal(lambda: folder.new_part("another"), "WORK_IO")
+        assert folder._parts[PART].readers == []
+        _write(folder, "another", [LINE_B])
+        folder.release()
+    assert _handles() == before
+
+
+@pytest.mark.parametrize("taken", (False, True))
+def test_d3_a_lent_number_that_was_closed_by_mistake_takes_nothing_along(
+    tmp_path: Path, taken: bool
+) -> None:
+    parent = _parent(tmp_path)
+    other = tmp_path / "unrelated"
+    other.write_bytes(FOREIGN)
+    with work_folder(parent) as folder:
+        _write(folder, PART, [LINE_A])
+        number = folder.descriptor
+        os.close(number)
+        if taken:
+            source = os.open(other, os.O_RDONLY)
+            if source != number:
+                os.dup2(source, number)
+                os.close(source)
+        # The mistake is seen at the next step, and nothing is written past it.
+        _refusal(lambda: folder.new_part("another"), "WORK_LOST")
+    assert _listing(parent) == []
+    if taken:
+        assert os.read(number, 100) == FOREIGN
+        os.close(number)
+
+
+def test_d3_a_lent_number_that_cannot_be_asked_is_told(tmp_path: Path) -> None:
+    parent = _parent(tmp_path)
+    ctx = work_folder(parent)
+    folder = ctx.__enter__()
+    lent, real = folder.descriptor, os.fstat
+
+    def blind(descriptor: int) -> os.stat_result:
+        if descriptor == lent:
+            raise OSError(5, "invented fault")
+        return real(descriptor)
+
+    with patch("os.fstat", blind):
+        _refusal(folder.release, "WORK_CLEANUP")
+    _refusal(lambda: ctx.__exit__(None, None, None), "WORK_CLEANUP")
+    os.close(lent)
+
+
+def _bare(tmp_path: Path) -> list[Any]:
+    place = tmp_path / "private"
+    return [place, None, str(place), bytes(place), 3, {place}, iter([place])]
+
+
+@pytest.mark.parametrize("at", range(7))
+def test_d4_a_wrong_list_of_inputs_gives_the_closed_word_alone(
+    tmp_path: Path, at: int
+) -> None:
+    parent = _parent(tmp_path)
+    before = _handles()
+    wrong = _bare(tmp_path)[at]
+    try:
+        raise OSError(2, "invented", str(tmp_path / "private"))
+    except OSError:
+        error = _refusal(
+            lambda: work_folder(parent, apart_from=wrong).__enter__(), "WORK_IO"
+        )
+        _no_leak(error, "private")
+    assert _listing(parent) == []
+    assert _handles() == before
+
+
+@pytest.mark.parametrize("handled", (False, True))
+@pytest.mark.parametrize("done", (False, True))
+def test_d5_a_refused_place_stays_refused_when_its_closing_is_interrupted(
+    tmp_path: Path, closing: _Closing, done: bool, handled: bool
+) -> None:
+    parent = _parent(tmp_path) / "missing"
+
+    def asked() -> BaseException:
+        closing.arm(KeyboardInterrupt(), 1, done=done)
+        return _refusal(lambda: work_folder(parent).__enter__(), "WORK_PLACE")
+
+    if handled:
+        try:
+            raise OSError(2, "invented", str(tmp_path / "private"))
+        except OSError:
+            error = asked()
+    else:
+        error = asked()
+    assert getattr(error, "__notes__", []) == ["WORK_CLEANUP"]
+
+
+@pytest.mark.parametrize("unclosed", (False, True))
+def test_d5_an_interruption_that_came_first_stays_one(
+    tmp_path: Path, closing: _Closing, unclosed: bool
+) -> None:
+    parent = _parent(tmp_path)
+    halt, real, seen = KeyboardInterrupt(), os.open, [0]
+
+    def third(*args: Any, **kwargs: Any) -> int:
+        seen[0] += 1
+        if seen[0] == 3:
+            raise halt
+        return real(*args, **kwargs)
+
+    if unclosed:
+        closing.arm(OSError(5, "invented close fault"), 1)
+    with patch("os.open", third):
+        assert _caught(lambda: work_folder(parent).__enter__()) is halt
+    assert halt.__context__ is None
+    notes = getattr(halt, "__notes__", [])
+    assert notes == (["WORK_CLEANUP"] if unclosed else [])
+
+
+@pytest.mark.parametrize("done", (False, True))
+@pytest.mark.parametrize("what", ("body", "refused line", "nothing"))
+def test_d6_an_interrupted_closing_of_a_writer_never_replaces_an_error(
+    tmp_path: Path, closing: _Closing, what: str, done: bool
+) -> None:
+    fault, halt = RuntimeError("invented fault"), KeyboardInterrupt()
+    ctx = work_folder(_parent(tmp_path))
+    folder = ctx.__enter__()
+
+    def body() -> None:
+        with folder.new_part(PART) as writer:
+            writer.line(LINE_A)
+            if what == "refused line":
+                _refusal(lambda: writer.line(b"a\nb"), "WORK_PART")
+            closing.arm(halt, 1, done=done)
+            if what == "body":
+                raise fault
+
+    if what == "refused line":
+        error: BaseException = _refusal(body, "WORK_PART")
+    else:
+        error = _caught(body)
+        assert error is (fault if what == "body" else halt)
+    assert getattr(error, "__notes__", []) == ["WORK_CLEANUP"]
+    _refusal(lambda: next(folder.read_part(PART)), "WORK_PART")
+    _refusal(lambda: ctx.__exit__(None, None, None), "WORK_CLEANUP")
+
+
+@pytest.mark.parametrize("done", (False, True))
+@pytest.mark.parametrize("what", ("changed part", "closed by its caller", "read whole"))
+def test_d6_an_interrupted_closing_of_a_reader_never_replaces_an_error(
+    tmp_path: Path, closing: _Closing, what: str, done: bool
+) -> None:
+    halt = KeyboardInterrupt()
+    parent = _parent(tmp_path)
+    ctx = work_folder(parent)
+    folder = ctx.__enter__()
+    _write(folder, PART, [LINE_A, LINE_B])
+    reader: Any = folder.read_part(PART)
+    assert next(reader) == LINE_A
+    if what == "changed part":
+        with _part_path(parent).open("ab") as added:
+            added.write(FOREIGN)
+    closing.arm(halt, 1, done=done)
+    if what == "changed part":
+        error: BaseException = _refusal(lambda: list(reader), "WORK_PART")
+    else:
+        end = reader.close if what == "closed by its caller" else lambda: list(reader)
+        error = _caught(end)
+        assert error is halt
+    assert getattr(error, "__notes__", []) == ["WORK_CLEANUP"]
+    _refusal(lambda: ctx.__exit__(None, None, None), "WORK_CLEANUP")
+
+
+@pytest.mark.parametrize("done", (False, True))
+def test_d6_an_interrupted_closing_of_a_refused_folder_is_told(
+    tmp_path: Path, closing: _Closing, done: bool
+) -> None:
+    parent = _parent(tmp_path)
+    (parent / "made").mkdir(mode=0o755)
+    above = os.open(parent, os.O_RDONLY | os.O_DIRECTORY)
+    held = module._Handle()
+    closing.arm(KeyboardInterrupt(), 1, done=done)
+    error = _refusal(lambda: module.open_made_folder(above, "made", held), "WORK_LOST")
+    assert getattr(error, "__notes__", []) == ["WORK_CLEANUP"]
+    assert held.let_go() is False
+    os.close(above)
+
+
+@pytest.mark.parametrize("unclosed", (False, True))
+def test_d6_an_interrupted_making_of_a_folder_leaves_no_handle(
+    tmp_path: Path, closing: _Closing, unclosed: bool
+) -> None:
+    """The way of the step that sets rows aside: no folder takes the handle there."""
+    above = os.open(_parent(tmp_path), os.O_RDONLY | os.O_DIRECTORY)
+    before, halt = _handles(), KeyboardInterrupt()
+    if unclosed:
+        closing.arm(OSError(5, "invented close fault"), 1)
+    with patch("os.listdir", side_effect=halt):
+        assert _caught(lambda: module.make_folder(above, "made")) is halt
+    notes = getattr(halt, "__notes__", [])
+    assert notes == (["WORK_CLEANUP"] if unclosed else [])
+    assert _handles() == before
+    os.close(above)
+
+
+def test_d7_a_name_that_cannot_be_drawn_holds_no_place(tmp_path: Path) -> None:
+    parent = _parent(tmp_path)
+    before = _handles()
+    fault = OSError(5, "invented", str(tmp_path / "private"))
+    with patch.object(module.secrets, "token_hex", side_effect=fault):
+        error = _refusal(lambda: work_folder(parent).__enter__(), "WORK_IO")
+        # The error is still held here, and so is every frame that it names.
+        assert _handles() == before
+    _no_leak(error, "private")
+
+
+@pytest.mark.parametrize("lines", ([], [LINE_A, b"", LINE_HIGH], [b"z" * 70_000]))
+def test_d8_a_finished_part_is_known_by_its_own_bytes(
+    tmp_path: Path, lines: list[bytes]
+) -> None:
+    expected = b"".join(line + b"\n" for line in lines)
+    parent = _parent(tmp_path)
+    with work_folder(parent) as folder:
+        _write(folder, PART, lines)
+        part = folder._parts[PART]
+        told = (part.digest, part.nbytes, part.lines)
+        assert told == (hashlib.sha256(expected).hexdigest(), len(expected), len(lines))
+        assert _part_path(parent).read_bytes() == expected
