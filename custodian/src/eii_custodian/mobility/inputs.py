@@ -81,6 +81,16 @@ SPLIT_VALUE = "simulated_people"
 ANCHOR_ROLE = "mob.split_anchor.population_age_sex"
 ARRIVALS_ROLE = "mob.split_anchor.visitor_arrivals"
 ANCHOR_SOURCE_IDS = frozenset({"pop_muni_age_sex", "invented_pop_muni_age_sex"})
+ARRIVALS_SOURCE_ID = "visitors_markets"
+INVENTED_ARRIVALS_ID = "invented_visitors_markets"
+# The source holds a fourth file, which counts the guests of hotels and anchors nothing.
+ARRIVALS_DATASETS = frozenset(
+    {
+        "visitor-arrivals-by-mode-of-entry",
+        "visitor-arrivals-by-region",
+        "visitor-arrivals-trends-by-mode-of-transport-air-land-sea",
+    }
+)
 PRESENCE_RESOLUTIONS = frozenset({8, 9})
 FLOW_RESOLUTION = 7
 EVENT_DAYS = ("national_day", "match_day", "ramadan_day")
@@ -1299,11 +1309,22 @@ def require_cache_membership(
 
 
 def admit_arrivals_anchor(chain: SourceChain) -> ArrivalsAnchor:
-    """Admit a single arrivals table, separately from population/stock admission."""
+    """Admit one arrivals table as ``mob.split_anchor.visitor_arrivals``.
+
+    It is the one anchor of the share of international visitors. The dataset is
+    the name of the file in the source registry, and the closed list holds no
+    other file of the same source.
+    """
     from datetime import date
 
     _chain_types(chain)
-    if chain.source_id not in {"visitors_markets", "invented_visitors_markets"}:
+    if chain.source_id not in {ARRIVALS_SOURCE_ID, INVENTED_ARRIVALS_ID}:
+        raise MobilityRefusal("MISSING_DECLARATIONS")
+    if (
+        chain.source_id == ARRIVALS_SOURCE_ID
+        and chain.dataset not in ARRIVALS_DATASETS
+        and chain.dataset.strip()
+    ):
         raise MobilityRefusal("MISSING_DECLARATIONS")
     if not all(
         field.strip()

@@ -4,6 +4,18 @@ from collections.abc import Callable
 from dataclasses import dataclass
 from typing import Literal
 
+NO_SHAPE = "no_shape"
+
+
+@dataclass(frozen=True, slots=True)
+class CountedShapes:
+    index: str
+    members: tuple[str, ...]
+    parts_index: str
+    parts: tuple[str, ...]
+    counted: str
+    least: int
+
 
 @dataclass(frozen=True, slots=True)
 class ComputedRow:
@@ -14,7 +26,7 @@ class ComputedRow:
     source_keys: tuple[str, ...]
     source_ids: tuple[str, ...]
     unit: str
-    result: Literal["number"] | tuple[str, tuple[str, ...]]
+    result: Literal["number"] | tuple[str, tuple[str, ...]] | CountedShapes
     needs_complete_years: bool
 
 

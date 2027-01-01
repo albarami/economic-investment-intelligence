@@ -215,6 +215,7 @@ def _start_files(inputs: WorldInputs) -> list[FileDigest]:
     start = inputs.start
     files = [
         ("start/activity_map", file_hash(start.activity_map)),
+        ("start/activity_sections", file_hash(start.activity_sections)),
         ("start/words", file_hash(start.words)),
         ("start/isic", _digest(start.isic)),
     ]

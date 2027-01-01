@@ -2655,10 +2655,19 @@ _GUARDED_CALLS = {
     "read_room_guest": 1,
     "visitor_levels": 5,
     "visitor_levels_from_places": 7,
+    "visitor_levels_from_rows": 7,
+    "movement_request": 0,
     "_read_room_guest": 1,
     "_document_after_guard": 1,
 }
 _GUARD_KEYWORDS = frozenset({"refused_keys", "blocked"})
+_FORWARD_PAIRS = frozenset(
+    {
+        ("visitor_levels_from_places", "visitor_levels_from_rows"),
+        ("movement_request", "visitor_levels_from_rows"),
+        ("visitor_levels_from_rows", "visitor_levels"),
+    }
+)
 
 
 def _guard_calls(root: Path) -> tuple[str, ...]:
@@ -2676,7 +2685,7 @@ def _scan_guards(
     params: set[str],
     source: str,
     found: list[str],
-    forwarding: bool = False,
+    forwarding: str = "",
 ) -> None:
     current = params
     if isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef)):
@@ -2689,16 +2698,19 @@ def _scan_guards(
             )
         }
         forwarding = (
-            node.name == "visitor_levels_from_places"
-            and any(
-                arg.arg == "refused_keys"
-                and isinstance(default, ast.Name)
-                and default.id == "S1_UNWRITTEN"
-                for arg, default in zip(
-                    node.args.kwonlyargs, node.args.kw_defaults, strict=True
+            node.name
+            if (
+                any(
+                    arg.arg == "refused_keys"
+                    and isinstance(default, ast.Name)
+                    and default.id == "S1_UNWRITTEN"
+                    for arg, default in zip(
+                        node.args.kwonlyargs, node.args.kw_defaults, strict=True
+                    )
                 )
+                and _bindings(node, "refused_keys") == 1
             )
-            and _bindings(node, "refused_keys") == 1
+            else ""
         )
     if isinstance(node, ast.Call) and _call_narrows(node, current, forwarding):
         segment = ast.get_source_segment(source, node)
@@ -2732,7 +2744,7 @@ def _bindings(node: ast.AST, name: str) -> int:
     return count
 
 
-def _call_narrows(node: ast.Call, params: set[str], forwarding: bool = False) -> bool:
+def _call_narrows(node: ast.Call, params: set[str], forwarding: str = "") -> bool:
     name = node.func.id if isinstance(node.func, ast.Name) else ""
     if isinstance(node.func, ast.Attribute):
         name = node.func.attr
@@ -2744,8 +2756,7 @@ def _call_narrows(node: ast.Call, params: set[str], forwarding: bool = False) ->
             return True
         if keyword.arg in _GUARD_KEYWORDS:
             if (
-                forwarding
-                and name == "visitor_levels"
+                (forwarding, name) in _FORWARD_PAIRS
                 and keyword.arg == "refused_keys"
                 and isinstance(keyword.value, ast.Name)
                 and keyword.value.id == "refused_keys"

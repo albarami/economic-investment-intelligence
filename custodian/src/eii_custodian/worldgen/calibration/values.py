@@ -97,6 +97,8 @@ class DeclaredFormat:
     salary_rounding_unit: Decimal
     sha256: str
     further: tuple[TableDecl, ...] = ()
+    # The pay block as JSON text: None is an absent block, "null" a null one.
+    pay_declaration: str | None = None
 
     def __repr__(self) -> str:
         return _hidden("DeclaredFormat")

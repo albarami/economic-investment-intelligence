@@ -460,7 +460,9 @@ def test_homes_that_the_feed_check_refuses_stop_the_run(ready, tmp_path):
 
 
 def test_companies_that_the_feed_check_refuses_stop_the_run(ready, tmp_path):
-    lost = tuple(replace(row, cell=None) for row in ready.registers.rows)
+    lost = tuple(
+        replace(row, cell=None, cell_gap="no_point") for row in ready.registers.rows
+    )
     inputs = again(ready, tmp_path, registers=replace(ready.registers, rows=lost))
     with pytest.raises(WorldRefusal, match=r"^invented_run_refused:register$"):
         run_invented(inputs)

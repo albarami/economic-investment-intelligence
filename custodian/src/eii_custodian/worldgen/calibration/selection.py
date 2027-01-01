@@ -350,6 +350,8 @@ def _take_wage(
         try:
             weight = worker_weight(row["paid_employment_workers"])
             wage = require_number(row["monthly_average_wage_qr"])
+            if wage < 0:
+                raise ValueError("count")
         except ValueError:
             _gap(gaps, offer.source_id, "unreadable_public")
             return None
@@ -405,6 +407,7 @@ def _take_size(
     reasons: set[str] = set()
     saw_year = False
     kept = False
+    selected: list[Anchor] = []
     for row in rows:
         if str(row["year"]) != request.period:
             continue
@@ -416,11 +419,13 @@ def _take_size(
             continue
         try:
             count = require_number(row["number_of_establishments"])
+            if count < 0:
+                raise ValueError("count")
         except ValueError:
             _gap(gaps, offer.source_id, "unreadable_public")
             return
         kept = True
-        anchors.append(
+        selected.append(
             _anchor(
                 consumer="size",
                 source_id=offer.source_id,
@@ -435,6 +440,7 @@ def _take_size(
                 chain=offer.chain,
             )
         )
+    anchors.extend(selected)
     for class_reason in sorted(reasons):
         _gap(gaps, offer.source_id, class_reason)
     if not kept and not reasons:

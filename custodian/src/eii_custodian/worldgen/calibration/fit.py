@@ -1677,7 +1677,7 @@ CONTROL_DIGESTS = MappingProxyType(
         "custodian/src/eii_custodian/worldgen/employment/stock.py": "f6a46d11bb5db5618a6d72b67caac5d77b001c016fece139c615bc23331172d6",
         "custodian/src/eii_custodian/worldgen/calibration/table.py": "2efb64a66a92a32d2bf8ff008b308cd35396e26ef87e49bdd6614c461f35b684",
         "custodian/src/eii_custodian/worldgen/wages/levels.py": "a8b6e0cc49f1fb64034017db87b3a45c0a36c65973e8e3e7469e0f347411b519",
-        "custodian/src/eii_custodian/worldgen/wages/reference.py": "05d4ff6e2acc3c6e5a06044dc7674e75382fcbe5faad37d95553245d9a9b59ee",
+        "custodian/src/eii_custodian/worldgen/wages/reference.py": "40d83992ccaf4f16538907371d5bcee8c185ae20ea72087bd63040a81ede22a3",
         "custodian/src/eii_custodian/mobility/finalize.py": "d69dd0f3d74730d70e4009cebaf41301faf28ff0b10b8d14c2b35e1663d21a40",
         "custodian/src/eii_custodian/mobility/panel.py": "28431764294a61a92bbd57d6027a799c71df89fb9441397b4e56e097f8f69d88",
         "custodian/src/eii_custodian/mobility/visitors.py": "73d6849b2dd5ed0412b919333dea479b09b5d514ea1f60de1d2d05d02486fca5",

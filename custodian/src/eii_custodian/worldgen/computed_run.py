@@ -17,6 +17,12 @@ terms with a positive denominator. A number result is {"unit": unit,
 "members": [[member, exact_number], ...]} in closed-index order. Representation
 choices, including decimal trailing zeros, do not change the digest. The unit,
 index name, member names, order and values all belong to the digest.
+
+A counted result is a tuple of (member, count, shape), with NO_SHAPE below
+the declared least count. Its digest adds parts_index, counted and least to
+unit and index; members are [member, base-ten count string, shape], where
+shape is the word or ordered [part, exact_number] pairs. Shape values need
+not sum to one: that is the function's and the consuming step's responsibility.
 """
 
 from __future__ import annotations
@@ -27,7 +33,12 @@ from fractions import Fraction
 from typing import cast
 
 from eii_custodian.publicdata.fetch.registry import Entry
-from eii_custodian.worldgen.calibration.computed import COMPUTED, ComputedRow
+from eii_custodian.worldgen.calibration.computed import (
+    COMPUTED,
+    NO_SHAPE,
+    ComputedRow,
+    CountedShapes,
+)
 from eii_custodian.worldgen.calibration.manifest import Manifest, PublicAnchor
 from eii_custodian.worldgen.calibration.values import _hidden
 from eii_custodian.worldgen.computed_part import ComputedEntryRecord
@@ -37,6 +48,7 @@ from eii_custodian.worldgen.sealed import canonical, sha256
 
 Number = int | Decimal | Fraction
 Shape = tuple[tuple[str, Number], ...]
+CountedValue = tuple[tuple[str, int, Shape | str], ...]
 PublicFile = tuple[Entry, PublicAnchor]
 _CODES = frozenset(
     {
@@ -49,6 +61,7 @@ _CODES = frozenset(
         "COMPUTED_FUNCTION",
         "COMPUTED_NUMBER",
         "COMPUTED_SHAPE",
+        "COMPUTED_COUNT",
     }
 )
 
@@ -62,7 +75,7 @@ class ComputedRunError(WorldRefusal):
 
 @dataclass(frozen=True, slots=True, repr=False)
 class ComputedResult:
-    value: Number | Shape
+    value: Number | Shape | CountedValue
     record: ComputedEntryRecord
 
     def __repr__(self) -> str:
@@ -87,6 +100,8 @@ def _declarations(
             or bool(entry.complete_years) != row.needs_complete_years
         ):
             raise ComputedRunError("COMPUTED_DECLARATION")
+        if isinstance(row.result, CountedShapes):
+            _counted_declaration(row.result)
         rows.append(row)
     return tuple(rows)
 
@@ -134,22 +149,62 @@ def _number(value: object) -> Number:
     return cast(Number, value)
 
 
-def _value(row: ComputedRow, value: object) -> Number | Shape:
-    if row.result == "number":
-        return _number(value)
-    _, members = row.result
+def _counted_declaration(result: CountedShapes) -> None:
+    names = (result.index, result.parts_index, result.counted)
+    if (
+        any(type(name) is not str or not name.strip() for name in names)
+        or type(result.least) is not int
+        or result.least < 1
+        or any(
+            type(labels) is not tuple
+            or not labels
+            or any(type(label) is not str or not label.strip() for label in labels)
+            or len(set(labels)) != len(labels)
+            for labels in (result.members, result.parts)
+        )
+    ):
+        raise ComputedRunError("COMPUTED_DECLARATION")
+
+
+def _check_index(value: object, members: tuple[str, ...], width: int) -> None:
     if (
         type(value) is not tuple
         or any(
-            type(pair) is not tuple
-            or len(pair) != RECORD_PAIR
-            or type(pair[0]) is not str
+            type(pair) is not tuple or len(pair) != width or type(pair[0]) is not str
             for pair in value
         )
         or tuple(pair[0] for pair in value) != members
     ):
         raise ComputedRunError("COMPUTED_SHAPE")
-    return tuple((member, _number(number)) for member, number in value)
+
+
+def _shape(value: object, members: tuple[str, ...]) -> Shape:
+    _check_index(value, members, RECORD_PAIR)
+    return tuple((member, _number(number)) for member, number in cast(Shape, value))
+
+
+def _counted_value(result: CountedShapes, value: object) -> CountedValue:
+    # The indexed member/value pair gains one count column.
+    _check_index(value, result.members, RECORD_PAIR + 1)
+    checked = []
+    for member, count, shape in cast(CountedValue, value):
+        # Count and least both carry the declared counted unit; never a share.
+        if type(count) is not int or count < 0:
+            raise ComputedRunError("COMPUTED_COUNT")
+        absent = type(shape) is str and shape == NO_SHAPE
+        checked_shape = NO_SHAPE if absent else _shape(shape, result.parts)
+        if absent != (count < result.least):
+            raise ComputedRunError("COMPUTED_COUNT")
+        checked.append((member, count, checked_shape))
+    return tuple(checked)
+
+
+def _value(row: ComputedRow, value: object) -> Number | Shape | CountedValue:
+    if row.result == "number":
+        return _number(value)
+    if isinstance(row.result, CountedShapes):
+        return _counted_value(row.result, value)
+    return _shape(value, row.result[1])
 
 
 def _exact(value: Number) -> list[str]:
@@ -159,12 +214,33 @@ def _exact(value: Number) -> list[str]:
     return [str(Decimal(ratio.numerator)), str(Decimal(ratio.denominator))]
 
 
-def _digest(row: ComputedRow, value: Number | Shape) -> str:
-    if isinstance(value, tuple):
+def _digest(row: ComputedRow, value: Number | Shape | CountedValue) -> str:
+    if isinstance(row.result, CountedShapes):
+        form = {
+            "unit": row.unit,
+            "index": row.result.index,
+            "parts_index": row.result.parts_index,
+            "counted": row.result.counted,
+            "parts": list(row.result.parts),
+            "least": row.result.least,
+            "members": [
+                [
+                    member,
+                    str(Decimal(count)),
+                    shape
+                    if isinstance(shape, str)
+                    else [[part, _exact(number)] for part, number in shape],
+                ]
+                for member, count, shape in cast(CountedValue, value)
+            ],
+        }
+    elif isinstance(value, tuple):
         form = {
             "unit": row.unit,
             "index": row.result[0],
-            "members": [[member, _exact(number)] for member, number in value],
+            "members": [
+                [member, _exact(number)] for member, number in cast(Shape, value)
+            ],
         }
     else:
         form = {"unit": row.unit, "number": _exact(value)}

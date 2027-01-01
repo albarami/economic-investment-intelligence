@@ -7,6 +7,7 @@ import json
 from dataclasses import dataclass, field
 from datetime import date
 from pathlib import Path
+from typing import Literal
 
 from eii_custodian.conformance.models import CardNumbers
 from eii_custodian.publicdata.registers.bundle import Bundle, load_bundle
@@ -44,6 +45,7 @@ class RegisterCompany:
     licence_expiry_date: str | None = None
     establishment_nationality: str | None = None
     registration_issue_date: str | None = None
+    cell_gap: Literal["no_point", "outside_frame"] | None = None
 
 
 @dataclass(frozen=True)
@@ -148,15 +150,17 @@ def _eligible(row: dict[str, object], counts: dict[str, int]) -> bool:
     return True
 
 
-def _cell(row: dict[str, object], counts: dict[str, int]) -> int | None:
+def _cell(
+    row: dict[str, object], counts: dict[str, int]
+) -> tuple[int | None, Literal["no_point", "outside_frame"] | None]:
     cell = row.get("registered_cell")
     if isinstance(cell, int):
-        return cell
+        return cell, None
     if row.get("lon") is not None and row.get("lat") is not None:
         counts["outside_frame"] += 1
-    else:
-        counts["no_point"] += 1
-    return None
+        return None, "outside_frame"
+    counts["no_point"] += 1
+    return None, "no_point"
 
 
 def _companies(
@@ -189,6 +193,7 @@ def _companies(
             latin_list, arabic_list = names.setdefault(source, ([], []))
             latin_list.append(english if isinstance(english, str) else "")
             arabic_list.append(arabic if isinstance(arabic, str) else "")
+            cell, cell_gap = _cell(raw, counts)
             rows.append(
                 RegisterCompany(
                     source,
@@ -196,7 +201,7 @@ def _companies(
                     _name(raw),
                     activity,
                     section,
-                    _cell(raw, counts),
+                    cell,
                     _eligible(raw, counts),
                     key,
                     _optional(raw.get("registration_status")),
@@ -205,6 +210,7 @@ def _companies(
                     _optional(raw.get("licence_expiry_date")),
                     _optional(raw.get("establishment_nationality")),
                     _optional(raw.get("registration_issue_date")),
+                    cell_gap,
                 )
             )
     except WorldRefusal:

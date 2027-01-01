@@ -53,6 +53,8 @@ def test_wages_half_even(value, expected):
 
 
 def fixture(tmp_path):
+    from datetime import date
+
     from eii_custodian.worldgen.calibration.declared import read_declaration
     from eii_custodian.worldgen.calibration.further import load_further
     from eii_custodian.worldgen.calibration.relations import PayMap
@@ -60,6 +62,7 @@ def fixture(tmp_path):
     from eii_custodian.worldgen.isic import IsicReference
     from eii_custodian.worldgen.wages.coverage import CoveragePolicy, Employer
     from eii_custodian.worldgen.wages.levels import FitSpec, PayFormat
+    from eii_custodian.worldgen.wages.pay_declaration import ConfirmationRecord
 
     args = list(stock_inputs(tmp_path))
     table = args[1]
@@ -110,6 +113,16 @@ def fixture(tmp_path):
             )
         ).encode(),
     }
+    confirmation = ConfirmationRecord(
+        "invented-pay-confirmation",
+        "build_observer",
+        "2026-12-30",
+        {
+            "percentile_method": "as_tabulated",
+            "net_meaning": "monthly_basic_plus_allowances_plus_overtime_minus_deductions",
+            "absent_group_rule": "refuse",
+        },
+    )
     declared = read_declaration(
         completed(
             {
@@ -117,6 +130,17 @@ def fixture(tmp_path):
                 "min_employees": 1,
                 "salary_rounding_unit": "100",
                 "further_tables": entries,
+                "pay_declaration": {
+                    field: {
+                        "value": word,
+                        "confirmed_by": {
+                            "role": confirmation.role,
+                            "date": confirmation.date,
+                            "record": confirmation.key,
+                        },
+                    }
+                    for field, word in confirmation.words.items()
+                },
             },
             tables,
             period="2025-12",
@@ -152,6 +176,8 @@ def fixture(tmp_path):
         policy=policy,
         further=further,
         declared=declared,
+        confirmation_records=(confirmation,),
+        build_date=date(2026, 12, 30),
         pay_format=PayFormat(
             Decimal(".01"),
             "QAR/month",

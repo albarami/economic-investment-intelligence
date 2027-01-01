@@ -278,6 +278,23 @@ def test_each_declared_file_has_its_promised_hash_effect(
     )
 
 
+def test_activity_sections_edit_keeps_fetch_fingerprint(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """The world-only reviewed vocabulary never changes a fetch fingerprint."""
+    from custodian.tests.test_build_resume import entry
+
+    name = "review/activity_sections.map.csv"
+    roots = _stub_roots(tmp_path, monkeypatch, files=(name,))
+    entries = (entry("SYN-a"), entry("SYN-b"))
+    before = fp.scan_run(entries, roots, large=False)
+    _rewrite(roots.publicdata / name, "SYN independently reviewed edit")
+    after = fp.scan_run(entries, roots, large=False)
+    assert before.records == after.records
+    assert before.closure_intact()
+    assert fp.INPUT_PARTITION.get(name) == "post-loop-only"
+
+
 @pytest.mark.parametrize("name", [POST, SHARED, "sources.yaml"])
 def test_resume_parity_for_partition(
     harness: Any, tmp_path: Path, monkeypatch: pytest.MonkeyPatch, name: str

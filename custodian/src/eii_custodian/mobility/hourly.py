@@ -7,6 +7,7 @@ import json
 import re
 from collections import defaultdict
 from collections.abc import Sequence
+from dataclasses import dataclass
 from datetime import UTC, datetime, timedelta
 from decimal import Decimal, localcontext
 from fractions import Fraction
@@ -66,24 +67,49 @@ def _check_rows(rows: Sequence[object]) -> tuple[BusynessRow, ...]:
     return cast(tuple[BusynessRow, ...], tuple(rows))
 
 
-def pool_hourly_shape(
+VENUE_LINEAGE = (("mob.hourly_shape_by_category", "ANCHORED"),)
+POOLED_LINEAGE = (
+    ("mob.hourly_shape_by_category", "ANCHORED"),
+    ("mob.hourly_shape_min_venues", "ASSUMED"),
+)
+
+
+@dataclass(frozen=True)
+class VenueDayShape:
+    """A group's kept-venue count and optional Public pooled hourly shares."""
+
+    category: str
+    day_type: str
+    kept_venues: int
+    shares: tuple[Fraction, ...] | None
+
+
+@dataclass(frozen=True)
+class VenueShapes:
+    """Public pooling alone, without an assumed minimum or generator weights."""
+
+    days: tuple[VenueDayShape, ...]
+    hours: int
+    source_ids: tuple[str, ...]
+    lineage: tuple[tuple[str, str], ...]
+    input_entry: CacheEntry | None
+    retrieved_on: tuple[str, ...]
+
+
+def pool_venue_shapes(
     rows: Sequence[object],
     links: Sequence[object],
-    minimum: int | None,
     *,
     hours: int = HOURS,
     entry: CacheEntry | None = None,
-) -> PooledShapes:
-    """Pool kept venue-days into one shape per category group and day type.
+) -> VenueShapes:
+    """Normalize venue-days, average within venues, then pool venues equally.
 
-    Every venue-day is normalized by its own daily sum, venue shapes are the
-    mean over that venue's kept days of a day type, and venues are averaged
-    with equal weight. Shares are the MTH-92 comparison form summing to one;
-    weights are the SYN-86 generator form, share times the hour count, mean
-    one. Groups below ``minimum`` keep the flat shape and are not anchors.
+    Groups and day types retain their order, including empty groups. With
+    fewer than two kept venues the count remains but shares are None: the
+    mean of one venue is its own shape, and no venue's own shape may leave
+    this function (SYN-76, SYN-86). No assumed minimum enters this step.
     """
-    if type(minimum) is not int or minimum < 2:
-        raise MobilityRefusal("missing_calibration")
     checked = _check_rows(rows)
     link: dict[str, str] = {}
     for item in links:
@@ -124,46 +150,112 @@ def pool_hourly_shape(
     kept: dict[tuple[str, str], list[tuple[Fraction, ...]]] = defaultdict(list)
     for (place, day_type), shape in venue_shapes.items():
         kept[(link[place], day_type)].append(shape)
-    out: list[PooledDayShape] = []
-    sources = tuple(sorted({row.source_id for row in checked}))
+    out: list[VenueDayShape] = []
     for group in groups:
         for day_type in DAY_TYPES:
             shapes = kept.get((group, day_type), [])
-            if len(shapes) >= minimum:
+            pooled_shares: tuple[Fraction, ...] | None = None
+            if len(shapes) >= 2:
                 pooled = tuple(
                     Fraction(sum(shape[h] for shape in shapes), len(shapes))
                     for h in range(hours)
                 )
                 pooled_total = sum(pooled, Fraction(0))
-                shares = tuple(value / pooled_total for value in pooled)
-                weights = tuple(value * hours for value in shares)
-                out.append(
-                    PooledDayShape(group, day_type, shares, weights, len(shapes), True)
-                )
-            else:
-                flat = tuple(Fraction(1, hours) for _ in range(hours))
-                out.append(
-                    PooledDayShape(
-                        group,
-                        day_type,
-                        flat,
-                        tuple(Fraction(1) for _ in range(hours)),
-                        len(shapes),
-                        False,
-                    )
-                )
-    lineage = (
-        ("mob.hourly_shape_by_category", "ANCHORED"),
-        ("mob.hourly_shape_min_venues", "ASSUMED"),
-    )
+                pooled_shares = tuple(value / pooled_total for value in pooled)
+            out.append(VenueDayShape(group, day_type, len(shapes), pooled_shares))
+    sources = tuple(sorted({row.source_id for row in checked}))
     retrieved = tuple(sorted({row.retrieved_on for row in checked}))
-    return PooledShapes(tuple(out), minimum, sources, lineage, entry, retrieved)
+    return VenueShapes(tuple(out), hours, sources, VENUE_LINEAGE, entry, retrieved)
 
 
-POOLED_LINEAGE = (
-    ("mob.hourly_shape_by_category", "ANCHORED"),
-    ("mob.hourly_shape_min_venues", "ASSUMED"),
-)
+def _require_minimum(minimum: object) -> int:
+    if type(minimum) is not int or minimum < 2:
+        raise MobilityRefusal("missing_calibration")
+    return minimum
+
+
+def _check_venue_shapes(shapes: object) -> VenueShapes:
+    """Admit only complete, immutable, exact group-level share partitions."""
+    if (
+        type(shapes) is not VenueShapes
+        or shapes.lineage != VENUE_LINEAGE
+        or type(shapes.hours) is not int
+        or shapes.hours <= 0
+        or type(shapes.days) is not tuple
+    ):
+        raise MobilityRefusal("missing_calibration")
+    seen: set[tuple[str, str]] = set()
+    groups: dict[str, set[str]] = defaultdict(set)
+    for day in shapes.days:
+        if (
+            type(day) is not VenueDayShape
+            or type(day.category) is not str
+            or type(day.day_type) is not str
+            or type(day.kept_venues) is not int
+            or day.kept_venues < 0
+        ):
+            raise MobilityRefusal("missing_calibration")
+        key = (day.category, day.day_type)
+        if key in seen:
+            raise MobilityRefusal("missing_calibration")
+        seen.add(key)
+        groups[day.category].add(day.day_type)
+        if day.kept_venues < 2:
+            if day.shares is not None:
+                raise MobilityRefusal("missing_calibration")
+        elif (
+            type(day.shares) is not tuple
+            or len(day.shares) != shapes.hours
+            or any(type(value) is not Fraction or value < 0 for value in day.shares)
+            or sum(day.shares, Fraction(0)) != 1
+        ):
+            raise MobilityRefusal("missing_calibration")
+    if any(day_types != set(DAY_TYPES) for day_types in groups.values()):
+        raise MobilityRefusal("missing_calibration")
+    return shapes
+
+
+def apply_minimum_venues(shapes: object, minimum: int | None) -> PooledShapes:
+    """Apply the assumed venue minimum, retaining the existing flat fallback."""
+    minimum = _require_minimum(minimum)
+    checked = _check_venue_shapes(shapes)
+    out: list[PooledDayShape] = []
+    for day in checked.days:
+        pooled = day.kept_venues >= minimum
+        shares = (
+            cast(tuple[Fraction, ...], day.shares)
+            if pooled
+            else tuple(Fraction(1, checked.hours) for _ in range(checked.hours))
+        )
+        weights = tuple(value * checked.hours for value in shares)
+        out.append(
+            PooledDayShape(
+                day.category, day.day_type, shares, weights, day.kept_venues, pooled
+            )
+        )
+    return PooledShapes(
+        tuple(out),
+        minimum,
+        checked.source_ids,
+        POOLED_LINEAGE,
+        checked.input_entry,
+        checked.retrieved_on,
+    )
+
+
+def pool_hourly_shape(
+    rows: Sequence[object],
+    links: Sequence[object],
+    minimum: int | None,
+    *,
+    hours: int = HOURS,
+    entry: CacheEntry | None = None,
+) -> PooledShapes:
+    """Pool Public venue shapes, then apply the assumed minimum venue count."""
+    _require_minimum(minimum)
+    return apply_minimum_venues(
+        pool_venue_shapes(rows, links, hours=hours, entry=entry), minimum
+    )
 
 
 def pooled_shape_weights(pooled: object) -> tuple[ShapeWeight, ...]:

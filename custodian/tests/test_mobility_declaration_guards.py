@@ -5,8 +5,10 @@ import json
 from dataclasses import replace
 from decimal import Decimal
 from fractions import Fraction
+from pathlib import Path
 
 import pytest
+import yaml
 from custodian.tests.mobility_fixtures import (
     GROUPS,
     ZONE_A,
@@ -15,6 +17,7 @@ from custodian.tests.mobility_fixtures import (
     genders,
     nationality,
 )
+from custodian.tests.repository_root import repository_root
 from custodian.tests.test_mobility_declarations import (
     arrivals_chain,
     context,
@@ -31,8 +34,22 @@ from eii_custodian.mobility.declarations import (
     declare_movement_gender_split,
     declare_movement_nationality_split,
 )
-from eii_custodian.mobility.inputs import ANCHOR_SOURCE_IDS, admit_arrivals_anchor
-from eii_custodian.mobility.models import COUNT_QUANTUM, AgeCount, ArrivalsAnchor
+from eii_custodian.mobility.inputs import (
+    ANCHOR_ROLE,
+    ANCHOR_SOURCE_IDS,
+    ARRIVALS_DATASETS,
+    ARRIVALS_ROLE,
+    ARRIVALS_SOURCE_ID,
+    admit_anchor,
+    admit_arrivals_anchor,
+)
+from eii_custodian.mobility.models import (
+    COUNT_QUANTUM,
+    AgeCount,
+    ArrivalsAnchor,
+    MobilityRefusal,
+)
+from eii_custodian.publicdata.fetch.registry import load_registry
 
 CALLER = "person-qx7"
 MISSING = "MISSING_DECLARATIONS"
@@ -464,6 +481,59 @@ def test_arrivals_cannot_use_any_population_anchor_name(source_id):
 def test_arrivals_cannot_use_another_public_source_name():
     source = replace(arrivals_chain(), source_id="invented_other_public_source")
     _refused("MISSING_DECLARATIONS", lambda: admit_arrivals_anchor(source))
+
+
+def _registered(source_id):
+    return {
+        entry.key: entry for entry in load_registry() if entry.source_id == source_id
+    }
+
+
+def test_each_registered_arrivals_file_is_admitted_and_no_other_file_of_its_source():
+    """Three files count arrivals; the fourth counts the guests of hotels."""
+    admitted = set()
+    for key, entry in _registered(ARRIVALS_SOURCE_ID).items():
+        name = key.split("/", 1)[1]
+        source = replace(arrivals_chain(), source_id=entry.source_id, dataset=name)
+        try:
+            admit_arrivals_anchor(source)
+        except MobilityRefusal as refusal:
+            assert refusal.reason == "MISSING_DECLARATIONS"
+        else:
+            admitted.add(name)
+    assert admitted == ARRIVALS_DATASETS
+    assert set(_registered(ARRIVALS_SOURCE_ID)) - {
+        f"{ARRIVALS_SOURCE_ID}/{name}" for name in admitted
+    } == {"visitors_markets/hotel-guests-by-nationality-hotel-rating-and-hotel-stays"}
+
+
+@pytest.mark.parametrize("name", ["", "Visitor arrivals", "visitor-arrivals"])
+def test_an_arrivals_file_without_its_registered_name_refuses(name):
+    source = replace(arrivals_chain(), source_id=ARRIVALS_SOURCE_ID, dataset=name)
+    _refused(
+        "MISSING_DECLARATIONS" if name else "missing_provenance",
+        lambda: admit_arrivals_anchor(source),
+    )
+
+
+def test_the_manifest_has_one_anchor_for_the_international_visitors():
+    """The share has one key, and the population anchor names no arrivals."""
+    text = (
+        repository_root(Path(__file__)) / "custodian/worldgen/calibration_manifest.yaml"
+    ).read_text(encoding="utf-8")
+    entries = yaml.safe_load(text)
+    anchored = {
+        key
+        for key, entry in entries.items()
+        if type(entry) is dict
+        and entry.get("status") == "ANCHORED"
+        and "`international_visitors`" in str(entry.get("rule"))
+    }
+    assert anchored == {ARRIVALS_ROLE}
+    with pytest.raises(MobilityRefusal, match="arrivals_not_a_stock"):
+        admit_anchor(ARRIVALS_ROLE, arrivals_chain())
+    with pytest.raises(MobilityRefusal, match="non_anchor_sex_split"):
+        admit_anchor(ANCHOR_ROLE, arrivals_chain())
 
 
 @pytest.mark.parametrize(
