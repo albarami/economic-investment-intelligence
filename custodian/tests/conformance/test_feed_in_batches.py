@@ -314,6 +314,27 @@ def test_planted_feed_faults_match_the_measure(
     _each_batch(monkeypatch, bundle, contract, tmp_path, cat, deps)
 
 
+def test_a_column_reason_stands_with_the_files_as_before(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """The old walk asked for the columns twice; its first asking gave the place."""
+    bundle = write_bundle(tmp_path / "columns", "wages.v1", _wage_tables())
+    path = bundle / "salary_record.csv"
+    header, *rows = path.read_text(encoding="utf-8").splitlines()
+    lines = [f"{header},pay_share", *(f"{row},1" for row in rows)]
+    path.write_text("\n".join(lines) + "\n", encoding="utf-8")
+    manifest = json.loads((bundle / "feed_manifest.json").read_text(encoding="utf-8"))
+    manifest["reference_period"] = "2026-01/2026-03"
+    (bundle / "feed_manifest.json").write_text(json.dumps(manifest), encoding="utf-8")
+    main, centre = _registers(tmp_path / "regs")
+    args = (bundle, "wages.v1", main, centre, None, _deps(), GROUPS)
+    actual = check_feed(*args)
+    assert actual == whole_check(*args)
+    reasons = [entry.reason for entry in actual.entries]
+    assert reasons[:3] == ["STORED_SHARE", "HEADER_MISSING", "COVERAGE_PERIOD"]
+    _each_batch(monkeypatch, bundle, "wages.v1", tmp_path, None, _deps())
+
+
 def test_two_and_three_faults_in_different_steps_match(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
@@ -782,7 +803,7 @@ def test_nan_waits_for_the_table_end(
             check_feed(*args)
 
 
-@pytest.mark.parametrize("place", ["bundle", "inside", "link", "outside"])
+@pytest.mark.parametrize("place", ["bundle", "inside", "above", "link", "outside"])
 def test_work_parent_is_apart_from_the_bundle(tmp_path: Path, place: str) -> None:
     from eii_custodian.release.work_folder import WorkFolderRefusal
 
@@ -790,6 +811,7 @@ def test_work_parent_is_apart_from_the_bundle(tmp_path: Path, place: str) -> Non
     parents = {
         "bundle": bundle,
         "inside": bundle / "inside",
+        "above": bundle.parent,
         "outside": tmp_path / "work",
     }
     parents["inside"].mkdir()
