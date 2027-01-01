@@ -14,6 +14,7 @@ import pytest
 from hypothesis import given, settings
 from hypothesis import strategies as st
 
+from eii_custodian.release import work_folder as module
 from eii_custodian.release.work_folder import (
     WorkFolder,
     WorkFolderRefusal,
@@ -55,6 +56,9 @@ def _refusal(call: Callable[[], object], word: str) -> WorkFolderRefusal:
     assert error.reason == word
     assert str(error) == word
     assert word in CLOSED
+    # A chained error of the system would print the path that it stands for.
+    assert error.__cause__ is None
+    assert error.__context__ is None
     _no_leak(error)
     return error
 
@@ -403,7 +407,8 @@ def test_t4_a_replaced_folder_stays_and_the_word_is_cleanup(
     assert held.is_dir()
     assert _identity(held) == identity
     assert (held / "theirs.txt").read_bytes() == before
-    assert (moved / PART).read_bytes() == LINE_A + b"\n"
+    # The rows do not stay on the disk in the folder that was moved away.
+    assert _listing(moved) == []
 
 
 def test_t4_a_foreign_file_stays_and_ours_are_gone(tmp_path: Path) -> None:
@@ -577,30 +582,179 @@ def test_t5_cleanup_beside_an_earlier_error_keeps_that_error(
     assert not (held / PART).exists()
 
 
-def test_t5_open_failure_beside_an_earlier_error_is_not_silent(
+def test_t5_a_failed_opening_with_a_failed_cleanup_is_not_silent(
     tmp_path: Path,
 ) -> None:
     parent = _parent(tmp_path)
     real_open = os.open
-    real_mkdir = os.mkdir
-    made: list[str] = []
-
-    def marked(path: Any, *args: Any, **kwargs: Any) -> None:
-        if kwargs.get("dir_fd") is not None:
-            made.append(str(path))
-        real_mkdir(path, *args, **kwargs)
 
     def opened(path: Any, flags: int, *args: Any, **kwargs: Any) -> int:
-        if made and str(path) == made[-1] and flags & os.O_DIRECTORY:
+        name = str(path)
+        if len(name) == 32 and not name.strip("0123456789abcdef"):
             raise OSError(5, "invented open fault")
         return real_open(path, flags, *args, **kwargs)
 
-    earlier = RuntimeError("invented earlier fault")
-    with patch("os.mkdir", marked), patch("os.open", opened):
-        error = _caught(lambda: work_folder(parent).__enter__())
-    assert isinstance(error, WorkFolderRefusal)
-    assert error.reason == "WORK_IO"
-    del earlier
+    def kept(name: str, *args: Any, **kwargs: Any) -> None:
+        raise OSError(5, "invented rmdir fault")
+
+    with patch("os.open", opened), patch("os.rmdir", kept):
+        error = _refusal(lambda: work_folder(parent).__enter__(), "WORK_IO")
+    assert error.__notes__ == ["WORK_CLEANUP"]
+    assert len(_listing(parent)) == 1
+
+
+@pytest.mark.parametrize("fault", ("fstat", "fchmod", "stat"))
+def test_t5_a_part_that_was_half_made_is_removed(tmp_path: Path, fault: str) -> None:
+    parent = _parent(tmp_path)
+    real_open = os.open
+    made: list[int] = []
+
+    def opened(path: Any, flags: int, *args: Any, **kwargs: Any) -> int:
+        descriptor = real_open(path, flags, *args, **kwargs)
+        if path == PART:
+            made.append(descriptor)
+        return descriptor
+
+    real = getattr(os, fault)
+    calls: list[object] = []
+
+    def broken(what: Any, *args: Any, **kwargs: Any) -> Any:
+        if made and what in (made[0], PART):
+            calls.append(what)
+            # The identity is read by the first look; a later one fails.
+            if len(calls) == (2 if fault == "fstat" else 1):
+                raise OSError(5, "invented fault")
+        return real(what, *args, **kwargs)
+
+    with work_folder(parent) as folder:
+        with patch("os.open", opened), patch(f"os.{fault}", broken):
+            _refusal(lambda: folder.new_part(PART), "WORK_IO")
+        assert _listing(_held_name(parent)) == [PART]
+        _refusal(lambda: _read(folder, PART), "WORK_PART")
+    assert _listing(parent) == []
+
+
+def test_t5_a_write_fault_that_was_caught_still_ends_the_part(tmp_path: Path) -> None:
+    parent = _parent(tmp_path)
+
+    def broken(_descriptor: int, _data: Any) -> int:
+        raise OSError(28, "invented full disk")
+
+    def body(folder: WorkFolder) -> None:
+        with folder.new_part(PART) as writer:
+            with patch("os.write", broken):
+                _refusal(lambda: writer.line(b"x" * module.BUFFER), "WORK_IO")
+            _refusal(lambda: writer.line(LINE_A), "WORK_PART")
+
+    with work_folder(parent) as folder:
+        _refusal(lambda: body(folder), "WORK_PART")
+        _refusal(lambda: _read(folder, PART), "WORK_PART")
+        folder.drop_part(PART)
+        assert _listing(_held_name(parent)) == []
+
+
+def test_t4_rows_under_a_second_name_elsewhere_are_told(tmp_path: Path) -> None:
+    parent = _parent(tmp_path)
+    ctx = work_folder(parent)
+    folder = ctx.__enter__()
+    _write(folder, PART, [LINE_A])
+    os.link(_part_path(parent), tmp_path / "second")
+    _refusal(lambda: ctx.__exit__(None, None, None), "WORK_CLEANUP")
+    assert _listing(parent) == []
+
+
+def test_t5_an_interrupted_cleanup_is_taken_up_again(tmp_path: Path) -> None:
+    parent = _parent(tmp_path)
+    real = os.unlink
+    tried: list[str] = []
+
+    def unlinked(name: str, *args: Any, **kwargs: Any) -> None:
+        tried.append(name)
+        if len(tried) == 1:
+            raise KeyboardInterrupt
+        real(name, *args, **kwargs)
+
+    def body() -> None:
+        with work_folder(parent) as folder:
+            _write(folder, PART, [LINE_A])
+            _write(folder, "other", [LINE_B])
+            folder.release()
+
+    with patch("os.unlink", unlinked):
+        assert type(_caught(body)) is KeyboardInterrupt
+    assert _listing(parent) == []
+
+
+# ---- 8. Bounded work ----
+
+
+@given(lines=st.lists(LINE_BYTES, max_size=12), piece=st.integers(1, 9))
+@settings(max_examples=40, deadline=None)
+def test_t8_a_line_may_lie_across_any_two_pieces(
+    tmp_path_factory: pytest.TempPathFactory, lines: list[bytes], piece: int
+) -> None:
+    parent = _parent(tmp_path_factory.mktemp("pieces"))
+    with patch.object(module, "PIECE", piece), patch.object(module, "BUFFER", piece):
+        with work_folder(parent) as folder:
+            _write(folder, PART, lines)
+            assert _read(folder, PART) == lines
+
+
+def test_t8_many_lines_are_written_and_read_in_few_pieces(tmp_path: Path) -> None:
+    parent = _parent(tmp_path)
+    lines = [b"%07d" % number for number in range(50_000)]
+    size = sum(len(line) + 1 for line in lines)
+    writes: list[int] = []
+    reads: list[int] = []
+    real_write, real_read = os.write, os.read
+
+    def written(descriptor: int, data: Any) -> int:
+        writes.append(len(data))
+        return real_write(descriptor, data)
+
+    def read(descriptor: int, count: int) -> bytes:
+        reads.append(count)
+        return real_read(descriptor, count)
+
+    with patch("os.write", written), patch("os.read", read):
+        with work_folder(parent) as folder:
+            _write(folder, PART, lines)
+            assert _read(folder, PART) == lines
+    assert sum(writes) == size
+    assert len(writes) <= size // module.BUFFER + 1
+    assert len(reads) <= 4
+
+
+def test_t8_a_part_that_grows_while_it_is_read_stops_the_reading(
+    tmp_path: Path,
+) -> None:
+    parent = _parent(tmp_path)
+    given_out = 0
+    with patch.object(module, "PIECE", 4):
+        with work_folder(parent) as folder:
+            _write(folder, PART, [b"abc"] * 3)
+            path = _part_path(parent)
+
+            def grow() -> None:
+                nonlocal given_out
+                for line in folder.read_part(PART):
+                    given_out += 1
+                    with path.open("ab") as more:
+                        more.write(line + b"\n")
+
+            _refusal(grow, "WORK_PART")
+    assert given_out == 3
+
+
+def test_t7_no_printed_form_holds_a_name(tmp_path: Path) -> None:
+    parent = _parent(tmp_path)
+    with work_folder(parent) as folder:
+        writer = folder.new_part("invented-part")
+        with writer:
+            writer.line(LINE_A)
+        printed = repr(folder) + repr(writer) + repr(vars(writer)["_part"])
+        for needle in ("invented-part", _held_name(parent).name, str(parent)):
+            assert needle not in printed
 
 
 # ---- 6. release ----
@@ -685,8 +839,6 @@ def test_t7_the_folder_name_cannot_be_foreseen(tmp_path: Path) -> None:
 
 def test_t7_read_part_says_lines_are_proved_only_at_the_end() -> None:
     text = work_folder.__doc__ or ""
-    from eii_custodian.release import work_folder as module
-
     read_text = module.WorkFolder.read_part.__doc__ or ""
     combined = text + read_text + (module.__doc__ or "")
     assert "not yet proved" in combined
@@ -696,9 +848,7 @@ def test_t7_read_part_says_lines_are_proved_only_at_the_end() -> None:
 
 
 def test_t7_open_handles_are_bounded_in_the_text() -> None:
-    from eii_custodian.release import work_folder as module
-
-    text = module.__doc__ or ""
+    text = " ".join((module.__doc__ or "").split())
     assert "Open handles" in text
     assert "one mebibyte" in text or "1024" in text
 
