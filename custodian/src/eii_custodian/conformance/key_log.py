@@ -296,7 +296,7 @@ class KeyLogs[Name: Hashable]:
         with self.closed_on_error():
             for name in names:
                 if name not in self._logs:
-                    self._logs[name] = KeyLog(folder, run_bytes)
+                    self._logs[name] = KeyLog(self._lent(), run_bytes)
 
     def __getitem__(self, name: Name) -> KeyLog:
         return self._logs[name]

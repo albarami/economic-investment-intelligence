@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 import json
-from dataclasses import replace
+from dataclasses import asdict, replace
 from pathlib import Path
 from types import SimpleNamespace
 
@@ -53,6 +53,7 @@ class _Case:
             activity_map=IN + self.sources.activity.name,
             size_mapping=IN + "bands.csv",
             cell_catalogue=IN + self.cells.name,
+            wage_offers=(),
         )
         self.root = root / "SYN-run"
         self.called: list[object] = []
@@ -76,7 +77,7 @@ class _Case:
     def inputs(self, **changes: object) -> SimpleNamespace:
         read = read_sources(self.sources, record=self.record)
         return SimpleNamespace(
-            **{**vars(read), "cell_catalogue": self.cells, **changes}
+            **{**vars(read), "cell_catalogue": self.cells, "pay": {}, **changes}
         )
 
     def refused(self, inputs: SimpleNamespace, opened: object, word: str) -> None:
@@ -143,6 +144,65 @@ def test_a_file_that_a_step_opens_later_is_compared(case: _Case, name: str) -> N
     case.refused(case.inputs(**{name: other}), opened, CHANGED)
 
 
+@pytest.mark.parametrize(
+    "name", ["manifest", "pin", "pub_register_company", "activity_map"]
+)
+def test_a_sum_that_the_register_reader_lacks_is_refused(
+    case: _Case, name: str
+) -> None:
+    opened, inputs = case.inventory(), case.inputs()
+    sums = {key: kept for key, kept in inputs.registers.hashes.items() if key != name}
+    inputs.registers = replace(inputs.registers, hashes=sums)
+    case.refused(inputs, opened, CHANGED)
+
+
+def _offer(sha256: str) -> SimpleNamespace:
+    return SimpleNamespace(chain=SimpleNamespace(sha256=sha256))
+
+
+def test_the_files_of_the_wage_offers_are_named_one_by_one(case: _Case) -> None:
+    """Two named files stand for the two offers; the start compares, and no more."""
+    bands, cells = case.places.size_mapping, case.places.cell_catalogue
+    case.places = replace(case.places, wage_offers=(bands, cells))
+    offers = [_offer(_digest(case.sources.root / "bands.csv"))]
+    offers.append(_offer(_digest(case.cells)))
+    inputs = case.inputs(pay={"offers": tuple(offers)})
+    opened = case.inventory()
+    for wrong in (offers[::-1], offers[:1], [*offers, offers[0]], []):
+        case.refused(case.inputs(pay={"offers": tuple(wrong)}), opened, CHANGED)
+    start_steps(inputs, opened, case.places, case.root)
+    assert case.called == [(inputs, case.root)]
+
+
+@pytest.mark.parametrize("sha256", ["d" * 64, None])
+def test_a_wage_offer_that_the_record_does_not_name_is_refused(
+    case: _Case, sha256: str
+) -> None:
+    case.places = replace(case.places, wage_offers=(IN + "not-named.csv",))
+    inputs = case.inputs(pay={"offers": (_offer(sha256),)})
+    case.refused(inputs, case.inventory(), CHANGED)
+
+
+@pytest.mark.parametrize("name", ["size_mapping", "cell_catalogue"])
+def test_a_path_that_is_no_path_is_a_closed_refusal(case: _Case, name: str) -> None:
+    broken = case.root / "SYN\0cells"
+    case.refused(case.inputs(**{name: broken}), case.inventory(), CHANGED)
+
+
+def test_a_record_without_a_group_list_is_refused(case: _Case) -> None:
+    opened = case.inventory()
+    document = json.loads(to_bytes(case.record))
+    place = document["group_list"][0]
+    document["group_list"] = "absent"
+    del document["build_identity_sha256"]
+    document["build_identity_sha256"] = sha256(canonical(document))
+    bare = UnsignedInputRecord(canonical(document), roots=frozenset({"world"}))
+    inputs = case.inputs()
+    inputs.input_record = bare
+    inputs.groups = replace(inputs.groups, sha256="b")  # a letter of the word
+    case.refused(inputs, tuple(row for row in opened if row[0] != place), CHANGED)
+
+
 def test_a_file_that_is_gone_is_a_closed_refusal(case: _Case) -> None:
     """Neither its name nor a place that the record lacks makes it equal."""
     opened = case.inventory()
@@ -175,5 +235,5 @@ def test_a_lookalike_is_refused(case: _Case, field: str) -> None:
     if field == "record":
         inputs.input_record = SimpleNamespace(_body=to_bytes(case.record))
     else:
-        case.places = SimpleNamespace()
+        case.places = SimpleNamespace(**asdict(case.places))
     case.refused(inputs, opened, "RECORD_SHAPE")

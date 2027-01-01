@@ -1283,6 +1283,24 @@ def test_a_lent_number_that_is_given_out_again_leads_no_use_astray(
     os.close(lent)
 
 
+def test_a_number_that_is_given_out_between_two_first_logs_is_told(
+    tmp_path: Path,
+) -> None:
+    """The set asks its loan for each first log, not for the number."""
+    own, other, lent = _two_folders(tmp_path)
+
+    def names() -> Iterator[str]:
+        yield "first"
+        _given_out_again(lent, other)
+        yield "second"
+
+    with pytest.raises(KeyLogFailure) as caught:
+        key_log.KeyLogs(names(), lent, 1)
+    assert _is_bare(caught.value)
+    assert list(own.iterdir()) == [] and _untouched(other)
+    os.close(lent)
+
+
 def test_a_number_that_is_closed_is_a_bare_failure_and_never_this_folder(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
