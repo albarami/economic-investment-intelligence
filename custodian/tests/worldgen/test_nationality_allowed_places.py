@@ -72,8 +72,13 @@ GENERATED = {
     "worldgen/employment/spells.py": "carries or draws groups for monthly spells",
     "worldgen/employment/stock.py": "draws December worker groups",
     "worldgen/employment/streams.py": "reserves the independent group-draw stream",
+    "worldgen/family_declarations.py": "declares the nationality draw as the stock runs it",
+    "worldgen/fidelity.py": "hands the declared draw to the fit, reports its refusal",
     "worldgen/fit_inputs.py": "binds the mix digest, refuses finer nationality rows",
+    "worldgen/handed_evidence.py": "says which handed figures speak of a nationality",
     "worldgen/input_record.py": "binds the handed mix in the vault input record",
+    "worldgen/invented_fit.py": "hands the declared draw and the group shares to the fit",
+    "worldgen/invented_movement.py": "hands the zone counts by group to the movement",
     "worldgen/invented_run.py": "hands the group list to the feed checks",
     "worldgen/register/months.py": "keeps the register nationality through months",
     "worldgen/register/reader.py": "reads the published establishment nationality",
@@ -96,6 +101,7 @@ GENERATED = {
     "mobility/models.py": "types the group counts, with no person row",
     "mobility/splits.py": "makes the one-way split by group",
     "mobility/swap.py": "hands the group list to the movement feed checks",
+    "mobility/world_request.py": "carries the zone counts by group into one request",
 }
 
 
