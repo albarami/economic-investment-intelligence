@@ -168,12 +168,10 @@ def _residence(inputs, output, seed):
         "SYN-zone-a": len(labour) // 2,
         "SYN-zone-b": len(labour) - len(labour) // 2,
     }
-    land_cells = dict.fromkeys(totals, (str(CELL_A), str(CELL_B)))
+    land_cells = dict.fromkeys(totals, (CELL_A, CELL_B))
     sites = place_sites(labour, totals, land_cells, BASE, seed)
     assert len(sites) >= 2, "generated homes must exercise multiple sites"
-    cells = {
-        person: int(site.cell) for site in sites for person, _employer in site.persons
-    }
+    cells = {person: site.cell for site in sites for person, _employer in site.persons}
     # Family cells and movers' previous cells are handed from the invented frame.
     homes = [
         DecemberHome(
