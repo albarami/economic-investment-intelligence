@@ -114,7 +114,9 @@ def _formed(value: object, form: object) -> bool:
         members = cast("tuple[object, ...]", value)
         if parts[-1] is Ellipsis:
             return all(_formed(member, parts[0]) for member in members)
-        return len(members) == len(parts) and all(map(_formed, members, parts))
+        return len(members) == len(parts) and all(
+            _formed(member, part) for member, part in zip(members, parts, strict=True)
+        )
     if origin is frozenset:
         return kind is frozenset and all(
             _formed(member, parts[0]) for member in cast("frozenset[object]", value)

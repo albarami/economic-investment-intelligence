@@ -385,7 +385,10 @@ def test_a_gender_table_holds_one_weight(kinds):
     names = [f"weight_{number}" for number, _kind in enumerate(kinds)]
     other = replace(
         table,
-        columns=(*table.columns[:3], *map(ColumnDecl, names, kinds)),
+        columns=(
+            *table.columns[:3],
+            *(ColumnDecl(name, kind) for name, kind in zip(names, kinds, strict=True)),
+        ),
         rows=tuple(
             {
                 **{k: v for k, v in row.items() if k != "weight"},
