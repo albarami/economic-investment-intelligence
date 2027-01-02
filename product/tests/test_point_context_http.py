@@ -21,6 +21,14 @@ from types import SimpleNamespace
 import pytest
 from hypothesis import given, settings
 from hypothesis import strategies as st
+from product.tests.ledger_clock_support import (
+    _fixed_clock_for_shared_ledger as _fixed_clock_for_shared_ledger,
+)
+from product.tests.ledger_clock_support import (
+    freeze_ledger_clock,
+    freeze_searched_log_clocks,
+    prove_fixed_ledger_clock,
+)
 from product.tests.public_http_support import Client
 from product.tests.test_mounted_release_http import load_cards
 from product.tests.test_public_routes_parity import SecondEngineStandIn
@@ -951,6 +959,8 @@ def point_parity(app, store, area_id, payloads, here=None, more=()):
 def test_point_boundary(client, mounted, monkeypatch, capfd, caplog):
     """P12: one canonical result, one redacted row, and failures that name nothing."""
     app, store, ledger, _rows = mounted
+    freeze_ledger_clock(monkeypatch)
+    freeze_searched_log_clocks(monkeypatch)
     assert registry.tool_keys().count("point_context") == 1
     payloads = []
     good = area(client, RING)
@@ -1014,6 +1024,7 @@ def test_point_boundary(client, mounted, monkeypatch, capfd, caplog):
             assert geography["area_id"] == good
         rest = {key: value for key, value in fact.items() if key != "geography"}
         assert [found for found in positions(good) if found in json.dumps(rest)] == []
+    prove_fixed_ledger_clock(ledger.rows(), positions(good))
     for text in (
         outside.text,
         *(r.text for r in seen[2:]),
@@ -2971,11 +2982,13 @@ def test_walk_finds_a_position_that_is_kept(tmp_path, made):
         assert named_in(kept_for(app), good, APART) == ([], [])
 
 
-def test_session_keeps_no_position(tmp_path, made, capfd, caplog):
+def test_session_keeps_no_position(tmp_path, made, monkeypatch, capfd, caplog):
     """After an answer with Facts nothing kept for the seat names the place."""
     with copied(made, tmp_path / "kept") as held:
         app, _store, ledger, _rows = held
         visitor = Client(app)
+        freeze_ledger_clock(monkeypatch)
+        freeze_searched_log_clocks(monkeypatch)
         good = area(visitor, APART)
         capfd.readouterr()
         caplog.clear()
@@ -3002,6 +3015,7 @@ def test_session_keeps_no_position(tmp_path, made, capfd, caplog):
                 path = "/api/facts/" + fact["fact_id"] + "/lineage"
                 assert visitor.get(path).status_code == 200
         written = capfd.readouterr()
+        prove_fixed_ledger_clock(ledger.rows(), positions(good, APART))
         for text in (
             json.dumps(ledger.rows()),
             written.out,

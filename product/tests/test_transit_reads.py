@@ -18,6 +18,11 @@ from typing import Any
 import pytest
 from hypothesis import given, settings
 from hypothesis import strategies as st
+from product.tests.ledger_clock_support import (
+    freeze_searched_log_clocks,
+    freeze_searched_log_ids,
+    prove_fixed_log_clock_and_id,
+)
 from product.tests.market_reads_support import (
     SOURCE_HOTEL,
     context,
@@ -980,7 +985,10 @@ def test_t8_the_route_refuses_and_repeats_nothing(
     tmp_path: Path,
     caplog: pytest.LogCaptureFixture,
     capsys: pytest.CaptureFixture[str],
+    monkeypatch: pytest.MonkeyPatch,
 ) -> None:
+    freeze_searched_log_clocks(monkeypatch)
+    freeze_searched_log_ids(monkeypatch)
     caplog.set_level(logging.DEBUG)
     store = TransitStore()
     ledger = LocalLedger(tmp_path / "ledger.sqlite")
@@ -994,6 +1002,11 @@ def test_t8_the_route_refuses_and_repeats_nothing(
         assert store.asked == []
         assert ledger.rows() == []
         captured = capsys.readouterr()
+        prove_fixed_log_clock_and_id(
+            captured.out,
+            body["error"],
+            (*args, "SYN-", "8031", "7031", "ferry", "Metro", "secret"),
+        )
         output = response.text + captured.out + captured.err + caplog.text
         for name in args:
             assert name not in output
