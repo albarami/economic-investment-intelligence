@@ -8,6 +8,11 @@ is copied.
 import json
 from decimal import Decimal
 
+from product.tests.ledger_clock_support import (
+    freeze_ledger_clock,
+    freeze_searched_log_clocks,
+    prove_fixed_ledger_clock,
+)
 from product.tests.public_http_support import Client
 from product.tests.test_point_context_http import (
     FAR,
@@ -291,11 +296,13 @@ def test_two_places_of_one_zone_share_the_layer_fact(tmp_path):
         assert first_own.isdisjoint(second_own)
 
 
-def test_two_answers_leave_no_position(tmp_path, capfd, caplog):
+def test_two_answers_leave_no_position(tmp_path, monkeypatch, capfd, caplog):
     """X04: after both answers nothing kept or written names either place."""
     with released(tmp_path / "kept") as held:
         app, _store, ledger, _rows = held
         visitor = Client(app)
+        freeze_ledger_clock(monkeypatch)
+        freeze_searched_log_clocks(monkeypatch)
         first_id = area(visitor, RING, "distance", FIRST_REACH)
         second_id = area(visitor, FAR, "distance", FIRST_REACH)
         capfd.readouterr()
@@ -323,5 +330,10 @@ def test_two_answers_leave_no_position(tmp_path, capfd, caplog):
                 caplog.text,
             )
         )
+        looked_for = (
+            *positions(first_id, RING),
+            *positions(second_id, FAR),
+        )
+        prove_fixed_ledger_clock(ledger.rows(), looked_for)
         for area_id, point in ((first_id, RING), (second_id, FAR)):
             assert [found for found in positions(area_id, point) if found in blob] == []
