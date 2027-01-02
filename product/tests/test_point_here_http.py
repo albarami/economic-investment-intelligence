@@ -20,6 +20,11 @@ import pytest
 from fastapi.encoders import jsonable_encoder
 from hypothesis import given, settings
 from hypothesis import strategies as st
+from product.tests.ledger_clock_support import (
+    freeze_ledger_clock,
+    freeze_searched_log_clocks,
+    prove_fixed_ledger_clock,
+)
 from product.tests.public_http_support import Client
 from product.tests.test_building_heights_read import released as heights_asset
 from product.tests.test_point_context_http import (
@@ -356,6 +361,16 @@ def made(app):
     if index is not None:
         index.join()
     return index
+
+
+@pytest.fixture(scope="module", autouse=True)
+def _fixed_clock_for_shared_ledger():
+    """Earlier tests of this module write the ledger that a later search reads."""
+    patch = pytest.MonkeyPatch()
+    freeze_ledger_clock(patch)
+    freeze_searched_log_clocks(patch)
+    yield
+    patch.undo()
 
 
 @pytest.fixture(scope="module")
@@ -2144,6 +2159,8 @@ def test_h8_no_text_of_a_refused_range_holds_the_position(
     """A refused range and a withheld one say nothing of the pressed spot."""
     _app, store, ledger, _rows = ranged
     client = Client(ranged[0])
+    freeze_ledger_clock(monkeypatch)
+    freeze_searched_log_clocks(monkeypatch)
     good = area(client, BARE)
     honest = answered(ask(client, good))["payload"]["here"]["land_price"]
     assert len(honest.get("ranges", [])) == 1
@@ -2172,6 +2189,7 @@ def test_h8_no_text_of_a_refused_range_holds_the_position(
         caplog.text,
         json.dumps(ledger.rows()[-3:], default=str),
     ]
+    prove_fixed_ledger_clock(ledger.rows()[-3:], positions(good, BARE))
     for text in texts:
         for position in positions(good, BARE):
             assert position not in text
@@ -2250,6 +2268,8 @@ def test_h8_no_refusal_log_or_ledger_line_holds_the_position(
     client, wide, monkeypatch, capfd, caplog
 ):
     _app, store, ledger, _rows = wide
+    freeze_ledger_clock(monkeypatch)
+    freeze_searched_log_clocks(monkeypatch)
     good = area(client, SPOT)
     assert answered(ask(client, good))["status"] == "OK"
     altered(monkeypatch, store, "point_here_parcels", _first("area_m2", Decimal("2")))
@@ -2263,6 +2283,7 @@ def test_h8_no_refusal_log_or_ledger_line_holds_the_position(
         caplog.text,
         json.dumps(ledger.rows()[-3:], default=str),
     ]
+    prove_fixed_ledger_clock(ledger.rows()[-3:], positions(good, SPOT))
     for text in texts:
         for position in positions(good, SPOT):
             assert position not in text
