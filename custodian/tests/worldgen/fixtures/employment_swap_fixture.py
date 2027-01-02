@@ -12,6 +12,7 @@ from dataclasses import replace
 from pathlib import Path
 
 from builders import write_catalogue, write_register
+from custodian.tests.worldgen.test_employment_gender import invented_gender
 from linkage_fixtures import (
     CELL_A,
     E_A,
@@ -242,8 +243,6 @@ def drawn_request(directory: Path) -> EmploymentSwapRequest:
     The fixture, never the adapter, calls the existing ``prepare_gender`` and
     ``draw_gender`` on the invented calibration of ``invented_gender``.
     """
-    from custodian.tests.worldgen.test_employment_gender import invented_gender
-
     from eii_custodian.worldgen.employment.gender import draw_gender, prepare_gender
     from eii_custodian.worldgen.employment.streams import stream
 

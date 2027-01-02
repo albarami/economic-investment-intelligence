@@ -5,6 +5,7 @@ from decimal import Decimal as D
 from custodian.tests.worldgen.test_residents_inputs import _level
 
 from eii_custodian.worldgen.calibration import fit
+from eii_custodian.worldgen.residence.check_declarations import declare_home_checks
 from eii_custodian.worldgen.residence.people import ResidentCount
 
 
@@ -25,6 +26,15 @@ def _people(zone, activity, people, housing="family_housing", sector="private"):
 def _row(municipality, indicator, value, **change):
     row = _level(municipality, indicator, D(value), change.pop("period", "2025"))
     return {**row, "source_id": "pop_muni", **change}
+
+
+def _inputs(**parts):
+    """The evidence beside the written declarations that the plan has frozen."""
+    return fit.FitInputs(home_checks=declare_home_checks(), **parts)
+
+
+def _homes_plan():
+    return fit.prepare_fit(fit.load_roster(), home_checks=declare_home_checks())
 
 
 def _plan():

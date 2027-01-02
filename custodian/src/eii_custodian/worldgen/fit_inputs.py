@@ -52,6 +52,7 @@ from eii_custodian.worldgen.input_record import (
     calibration_digest,
 )
 from eii_custodian.worldgen.register.reader import RegisterInputs
+from eii_custodian.worldgen.residence.check_declarations import HomeCheckDeclaration
 from eii_custodian.worldgen.residence.people import PeopleTable
 from eii_custodian.worldgen.sealed import SealedWorldError, valid_hash
 from eii_custodian.worldgen.wages import reference
@@ -98,6 +99,7 @@ def fit_inputs(
     nationality_draw: NationalityDrawDeclaration | None = None,
     public_size_declaration: PublicSizeDeclaration | None = None,
     public_means: tuple[PublicMeanDeclaration, ...] = (),
+    home_checks: tuple[HomeCheckDeclaration, ...] | None = None,
     undeclared: frozenset[str] = frozenset(),
 ) -> FitInputs:
     """Return FitInputs for one finished run. Missing parts stay missing.
@@ -109,6 +111,11 @@ def fit_inputs(
     if pay_checks is not None and (
         type(pay_checks) is not tuple
         or any(type(item) is not PayCheckDeclaration for item in pay_checks)
+    ):
+        raise CalibrationFitError("FIT_INPUT")
+    if home_checks is not None and (
+        type(home_checks) is not tuple
+        or any(type(item) is not HomeCheckDeclaration for item in home_checks)
     ):
         raise CalibrationFitError("FIT_INPUT")
     # Everything below reads these more than once: it reads the settled copies.
@@ -166,6 +173,7 @@ def fit_inputs(
         nationality_draw=nationality_draw,
         public_size_declaration=public_size_declaration,
         public_means=public_means,
+        home_checks=home_checks,
     )
 
 

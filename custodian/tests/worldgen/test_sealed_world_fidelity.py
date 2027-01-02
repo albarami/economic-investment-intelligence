@@ -14,6 +14,7 @@ from eii_custodian.worldgen import fidelity
 from eii_custodian.worldgen.calibration import fit
 from eii_custodian.worldgen.calibration.sandbox import SandboxGrant
 from eii_custodian.worldgen.history import freeze_specs, verify_specs
+from eii_custodian.worldgen.residence.check_declarations import declare_home_checks
 from eii_custodian.worldgen.sealed import SealedWorldError
 
 
@@ -53,12 +54,14 @@ def test_dirty_tracked_tree_cannot_claim_committed_code_identity(tmp_path):
 def test_fidelity_missing_and_boundary_are_never_false_passes(tmp_path):
     root = tmp_path / "repo"
     _, head = history(root)
-    frozen = fidelity.prepare_fidelity(root, head, ("spec.yaml",))
+    homes = declare_home_checks()
+    frozen = fidelity.prepare_fidelity(root, head, ("spec.yaml",), home_checks=homes)
     called = []
 
     def candidate():
         called.append("candidate")
         return fit.FitInputs(
+            home_checks=homes,
             fixed=(
                 fit.FixedEvidence(
                     "F7",
@@ -69,7 +72,7 @@ def test_fidelity_missing_and_boundary_are_never_false_passes(tmp_path):
                         e for e in frozen.plan.roster if e.check_id == "F7"
                     ),
                 ),
-            )
+            ),
         )
 
     result = fidelity.evaluate_fidelity(
@@ -105,7 +108,7 @@ def test_fidelity_missing_and_boundary_are_never_false_passes(tmp_path):
     result = fidelity.evaluate_fidelity(
         root,
         frozen,
-        lambda _undeclared: fit.FitInputs(fixed=(bad,)),
+        lambda _undeclared: fit.FitInputs(fixed=(bad,), home_checks=homes),
         tmp_path / "outside.json",
         grant=SandboxGrant(frozenset({"invented"}), "test"),
         needed_mounts=frozenset({"invented"}),
@@ -166,14 +169,15 @@ def test_required_specification_is_frozen_even_when_caller_omits_it(tmp_path):
 def test_failed_exact_result_stops_construction_after_safe_report(tmp_path):
     root = tmp_path / "repo"
     _, head = history(root)
-    frozen = fidelity.prepare_fidelity(root, head, ("spec.yaml",))
+    homes = declare_home_checks()
+    frozen = fidelity.prepare_fidelity(root, head, ("spec.yaml",), home_checks=homes)
     rows = (_row(MA, "residents", 10), *ROWS[1:])
     evidence = _evidence(population_rows=rows)
     with pytest.raises(fit.CalibrationFitError, match=r"^FIT_EXACT_MISMATCH$"):
         fidelity.evaluate_fidelity(
             root,
             frozen,
-            lambda _undeclared: fit.FitInputs(people=evidence),
+            lambda _undeclared: fit.FitInputs(people=evidence, home_checks=homes),
             tmp_path / "exact.json",
             grant=SandboxGrant(frozenset({"invented"}), "test"),
             needed_mounts=frozenset({"invented"}),

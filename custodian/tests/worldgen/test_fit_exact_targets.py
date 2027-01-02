@@ -8,8 +8,9 @@ import pytest
 from custodian.tests.test_calibration_fit_guards import evaluate
 from custodian.tests.worldgen.fit_people_support import (
     _entries,
+    _homes_plan,
+    _inputs,
     _people,
-    _plan,
     _row,
     _source,
 )
@@ -55,7 +56,7 @@ def _evidence(**change):
 
 
 def _verdict(evidence):
-    summary = evaluate(_plan(), fit.FitInputs(people=evidence))
+    summary = evaluate(_homes_plan(), _inputs(people=evidence))
     found = {r.check_id: r.passed for r in summary.checks}
     found |= {
         r.check_id: r.gap_reason for r in summary.gaps if r.check_id in ("F1", "F2")
@@ -68,14 +69,14 @@ def _verdict(evidence):
 def test_a_handed_target_is_a_gap(check, target):
     (entry,) = _entries(check)
     handed = fit.FixedEvidence(check, (F(1),), (F(target),), declaration=entry)
-    summary = evaluate(_plan(), fit.FitInputs(fixed=(handed,)))
+    summary = evaluate(_homes_plan(), _inputs(fixed=(handed,)))
     assert summary.checks == ()
     assert fit.FitGapRow(check, "MISSING_DECLARATIONS") in summary.gaps
 
 
 @pytest.mark.parametrize("check", WITHOUT_OWN_EVIDENCE)
 def test_the_report_refuses_a_verdict_without_its_own_evidence(check):
-    summary = evaluate(_plan(), fit.FitInputs())
+    summary = evaluate(_homes_plan(), _inputs())
     (entry,) = _entries(check)
     forged = replace(
         summary,
@@ -189,7 +190,7 @@ def test_a_handed_target_beside_the_rows_refuses(check):
     (entry,) = _entries(check)
     handed = fit.FixedEvidence(check, (F(1),), (F(1),), declaration=entry)
     with pytest.raises(fit.CalibrationFitError, match=r"^FIT_SPEC_MISSING$"):
-        evaluate(_plan(), fit.FitInputs(fixed=(handed,), people=_evidence()))
+        evaluate(_homes_plan(), _inputs(fixed=(handed,), people=_evidence()))
 
 
 def test_evidence_of_another_kind_refuses():
