@@ -65,6 +65,7 @@ class WageMonthInputs:
     seed: str
     scratch: Path
     destination: Path
+    work_parent: Path
 
 
 @dataclass(frozen=True, slots=True, repr=False)
@@ -410,6 +411,7 @@ def _produce(inputs: WageMonthInputs) -> WageMonthResult | ConformanceFailure:
             inputs.employment.groups.keys,
             scratch / "writing",
             sealed,
+            work_parent=inputs.work_parent,
             seed=inputs.seed,
         )
         if written.report.verdict != "pass":

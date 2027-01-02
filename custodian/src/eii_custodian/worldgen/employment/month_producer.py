@@ -45,6 +45,7 @@ class MonthInputs:
     seed: str
     scratch: Path
     destination: Path
+    work_parent: Path
 
 
 @dataclass(frozen=True, slots=True, repr=False)
@@ -247,6 +248,7 @@ def _produce(inputs: MonthInputs) -> MonthResult | ConformanceFailure:
             inputs.groups.keys,
             scratch / "writing",
             sealed,
+            work_parent=inputs.work_parent,
             seed=inputs.seed,
             gender_status=inputs.prepared.status,
             gender_declaration=inputs.prepared.declaration,

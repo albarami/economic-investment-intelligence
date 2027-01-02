@@ -160,7 +160,7 @@ def test_december_is_the_month_of_the_december_writer(tmp_path: Path) -> None:
         *args[:4],
         tmp_path / "december-scratch",
         alone,
-        args[6],
+        *args[6:],
         seed=SEED,
         interim=True,
     )

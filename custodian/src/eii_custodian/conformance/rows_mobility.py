@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from decimal import Decimal
+from decimal import Decimal, InvalidOperation
 from typing import Self
 
 from eii_custodian.conformance.constants import (
@@ -110,6 +110,7 @@ class MobilityRows:
         }
         self._table_conflict = {name: False for name in CONTRACT}
         self._list_needed = {name: False for name in SPLIT_OF}
+        self._arithmetic: dict[str, InvalidOperation] = {}
 
     def __enter__(self) -> Self:
         return self
@@ -145,6 +146,7 @@ class MobilityRows:
         with self._logs.closed_on_error():
             self._check_table(table)
             self._logs.renew(table)
+        self._arithmetic.pop(table, None)
         self._needed[table] = False
         self._missing_cell[table] = False
         self._table_window[table] = None
@@ -155,6 +157,9 @@ class MobilityRows:
     def end(self, tally: Tally) -> None:
         """Say what only the end can tell, then leave no log and no file."""
         with self._logs.closed_at_end():
+            for table in CONTRACT:
+                if table in self._arithmetic:
+                    raise self._arithmetic[table]
             self._catalogue_end(tally)
             self._pair_end(tally, "presence_hourly", "presence_split_hourly")
             self._pair_end(tally, "od_hourly", "od_split_hourly")
@@ -170,7 +175,12 @@ class MobilityRows:
         if _panel_refused(row):
             tally.hit("DAT-60", "PANEL_BELOW_MINIMUM", table, index)
         tally.at(RANGE_STEPS[table], TABLE_ORDINALS[table])
-        for reason in _range_reasons(row):
+        try:
+            reasons = tuple(_range_reasons(row))
+        except InvalidOperation as error:
+            self._arithmetic.setdefault(table, error.with_traceback(None))
+            reasons = ()
+        for reason in reasons:
             tally.once("DAT-64", reason, index)
         area, total_field = COUNT_TABLES[table]
         self._logs[table].add(
@@ -190,7 +200,12 @@ class MobilityRows:
             tally.once("DAT-169", "SPLIT_VALUE_NOT_IN_LIST", index)
         tally.at(row_step, TABLE_ORDINALS[table], NEGATIVE_PART)
         count = _amount(row.get("count", ""))
-        if count is not None and count < 0:
+        try:
+            negative = count is not None and count < 0
+        except InvalidOperation as error:
+            self._arithmetic.setdefault(table, error.with_traceback(None))
+            negative = False
+        if negative:
             tally.once("DAT-169", "NEGATIVE_COUNT", index)
         area = SPLIT_OF[table][1]
         self._logs[table].add(

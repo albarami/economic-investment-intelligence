@@ -27,6 +27,7 @@ from custodian.tests.test_worldgen_stock import (
     stock_inputs,
     stock_record,
 )
+from custodian.tests.work_place import work_place
 from custodian.tests.worldgen.test_wage_month_rows import (
     ACTIVITY,
     SECTION,
@@ -213,6 +214,7 @@ def write(
         GROUPS,
         root / "scratch",
         root / "feed",
+        work_parent=work_place(root),
         seed=seed,
     )
 

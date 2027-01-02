@@ -27,6 +27,7 @@ from test_feed_survivors import (
     manifest,
     save_manifest,
 )
+from walk_support import semantics
 
 from eii_custodian.conformance import feed
 from eii_custodian.conformance.models import FeedDependencies, NationalityList
@@ -293,7 +294,7 @@ def test_public_registration_refusals(
 def test_schema_defect_alone_quarantines_its_row() -> None:
     tally = Tally()
     row = residence_row(housing_class="invented")
-    feed._semantics(
+    semantics(
         "residence.v1",
         "synthetic",
         {"residence": (row,)},

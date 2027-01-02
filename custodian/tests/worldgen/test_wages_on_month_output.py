@@ -14,6 +14,7 @@ from pathlib import Path
 import pytest
 from custodian.tests.test_worldgen_stock import stock_inputs
 from custodian.tests.test_worldgen_wages_guards import fixture as pay_fixture
+from custodian.tests.work_place import work_place
 from custodian.tests.worldgen.cpu_feed import _companions
 from custodian.tests.worldgen.test_month_feed import (
     GROUPS,
@@ -100,6 +101,7 @@ def write_pay(walk: SpellWalk, inputs: PayInputs, root: Path, groups=GROUPS.keys
         groups,
         root / "pay-scratch",
         root / "pay",
+        work_parent=work_place(root),
         seed=PAY_SEED,
     )
 

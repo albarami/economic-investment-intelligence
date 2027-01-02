@@ -17,6 +17,7 @@ from tempfile import TemporaryDirectory
 
 import pytest
 from custodian.tests.test_worldgen_stock import stock_record
+from custodian.tests.work_place import work_place
 from hypothesis import given, settings
 from hypothesis import strategies as st
 
@@ -146,6 +147,7 @@ def _case(root: Path, *, seed=SEED, issue="2025-01-19", size=1) -> MonthInputs:
         seed=seed,
         scratch=root / "scratch",
         destination=root / "feed",
+        work_parent=work_place(root),
     )
 
 
@@ -412,6 +414,7 @@ def test_t4_register_catches_what_spell_months_accept(tmp_path, monkeypatch):
         case.groups.keys,
         tmp_path / "blind-scratch",
         other,
+        work_parent=case.work_parent,
         seed=case.seed,
     )
     assert accepted.report.verdict == "pass"
@@ -791,6 +794,7 @@ def test_t7_prepared_gender(tmp_path, monkeypatch, drawn, full_window):
         seed=SEED,
         scratch=tmp_path / "scratch",
         destination=tmp_path / "feed",
+        work_parent=work_place(tmp_path),
     )
     _refuses(
         replace(case, prepared=ABSENT_GENDER if drawn else ready),

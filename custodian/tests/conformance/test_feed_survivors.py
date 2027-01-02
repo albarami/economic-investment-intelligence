@@ -413,23 +413,27 @@ def test_parquet_type_zip_accepts_an_empty_physical_tuple() -> None:
     assert tally.entries() == []
 
 
-def test_tables_return_all_headers_and_successful_empty_rows(tmp_path: Path) -> None:
+def test_an_empty_table_with_its_header_is_a_table_of_no_row(tmp_path: Path) -> None:
     bundle = empty_bundle(tmp_path / "feed")
     tally = Tally()
     with ParquetReader() as reader:
-        tables, headers = feed._tables(
-            bundle, "mobility.v1", manifest(bundle), "synthetic", tally, reader
+        counts = feed._walk_feeds(
+            bundle,
+            "mobility.v1",
+            manifest(bundle),
+            "synthetic",
+            tally,
+            reader,
+            None,
+            None,
+            frozenset(),
+            frozenset(),
+            "",
         )
-    assert tables == {
-        "presence_hourly": (),
-        "od_hourly": (),
-        "presence_split_hourly": (),
-        "od_split_hourly": (),
-    }
-    assert set(headers) == {
-        "presence_hourly",
-        "od_hourly",
-        "presence_split_hourly",
-        "od_split_hourly",
+    assert counts == {
+        "presence_hourly": 0,
+        "od_hourly": 0,
+        "presence_split_hourly": 0,
+        "od_split_hourly": 0,
     }
     assert tally.entries() == []
