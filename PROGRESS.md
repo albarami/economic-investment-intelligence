@@ -79122,3 +79122,40 @@ Base: `e02030bd41cb`, the three trains behind request 569 with the sixteenth. It
 **Corrected.** The entry of the third train above names S4L2-JOINRD25.rv1 as the read of the join, for the box of F19. That read was prepared and never started. Its place is taken by the confirmation of this joined head. The box rests until then on S4L2-F19WRITERD.rv1 alone.
 
 **Named, not done.** The five comments on the old feeds are built and read (S4L2-OLDROWSTWORD.rv1, OpenAI, APPROVED) and travel with the next train. The mutation run over the three changed programs of the feed check is owed (OI-618).
+
+## Three boxes of slice four closed by reads of the whole criterion (2027-01-02)
+
+Base: `dedd75003e9669928f7f9b2b393b9c318d6c06c2`. No code, test or document of the product changes here. Each box was asked and answered alone, by a maker that built none of it. The lead's persona: release engineer for synthetic data; the readers': strict reviewer of privacy and data contracts.
+
+| Task | Box | Tests that hold it | Read by | On | Limit |
+|---|---|---|---|---|---|
+| S4-T02 | only employment gender and the statistics that decision 0037 permits carry gender; no other sex or gender field or proxy; nationality in its two permitted places (DAT-141; SYN-13) | the ten files of the table below | S4L1-BOX0210RD.rv1, Google, APPROVED, no finding; return `5368ef2a3e77` | `02f0a635ff0b` | The schema and inventory tests show no second field. No test can prove by itself that no oddly named proxy exists; the reader says so and relies on the schema scan with the closed lists. |
+| S4-T10 | the schema tests of TST-208 reject sex or age on those contracts and outputs, and gender and nationality outside their permitted places; TST-208, TST-261 and TST-262 pass | the same ten files | S4L1-BOX1002RD.rv1, Google, APPROVED, no finding; return `9fa42cae2661` | `02f0a635ff0b` | The other boxes of S4-T10 stay as they are. |
+| S4-T08 | the task runs on the first event calendar alone and the closed catalogue says so in English and in Arabic (decision 0336 item 1) | `product/tests/test_event_calendar_sentence.py`; `custodian/tests/test_mobility_dated.py`, the refusal of another calendar | S4L1-BOX0814RD.rv1, Google, APPROVED, no finding; return `ba469eb01139` | `afd02de8476d` | The display of the sentence is a box of S6-T08 and is not claimed. |
+
+**The two trees.** Both commits are copies with one neutral commit and are not in this history. `afd02de8476d` holds the tree of the base, `a59c71b07e72`, byte for byte. `02f0a635ff0b` holds the same tree without 17 files about invented home addresses, which decision 0137 keeps from a model. Two inventory tests, `test_gender_allowed_places.py` and `test_nationality_allowed_places.py`, name `worldgen/adapters/residence_swap.py`, which is one of the 17, so they cannot pass on that copy. They ran on the whole tree, unchanged. The lead looked at the two source files of the 17 by word only: `residence_swap.py` has two lines that name gender or nationality and stands on both closed lists; `residence/address.py` has none. The reader was told of this boundary in the packet and judged that it leaves no clause open.
+
+**Runs on the whole tree, for S4-T02 and S4-T10.** Exit 0 in each of four parts, 926 tests passed, none failed or skipped:
+
+| Part | Files | Passed |
+|---|---|---|
+| 1 | `conformance/test_denied_columns_matrix.py` 53, `conformance/test_employment_gender_feed.py` 45, `conformance/test_nationality_list.py` 12 | 110 |
+| 2 | `test_dat141_schema_scan.py` 596, `test_mobility_finalizer.py` 22 | 618 |
+| 3 | `worldgen/test_nationality_allowed_places.py` 15, `worldgen/test_gender_allowed_places.py` 95, `worldgen/test_register_nationality_map.py` 3 | 113 |
+| 4 | `worldgen/test_employment_gender.py` 79, `worldgen/test_gender_leaves_no_trace.py` 6 | 85 |
+
+**Planted faults for S4-T02 and S4-T10.** The control without a fault: 826 passed. Thirteen faults, each alone in a copy, and each turned a test red: a gender, a worker's sex or a citizenship added to a feed that may not hold it (three); a feed check that no longer names sex, gender or age, or nationality, or that gives the employment exception to every feed (three); a release check that no longer names sex or gender, and a released breakdown by gender let through (two); a person attribute on a joined table; an international visitor among the workers; a joining key in a movement output; a movement split without its kind; a new program that names a worker's gender. The third fault gave 22 failures and two errors. The two errors are `KeyError` at set-up and count for nothing; the 22 failures are the detection.
+
+**Runs and planted faults for S4-T08.** 42 passed, exit 0. Six faults, each red: the English sentence says two calendars; the Arabic sentence loses its word for "only"; the sentence is not in the catalogue under its key; the movement program names a second calendar; the table of public sources gives the calendar another name; the movement program accepts an event of any calendar.
+
+**Lines that complete the reader's citations for S4-T08.** The refusal stands at `custodian/src/eii_custodian/mobility/dated.py`, lines 148 and 149. The assertions stand at lines 49 and 70 of `product/tests/test_event_calendar_sentence.py`, and at lines 126, 127 and 155 to 158 of `custodian/tests/test_mobility_dated.py`. The main advisor of the build matched them to the source.
+
+**Hosted evidence on the base.** In the hosted run on `dedd75003e96` the custodian parts 1 to 7 and 10, which hold the ten files, passed, and so did product part 3 with 1,035 tests and custodian part 6 with 3,548. The run as a whole is red for another reason, named in the next section.
+
+**A fault of the lead's packet, recorded.** The packet of S4L1-BOX0814RD.rv1 was made from the whole tree. It held the 17 files of invented addresses and did not name them as closed. The record of the reader's calls shows 13 reads and two searches; none opened or searched one of the 17. The verdict stands. That check covers paths and scopes only. Later packets leave the files out.
+
+## The closing record of request 571 (2027-01-02)
+
+Request 571 is the base of this entry. The whole test ran on its joined head `87c73c885008`, whose tree is the tree of the base: seed 1716396252, 24 suites, each with exit 0, 71,373 tests passed, none failed, one skipped. The skipped one is `product/tests/test_s3_t12_box13_layer_credit_extra.py::test_layer_source_ids_parity_postgres_embedded`, which needs a PostgreSQL setting that the whole test does not give (OI-10). No parity is claimed from it, and OI-623 holds it.
+
+**After the merge.** The hosted run on the base is red in one suite, product part 6, in `test_h8` of `product/tests/test_point_here_http.py`: the test reads the real clock. The repair is read and approved and travels in its own request. Product part 6 took 539.4 of its 600 seconds, so the parts of the product tests need a new balance.
