@@ -247,6 +247,14 @@ def test_a_pay_without_offers_goes_on_without_them(case: _Case) -> None:
     assert case.called == [(inputs, case.root)]
 
 
+@pytest.mark.parametrize(
+    "pay", [[], [("offers", ())], None], ids=["empty list", "list of pairs", "nothing"]
+)
+def test_a_pay_that_is_no_mapping_is_refused(case: _Case, pay: object) -> None:
+    """A copy would turn such a list into a mapping; the door says no before it copies."""
+    case.refused(case.inputs(pay=pay), case.inventory(), "RECORD_SHAPE")
+
+
 @pytest.mark.parametrize("sha256", ["d" * 64, None])
 def test_a_wage_offer_that_the_record_does_not_name_is_refused(
     case: _Case, sha256: str

@@ -63,6 +63,8 @@ def start_steps(
 
 def _fixed(pay: Mapping[str, Any]) -> Mapping[str, Any]:
     """The pay as it is handed in now; nobody can change its list of offers later."""
+    if not isinstance(pay, Mapping):
+        refuse("RECORD_SHAPE")
     own = dict(pay)
     if "offers" in own:
         own["offers"] = tuple(own["offers"])
