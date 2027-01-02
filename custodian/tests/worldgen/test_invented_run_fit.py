@@ -29,6 +29,7 @@ from eii_custodian.worldgen.calibration.values import CalibrationError
 from eii_custodian.worldgen.family_declarations import declare_public_mean
 from eii_custodian.worldgen.invented_fit import InventedFit
 from eii_custodian.worldgen.invented_run import run_invented
+from eii_custodian.worldgen.residence.check_declarations import declare_home_checks
 from eii_custodian.worldgen.sealed import SealedWorldError
 from eii_custodian.worldgen.wages.check_declarations import declare_pay_checks
 
@@ -75,6 +76,7 @@ def config(ready, tmp_path_factory):
             head,
             ("spec.yaml",),
             pay_checks=declare_pay_checks(),
+            home_checks=declare_home_checks(),
             public_means=means,
         ),
         grant=pay["grant"],
@@ -596,6 +598,7 @@ def test_undeclared_means_are_never_read_and_the_spread_still_is(
             config.frozen.specifications.run_commit,
             ("spec.yaml",),
             pay_checks=config.frozen.plan.pay_checks,
+            home_checks=config.frozen.plan.home_checks,
         ),
         selection=replace(config.selection, checks=checks),
     )

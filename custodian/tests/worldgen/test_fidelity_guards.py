@@ -41,6 +41,10 @@ from eii_custodian.worldgen.calibration.sandbox import SandboxGrant
 from eii_custodian.worldgen.calibration.values import CalibrationError
 from eii_custodian.worldgen.family_declarations import FAMILIES
 from eii_custodian.worldgen.handed_evidence import declared_further
+from eii_custodian.worldgen.residence.check_declarations import (
+    HOME_CHECK_IDS,
+    declare_home_checks,
+)
 from eii_custodian.worldgen.sealed import SealedWorldError
 from eii_custodian.worldgen.wages.check_declarations import declare_pay_checks
 
@@ -108,7 +112,7 @@ def _wrong(entry):
         rank = fit.RankEvidence(
             (F(1), F(2)), (F(2), F(1)), F(1), entry, True, source=public_anchor().chain
         )
-        return fit.FitInputs(residence_rank=rank)
+        return fit.FitInputs(residence_rank=rank, home_checks=declare_home_checks())
     if check == "F12":
         target = tuple(map(F, range(1, 10)))
         observed = target[::-1]
@@ -121,6 +125,8 @@ def _wrong(entry):
     )
     if check in {"F9", "F10", "F11", "F12", "F13"}:
         return replace(inputs, pay_checks=declare_pay_checks())
+    if check in HOME_CHECK_IDS:
+        return replace(inputs, home_checks=declare_home_checks())
     return inputs
 
 
@@ -133,7 +139,10 @@ def test_wrong_candidate_writes_failure_or_existing_gap(tmp_path, check):
     declared = (
         declare_pay_checks() if check in {"F9", "F10", "F11", "F12", "F13"} else None
     )
-    frozen = fidelity.prepare_fidelity(root, head, (), pay_checks=declared)
+    homes = declare_home_checks() if check in HOME_CHECK_IDS else None
+    frozen = fidelity.prepare_fidelity(
+        root, head, (), pay_checks=declared, home_checks=homes
+    )
     entry = next(e for e in frozen.plan.roster if e.check_id == check)
     output = tmp_path / "fit.json"
 

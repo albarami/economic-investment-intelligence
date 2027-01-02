@@ -40,6 +40,7 @@ from eii_custodian.worldgen.handed_evidence import (
     settled,
 )
 from eii_custodian.worldgen.history import FrozenSpecs, freeze_specs, verify_specs
+from eii_custodian.worldgen.residence.check_declarations import HomeCheckDeclaration
 from eii_custodian.worldgen.sealed import (
     SealedWorldError,
     canonical,
@@ -149,6 +150,7 @@ def prepare_fidelity(
     nationality_draw: NationalityDrawDeclaration | None = None,
     public_size_declaration: PublicSizeDeclaration | None = None,
     public_means: tuple[PublicMeanDeclaration, ...] = (),
+    home_checks: tuple[HomeCheckDeclaration, ...] | None = None,
 ) -> FrozenFidelity:
     specifications = freeze_specs(
         root, run_commit, tuple(sorted(set(names) | set(SPEC_PATHS)))
@@ -167,6 +169,7 @@ def prepare_fidelity(
         nationality_draw=nationality_draw,
         public_size_declaration=public_size_declaration,
         public_means=public_means,
+        home_checks=home_checks,
     )
     return FrozenFidelity(specifications, plan, _declaration_hash(plan))
 

@@ -95,6 +95,11 @@ from eii_custodian.worldgen.input_record import (
 )
 from eii_custodian.worldgen.isic import load_isic
 from eii_custodian.worldgen.register.reader import RegisterCompany, RegisterInputs
+from eii_custodian.worldgen.residence.check_declarations import (
+    HOME_CHECK_IDS,
+    HomeCheckDeclaration,
+    declare_home_checks,
+)
 from eii_custodian.worldgen.residence.margins import KINDS
 from eii_custodian.worldgen.residence.parameters import HomesParameters
 from eii_custodian.worldgen.residence.people import PeopleTable
@@ -612,6 +617,7 @@ class FitPlan:
     nationality_draw: NationalityDrawDeclaration | None = None
     public_size_declaration: PublicSizeDeclaration | None = None
     public_means: tuple[PublicMeanDeclaration, ...] = ()
+    home_checks: tuple[HomeCheckDeclaration, ...] | None = None
 
 
 @dataclass(frozen=True, slots=True, repr=False)
@@ -946,6 +952,7 @@ def prepare_fit(
     nationality_draw: NationalityDrawDeclaration | None = None,
     public_size_declaration: PublicSizeDeclaration | None = None,
     public_means: tuple[PublicMeanDeclaration, ...] = (),
+    home_checks: tuple[HomeCheckDeclaration, ...] | None = None,
 ) -> FitPlan:
     """Bind every specification before candidate values are accessible."""
     if type(roster) is not tuple or roster != load_roster():
@@ -1009,6 +1016,12 @@ def prepare_fit(
             or any(type(item) is not PayCheckDeclaration for item in pay_checks)
         ):
             raise CalibrationFitError("FIT_SPEC_MISSING")
+    if home_checks is not None and (
+        type(home_checks) is not tuple
+        or any(type(item) is not HomeCheckDeclaration for item in home_checks)
+        or home_checks != declare_home_checks()
+    ):
+        raise CalibrationFitError("FIT_SPEC_MISSING")
     if (
         nationality_draw is not None
         and type(nationality_draw) is not NationalityDrawDeclaration
@@ -1038,6 +1051,7 @@ def prepare_fit(
         nationality_draw,
         public_size_declaration,
         public_means,
+        home_checks,
     )
 
 
@@ -1585,6 +1599,7 @@ class FitInputs:
     nationality_draw: NationalityDrawDeclaration | None = None
     public_size_declaration: PublicSizeDeclaration | None = None
     public_means: tuple[PublicMeanDeclaration, ...] = ()
+    home_checks: tuple[HomeCheckDeclaration, ...] | None = None
 
 
 def evaluate_fit(
@@ -1616,6 +1631,7 @@ def evaluate_fit(
             nationality_draw=plan.nationality_draw,
             public_size_declaration=plan.public_size_declaration,
             public_means=plan.public_means,
+            home_checks=plan.home_checks,
         ):
             raise CalibrationFitError("FIT_SPEC_MISSING")
         if tuple(d for d, _values in inputs.movement) != plan.movement:
@@ -1625,6 +1641,8 @@ def evaluate_fit(
         if inputs.visitor_months != plan.visitor_months:
             raise CalibrationFitError("FIT_SPEC_MISSING")
         if inputs.pay_checks != plan.pay_checks:
+            raise CalibrationFitError("FIT_SPEC_MISSING")
+        if inputs.home_checks != plan.home_checks:
             raise CalibrationFitError("FIT_SPEC_MISSING")
         if inputs.health_presence != plan.health_presence:
             raise CalibrationFitError("FIT_SPEC_MISSING")
@@ -1790,11 +1808,14 @@ def evaluate_fit(
         if inputs.visitor_municipal_shares is not None:
             results["F20"] = [municipal_share_outcome(inputs.visitor_municipal_shares)]
         results.setdefault("EMPLOYMENT_GENDER", [gender_result])
-        if plan.pay_checks is None:
-            for pay_id in PAY_CHECK_IDS:
+        for held, names in (
+            (plan.pay_checks, PAY_CHECK_IDS),
+            (plan.home_checks, HOME_CHECK_IDS),
+        ):
+            for name in names if held is None else ():
                 # A judgement needs its declaration; a refusal beside it stands.
-                if codes := results.get(pay_id):
-                    results[pay_id] = [
+                if codes := results.get(name):
+                    results[name] = [
                         "MISSING_DECLARATIONS" if code in JUDGED else code
                         for code in codes
                     ]
