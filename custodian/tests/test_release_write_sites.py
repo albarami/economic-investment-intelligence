@@ -28,6 +28,7 @@ from collections import Counter
 from pathlib import Path
 
 import pytest
+from custodian.tests import test_release_spec_draft as spec_draft
 from hypothesis import example, given, settings
 from hypothesis import strategies as st
 from public_assembly_fixture import approve, inputs
@@ -813,11 +814,9 @@ def _audited(
     (cache / "INVENTED-existing").write_bytes(b"INVENTED-unchanged")
     listing = {}
     if module == "spec_draft.py":
-        from custodian.tests.test_release_spec_draft import heights_inputs, setup
-
-        _, listing = setup(cache)
+        _, listing = spec_draft.setup(cache)
         if heights:
-            heights_inputs(cache)
+            spec_draft.heights_inputs(cache)
         if existing_draft:
             (cache / "review/release_spec.draft.json").write_bytes(b"INVENTED-draft")
     elif module == "producer.py":
