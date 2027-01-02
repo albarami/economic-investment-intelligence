@@ -59,6 +59,8 @@ NAMED = {
     # It holds the source of its handed weights against this one name; it reads no grid.
     "worldgen/residence/families.py": {"agesex_collapsed"},
     "worldgen/residence/parameters.py": {WEIGHT, "agesex_collapsed"},
+    # It takes its weights from the weight reader and refuses every other source.
+    "worldgen/resident_cells.py": {"agesex_collapsed"},
 }
 # Each part is used at one place. A second use, for another entry, is looked at.
 USED = {

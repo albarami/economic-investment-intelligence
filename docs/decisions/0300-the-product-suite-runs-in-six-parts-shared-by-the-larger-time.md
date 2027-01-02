@@ -7,6 +7,7 @@
 | Owner | Lead 1 |
 | Decided by | Lead 1's order of 2026-12-29 to end the cuts of the product parts by a better division that holds on the hosted runners and on the build machine, under decision 0268, which asks for a record before the part count changes |
 | Amends | [Decision 0268](0268-the-product-suite-runs-in-five-parts-and-each-stays-below-four-fifths.md), items 1 to 5 (five parts become six; the weight of a file; a second file of measured parts; the guard asks both machines; the modulus of the fallback); the suite table of `scripts/run_tests.py`; the suite matrix of `.github/workflows/ci.yml` and its pinned hash; README.md's sentence on the suites; document 12 section 2.1 |
+| Amended by | [Decision 0340](0340-the-product-suite-runs-in-eight-parts.md), items 1 and 7 (eight parts and a modulo 8 fallback); the text below remains historical |
 | Purpose | Leave room between each product part and its unchanged limit, on the hosted runners and on the build machine alike. |
 | Read first | AGENTS.md rules 12, 36, 37 and 44; decisions 0156, 0222, 0267 and 0268; document 12 section 2.1 |
 

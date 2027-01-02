@@ -6473,7 +6473,7 @@ reason = "typing.cast returns its second argument unchanged at run time; the fir
 
 [[survivors]]
 module = "custodian/src/eii_custodian/conformance/feed.py"
-mutation = "--- src/eii_custodian/conformance/feed.py\n+++ src/eii_custodian/conformance/feed.py\n@@ -1,7 +1,7 @@\n def _header_ok(\n     tally: Tally, header: tuple[str, ...], schema: Mapping[str, Any], suffix: str\n ) -> bool:\n-    expected = header_names(cast(dict[str, Any], schema))\n+    expected = header_names(cast(None, schema))\n     if header == expected:\n         return True\n     same_names = set(header) == set(expected) and len(header) == len(expected)"
+mutation = "--- src/eii_custodian/conformance/feed.py\n+++ src/eii_custodian/conformance/feed.py\n@@ -1,7 +1,7 @@\n def _header_ok(\n     tally: Tally, header: tuple[str, ...], schema: Mapping[str, Any], suffix: str\n ) -> bool:\n-    expected = header_names(cast(dict[str, Any], schema))\n+    expected = header_names(cast(None, schema))\n     added = ADDED_COLUMN.get(str(schema.get(\"$id\", \"\")))\n     accepted = (expected, tuple(name for name in expected if name != added))\n     if header in accepted:"
 reason = "typing.cast returns its second argument unchanged at run time; the first argument only informs the type checker."
 
 [[survivors]]

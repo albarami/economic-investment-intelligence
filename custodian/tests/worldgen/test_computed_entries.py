@@ -322,13 +322,16 @@ def test_literal_sources_equal_the_hand_written_registry_keys():
     assert {key for keys in literal.values() for key in keys} <= registered
 
 
-# Decision 0334 wrote these five after the two digests below were taken.
+# Decisions 0334 and 0344 wrote these after the two digests below were taken.
 WRITTEN_LATER = (
     "mob.guests_per_occupied_room",
     "mob.hourly_shape_min_venues",
     "mob.movement_age_bands",
+    "mob.no_vehicle_share",
+    "mob.people_per_vehicle",
     "mob.range_multiple",
     "mob.rooms_per_hotel_facility",
+    "name.min_edit_distance",
 )
 
 
@@ -382,10 +385,13 @@ def test_sweep_runs_equal_the_base():
         ("mob.guests_per_occupied_room", "1.4"),
         ("mob.hourly_shape_min_venues", "3"),
         ("mob.movement_age_bands", "six_bands_from_15"),
+        ("mob.no_vehicle_share", "0.1"),
+        ("mob.people_per_vehicle", "1.5"),
         ("mob.range_multiple", "2"),
         ("mob.rooms_per_hotel_facility", "203"),
+        ("name.min_edit_distance", 3),
     ]
-    assert len(later) == 13
+    assert len(later) == 22
     rows = [row for row in every if row[0] not in WRITTEN_LATER]
     assert len(rows) == 204
     assert (

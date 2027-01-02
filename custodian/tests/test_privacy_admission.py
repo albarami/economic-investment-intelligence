@@ -15,6 +15,7 @@ from types import SimpleNamespace
 import pytest
 from hypothesis import given
 from hypothesis import strategies as st
+from linkage_fixtures import link_work
 
 from eii_custodian.privacy.admission import (
     REASONS,
@@ -403,6 +404,7 @@ def test_link_keeps_unplaced_jobs_and_homes_before_admission(tmp_path, monkeypat
         INVENTED_LINK_KEY,
         tmp_path / "out",
         WORKER_NATIONALITIES,
+        work_parent=link_work(tmp_path / "out"),
     )
     with (tmp_path / "out/linked_job_month.csv").open() as handle:
         jobs = list(csv.DictReader(handle))

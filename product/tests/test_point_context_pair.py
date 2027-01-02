@@ -8,8 +8,7 @@ is copied.
 import json
 from decimal import Decimal
 
-from product.tests.public_http_support import Client
-from product.tests.test_point_context_http import (
+from product.tests.point_context_http_support import (
     FAR,
     NORTH,
     RING,
@@ -24,7 +23,8 @@ from product.tests.test_point_context_http import (
     released,
     stations_at,
 )
-from product.tests.test_point_here_http import _metres, _place, _rows
+from product.tests.point_here_http_support import _metres, _place, _rows
+from product.tests.public_http_support import Client
 from product.tests.test_shapes_http import refused
 from public_release_fixture import POINT_CENTRES
 

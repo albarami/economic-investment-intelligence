@@ -11,6 +11,7 @@ from dataclasses import replace
 from pathlib import Path
 
 import pytest
+from custodian.tests.work_place import work_place
 from custodian.tests.worldgen.test_month_spells import (
     GROUPS,
     SEED,
@@ -59,6 +60,7 @@ def write(walk: SpellWalk, root: Path, **kwargs):
         GROUPS.keys,
         root / "scratch",
         root / "feed",
+        work_parent=work_place(root),
         seed=SEED,
         **kwargs,
     )

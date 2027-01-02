@@ -60,7 +60,7 @@ COMMANDS: tuple[Command, ...] = (
         "real",
         "",
     ),
-    Command("build-world", "build-world", "Custodian", "placeholder", NOT_YET),
+    Command("build-world", "build-world", "Custodian", "real", NOT_YET),
     Command("build-release", "build-release", "Custodian", "real", ""),
     Command("load-release", "load-release", "Product", "real", ""),
     Command(

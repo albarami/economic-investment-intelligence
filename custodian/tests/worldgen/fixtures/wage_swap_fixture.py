@@ -5,7 +5,7 @@ import json
 from dataclasses import replace
 from pathlib import Path
 
-from linkage_fixtures import E_A, P_STAYER, salary_file, salary_record
+from linkage_fixtures import E_A, P_STAYER, link_work, salary_file, salary_record
 from residence_swap_fixture import base_request as residence_request
 
 from eii_custodian.worldgen.adapters.residence_swap import OriginMarker, SwapLineage
@@ -54,6 +54,7 @@ def base_request(directory: Path) -> WageSwapRequest:
         link_key=support.link_key,
         link_output=support.link_output,
         nationality_groups=support.nationality_groups,
+        work_parent=link_work(support.link_output),
     )
 
 

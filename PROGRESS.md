@@ -79122,3 +79122,59 @@ Base: `e02030bd41cb`, the three trains behind request 569 with the sixteenth. It
 **Corrected.** The entry of the third train above names S4L2-JOINRD25.rv1 as the read of the join, for the box of F19. That read was prepared and never started. Its place is taken by the confirmation of this joined head. The box rests until then on S4L2-F19WRITERD.rv1 alone.
 
 **Named, not done.** The five comments on the old feeds are built and read (S4L2-OLDROWSTWORD.rv1, OpenAI, APPROVED) and travel with the next train. The mutation run over the three changed programs of the feed check is owed (OI-618).
+
+## The fourth train behind twenty-two of slice four: 13 rows and no box (2027-01-01)
+
+Base: `2ca3e1e2c47f`, the head of request 569 on the base branch with release sixteen. It holds three trains and what joined them after their first whole test. Its merge with the base branch changed no file. No box of a task is ticked here. The small world still needs its command and a run in the hosted checks, and the residents and the homes still need the first full build.
+
+| Read commit | Here | What | Built by | Read by |
+|---|---|---|---|---|
+| `77b90971` | `90b8c252dceb` | the five comments on the older register feeds: a turned former header is named as such, and whole feeds without the mark are tested (row 2350, decision 0339) | Claude, lane two | S4L2-OLDROWSTWORD.rv1 (OpenAI, APPROVED) |
+| `1408ce764161` | `dc36958d18a7` | record 0326, what a small world is and what it may never claim (S4-T21) | Claude, lane three | S4L3-SMALLRECRD.rv5 (Moonshot, APPROVED); the commit here adds the acceptance by the main advisor of the build, and the confirmation of this joined head reads that line |
+| `f3f335589f14` | `52c6026911a5` | exact whole totals and splits for a small world (S4-T21) | Claude, lane three | S4L3-SMALLTARGETSRD.rv1 (Google, APPROVED) |
+| `d07fd4e37438`, `8a0089e4517e` | `1b968e0024c0`, `fbfdab07215a` | the planner of the smaller targets, and its named constant (S4-T21) | Claude, lane three | S4L3-SMALLPLANRD.rv2 (Google, APPROVED) |
+| `78e0ebe63a1b` | `ed1cf7d37bc7` | a thin group of a small world moves to the size band of its jobs (S4-T21) | Claude, lane three | S4L3-SMALLBANDRD.rv1 (OpenAI, APPROVED, seven comments for the next piece) |
+| no read of its own | `d66f1e6a37e3` | the tests of that piece hand the December stock the same input record and carry no time limit for one example: six lines added, two changed (S4-T21) | Claude, lane two | the confirmation of this joined head |
+| no read of its own | `2f60bf5b46b8` | one test of the small plan hands the December stock the input record that these trains ask for: two lines (S4-T21) | Claude, lane two | the confirmation of this joined head |
+| `1a86eec`, `eef8e4b33c5a` | `979289d6cb09`, `108257609798` | all residents are placed on the cells of the frame in one step (S4-T10) | Claude, lane three | S4L3-RESIDENTCELLSRD.rv2 (Google, APPROVED) |
+| no read of its own | `43b8822a9140` | the grid guard knows the file of that step, which takes its weights from the weight reader alone: one name (S4-T10) | Claude, lane two | the confirmation of this joined head |
+| no read of its own | `cd0c7d1e6ad3` | the property test of that step carries no time limit for one example, as the guard of the test settings asks: one argument (S4-T10) | Claude, lane two | the confirmation of this joined head |
+| `8abfb197e99f`, `5d196f8c3e13` | `46bbaf53bf44`, `6fa79b93c451` | the product suite runs in eight parts (decision 0340); every fixed message about the parts names eight | OpenAI and Claude, lane two | S4L2-EIGHTPARTSRD.rv1 (Google, REJECTED for the messages), then S4L2-EIGHTPARTSRD.rv2 (Google, APPROVED) |
+| `24fabbd6f9e0` | `49015fbd5231`, `0a3670e4e56a` | one producer joins the homes parts into the December home of every person; two commits here are one in the clone that was read (S4-T03) | Claude, lane two | S4L2-DECHOMESRD.rv1 (Google, APPROVED) |
+| `1f9d958ae0bd` | `9bb987b23f8b` | three long product test files are divided into files of whole cases; each case stands once and its text is unchanged | OpenAI | S4L2-LONGFILESRD.rv1 (Google, APPROVED) |
+
+**One conflict, joined by hand.** In record 0339 the corrected first sentence of the five comments and the sentence that names the ruling MAIN-0339 stand in one place. Both are kept, each word for word as on its side.
+
+**Runs.** On the joined head 435 test files ran in 84 lists. Two lists were red. One lacked the built web page in its folder and is green with it. The other was the guard of the test settings, which found the missing argument named above. One more fault was seen in the parts' own tests, in two fixed messages. Both files are repaired, and their lists ran again whole and are green. Then the piece of the thin groups and the base branch joined. The tests of that piece needed the input record and the same missing argument; with both in place, 254 test files ran in 16 lists on the head before this entry, with 16,303 passed and none failed. The whole test on this exact head follows, and its result is recorded outside this commit.
+
+**The commits of request 569 have new numbers.** One commit carried an address in its author field that did not belong there, so the history behind the pushed head was written again with that one field corrected. Messages, times, trees and every other field are equal; S4L2-SAMETREERD.rv1 (Google, APPROVED) confirmed it. The entries above and the open items name 126 commits by their older numbers. Each pair below gives the older number and then the number in this history.
+
+0079cb7023c7 55c186a207a3; 0437fd5fb193 fbd2692c6e9c; 06b2120d1685 1e9ce0af85dc; 0a0e9576328 2a0e1b3910b4; 0c75dbb67ba6 5bdcd6d093dc; 0d355fbd3cc8
+c6c18f862d66; 14c9b4b136a2 37226f7ad476; 157eb77115b8 50728ea0e775; 187441ea44aa 2cc4f31972d2; 1d9f9121432 cc2d7d03bf89; 1fb050d8abde 1b98d88ea37a;
+229a0942bf5c 493e14d8d948; 24f646336bca 545f34ba660c; 2721728 ba5a5f976d77; 2798b0b927d9 ba1b6dbece65; 2a6ad6e1e16d a75ffe878faa; 2b7ddcb0b85d b266a84682df;
+2d9127582ece 3e8e227086d6; 2e01f6169643 9b764edd724b; 3172ac62c7aa 0fad63e6b65f; 321a04e20b7a 9478bd90819c; 32c704f13a2d 525241c9153a; 33586c6f0b9c
+cd4bb63dae4b; 37ceab5903df 94c20b61f7e8; 384eada9bed9 ccda8d1280b7; 38768a3e134f 0d75f600bae5; 387e80a7c9dd 797cadd79878; 3b9b2e9e75fd 31b532f5f4e3;
+3d9c818b0a73 9fe7449b57ab; 43b7a2173729 10855a729a92; 4472107b3300 ea3005a0e91e; 448ce9577597 514d12dd6458; 477bffe496ae 1bbbf3f76df4; 4a7cbb6473c4
+309027b011f9; 4af446e13481 e41d8f09a4fc; 4d91696ebce9 47be0b88140c; 4e501026d0fa 5e46acfb4cbb; 4e9842acd11c 1a20a3d5b609; 4f1995237b93 03069b8b0710;
+538bb7ec9ebc 2569dbdc1138; 53eb6bc21b60 3326a98ca7e4; 54ae4afec654 6f1a9235206b; 56f6cffd601a 2f4ef33ca056; 578766781d53 5bd05148ceb5; 5914901bf7a2
+3e5612f65d48; 59cb376c35df 7bd701faab64; 5a7f46ba79a2 ee9a167b3ec6; 5a857182a02f 404d794d32d3; 5d7f5ae4068d c06e448940604; 5ef805f89601 40e5f0c8d110;
+67bfb373e03f 59c4d9f27eb0; 682fce9ea19f 5758b971bc9f; 6846b26651d6 972c168fb515; 68b894933d33 99184d2f1eb6; 6c1b91a09496 33be0ae65d86; 6c1dcb056578
+c9557ec7c5f7; 6cc64119eeb2 9b274e516c69; 6cd014670a1b e49e5e32fa48; 6e825a294fa8 18f1e38936b7; 6f4efb9c9376 3ad0f3ad995e; 73d0189edf85 67c8f8f141d7;
+7829aea9765e 3d2ce3a7a79a; 78cc7ac81976 c8d78c3eae71; 7e080c1762fa 7d7ff5776d9b; 7e53929a9cb8 2da6ca8f88c0; 807fe2fe0897 1d51d8370ae6; 8301ac9eecc0
+c8e647c377d0; 84dafd896993 766f6841a3da; 887c9bb185bb bc4c6ebafb89; 88d76d6fdc47 2d94b27b9e88; 8d3b677ea449 fc5db1993f8e; 8d4e78e8221a 45a5344835c5;
+9388ae25a359 7e2fdf35808d; 94ad857fcaff 59d0443a89dd; 95a96f257bca afa1588363fd; 9f85e28d29bf c5c2e29080ec; 9ff77d62378a 9d3860af5f34; a35077a6ca26
+19dccaca6251; a35eb5fb7c11 c1740f1f3650; a4a1a120574e c039c0962a99; a534ea04107a ec893f171af3; a5368dfe1154 7a06b66c2a22; a86b8e9f97fb b9c66a5803b3;
+adef9c61aabb 6b3fd09f78df; b100dab10749 7fbf710316ee; b1c1af1b495f e5e039f7a870; b24698fe70e2 669dff092fa3; b302c77f92c8 6429720611c4; b683cfa48111
+5fae152c4791; baf4ad87a56e ac0186695; bb676f743368 5c628f08cdff; bf7938488173 cab7d2b11560; c38184a8bd78 b72bf2794270; c3c0ec7b5fa6 00ef96ba0515; c4a776b33a9f
+2215c7f30257; c970495654e2 91aa9ac4e61b; ca69f8e21050 013436fe5d62; cc601b6f3b91 7c14670dc55e; d13745c83ed5 d51ff765ac6a; d1a0b6b20bfa e8656c5950d0;
+d22bfeba7efa db714f6ea80b; d25b82b9b8ab 17b1cb1df2b2; d6c88d187af9 5cb26c16aacf; d8f7411efdf4 894537ad822b; df318c1797ce 311f9c3aac5b; e02030bd41cb
+f04c8df0bcd2; e0cee64cfd63 dc005f3e89ad; e1b6a1835600 3cb242d7d9a4; e3c8130ab831 8e8f50c7c93b; e4447fd96ae1 0ee9ecbf02be; e925ed91a653 49790bc53d0a;
+e981743c8583 9e79490f2545; e9d24e3a8a6a 83f772228fa0; ee05806a4d9d 4f0a5c20f314; f02e05fd9eb4 58edd20a3351; f0d7aa9d3a87 9b8424d52dc3; f399b1da425c
+3252a628343c; f42344b9feff 518cf603ecc6; f4fc6b7c4e86 078521219327; f57f61f1a8ad 9fc32a563425; f7b281fecf52 05a73afcd4ad; f9526e4d3c7b b085337effce;
+f9bcd741ee8c 9a10967fa68e; faf65d737640 13c15334d544; fb5fea6deae5 43b07ab7f9f0; fc509e5f626b a603af407d95
+
+**Named, not done.** The seconds of the eight new product test files are estimates until the lead measures them, and the part table is made again from that measurement. The mutation run over the three programs of the feed check is still owed (OI-618).
+
+## The train on main after request 571 becomes one commit (2027-01-02)
+
+The joined head `405b8ee76624` could not leave the machine: the scan of the whole history matched one line of `custodian/tests/test_additions_splits.py`, written by commit `ed3da8c06469`, under its rule for generic keys. The line holds an invented hotel category as the value of `breakdown_key`. It is no secret. The remedy is the one of the earlier trains with such a match: no exception and no change of the scanner. The branch is one commit on main `dedd75003e96` with the files of the joined head. Two files differ from it: in the test the text stands in a named constant with its value unchanged, one line more and one changed; and this entry is new in the ledger. The commits that the tables above name stay on the machine and are not part of the pushed history.

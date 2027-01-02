@@ -9,6 +9,7 @@ from contextlib import closing
 from dataclasses import replace
 
 import pytest
+from product.tests.point_here_http_support import fsq_building as fsq_building
 from product.tests.test_mounted_release_http import load_cards
 from product.tests.test_place_reads import (
     CAFE,
@@ -18,7 +19,6 @@ from product.tests.test_place_reads import (
     district_tables,
     listed,
 )
-from product.tests.test_point_here_http import fsq_building as fsq_building
 from product.tests.test_tools_http import CardStore
 from product.tests.test_tools_http import service as service
 from public_release_fixture import (

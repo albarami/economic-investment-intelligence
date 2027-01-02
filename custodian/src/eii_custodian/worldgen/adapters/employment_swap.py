@@ -79,6 +79,7 @@ class EmploymentSwapRequest:
     dependencies: FeedDependencies
     link_key: bytes
     nationality_groups: NationalityList
+    work_parent: Path
 
 
 @dataclass(frozen=True)
@@ -128,6 +129,7 @@ def inject_employment_swap(request: EmploymentSwapRequest) -> EmploymentSwapResu
             request.link_key,
             links,
             request.nationality_groups,
+            work_parent=request.work_parent,
         )
         manifest = _write_adapter_manifest(staged, bundle)
         return EmploymentSwapResult(

@@ -45,6 +45,7 @@ from eii_custodian.publicdata.frame.crosswalk import (
 _METHOD = f"eii_custodian.publicdata.additions.splits.parse@{METHOD_VERSION}"
 _PERSONS = "persons"
 _UNCONFIRMED = "to_be_confirmed"
+_ARRIVALS = "arrivals"
 _LABOUR_QUESTION = ContractQuestion(
     contract=(
         "the population slugs do not store Employed; the employed slug publishes it"
@@ -514,7 +515,7 @@ def _trends(
         "breakdown_key": f"mode_of_transportation={mode}",
         "indicator": "arrivals",
         "value": number,
-        "unit": _UNCONFIRMED,
+        "unit": _ARRIVALS,
     }
 
 
@@ -551,7 +552,7 @@ def _wide_shared(
             "nationality_group": "all",
             "breakdown_key": f"mode_of_entry={mode}",
             "indicator": "arrivals",
-            "unit": _UNCONFIRMED,
+            "unit": _ARRIVALS,
         }
     region = _kept(source.get("region"), _string_set(vocab, "regions"))
     return {
@@ -559,7 +560,7 @@ def _wide_shared(
         "nationality_group": region,
         "breakdown_key": "ALL",
         "indicator": "arrivals",
-        "unit": _UNCONFIRMED,
+        "unit": _ARRIVALS,
     }
 
 

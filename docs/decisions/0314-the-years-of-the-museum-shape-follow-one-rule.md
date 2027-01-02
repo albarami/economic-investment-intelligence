@@ -2,7 +2,7 @@
 
 | | |
 |---|---|
-| Status | Proposed. The owner gave the rule on 2026-12-30 (ruling L-7330 item 1). It takes effect when it is accepted and merged, after a read by a maker other than its writer. The main advisor confirmed the reading of "complete" on the same day, before any year was looked at. No count was opened for this record and no number was computed |
+| Status | Accepted as a design by the main advisor on 2027-01-01, on the text whose SHA-256 begins with `c60f25004316`, after a read by a maker other than its writer. The owner gave the rule on 2026-12-30 (ruling L-7330 item 1). The main advisor confirmed the reading of "complete" on that day, before any year was looked at. No count was opened for this record and no number was computed. It takes effect when this change is on the base branch. A passage of another document that it names is changed by a change of its own. The acceptance claims no code, no value, no box and no passed check |
 | Date | 2026-12-30 |
 | Owner | Lead 1 |
 | Scope | Which years of `visits_museum` form `mob.visitor_month_shape` and the tolerance of check F19 (S4-T07) |

@@ -53,8 +53,8 @@ GENERATED = {
     "worldgen/declared_shares.py",
     "worldgen/fidelity.py",
     "worldgen/handed_evidence.py",
-    # the invented run, which says that none was drawn and draws none
-    "worldgen/invented_run.py",
+    # the shared steps, which hand the drawn field on and draw none
+    "worldgen/run_steps.py",
     # a handed-in file: the jobs keep the field, the homes refuse it
     "worldgen/adapters/employment_swap.py",
     "worldgen/adapters/residence_swap.py",

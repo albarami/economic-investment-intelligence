@@ -2,10 +2,10 @@
 
 | | |
 |---|---|
-| Status | Proposed, 2026-12-31; approved by a reader of another maker than its writer, 2027-01-01. The change that writes the values is joined only after the main advisor accepts them |
+| Status | The five values are accepted as assumptions by the main advisor on 2027-01-01 at 15:24. Proposed 2026-12-31; approved by a reader of another maker than its writer on 2027-01-01 at 00:46. The values came onto the base branch with pull request 569 at 12:31, which is before the acceptance; this record had asked for the acceptance first. Nothing was built with them in between, and none was changed. The acceptance claims no measurement, no arrival and no box |
 | Date | 2026-12-31 |
 | Owner | Lead 1 |
-| Decided by | Open. The values are the writer's proposal and are put to the reader and the main advisor as such |
+| Decided by | The main advisor, on 2027-01-01 at 15:24. Until then the decision was open: the values were the writer's proposal and were put to the reader and the main advisor as such |
 | Would amend | [Document 05](../05_SYNTHETIC_WORLD_AND_SIMULATION.md): five rows of its parameter table that say "fixed at slice S1", and its open question 15, which names four of them; the row of the age bands is the fifth |
 | Does not amend | SYN-08, SYN-76, SYN-77, SYN-86 and SYN-89; `mob.panel_penetration`; `mob.hotel_occupancy`; [decision 0330](0330-the-stay-of-a-visitor-and-two-forms-of-a-computed-entry.md); any tolerance; any box of TASKS.md |
 | Purpose | Give five entries that the programs ask for a value, a range and a sweep, and say for each what stands behind it |

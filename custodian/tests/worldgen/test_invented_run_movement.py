@@ -12,6 +12,7 @@ from pathlib import Path
 from types import SimpleNamespace
 
 import pytest
+import yaml
 from custodian.tests.mobility_fixtures import (
     bound_seasons,
     bound_shapes,
@@ -21,6 +22,7 @@ from custodian.tests.mobility_fixtures import (
     gate_record,
     write_events,
 )
+from custodian.tests.repository_root import repository_root
 from custodian.tests.test_mobility_cell_weights import VALUES, levels_text, table
 from custodian.tests.test_mobility_world_request import (
     LODGING,
@@ -983,13 +985,32 @@ def test_an_entry_without_a_record_still_refuses_outside_a_test(
     monkeypatch.setattr(invented_movement, "movement_request", movement_request)
     manifest = tmp_path / "one-entry-too-many.yaml"
     text = ready.movement.visitor_manifest.read_text("utf-8")
-    manifest.write_text(text + "name.min_edit_distance: 1\n", "utf-8")
+    manifest.write_text(text + "emp.municipal_share_census_weight: 1\n", "utf-8")
     movement = replace(ready.movement, visitor_manifest=manifest)
     inputs = again(ready, tmp_path, movement=movement)
     with pytest.raises(MobilityRefusal) as refused:
         run_invented(inputs)
     assert refused.value.reason == "s1_value_written"
     assert nothing_left(inputs)
+
+
+def test_ruled_name_distance_is_taken_outside_a_test(ready, tmp_path, monkeypatch):
+    monkeypatch.setattr(invented_movement, "movement_request", movement_request)
+    committed = (
+        repository_root(Path(__file__)) / "custodian/worldgen/calibration_manifest.yaml"
+    )
+    name_entry = yaml.safe_load(committed.read_bytes())["name.min_edit_distance"]
+    manifest = tmp_path / "with-name-distance.yaml"
+    manifest.write_text(
+        ready.movement.visitor_manifest.read_text("utf-8")
+        + yaml.safe_dump({"name.min_edit_distance": name_entry}),
+        "utf-8",
+    )
+    inputs = again(
+        ready, tmp_path, movement=replace(ready.movement, visitor_manifest=manifest)
+    )
+    run_invented(inputs)
+    assert (inputs.destination / "run_record.json").is_file()
 
 
 @pytest.mark.parametrize(

@@ -19,7 +19,7 @@ import yaml
 from hypothesis import assume, given, settings
 from hypothesis import strategies as st
 
-from eii_custodian.publicdata.additions import build
+from eii_custodian.publicdata.additions import build, splits
 from eii_custodian.publicdata.additions.build import parsers
 from eii_custodian.publicdata.additions.common import (
     AdditionError,
@@ -35,6 +35,7 @@ from eii_custodian.publicdata.fetch.registry import Entry, load_registry
 REVIEW = Path(__file__).resolve().parents[1] / "publicdata" / "review"
 METHOD = "eii_custodian.publicdata.additions.splits.parse@1"
 HOTEL_RATING_BREAKDOWN = "hotel_rating=Two & One Star"
+FOUR_STAR_BREAKDOWN = "hotel_rating=Four Star"
 RECEIPT = {
     "retrieved_utc": "2026-01-02T03:04:05Z",
     "sha256": "abc123def",
@@ -795,7 +796,7 @@ def test_trends_do_not_invent_a_missing_mode(tmp_path: Path) -> None:
             "breakdown_key": "mode_of_transportation=Sea",
             "indicator": "arrivals",
             "value": Decimal("8"),
-            "unit": "to_be_confirmed",
+            "unit": "arrivals",
             **_line(entry.key, "2020", "Qatar Tourism"),
         },
     )
@@ -1868,3 +1869,128 @@ def test_a_stale_years_field_on_a_male_row_refuses() -> None:
     with pytest.raises(AdditionError) as refused:
         _males_parse([_top_band(years="2023")])
     assert refused.value.name == "unknown_source_field"
+
+
+@pytest.mark.parametrize(
+    "entry,raw,expected,period",
+    [
+        (
+            _hotel(),
+            _hotel_cell("1.25"),
+            {
+                "table_code": "hotel_guests",
+                "nationality_group": "Other Arabs",
+                "breakdown_key": FOUR_STAR_BREAKDOWN,
+                "indicator": "nights",
+                "value": Decimal("1.25"),
+                "unit": "to_be_confirmed",
+            },
+            "2020",
+        ),
+        (
+            _wide(MODE, "mode_of_entry", "tryq_ldkhwl"),
+            {"mode_of_entry": "Air", "june_2024": 3},
+            {
+                "table_code": "arrivals_by_mode",
+                "nationality_group": "all",
+                "breakdown_key": "mode_of_entry=Air",
+                "indicator": "arrivals",
+                "value": Decimal("3"),
+                "unit": "arrivals",
+            },
+            "2024-06",
+        ),
+        (
+            _wide(REGION, "region", "lmntq"),
+            {"region": "Europe", "june_2024": 7},
+            {
+                "table_code": "arrivals_by_region",
+                "nationality_group": "Europe",
+                "breakdown_key": "ALL",
+                "indicator": "arrivals",
+                "value": Decimal("7"),
+                "unit": "arrivals",
+            },
+            "2024-06",
+        ),
+        (
+            _trends(),
+            {"year": "2020", "mode_of_transportation": "Sea", "arrivals": 9},
+            {
+                "table_code": "arrival_trends",
+                "nationality_group": "all",
+                "breakdown_key": "mode_of_transportation=Sea",
+                "indicator": "arrivals",
+                "value": Decimal("9"),
+                "unit": "arrivals",
+            },
+            "2020",
+        ),
+    ],
+    ids=("hotel", "mode", "region", "trends"),
+)
+def test_visitor_units_keep_the_whole_row(
+    entry: Entry,
+    raw: dict[str, object],
+    expected: dict[str, object],
+    period: str,
+    tmp_path: Path,
+) -> None:
+    parsed = _parse(entry, [raw], tmp_path)
+    assert parsed == FamilyParse(
+        "pub_visitor_markets",
+        ({**expected, **_line(entry.key, period, entry.publisher)},),
+        (),
+        period,
+        period,
+        (),
+    )
+
+
+@given(number=st.integers(min_value=0, max_value=999))
+def test_arrival_unit_never_means_people_or_an_unspecified_count(number: int) -> None:
+    entry = _wide(MODE, "mode_of_entry", "tryq_ldkhwl")
+    parsed = PARSERS["visitors_markets"](
+        entry,
+        [{"mode_of_entry": "Air", "june_2024": number}],
+        RECEIPT,
+        {},
+        {"review": REVIEW},
+    )
+    assert parsed.rows[0]["unit"] not in {"persons", "count", "to_be_confirmed"}
+
+
+@pytest.mark.parametrize(
+    "document,key,passage",
+    [
+        (
+            "03_DATA_CONTRACTS.md",
+            "pub_visitor_markets",
+            "The unit of the three arrival tables is `arrivals` (decision 0324); "
+            "the hotel table keeps `to_be_confirmed`.",
+        ),
+        (
+            "04_PUBLIC_DATA_PACK.md",
+            "visitors_markets",
+            "The publishers name the number of visitor arrivals; "
+            "who counts as a visitor is not stated (decision 0324).",
+        ),
+    ],
+)
+def test_visitor_unit_passages_stand_once_in_their_contract_rows(
+    document: str, key: str, passage: str
+) -> None:
+    root = Path(__file__).resolve().parents[2]
+    text = (root / "docs" / document).read_text(encoding="utf-8")
+    heading = (
+        "### 7.3 Columns"
+        if document.startswith("03")
+        else "### 2.2 Coverage, use and traps"
+    )
+    section = text.split(heading, 1)[1].split("\n## ", 1)[0]
+    rows = [row for row in section.splitlines() if row.startswith(f"| `{key}` |")]
+    assert len(rows) == 1
+    assert passage in rows[0]
+    assert text.count(passage) == 1
+    if document.startswith("03"):
+        assert f"tables is `{splits._ARRIVALS}` (decision 0324)" in rows[0]

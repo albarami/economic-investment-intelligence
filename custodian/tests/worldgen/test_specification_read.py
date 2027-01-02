@@ -320,6 +320,20 @@ def test_directory_instead_of_file_refuses(tmp_path: Path) -> None:
     _closed(lambda: module._file(root, COMMITMENT_PATH))
 
 
+def test_a_second_name_of_the_file_refuses_unread(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    root, _head, _body = _ready(tmp_path)
+    (tmp_path / "second-name").hardlink_to(root / COMMITMENT_PATH)
+
+    def read(_descriptor: int, _size: int) -> bytes:
+        raise AssertionError("the file was read")
+
+    with monkeypatch.context() as patch:
+        patch.setattr(os, "read", read)
+        _closed(lambda: module._file(root, COMMITMENT_PATH))
+
+
 def test_read_failure_halfway_is_closed(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:

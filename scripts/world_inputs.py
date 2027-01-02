@@ -15,14 +15,16 @@ import re
 import secrets
 import stat
 import tempfile
-from collections.abc import Mapping, Sequence
-from contextlib import suppress
+from collections.abc import Iterator, Mapping, Sequence
+from contextlib import contextmanager, suppress
 from dataclasses import dataclass, replace
 from pathlib import Path
 from typing import TYPE_CHECKING, NoReturn
 
 import sandbox_launch as launch
 import sandbox_profiles as tables
+from operations.closed_folder import Closed, closed_folder
+from operations.common import Refusal
 
 if TYPE_CHECKING:
     import register_places
@@ -36,6 +38,9 @@ STEP_SETUP_FAILED = "the world step could not enter the sandbox"
 STEP_TIMED_OUT = "the world step ran past its time limit"
 STEP_SANDBOX_FAILED = "the world step did not start"
 SCRATCH_LEFT = "the first world step's folder was not removed"
+SCRATCH_NOT_MADE = "the first world step's folder was not made"
+STEP_PREFIX = "invented-world-step-"
+STEP_INSIDE = "write"
 CHANNEL_BUSY = "world channel descriptors are in use"
 CHANNEL_FLOOR = max(tables.WORLD_CHANNEL_OUT, tables.WORLD_CHANNEL_IN) + 1
 SCRATCH_OPEN = os.O_RDONLY | os.O_DIRECTORY | os.O_NOFOLLOW | os.O_CLOEXEC
@@ -79,6 +84,19 @@ SECOND_STEP_CODES = (
     "unsupported_coverage",
     "step_failed",
 )
+# Every code that a refusal of the admission or of a member can carry.
+ADMISSION_CODES = frozenset(
+    {
+        "WORLD_INPUT_ALIAS",
+        "WORLD_INPUT_KIND",
+        "WORLD_INPUT_LINK",
+        "WORLD_INPUT_MEMBER",
+        "WORLD_INPUT_MODE",
+        "WORLD_INPUT_OPERATION",
+        "WORLD_INPUT_SETTING",
+        "digest",
+    }
+)
 NAME_PATTERN = re.compile(r"^[A-Za-z0-9._-]+\.csv$")
 DIGEST_PATTERN = re.compile(r"^[0-9a-f]{64}$")
 ROLE_PLACES = dict(tables.WORLD_MOUNT_ROLES)
@@ -93,6 +111,14 @@ class WorldInputError(Exception):
     def __init__(self, code: str) -> None:
         self.code = code
         super().__init__(f"{SETTING}: {code}")
+
+
+class StepFolderNotMade(launch.SandboxError):
+    """The write folder of the first step was not made, so no step started."""
+
+
+class StepFolderStays(launch.SandboxError):
+    """The write folder of the first step stays, and can hold private bytes."""
 
 
 class WorldAnswerError(Exception):
@@ -471,8 +497,10 @@ def _wipe_opened(top: int) -> None:
     """Empty one opened folder by names below it. A link is never followed.
 
     A folder inside a folder is lifted to the top before it is opened, so a
-    deep nest costs neither a call nor a descriptor for each of its levels.
+    deep nest costs neither a call nor a descriptor for each of its levels. A close
+    that failed stops nothing and is an error when all is done.
     """
+    closed = True
     os.fchmod(top, OWNER_RIGHTS)
     while names := os.listdir(top):
         for name in names:
@@ -486,9 +514,14 @@ def _wipe_opened(top: int) -> None:
             try:
                 _lift_folders(child, top)
             finally:
-                _close_quietly(child)
+                try:
+                    os.close(child)
+                except OSError:
+                    closed = False
             with suppress(NotADirectoryError):
                 os.rmdir(name, dir_fd=top)
+    if not closed:
+        raise OSError("a folder did not close")
 
 
 def _lift_folders(folder: int, top: int) -> None:
@@ -502,26 +535,43 @@ def _lift_folders(folder: int, top: int) -> None:
             os.unlink(name, dir_fd=folder)
 
 
-def _remove_scratch(scratch: Path, scratch_fd: int) -> None:
-    """Remove the first step's folder whole. No name in it reaches an error."""
-    failed = False
-    try:
-        if scratch_fd >= 0:
-            _wipe_opened(scratch_fd)
-    except Exception:
-        failed = True
-    _close_quietly(scratch_fd)
-    try:
-        os.rmdir(scratch)
-    except OSError:
-        failed = True
-    if failed or os.path.lexists(scratch):
-        raise launch.SandboxError(SCRATCH_LEFT)
+def step_place() -> Path:
+    """The shared temporary place, by its own name.
+
+    What a killed build left is only looked for here. So the next build finds it
+    only when it runs with the same temporary place.
+    """
+    return Path(tempfile.gettempdir()).resolve()
 
 
-def _open_scratch(scratch: Path) -> int:
-    descriptor = os.open(scratch, SCRATCH_OPEN)
-    return _hold_apart(descriptor)
+class _NotPassed(Exception):
+    """A result that is a refusal, so that a failed close takes no word from it."""
+
+    def __init__(self, result: WorldStepsResult) -> None:
+        super().__init__("not passed")
+        self.result = result
+
+
+@contextmanager
+def _step_folder() -> Iterator[Closed]:
+    """The write folder of the first step, in a closed folder that is not bound.
+
+    The step can open its own folder to others while it runs. The closed one
+    around it, in the shared temporary place, lets nobody else through.
+    """
+
+    def left(_before: object) -> str:
+        return SCRATCH_LEFT
+
+    try:
+        with closed_folder(
+            step_place(), STEP_PREFIX, STEP_INSIDE, left, file=False
+        ) as own:
+            yield own
+    except Refusal as error:
+        if error.reason == SCRATCH_LEFT:
+            raise StepFolderStays(SCRATCH_LEFT) from None
+        raise StepFolderNotMade(SCRATCH_NOT_MADE) from None
 
 
 def _held_pipe() -> tuple[int, int]:
@@ -629,13 +679,41 @@ def run_world_steps(
     folder = admit(operation, environ)
     if _channel_busy():
         raise launch.SandboxError(CHANNEL_BUSY)
+    try:
+        with _step_folder() as scratch:
+            result = _run_both_steps(
+                operation,
+                environ,
+                layout,
+                (step_one, step_two),
+                timeout,
+                reviewed_pin_fd,
+                folder,
+                scratch,
+            )
+            if result.code != "passed":
+                raise _NotPassed(result)
+            return result
+    except _NotPassed as ended:
+        return ended.result
+
+
+def _run_both_steps(
+    operation: str,
+    environ: Mapping[str, str],
+    layout: launch.Layout,
+    steps: tuple[Sequence[str], Sequence[str]],
+    timeout: float,
+    reviewed_pin_fd: int | None,
+    folder: Path,
+    scratch: Closed,
+) -> WorldStepsResult:
+    """The two steps of an admitted set. Every descriptor of it is closed."""
+    step_one, step_two = steps
     opened: dict[str, int] = {}
     folder_fd = -1
-    scratch_fd = -1
     register_inputs = None
-    scratch = Path(tempfile.mkdtemp(prefix="invented-world-step-"))
     try:
-        scratch_fd = _open_scratch(scratch)
         import register_places
 
         if register_places.SETTING in environ:
@@ -660,7 +738,11 @@ def run_world_steps(
         try:
             out_r.number, out_w.number = _held_pipe()
             _bind_channel(out_w, tables.WORLD_CHANNEL_OUT)
-            step_layout = replace(layout, vault=scratch)
+            step_layout = replace(
+                layout,
+                vault=scratch.path,
+                vault_identity=launch.folder_identity(scratch.inner),
+            )
             ended = _run_world_step(
                 step_layout,
                 step_one,
@@ -675,7 +757,7 @@ def run_world_steps(
         finally:
             _close_quietly(out_r.give_up())
             _close_quietly(out_w.give_up())
-        if not _folder_empty(scratch_fd):
+        if not _folder_empty(scratch.inner):
             raise WorldInputError(STEP_ONE_WROTE) from None
         parsed = _parse_step_one(payload)
         if isinstance(parsed[0], str) and parsed[0] in CLOSED_CODES and not parsed[1]:
@@ -746,4 +828,3 @@ def run_world_steps(
         for descriptor in opened.values():
             _close_quietly(descriptor)
         _close_quietly(folder_fd)
-        _remove_scratch(scratch, scratch_fd)

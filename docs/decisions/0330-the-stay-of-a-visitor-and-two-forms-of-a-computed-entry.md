@@ -2,7 +2,7 @@
 
 | | |
 |---|---|
-| Status | Proposed, 2026-12-31. It changes nothing until another maker has read it and it is accepted. It claims no box, no value and no passed gate |
+| Status | Accepted as a design by the main advisor on 2027-01-01, on the text whose SHA-256 begins with `ddf73b4e4810`, after a read by a maker other than its writer; the heading of one point was then changed to the words that reader gave. Nothing is switched on by it: the length of stay stays off until the meaning of the published nights is settled. It takes effect when this change is on the base branch. A passage of another document that it names is changed by a change of its own. The acceptance claims no code, no value, no box and no passed check |
 | Date | 2026-12-31 |
 | Owner | Lead 2 |
 | Decided by | Open. Lead 1 answered items 5 and 6 on 2026-12-31, each with the condition that stands there. The main advisor agreed on 2026-12-31 that items 1 to 4 go to an independent read, on the conditions written into items 3 and 4 |
@@ -28,7 +28,7 @@ Both texts stand in the catalogue of the national open data portal and were read
 
 - **Guest or room.** "Total nights of stay" can mean either. The other table counts nights stayed by people, which speaks for guests. It is another table, and no text says that the two count alike. So the question stays open.
 - **One year speaks against guests.** The table itself was read on 2026-12-31 (answer `d151765dcb08`). In all twelve months of 2019, and in January 2020, it has fewer nights than guests; in no later month up to December 2023. A person who stays the night counts at least one night. So for 2019 the two columns cannot be guests who stayed and the nights of those guests. Either the nights are those of something else, such as rooms, or the guests include people who did not stay the night. Whether the way of counting changed after that is not said.
-- **The manual of the publisher does not settle it.** The [Manual of Statistical Definitions, Concepts and Terms](https://beta.npc.qa/EN/statistics/Pages/Manual_Statistical.aspx), read on 2026-12-31 (answer `9ad276a26655`), gives for "Hotel Room Nights Sold": "The number of rooms sold in a specified time period (excluding complimentary rooms)". The passage cited here does not define the nights in this table.
+- **The cited passage of the publisher's manual does not settle it.** The [Manual of Statistical Definitions, Concepts and Terms](https://beta.npc.qa/EN/statistics/Pages/Manual_Statistical.aspx), read on 2026-12-31 (answer `9ad276a26655`), gives for "Hotel Room Nights Sold": "The number of rooms sold in a specified time period (excluding complimentary rooms)". The passage cited here does not define the nights in this table.
 - **The years do not agree.** The description says 2015 to 2022. The registry row of the held file runs from "2019 Guests" to "2023 Nights". Which years are final is not said.
 
 ## Decision, if accepted

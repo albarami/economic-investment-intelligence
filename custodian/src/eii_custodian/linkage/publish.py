@@ -3,11 +3,14 @@
 import csv
 import json
 import os
-from collections.abc import Mapping, Sequence
+from collections.abc import Callable, Iterable, Mapping, Sequence
+from dataclasses import dataclass
 from pathlib import Path
+from typing import TextIO
 
 from eii_custodian.linkage.link_report import LinkageReport
 from eii_custodian.linkage.refusals import LinkageRefusal, raise_closed, raise_named
+from eii_custodian.release.work_folder import identity_of
 
 Row = Mapping[str, str]
 OUTPUT_NAMES = (
@@ -17,13 +20,29 @@ OUTPUT_NAMES = (
 )
 
 
+@dataclass(frozen=True)
+class _Created:
+    path: Path
+    identity: tuple[int, int]
+    keeper: int
+
+
+def _stands(created: _Created) -> bool:
+    try:
+        return identity_of(created.path.lstat()) == created.identity
+    except FileNotFoundError:
+        return False
+
+
 def write_outputs(
     output: Path,
     job_header: tuple[str, ...],
-    job_rows: Sequence[Row],
+    job_rows: Iterable[Row],
     resident_header: tuple[str, ...],
-    resident_rows: Sequence[Row],
+    resident_rows: Iterable[Row],
     report: LinkageReport,
+    *,
+    before_publish: Callable[[], None] | None = None,
 ) -> None:
     """Stage the three files and publish them only as a complete set.
 
@@ -31,7 +50,9 @@ def write_outputs(
     name that is already there. On failure every path this call created is
     removed, and a file it did not create is left untouched. When one of
     those removals fails, the result is one closed IO_FAILURE. When every
-    removal succeeds, the original closed refusal is kept.
+    removal succeeds, the original closed refusal is kept. Each file is held
+    open until the end, so that no other file can take its identity; when one
+    of these handles cannot be closed, the set is taken back too.
     """
     reason = _make_directory(output)
     if reason:
@@ -40,17 +61,29 @@ def write_outputs(
         ("linked_job_month.csv", job_header, job_rows),
         ("linked_resident_month.csv", resident_header, resident_rows),
     )
-    created: list[Path] = []
+    created: list[_Created] = []
     caught: BaseException | None = None
     try:
         staged = _stage(output, planned, report, created)
+        if before_publish is not None:
+            before_publish()
         _publish(staged, created)
     except BaseException as error:
         caught = error
+    taken_back = caught is not None
+    failed = discard_created(created) if taken_back else False
+    for keeper in dict.fromkeys(item.keeper for item in created):
+        try:
+            os.close(keeper)
+        except OSError:
+            failed = True
+            if not taken_back:
+                taken_back = True
+                discard_created(created)
+    if failed:
+        raise_closed("IO_FAILURE")
     if caught is None:
         return
-    if _discard_created(created):
-        raise_closed("IO_FAILURE")
     if isinstance(caught, LinkageRefusal):
         raise caught
     if isinstance(caught, OSError):
@@ -81,64 +114,82 @@ def _make_directory(output: Path) -> str:
 
 def _stage(
     output: Path,
-    planned: tuple[tuple[str, tuple[str, ...], Sequence[Row]], ...],
+    planned: tuple[tuple[str, tuple[str, ...], Iterable[Row]], ...],
     report: LinkageReport,
-    created: list[Path],
-) -> list[Path]:
-    staged: list[Path] = []
+    created: list[_Created],
+) -> list[_Created]:
+    staged: list[_Created] = []
     for name, header, rows in planned:
         path = output / f".{name}.staging"
-        _create_exclusive(path)
-        created.append(path)
-        staged.append(path)
-        _write_csv(path, header, rows)
+        made = _create_exclusive(path)
+        created.append(made)
+        staged.append(made)
+        _write_csv(made, header, rows)
     report_path = output / ".linkage_report.json.staging"
-    _create_exclusive(report_path)
-    created.append(report_path)
-    staged.append(report_path)
-    report_path.write_text(_report_text(report), encoding="utf-8")
+    made = _create_exclusive(report_path)
+    created.append(made)
+    staged.append(made)
+    with _open_kept(made) as handle:
+        handle.write(_report_text(report))
     return staged
 
 
-def _publish(staged: Sequence[Path], created: list[Path]) -> None:
-    for path in staged:
+def _publish(staged: Sequence[_Created], created: list[_Created]) -> None:
+    for made in staged:
+        path = made.path
+        if not _stands(made):
+            raise_closed("IO_FAILURE")
         final = path.with_name(path.name.removeprefix(".").removesuffix(".staging"))
+        published = _Created(final, made.identity, made.keeper)
+        created.append(published)
         place_staged(path, final)
-        created.append(final)
+        if not _stands(published) or not _stands(made):
+            raise_closed("IO_FAILURE")
         path.unlink()
-        created.remove(path)
 
 
-def _create_exclusive(path: Path) -> None:
+def _create_exclusive(path: Path) -> _Created:
     reason = ""
+    descriptor = -1
     try:
         descriptor = os.open(path, os.O_CREAT | os.O_EXCL | os.O_WRONLY, 0o644)
+        return _Created(path, identity_of(os.fstat(descriptor)), descriptor)
     except FileExistsError:
         reason = "OUTPUT_NOT_EMPTY"
     except OSError:
         reason = "IO_FAILURE"
-    else:
-        os.close(descriptor)
-        return
+    if descriptor >= 0:  # made, but not asked for its identity: asked once more
+        try:
+            if identity_of(os.fstat(descriptor)) == identity_of(path.lstat()):
+                path.unlink()
+        except OSError:
+            reason = "IO_FAILURE"
+        try:
+            os.close(descriptor)
+        except OSError:
+            reason = "IO_FAILURE"
     raise_named(reason)
 
 
-def _discard_created(created: Sequence[Path]) -> bool:
-    """Remove only the paths this call created. Another writer's file stays.
-
-    Every path is attempted. The return is true when any removal failed.
-    """
+def discard_created(created: Sequence[_Created]) -> bool:
+    """Try every removal, only while its name still shows our held identity."""
     failed = False
-    for path in created:
+    for item in created:
         try:
-            path.unlink(missing_ok=True)
+            if _stands(item):
+                item.path.unlink()
         except OSError:
             failed = True
     return failed
 
 
-def _write_csv(path: Path, header: tuple[str, ...], rows: Sequence[Row]) -> None:
-    with path.open("w", encoding="utf-8", newline="") as handle:
+def _open_kept(made: _Created) -> TextIO:
+    """Write into the file this call made, whatever stands at its name by now."""
+    return os.fdopen(os.dup(made.keeper), "w", encoding="utf-8", newline="")
+
+
+def _write_csv(made: _Created, header: tuple[str, ...], rows: Iterable[Row]) -> None:
+    with _open_kept(made) as handle:
         writer = csv.DictWriter(handle, fieldnames=header, lineterminator="\n")
         writer.writeheader()
         for row in rows:

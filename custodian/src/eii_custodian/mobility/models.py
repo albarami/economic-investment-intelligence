@@ -97,7 +97,6 @@ CELL_KINDS = (
 S1_UNWRITTEN = frozenset(
     {
         "emp.municipal_share_census_weight",
-        "name.min_edit_distance",
     }
 )
 DIAL = (

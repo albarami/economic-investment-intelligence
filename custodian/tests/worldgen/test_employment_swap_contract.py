@@ -18,7 +18,7 @@ from employment_swap_fixture import (
     tree_bytes,
 )
 from feed_builders import activity, establishment, legal_entity, residence_row
-from linkage_fixtures import salary_file, salary_record, spell, write_feeds
+from linkage_fixtures import link_work, salary_file, salary_record, spell, write_feeds
 
 from eii_custodian.conformance.coverage_check import GENDER_GAP
 from eii_custodian.conformance.feed import check_feed
@@ -251,7 +251,12 @@ def test_generated_monthly_feed_and_swap_share_shape_and_linkage(
     months = request.dependencies.register_months
     linked = tmp_path / "generated-link"
     report = link(
-        request.bundles, months, request.link_key, linked, request.nationality_groups
+        request.bundles,
+        months,
+        request.link_key,
+        linked,
+        request.nationality_groups,
+        work_parent=link_work(linked),
     )
     assert report.linked_job_months == report.linked_resident_months == 24
     result = inject_employment_swap(request)

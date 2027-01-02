@@ -238,7 +238,20 @@ def test_t4_t5_partial_write(tmp_path: Path, name, filename, previous) -> None:
             raise OSError(str(path), ADDRESS)
         return opened(path, mode, *args, **kwargs)
 
-    with patch.object(Path, "open", break_write):
+    kept = publish._open_kept
+
+    def break_kept(made):
+        """The three files of the join are written through the handle that made them."""
+        if made.path.name == f".{filename}.staging":
+            os.write(made.keeper, ADDRESS.encode())
+            failed.append(made.path)
+            raise OSError(str(made.path), ADDRESS)
+        return kept(made)
+
+    with (
+        patch.object(Path, "open", break_write),
+        patch.object(publish, "_open_kept", break_kept),
+    ):
         with _closed(LinkageRefusal, "IO_FAILURE") as caught:
             inject(request)
     assert len(failed) == 1

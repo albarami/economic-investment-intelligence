@@ -279,6 +279,7 @@
 - NEEDED BY: slice S4 world and validation scorecard.
 - UPDATE: 2026-11-14, by [decision 0026](docs/decisions/0026-public-sources-used-in-full-locally.md): the consent question is replaced: transport-survey summaries readable as a visitor are used in version 1 whatever their reuse terms, their terms recorded in the publisher's own words with the date read in document 04 and any permission needed for real use listed in document 17; what stays open is the mapping of published parameters to the manifest entries (document 05, Q1).
 - UPDATE: 2026-12-31, proposed by [decision 0333](docs/decisions/0333-from-person-trips-to-vehicle-trips-by-assumed-values.md) and in force only when that record is accepted: the summaries of the national transport survey are not registered and were not read for this; until they are, the assumed values stand for the people in a vehicle, the share of trips without a vehicle and the share by public transport, each with its range and its sweep.
+- UPDATE: 2027-01-01. Decision 0333 is accepted, so the line above is in force: the assumed values stand, `mob.people_per_vehicle` 1.5 (sweep 1.0, 1.5, 2.5), `mob.no_vehicle_share` 10 percent (sweep 0, 10, 25) and `mob.pt_share` 5 percent (sweep 2, 5, 10). None is measured. The summaries of the national transport survey are still not registered and were not read. The other questions of this item stay open.
 
 
 ## OI-24 — Privacy-audit scope
@@ -365,6 +366,7 @@
 - WHY: The builder must not see the planted truths before the build, and the reveal needs a controlled key holder.
 - DONE SO FAR: The default assigns scenario writing to an independent reviewer from a different maker and encryption to the owner's public key; no individual assignment or key-custody evidence is recorded.
 - OPTIONS: **Recommendation:** have that reviewer write the scenarios for W0, W1 and W2; the owner holds the key and decrypts only to the documented temporary in-memory path, while the builder never sees plaintext.
+- UPDATE 2027-01-01: proposed decision 0338 gives the decrypted file one way into `./eii build-world`, built and tested on invented scenarios only. It is no evidence of an independent writer or of the owner's custody of the key. This item stays OPEN and the command still starts no build.
 - NEEDED BY: slice S4 scenario commitments and build; slice S10 sealed reveal.
 
 ## OI-32 — Residents for simulated-day face validity
@@ -376,6 +378,7 @@
 - DONE SO FAR: The default is owner nomination before slice S4; the review, comments and resulting changes have not been recorded.
 - OPTIONS: **Recommendation:** nominate both reviewers before the scorecard run and record their comments and changes without putting personal identities in the public pack. Their review supports face validity, not a claim that the simulation is validated.
 - NEEDED BY: slice S4 world validation scorecard.
+- UPDATE: 2027-01-01. [The review sheet](docs/gate/S4-H5-RESIDENT-REVIEW-SHEET.md) is prepared: the four situations, the three event days and the hours of ordinary days, six questions for each, and what becomes of an answer. The reviewers stand in it as Reviewer A and Reviewer B, both pending. Nobody has been asked and no review was held. Still owed: the two names from the owner, a complete build, and the values of National Day and the match day. This item stays OPEN.
 
 ## OI-33 — Numeric scenario entry on the presenter console
 
@@ -10909,6 +10912,7 @@ Disagreement D2 of the same December set, the digits of the Atlas finished measu
 - UPDATE 2026-12-30, evening: the new table is on train eighteen, `c3ecebff69ed`, made by the script from measured times. The item stays OPEN until two hosted runs show no custodian part above 80 per cent of the limit. The estimate before them puts part 1 at 1,956 seconds in the slow case, 81.5 per cent.
 - UPDATE 2026-12-31, request 561: the table of parts is on main. The seconds of the hosted custodian parts are not entered here, and one hosted run is not two, so the item stays OPEN. On the build machine part five was the longest, 3,026 of 3,600 seconds, 84.1 per cent.
 - UPDATE 2026-12-31, request 562: The seconds of the hosted custodian parts are not entered here, so OI-587 stays open. On the build machine part five was the longest, 2,919 of 3,600 seconds, 81.1 per cent.
+- UPDATE 2027-01-01, train five: on the build machine part 3 took 3,336 of 3,600 seconds in the whole test of train four, 92.7 per cent. The cause was measured: 92 test files had no seconds in the table and were placed by their names alone, `custodian/tests/worldgen/test_invented_run_movement.py` with 378 seconds among them. All 92 were measured once on this machine and the table was made anew from the stored and the new seconds; the largest part falls from 1,935 to 1,560 measured seconds. The estimate for the longest part of a whole test is about 2,700 seconds, 75 per cent. It is an estimate until a whole test and two hosted runs show it, so the item stays OPEN.
 
 ## OI-588 — The last check of a pressed place lets a foreign figure and exchanged references through
 
@@ -11605,6 +11609,7 @@ FAILED product/tests/test_release_off_the_loop.py::test_a_chain_opened_beside_a_
 - PROOF WANTED: a start in each of the two orders is refused, each with a planted case; two lanes in two folders start.
 - CLOSES: when the starters hold that rule, read by another maker, and two whole tests in a row end without this error.
 - OWNER: lead 2.
+- UPDATE 2027-01-01, train five: the part table was made anew, and `custodian/tests/test_worldgen_register.py` moved from custodian part 6 to part 1. The rule follows the file, not the number: a starter looks up the part of that file in `scripts/custodian_part_table.json` and keeps that part and a web lane out of one folder.
 
 ## OI-617 — One test of the store boundary has thirty seconds for a run that grows with the files beside it
 
@@ -11631,3 +11636,69 @@ FAILED product/tests/test_release_off_the_loop.py::test_a_chain_opened_beside_a_
 - PROOF WANTED: no survivor without an explanation.
 - CLOSES: with that run on main. Planted faults alone do not close it.
 - OWNER: lead 2.
+
+## OI-619 — Three remarks on the proof of the one form of the release columns
+
+- ID: OI-619
+- TYPE: OPEN (tests and their record; no fault of a figure is shown)
+- RAISED BY: S4L3-RELNUMRD.rv1 (OpenAI, APPROVED on `b37fee82708f`), 2027-01-01, not blocking
+- CONCERNS: `product/tests/release_answer_bytes.py`, `product/tests/test_source_pages.py`, `custodian/tests/conformance/test_release_one_form.py`
+- EVIDENCE: first, the comparison of the answers before and after takes every changed identifier that looks alike as a renaming. Second, the case of an older digest covers the changed wrapper and not a digest made from the older names of the column records. Third, the record of the runs does not name the commit of each capture, and the first run ended with code 1 by OI-584; the second and the fifth ended with 0.
+- NEEDED: renamings only for the release and the fact identifiers that are known apart from the comparison, with their fields; one more planted digest from the older column names, which must meet the same refusal; the record completed.
+- CLOSES: when the two tests are on main, read by another maker.
+- OWNER: lead 3.
+
+## OI-620 — Seven remarks on the tests of the sources of the December homes
+
+- ID: OI-620
+- TYPE: OPEN (tests and plant records; no fault of the program is shown)
+- RAISED BY: S4L3-HOMESINRD.rv3 (OpenAI, APPROVED on `8da8071c226b`), 2027-01-01, not blocking
+- CONCERNS: `custodian/tests/worldgen/test_homes_sources.py`
+- EVIDENCE: one plant names another test than the one that proves it. Nine plant records lack the last words of the failure. A tuple whose indexing gives the permitted word is not among the cases. One helper is written twice, and one recorder of reads stands twice. The comparison of refusal words knows four beginnings and would not see a word with a fifth.
+- NEEDED: the case of the tuple, the two helpers made one each, a refusal word outside the four beginnings as a negative case, and the nine records completed.
+- CLOSES: when those cases are on main, read by another maker.
+- OWNER: lead 3.
+
+## OI-621 — One property test of the company points can fail by time alone on a busy machine
+
+- ID: OI-621
+- TYPE: OPEN (chance failure under load, project rule 39; test only)
+- RAISED BY: lead 2, 2027-01-01
+- CONCERNS: `product/tests/test_company_points_layer.py`, `test_position_contract_over_json_values`. It sets no time limit of its own, so the default holds, 200 ms for one example.
+- EVIDENCE: the neighbour tests of train five on `4b08c95a602d`, 14:06: 145 passed, 1 failed, `DeadlineExceeded`, one example took 210.45 ms. No assertion failed; the position in it is a list of eight numbers, which the program refuses rightly.
+- MEASURED after it, same commit, 300 examples alone on one core: middle 29.5 ms, longest 43.4 ms. Four such programs on one core: middle 129 ms, longest 175 ms in 600 examples. The time lies in reading the layer and sealing it, half each, and not in the drawn value.
+- WHAT IT MEANS: a slow moment of the machine can turn a whole test or a hosted part red by it. That the load was the cause of this one failure is likely and not proved.
+- NEEDED: the same decision as for OI-594: a limit that the slowest runner keeps, or none, with the number of examples unchanged and a planted wrong position that still turns it red.
+- CHANGED 2027-01-01: the property has no time limit now, as the other properties that read files; the number of examples is unchanged. With eight copies of it on one core the old form failed eight times of eight by time alone and the new one passed eight of eight. With the look at the type of each number taken out of the program, the new form still turns red. The item closes with the merge of that change; OI-594 is another test and stays open.
+- CLOSES: when that change is on main and the file is green once under a planted load. A green second run alone does not close it.
+- OWNER: lead 2.
+
+## OI-622 — The files that a run opened are held against its build identity by no program
+
+- ID: OI-622
+- TYPE: OPEN (a limit on the first full build, not a wish)
+- RAISED BY: S4L2-JOINFILES.b2 (OpenAI), 2027-01-01, in the joined exercise of the files
+- CONCERNS: `custodian/src/eii_custodian/worldgen/input_record.py`, `check_opened`; `custodian/src/eii_custodian/worldgen/opened_files.py`; the start of a world run
+- EVIDENCE: an invented run was given the identity of one activity map and the file of another valid one, with two blanks more around one word. `read_registers` gave the sum of the file that it read. `build_december_stock` compared that sum with the lineage that the caller handed over, and not with the identity. The stock was built, 208 jobs of 23 employers, and its sidecar named the first identity. `check_opened` makes this comparison for every file, missing, extra and changed, and has its tests; no program calls it on `167765fa157b`.
+- WHAT IT MEANS: a world could name inputs in its identity that it did not read. No world of real inputs has been built, so no released figure is touched.
+- NEEDED: the start of a run calls `check_opened` with the files that were opened, before its first producer, and a planted second map under the first identity refuses there.
+- CLOSES: when that call is on main with that case, read by another maker.
+- NEEDED BY: before the first full build.
+- OWNER: lead 3 for the start of the run, lead 2 for the case.
+
+## OI-615 — Two points of the world command that must be closed before a real scenario
+
+- ID: OI-615
+- TYPE: OPEN (a limit on `./eii build-world`, not a wish)
+- RAISED BY: S4L3-BUILDWORLDRD.rv3 (OpenAI), 2027-01-01; scope set by the observer the same day
+- CONCERNS: `scripts/operations/world.py`
+- EVIDENCE: first, both steps read the verified scenario from one file in memory. The file is compared again after the steps, but another program of the same user could change it while a step reads and change it back before that comparison. Second, the files of the start conditions, such as the activity list, are committed public files and are opened by their path; an exchanged path would be followed.
+- WHAT IT MEANS: nothing today. The command starts no build, because the custody of the scenario is not decided (OI-31), and all tests use invented scenarios.
+- NEEDED: the verified bytes reach both steps as one object that nobody can change, and each start file is opened without following a link and read through that one opening.
+- CLOSES: when both are on main with a planted case each, read by another maker.
+- ADDED 2027-01-01: the second point has a change that waits for its read. Each start file is read once, through no link and only under one name, into a private folder, and the conditions are judged on that copy. Of the decision records only the one file of the known form counts for a number; two are none.
+- ADDED 2027-01-01: the FIRST POINT STAYS OPEN. The command compares the sums that the build wrote into its own input record with those of the committed scenario and its commitment, and refuses a world that names others. That compares two records. It does not prove which bytes each step read at each moment. Needed still: both steps' own bytes bound to the committed scenario, independently of that record.
+- ADDED 2027-01-01, after S4L3-BUILDWORLDRD.rv5, rv6 and rv8: the scenario copy and the vault of a build stand in closed folders (`scripts/operations/closed_folder.py`), and one lock covers a whole build, from before the look for leftovers. Its head says who can write there. Nothing is promised against another program of the same user: it is inside the custodian plane, and document 06, section 2, leaves an attacker there out of scope. The comparisons notice some exchanges and then end the build with a word. An exchange between a comparison and the next step is not noticed. After S4L3-BUILDWORLDRD.rv9: another user cannot exchange a folder above these places, the launcher binds a vault only when it is the folder that the command holds, and a vault whose rights a step opened to others gets no name of a world. After S4L3-BUILDWORLDRD.rv10: the write folder of the first step stands in a closed folder too, and the next build takes away what a killed first step left of it. After S4L3-BUILDWORLDRD.rv12: a folder of a step that stays has a word of its own behind every refusal, and a close that failed behind a finished removal takes no word from a refusal. LIMIT: a killed build is cleaned up after by the next build only when that one runs with the same temporary place.
+- CORRECTED 2027-01-01, after S4L3-BUILDWORLDRD.rv13 (approved): the last words on a close that failed held for a refusal that an error carries. A refusal that a step returned as its result could still lose its word. It keeps it now. Proposed decision 0338 names the one setting for the decrypted scenario; it closes neither this item nor OI-31.
+- NEEDED BY: before the command may take a real sealed scenario. OI-31 alone does not open it.
+- OWNER: lead 3.

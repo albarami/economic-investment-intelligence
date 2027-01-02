@@ -28,6 +28,7 @@ FIGURES = (
     ("visitor_share", "share"),
     ("event_peak_national_day", "people"),
     ("event_peak_match_day", "people"),
+    ("weekday_vehicle_trips", "vehicle_trips"),
 )
 REFUSALS = frozenset(
     {

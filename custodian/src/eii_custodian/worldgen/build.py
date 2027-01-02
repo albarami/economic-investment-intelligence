@@ -11,7 +11,7 @@ from collections.abc import Mapping
 from dataclasses import dataclass, fields, replace
 from fractions import Fraction
 from pathlib import Path
-from typing import Any, Literal, NoReturn, cast
+from typing import Any, Literal, NoReturn
 
 from shapely.geometry.base import BaseGeometry
 
@@ -119,11 +119,11 @@ class PreparedWorld:
 
 
 def unfinished_world_producers() -> tuple[str, ...]:
+    """The jobs and the pay of each month are made; these three parts are not."""
     return (
-        "WORLD_EMPLOYMENT_MONTHLY_UNFINISHED",
-        "WORLD_WAGES_PART_B_UNFINISHED",
         "WORLD_RESIDENCE_PRODUCER_UNFINISHED",
         "WORLD_TRAFFIC_CONVERSION_UNFINISHED",
+        "WORLD_RUN_UNJOINED",
     )
 
 
@@ -480,8 +480,10 @@ class _Admission:
             if plant["kind"] == "canary"
             for key, prefix in (("label", "SYN-CANARY-"), ("marker", "CANARY-"))
         )
-        # The label door already required this same parameter to be a positive int.
-        distance = cast(int, self.checked.parameter("name.min_edit_distance").value)
+        parameter = self.checked.parameter("name.min_edit_distance")
+        distance = parameter.value
+        if parameter.status != "ASSUMED" or type(distance) is not int or distance < 1:
+            raise WorldRefusal("invalid_calibration")
         if not check_inventory(canary_names, self.inventory, distance).ok:
             raise WorldBuildError("WORLD_NAME_COLLISION")
 

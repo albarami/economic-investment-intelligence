@@ -11,7 +11,7 @@ from copy import deepcopy
 from hashlib import sha256
 
 import pytest
-from hypothesis import example, given
+from hypothesis import example, given, settings
 from hypothesis import strategies as st
 from product.tests.test_mounted_release_http import loaded as loaded
 from product.tests.test_mounted_release_http import mounted as mounted
@@ -341,6 +341,9 @@ def test_malformed_point_position_has_specific_refusal(position):
         _seal(body)
 
 
+# Each example reads the whole layer and seals it: the time says how busy the
+# machine is, and nothing about the position (OI-621).
+@settings(deadline=None)
 @given(
     st.one_of(
         st.recursive(

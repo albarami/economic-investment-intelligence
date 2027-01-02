@@ -1,16 +1,20 @@
 """Read the four feed bundles. Hashes and headers are checked before any row."""
 
+import codecs
 import csv
-import hashlib
 import json
 from collections import defaultdict
-from collections.abc import Mapping
+from collections.abc import Iterator, Mapping
 from dataclasses import dataclass, field
 from pathlib import Path
 
 from eii_custodian.conformance.constants import CONTRACT_TABLES
 from eii_custodian.conformance.identifiers import classify, normalise, placeholder
-from eii_custodian.conformance.readers import ReadFailure, read_parquet_table
+from eii_custodian.conformance.readers import (
+    ReadFailure,
+    read_parquet_table,
+    sha256_file,
+)
 from eii_custodian.conformance.schema_check import header_names
 from eii_custodian.linkage.domains import load_contract
 from eii_custodian.linkage.refusals import LinkageRefusal, raise_closed, raise_named
@@ -194,16 +198,44 @@ def _parquet(path: Path) -> tuple[tuple[str, ...], tuple[Row, ...]]:
     raise_closed("ROW_SHAPE")
 
 
+def _utf8(path: Path) -> None:
+    """Judge all bytes before a CSV header, without keeping the file in memory."""
+    reason = ""
+    try:
+        decoder = codecs.getincrementaldecoder("utf-8")()
+        with path.open("rb") as handle:
+            while block := handle.read(64 * 1024):
+                decoder.decode(block)
+            decoder.decode(b"", final=True)
+    except UnicodeDecodeError:
+        reason = "ROW_SHAPE"
+    except OSError:
+        reason = "IO_FAILURE"
+    if reason:
+        raise_named(reason)
+
+
 def _header(path: Path) -> tuple[str, ...]:
     if path.suffix == ".parquet":
         return _parquet(path)[0]
-    line = _read_text(path, "ROW_SHAPE").splitlines()
-    first = line[0] if line else ""
+    _utf8(path)
+    first = ""
     reason = ""
+    try:
+        with path.open(encoding="utf-8", newline="") as handle:
+            first = handle.readline()
+    except UnicodeDecodeError:
+        reason = "ROW_SHAPE"
+    except OSError:
+        reason = "IO_FAILURE"
+    if reason:
+        raise_named(reason)
+    parsed: list[str] = []
     try:
         parsed = next(csv.reader([first]))
     except csv.Error:
         reason = "ROW_SHAPE"
+    except StopIteration:
         parsed = []
     if reason:
         raise_named(reason)
@@ -247,14 +279,48 @@ def _rows(path: Path) -> tuple[Row, ...]:
 
 
 def _digest(path: Path) -> str:
+    """SHA-256 of the file in blocks. The whole file is never held as one buffer."""
     reason = ""
     try:
-        payload = path.read_bytes()
+        return sha256_file(path)
     except OSError:
         reason = "IO_FAILURE"
-    else:
-        return hashlib.sha256(payload).hexdigest()
     raise_named(reason)
+
+
+def iter_rows(path: Path) -> Iterator[Row]:
+    """Yield one data row at a time. Parquet is read whole: its reader has no batch form that keeps whole-second instants."""
+    if path.suffix == ".parquet":
+        yield from _rows(path)
+        return
+    held_reason = ""
+    try:
+        with path.open(encoding="utf-8", newline="") as handle:
+            reader = csv.reader(handle)
+            try:
+                header = next(reader)
+            except StopIteration:
+                held_reason = "ROW_SHAPE"
+                header = []
+            if not held_reason:
+                width = len(header)
+                for cells in reader:
+                    if len(cells) != width:
+                        held_reason = "ROW_SHAPE"
+                        break
+                    yield {
+                        key: value
+                        for key, value in zip(header, cells, strict=True)
+                        if key
+                    }
+    except UnicodeDecodeError:
+        held_reason = "ROW_SHAPE"
+    except csv.Error:
+        held_reason = "ROW_SHAPE"
+    except OSError:
+        held_reason = "IO_FAILURE"
+    if held_reason:
+        raise_named(held_reason)
 
 
 def _checked(
@@ -350,7 +416,9 @@ def _slots(table: str, row: Row) -> tuple[tuple[str, str], ...]:
 
 
 def _tokenize(
-    kept: dict[str, tuple[Row, ...]], link_key: bytes
+    kept: dict[str, tuple[Row, ...]],
+    link_key: bytes,
+    extra: Mapping[str, set[str]] | None = None,
 ) -> tuple[dict[str, tuple[int, str]], dict[str, str]]:
     """Replace every kept identifier with its token. Ordinals follow kind order."""
     by_kind: dict[str, set[str]] = defaultdict(set)
@@ -360,6 +428,9 @@ def _tokenize(
                 value = row.get(field_name, "")
                 if value:
                     by_kind[kind].add(value)
+    if extra is not None:
+        for kind, values in extra.items():
+            by_kind[kind].update(values)
     ordinal_of = {
         kind: {value: index for index, value in enumerate(sorted(values))}
         for kind, values in by_kind.items()
@@ -426,24 +497,31 @@ def _shared_entities(
     )
 
 
+def verify_bundles(bundles: Mapping[str, Path]) -> list[tuple[str, Path, str]]:
+    """Check the whole bundle set once; keep each table's admitted hash."""
+    for contract in FEEDS:
+        if contract not in bundles:
+            raise LinkageRefusal("MISSING_BUNDLE")
+    checked: list[tuple[str, Path, str]] = []
+    for contract in FEEDS:
+        manifest = _manifest(bundles[contract], contract)
+        listed = _listed(manifest)
+        for name in CONTRACT_TABLES[contract]:
+            path = _checked(bundles[contract], contract, name, listed)
+            checked.append((name, path, listed[name][1]))
+    return checked
+
+
 def load_bundles(bundles: Mapping[str, Path], link_key: bytes) -> Loaded:
     """Verify every bundle, then read rows. A bad manifest, hash or header stops.
 
     Each identifier is normalised, validated and tokenised once, here.
     """
-    for contract in FEEDS:
-        if contract not in bundles:
-            raise LinkageRefusal("MISSING_BUNDLE")
-    checked: list[tuple[str, Path]] = []
-    for contract in FEEDS:
-        manifest = _manifest(bundles[contract], contract)
-        listed = _listed(manifest)
-        for name in CONTRACT_TABLES[contract]:
-            checked.append((name, _checked(bundles[contract], contract, name, listed)))
+    checked = verify_bundles(bundles)
     intake = _Intake(set(), set(), 0)
     kept: dict[str, tuple[Row, ...]] = {}
     shared: frozenset[tuple[str, str]] = frozenset()
-    for name, path in checked:
+    for name, path, _digest in checked:
         rows = _rows(path)
         if name == "establishment_activity":
             continue

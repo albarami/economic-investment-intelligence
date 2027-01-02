@@ -190,3 +190,6 @@ RUN_MEMORY_FIELDS = 2
 # Handed fixed-home keys contain zone, housing kind and cell; census reference year.
 RESIDENT_HOME_PARTS = 3
 HOLDOUT_CENSUS_YEAR = 2020
+
+# Decision 0325 item 1: no individual venue's own hourly shape may leave pooling.
+VENUE_SHAPE_MIN_VENUES = 2

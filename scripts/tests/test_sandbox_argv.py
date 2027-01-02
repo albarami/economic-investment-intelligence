@@ -11,8 +11,10 @@ import sys
 import tempfile
 import unittest
 from collections.abc import Callable, Sequence
+from dataclasses import replace
 from pathlib import Path
 from types import TracebackType
+from typing import Any
 from unittest.mock import patch
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
@@ -307,6 +309,61 @@ class ArgvRules(unittest.TestCase):
             tables.CHILD_ENVIRONMENT_NAMES,
             ("HOME", "PATH", "PWD", "PYTHONDONTWRITEBYTECODE", "EII_SANDBOX_PROFILE"),
         )
+
+    def test_a_vault_that_was_exchanged_is_not_bound(self) -> None:
+        """The path is right and the folder is a good one, but not the held one."""
+        with tempfile_tree() as tree:
+            held = os.open(tree.vault, os.O_RDONLY)
+            self.addCleanup(os.close, held)
+            identity = launch.folder_identity(held)
+            before = len(os.listdir("/proc/self/fd"))
+            launch.close_all(tree.opened_held(identity))
+            tree.vault.parent.rename(tree.vault.parent.with_name("true"))
+            tree.vault.mkdir(parents=True)
+            with self.assertRaises(launch.SandboxError) as caught:
+                launch.close_all(tree.opened_held(identity))
+            self.assertEqual(caught.exception.cause, "sandbox_enforcement_failed")
+            self.assertEqual(len(os.listdir("/proc/self/fd")), before)
+            # A caller that holds nothing is served as before.
+            launch.close_all(tree.opened_held(None))
+
+    def test_no_identity_is_asked_when_none_is_expected(self) -> None:
+        with tempfile_tree() as tree:
+            with patch.object(launch, "folder_identity") as asked:
+                launch.close_all(tree.opened_held(None))
+            asked.assert_not_called()
+
+    def test_every_source_is_closed_behind_a_close_that_failed(self) -> None:
+        """Alone it is an error. Behind a refusal the refusal keeps its word."""
+        real, failed = os.close, [0]
+
+        def fails(descriptor: int) -> None:
+            real(descriptor)
+            failed[0] += 1
+            if failed[0] == 1:
+                raise OSError("invented")
+
+        with tempfile_tree() as tree:
+            before = len(os.listdir("/proc/self/fd"))
+            opened = tree.opened_held(None)
+            with patch.object(os, "close", fails), self.assertRaises(OSError):
+                launch.close_all(opened)
+            self.assertEqual(failed[0], len(opened))
+            self.assertEqual(len(os.listdir("/proc/self/fd")), before)
+
+            said, close_all = "no refusal", launch.close_all
+
+            def closes_then_fails(sources: Any) -> None:
+                close_all(sources)
+                raise OSError("close")
+
+            with patch.object(launch, "close_all", closes_then_fails):
+                try:
+                    tree.opened_held((0, 0))
+                except (launch.SandboxError, OSError) as error:
+                    said = str(error)
+            self.assertEqual(said, "the vault is not the folder that the caller holds")
+            self.assertEqual(len(os.listdir("/proc/self/fd")), before)
 
     def test_open_sources_cases(self) -> None:
         labels = []
@@ -985,6 +1042,13 @@ class tempfile_tree:
         return launch.open_sources(
             launch.profile_named(profile_name),
             self.layout(profile_name),
+            self.interpreter(),
+        )
+
+    def opened_held(self, identity: tuple[int, int] | None) -> dict[Path, int]:
+        return launch.open_sources(
+            launch.profile_named("build-world"),
+            replace(self.layout("build-world"), vault_identity=identity),
             self.interpreter(),
         )
 

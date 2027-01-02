@@ -3,6 +3,7 @@
 import re
 import unicodedata
 from collections.abc import Mapping, Sequence
+from dataclasses import dataclass, field
 
 from eii_custodian.conformance.identifiers import _translate
 from eii_custodian.conformance.models import NationalityList
@@ -76,6 +77,28 @@ BodyIndex = Mapping[int, frozenset[str]]
 Marks = Sequence[frozenset[str]]
 
 
+@dataclass(frozen=True)
+class Seen:
+    """Every identifier and registration of one run, in the forms compared here."""
+
+    hashes: frozenset[str] = field(repr=False)
+    forms: frozenset[str] = field(repr=False)
+    index: BodyIndex = field(repr=False)
+    numbers: frozenset[str] = field(repr=False)
+
+
+def seen_forms(
+    seen_identifiers: frozenset[str], registration_numbers: frozenset[str]
+) -> Seen:
+    """Build the forms once. A run in parts compares every part with all of them."""
+    return Seen(
+        unkeyed_hashes(seen_identifiers.union(registration_numbers)),
+        _seen_forms(seen_identifiers),
+        _body_index(_bodies(seen_identifiers)),
+        _registration_forms(registration_numbers),
+    )
+
+
 def guard(
     job_header: Sequence[str],
     job_rows: Sequence[Row],
@@ -94,32 +117,15 @@ def guard(
     ``nationality_group`` and every token column are never exempt. A call
     that passes no marks exempts nothing.
     """
-    _header(JOB_TABLE, job_header)
-    _header(RESIDENT_TABLE, resident_header)
-    hashes = unkeyed_hashes(seen_identifiers.union(registration_numbers))
-    forms = _seen_forms(seen_identifiers)
-    index = _body_index(_bodies(seen_identifiers))
-    numbers = _registration_forms(registration_numbers)
-    _body(
-        JOB_TABLE,
-        job_rows,
-        hashes,
-        forms,
-        index,
-        numbers,
-        nationality_groups,
-        job_marks,
-    )
-    _body(
-        RESIDENT_TABLE,
-        resident_rows,
-        hashes,
-        forms,
-        index,
-        numbers,
-        nationality_groups,
-        resident_marks,
-    )
+    check_headers(job_header, resident_header)
+    seen = seen_forms(seen_identifiers, registration_numbers)
+    guard_rows(JOB_TABLE, job_rows, seen, nationality_groups, job_marks)
+    guard_rows(RESIDENT_TABLE, resident_rows, seen, nationality_groups, resident_marks)
+    refuse_doubled(job_rows, resident_rows)
+
+
+def refuse_doubled(job_rows: Sequence[Row], resident_rows: Sequence[Row]) -> None:
+    """Refuse two linked rows that share a key of one table."""
     _unique(job_rows, ("person_token", "group_token", "month"), "DUPLICATE_JOB_MONTH")
     _unique(resident_rows, ("person_token", "month"), "DUPLICATE_RESIDENT_MONTH")
 
@@ -149,6 +155,20 @@ def contains_body(value: str, bodies: frozenset[str]) -> bool:
     the caller reuses one index.
     """
     return _cell_holds_body(value.casefold(), _body_index(bodies))
+
+
+def check_headers(job_header: Sequence[str], resident_header: Sequence[str]) -> None:
+    """Check both published headers, including when either table has no rows."""
+    _header(JOB_TABLE, job_header)
+    _header(RESIDENT_TABLE, resident_header)
+
+
+def cell_holds_identifier(value: str, seen: Seen, *, token: bool) -> bool:
+    """The guard's raw-identifier comparison, also used at the disk door."""
+    folded = canonical_form(value)
+    return folded in seen.forms or (
+        not token and ("syn-" in folded or _cell_holds_body(folded, seen.index))
+    )
 
 
 def _header(table: str, header: Sequence[str]) -> None:
@@ -239,16 +259,14 @@ def _exempt_at(table: str, marks: Marks, index: int) -> frozenset[str]:
     return frozenset()
 
 
-def _body(
+def guard_rows(
     table: str,
     rows: Sequence[Row],
-    hashes: frozenset[str],
-    forms: frozenset[str],
-    index: BodyIndex,
-    registration_numbers: frozenset[str],
+    seen: Seen,
     nationality_groups: NationalityList,
     marks: Marks,
 ) -> None:
+    """Refuse one linked row of one table that leaks or breaks the schema."""
     schema = linked_schema(table)
     for row_index, row in enumerate(rows):
         for name in TOKEN_FIELDS:
@@ -256,20 +274,15 @@ def _body(
                 continue
             if TOKEN_TEXT.fullmatch(row[name]) is None:
                 raise LinkageRefusal("TOKEN_LENGTH")
-            if row[name] in hashes:
+            if row[name] in seen.hashes:
                 raise LinkageRefusal("UNKEYED_HASH")
         for name, value in row.items():
-            if canonical_form(value) in forms:
-                raise LinkageRefusal("RAW_IDENTIFIER")
-            if name in TOKEN_FIELDS:
-                continue
-            folded = canonical_form(value)
-            if "syn-" in folded or _cell_holds_body(folded, index):
+            if cell_holds_identifier(value, seen, token=name in TOKEN_FIELDS):
                 raise LinkageRefusal("RAW_IDENTIFIER")
         if _holds_registration(
             table,
             row,
-            registration_numbers,
+            seen.numbers,
             _exempt_at(table, marks, row_index),
         ):
             raise LinkageRefusal("RAW_IDENTIFIER")

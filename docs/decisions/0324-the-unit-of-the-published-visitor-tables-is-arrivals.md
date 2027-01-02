@@ -2,7 +2,7 @@
 
 | | |
 |---|---|
-| Status | Proposed, 2026-12-31. It takes effect when it is accepted and merged, after a read by a maker other than its writer. It changes no program, no table and no setting by itself |
+| Status | Accepted as a design by the main advisor on 2027-01-01, on the text whose SHA-256 begins with `422c141d1a3c`, after a read by a maker other than its writer. It names a unit and nothing else: arrivals are not people present. It takes effect when this change is on the base branch. A passage of another document that it names is changed by a change of its own. The acceptance claims no code, no value, no box and no passed check |
 | Date | 2026-12-31 |
 | Owner | Lead 1 |
 | Scope | The three arrival tables of the source `visitors_markets` in `pub_visitor_markets`: `arrivals_by_mode`, `arrivals_by_region`, `arrival_trends` |

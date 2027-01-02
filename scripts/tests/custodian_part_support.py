@@ -18,6 +18,7 @@ _EVERY = {
     5: "all five",
     6: "all six",
     7: "all seven",
+    8: "all eight",
     10: "all ten",
 }
 

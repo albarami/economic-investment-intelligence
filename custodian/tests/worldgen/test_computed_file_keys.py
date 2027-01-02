@@ -61,6 +61,15 @@ def run(declared, files):
 
 @pytest.mark.parametrize("declared", ROWS, ids=lambda item: item.key)
 def test_f1_each_row_passes_check_and_run_with_its_registry_files(declared):
+    if declared.key == "mob.split_anchor.visitor_arrivals":
+        # This declaration deliberately names no selected table yet. It must not
+        # acquire a fake successful computation through this generic file test.
+        assert declared.file_keys == ()
+        assert declared.files() == ("visitors_markets",)
+        assert "visitors_markets" not in REGISTRY
+        with pytest.raises(ComputedRunError, match=r"^COMPUTED_MISSING_FILE$"):
+            run_computed(checked(declared), (), {}, (declared,))
+        return
     files = []
     for key in declared.files():
         entry = REGISTRY[key]

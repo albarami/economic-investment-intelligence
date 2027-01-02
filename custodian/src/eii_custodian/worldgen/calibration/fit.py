@@ -1843,12 +1843,12 @@ CONTROL_DIGESTS = MappingProxyType(
         "custodian/src/eii_custodian/worldgen/employment/stock.py": "c9a150fb37ac075b61d63da6d626434e6a3012db27596454dd8f20f6a1614e59",
         "custodian/src/eii_custodian/worldgen/calibration/table.py": "2efb64a66a92a32d2bf8ff008b308cd35396e26ef87e49bdd6614c461f35b684",
         "custodian/src/eii_custodian/worldgen/wages/levels.py": "a8b6e0cc49f1fb64034017db87b3a45c0a36c65973e8e3e7469e0f347411b519",
-        "custodian/src/eii_custodian/worldgen/wages/reference.py": "e58cda9f0262cc737f09f6f0c5628e1eb2e4e081814705464263de51014165b9",
+        "custodian/src/eii_custodian/worldgen/wages/reference.py": "cd3bfb66755bbfaca4d549d6ad10347e7aaf191b483cc6d5a331fe9efa2bfdb4",
         "custodian/src/eii_custodian/mobility/finalize.py": "d69dd0f3d74730d70e4009cebaf41301faf28ff0b10b8d14c2b35e1663d21a40",
         "custodian/src/eii_custodian/mobility/panel.py": "28431764294a61a92bbd57d6027a799c71df89fb9441397b4e56e097f8f69d88",
-        "custodian/src/eii_custodian/mobility/visitors.py": "73d6849b2dd5ed0412b919333dea479b09b5d514ea1f60de1d2d05d02486fca5",
+        "custodian/src/eii_custodian/mobility/visitors.py": "90005f8809195d8e6112fde2534e4417926d1ea7159a29b8cb4ea2aff780e407",
         "custodian/src/eii_custodian/mobility/declarations.py": "66f9361332df905a0c062add468d5c362bc1adb2de496b0fac3f8b2a165cd5e9",
-        "custodian/src/eii_custodian/mobility/cache_admission.py": "6cf412a595d309a770e714a31073650c4f0f409ec9c5528dccb1e64e6aedf8b0",
+        "custodian/src/eii_custodian/mobility/cache_admission.py": "cdc73653f6d99efc6de597e731fb8cb46a7044740985478f03c0f9e244518f1a",
     }
 )
 
@@ -1930,6 +1930,15 @@ class PayEvidence:
     declared: DeclaredFormat
 
 
+def _leaves_jobs_out(coverage: Sequence[Mapping[str, str]]) -> bool:
+    """Whether the pay knows a job that carries no pay.
+
+    The targets speak of every job, the reference of the covered ones alone. So no
+    statement on the fit is made from it, and one that holds more jobs is wrong.
+    """
+    return any(row["coverage_class"] != "covered_private" for row in coverage)
+
+
 def pay_outcomes(evidence: PayEvidence) -> dict[str, str]:
     """Remeasure final floor/rounding/median-repaired candidates, every group.
 
@@ -1957,6 +1966,8 @@ def pay_outcomes(evidence: PayEvidence) -> dict[str, str]:
             or set(people) != set(membership)
             or evidence.pay.coverage != expected_coverage
         ):
+            return {"SPREAD": "FIT_EXACT_MISMATCH", "MEANS": "FIT_EXACT_MISMATCH"}
+        if _leaves_jobs_out(expected_coverage):
             return {"SPREAD": "FIT_EXACT_MISMATCH", "MEANS": "FIT_EXACT_MISMATCH"}
         pairs = {(r["person_id"], r["establishment_id"]) for r in evidence.stock.stock}
         if {(r["person_id"], r["establishment_id"]) for r in rows} != pairs or any(
@@ -2377,6 +2388,7 @@ def _attached_ids_match(evidence: AttachedEvidence) -> bool:
         or len(pay_ids) != len(set(pay_ids))
         or set(stock_ids) != set(claim_ids)
         or set(stock_ids) != set(pay_ids)
+        or _leaves_jobs_out(pay.coverage)
     ):
         return False
     return True

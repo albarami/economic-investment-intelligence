@@ -85,7 +85,7 @@ def test_a_missing_table_code_is_an_empty_string() -> None:
         "breakdown_key": "mode_of_transportation=Air",
         "indicator": "arrivals",
         "value": Decimal("3"),
-        "unit": "to_be_confirmed",
+        "unit": "arrivals",
     }
     mode = _wide_shared(
         {"mode_of_entry": "Air"},
@@ -97,7 +97,7 @@ def test_a_missing_table_code_is_an_empty_string() -> None:
         "nationality_group": "all",
         "breakdown_key": "mode_of_entry=Air",
         "indicator": "arrivals",
-        "unit": "to_be_confirmed",
+        "unit": "arrivals",
     }
     region = _wide_shared(
         {"region": "Europe"},
@@ -109,7 +109,7 @@ def test_a_missing_table_code_is_an_empty_string() -> None:
         "nationality_group": "Europe",
         "breakdown_key": "ALL",
         "indicator": "arrivals",
-        "unit": "to_be_confirmed",
+        "unit": "arrivals",
     }
 
 

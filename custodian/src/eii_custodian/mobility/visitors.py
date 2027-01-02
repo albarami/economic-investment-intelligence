@@ -1385,6 +1385,8 @@ def _number(value: object) -> Fraction:
 
 
 def _range_ends(value: object) -> tuple[Fraction, Fraction]:
+    if isinstance(value, list) and len(value) == 2:
+        return _number(value[0]), _number(value[1])
     if not isinstance(value, str) or " to " not in value:
         raise MobilityRefusal("missing_calibration")
     low, high = value.split(" to ", 1)

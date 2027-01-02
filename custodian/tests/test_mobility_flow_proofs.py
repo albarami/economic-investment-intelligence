@@ -61,6 +61,7 @@ def _audited_bundle(directory: Path) -> None:
     """Install the audit hook after fixture construction, before any build read."""
     importlib.import_module("eii_custodian.mobility.home_zone")
     importlib.import_module("eii_custodian.mobility.published_rules")
+    importlib.import_module("eii_custodian.mobility.presence_settings")
     importlib.import_module("eii_custodian.mobility.trips")
     request = _request(directory, "SYN-flow-proof-fixed", "A")
     support = feed_support(directory)
@@ -189,6 +190,8 @@ CUSTODIAN_IMPORTS = {
     "eii_custodian.mobility.cell_weights",
     "eii_custodian.mobility.cube",
     "eii_custodian.mobility.dated",
+    # Opens no file; it reads a payload that is handed in (decision 0343).
+    "eii_custodian.mobility.declarations",
     "eii_custodian.mobility.door",
     "eii_custodian.mobility.events",
     "eii_custodian.mobility.finalize",
@@ -199,8 +202,10 @@ CUSTODIAN_IMPORTS = {
     "eii_custodian.mobility.models",
     "eii_custodian.mobility.panel",
     "eii_custodian.mobility.place_counts",
+    "eii_custodian.mobility.presence_settings",
     "eii_custodian.mobility.published_rules",
     "eii_custodian.mobility.splits",
+    "eii_custodian.mobility.traffic",
     "eii_custodian.mobility.trips",
     "eii_custodian.mobility.visitor_places",
     "eii_custodian.mobility.visitors",
@@ -214,7 +219,13 @@ CUSTODIAN_IMPORTS = {
     "eii_custodian.publicdata.fetch.registry",
     "eii_custodian.publicdata.grids.build",
     "eii_custodian.publicdata.grids.weather",
+    # The error class of the public places; the package file imports nothing.
+    "eii_custodian.publicdata.places",
     "eii_custodian.publicdata.places.area_files",
+    # Reads the reviewed public tables. place_groups.py hands it bytes and no cache
+    # path, so nothing is opened from here (decision 0345).
+    "eii_custodian.publicdata.places.review",
+    "eii_custodian.worldgen.calibration.manifest",
 }
 
 

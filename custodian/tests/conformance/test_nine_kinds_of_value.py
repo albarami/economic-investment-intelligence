@@ -1,5 +1,6 @@
 """Decision 0291 I01. A protected specimen, never a privacy engine output."""
 
+import hashlib
 import json
 import shutil
 from copy import deepcopy
@@ -38,6 +39,9 @@ from eii_custodian.conformance.readers import (
     sha256_file,
 )
 from eii_custodian.conformance.release_tables import REGISTRY
+from eii_custodian.conformance.release_tables import (
+    schema_document as checker_document,
+)
 from eii_custodian.release.public_only import _write_parquet
 from eii_product.store import loader
 from eii_product.store.release_check import check_release as check_public
@@ -57,15 +61,15 @@ def _has_geometry(name):
     return any(column.logical == "geometry" for column in REGISTRY[name].columns)
 
 
-def _polygon_specimen(name, source, target):
-    """Separate 1.1 specimen. The Public writer emits 1.0 (see test_t2_public_footer).
+def _polygon_specimen(name, source, target, version="1.1.0"):
+    """Separate specimen with a stated footer version (see test_t2_public_footer).
 
     The builders' default geometry metadata describes a Point. Declare the Polygon
     explicitly and carry the writer's actual WKB and every other cell across.
     """
     header, rows, _ = read_table(source)
     geo = {
-        "version": "1.1.0",
+        "version": version,
         "primary_column": "geometry",
         "columns": {"geometry": {"encoding": "WKB", "geometry_types": ["Polygon"]}},
     }
@@ -80,7 +84,7 @@ def _polygon_specimen(name, source, target):
 
 
 def _join(specimen, public):
-    """Keep both manifests' own DAT-82 schema encodings and original Public files."""
+    """Put the original Public files into the protected specimen."""
     document = _manifest(specimen)
     for item in _manifest(public)["tables"]:
         name = item["name"]
@@ -212,24 +216,33 @@ def test_t3_drawn_round_trip(template, tmp_path_factory, rows):
 
 
 def test_t2_public_footer(written, tmp_path):
-    """Unmodified writer output reads exactly but fails the 1.1 footer check."""
+    """Unmodified writer output reads exactly and meets the 1.1 footer rule.
+
+    The same table under the old footer version is still refused.
+    """
     specimen, public, rows = written
     other = shutil.copytree(specimen, tmp_path / "writer-footer")
     document = _manifest(other)
     item = _entry(document, "pub_parcel")
     path = public / item["file"]
     geo = json.loads(parquet_kv(path)["geo"])
-    assert geo["version"] == "1.0.0"
+    assert geo["version"] == "1.1.0"
     assert geo["columns"]["geometry"]["encoding"] == "WKB"
-    shutil.copyfile(path, other / item["file"])
+    target = other / item["file"]
+    shutil.copyfile(path, target)
     item["sha256"] = sha256_file(path)
+    _save(other, document)
+    assert_exact(_read(other, "pub_parcel"), text_rows(rows["shape"]))
+    assert release_pairs(other) == set()
+    _polygon_specimen("pub_parcel", path, target, version="1.0.0")
+    item["sha256"] = sha256_file(target)
     _save(other, document)
     assert_exact(_read(other, "pub_parcel"), text_rows(rows["shape"]))
     assert release_pairs(other) == {("DAT-82", "GEOMETRY_ENCODING")}
 
 
 def test_t2_schema_encodings(written, tmp_path):
-    """Even with identical bytes the checker hashes a different schema document."""
+    """Writer and checker hash one schema document; the old wrapped form is refused."""
     specimen, public, _ = written
     other = shutil.copytree(specimen, tmp_path / "writer-schema")
     document = _manifest(other)
@@ -238,8 +251,9 @@ def test_t2_schema_encodings(written, tmp_path):
     target = _entry(document, table)
     source = _entry(_manifest(public), table)
     assert source["sha256"] == target["sha256"]
-    assert source["schema_sha256"] != target["schema_sha256"]
-    target["schema_sha256"] = source["schema_sha256"]
+    assert source["schema_sha256"] == target["schema_sha256"]
+    wrapped = canonical_json({"columns": checker_document(REGISTRY[table])})
+    target["schema_sha256"] = hashlib.sha256(wrapped.encode("utf-8")).hexdigest()
     _save(other, document)
     assert release_pairs(other) == {("DAT-82", "SCHEMA_SHA")}
 

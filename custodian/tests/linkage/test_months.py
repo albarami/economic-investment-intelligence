@@ -15,6 +15,7 @@ from linkage_fixtures import (
     L_TWO,
     P_STAYER,
     WORKER_NATIONALITIES,
+    link_work,
     one_establishment_world,
     register_rows,
     residence,
@@ -93,7 +94,12 @@ def test_dat32_overlapping_spells_merge_and_a_gap_stays_two(tmp_path: Path) -> N
         ],
     )
     report = link(
-        bundles, structure, INVENTED_LINK_KEY, tmp_path / "out", WORKER_NATIONALITIES
+        bundles,
+        structure,
+        INVENTED_LINK_KEY,
+        tmp_path / "out",
+        WORKER_NATIONALITIES,
+        work_parent=link_work(tmp_path / "out"),
     )
     assert report.merged_spells == 1
     assert report.linked_job_months == 1
@@ -166,7 +172,12 @@ def test_dat44_two_biweekly_records_sum_to_one_job_month(
         records=source_records,
     )
     report = link(
-        bundles, structure, INVENTED_LINK_KEY, tmp_path / "out", WORKER_NATIONALITIES
+        bundles,
+        structure,
+        INVENTED_LINK_KEY,
+        tmp_path / "out",
+        WORKER_NATIONALITIES,
+        work_parent=link_work(tmp_path / "out"),
     )
     rows = _jobs(tmp_path / "out" / "linked_job_month.csv")
     assert len(rows) == 1
@@ -193,6 +204,7 @@ def test_dat04_two_groups_give_two_jobs_and_one_resident(
             INVENTED_LINK_KEY,
             tmp_path / "out",
             WORKER_NATIONALITIES,
+            work_parent=link_work(tmp_path / "out"),
         )
 
     bundles = write_feeds(
@@ -279,6 +291,7 @@ def test_dat04_two_groups_give_two_jobs_and_one_resident(
         INVENTED_LINK_KEY,
         tmp_path / "out",
         WORKER_NATIONALITIES,
+        work_parent=link_work(tmp_path / "out"),
     )
     jobs = _jobs(tmp_path / "out" / "linked_job_month.csv")
     with (tmp_path / "out" / "linked_resident_month.csv").open(
@@ -338,6 +351,7 @@ def test_dat04_tie_keeps_the_lowest_normalised_establishment(tmp_path: Path) -> 
         INVENTED_LINK_KEY,
         tmp_path / "out",
         WORKER_NATIONALITIES,
+        work_parent=link_work(tmp_path / "out"),
     )
     jobs = _jobs(tmp_path / "out" / "linked_job_month.csv")
     assert len(jobs) == 1
@@ -379,7 +393,12 @@ def test_prv98_unlinked_partners_are_counted_and_an_unpaid_spell_is_kept(
         ],
     )
     report = link(
-        bundles, structure, INVENTED_LINK_KEY, tmp_path / "out", WORKER_NATIONALITIES
+        bundles,
+        structure,
+        INVENTED_LINK_KEY,
+        tmp_path / "out",
+        WORKER_NATIONALITIES,
+        work_parent=link_work(tmp_path / "out"),
     )
     jobs = _jobs(tmp_path / "out" / "linked_job_month.csv")
     with (tmp_path / "out" / "linked_resident_month.csv").open(
@@ -421,7 +440,12 @@ def test_prv94_placeholders_and_malformed_identifiers_are_counted(
     spells.append(spell("2026-01", P_STAYER, E_A))
     bundles, structure = one_establishment_world(tmp_path / "in", spells=spells)
     report = link(
-        bundles, structure, INVENTED_LINK_KEY, tmp_path / "out", WORKER_NATIONALITIES
+        bundles,
+        structure,
+        INVENTED_LINK_KEY,
+        tmp_path / "out",
+        WORKER_NATIONALITIES,
+        work_parent=link_work(tmp_path / "out"),
     )
     assert report.rejected_identifiers == count_rejected(len(PLACEHOLDERS))
     rows = _jobs(tmp_path / "out" / "linked_job_month.csv")
@@ -442,7 +466,14 @@ def test_prv94_noisy_identifier_tokens_as_its_canonical_form(tmp_path: Path) -> 
         records=[salary_record(1, "1", noisy)],
         homes=[residence("2026-01", noisy, "42")],
     )
-    link(bundles, structure, INVENTED_LINK_KEY, tmp_path / "out", WORKER_NATIONALITIES)
+    link(
+        bundles,
+        structure,
+        INVENTED_LINK_KEY,
+        tmp_path / "out",
+        WORKER_NATIONALITIES,
+        work_parent=link_work(tmp_path / "out"),
+    )
     text = (tmp_path / "out" / "linked_job_month.csv").read_text(encoding="utf-8")
     assert keyed_token(INVENTED_LINK_KEY, "person", P_STAYER) in text
     assert noisy not in text

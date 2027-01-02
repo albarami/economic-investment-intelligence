@@ -41,8 +41,8 @@
       "sha256": "c61f8f087b179f8e9c45c2e09c28b2f82346d55d0611e41ea2eacb0b305c0756"
     },
     {
-      "name": "later85.junit.xml",
-      "sha256": "bf075fd52ea11e14de65165223fc230637fa7b275c3aeb5e62ca0bd49473b52d"
+      "name": "later92.junit.xml",
+      "sha256": "f5035c811ae4ac01aac5984f9f6608ea5e69fa2c32e6ed053a0faa6889394e67"
     }
   ],
   "seconds": {
@@ -91,6 +91,8 @@
     "custodian/tests/conformance/test_release_address_tokens.py": "27.217",
     "custodian/tests/conformance/test_release_flow_units.py": "28.543",
     "custodian/tests/conformance/test_release_guards.py": "3.131",
+    "custodian/tests/conformance/test_release_one_form.py": "0.038",
+    "custodian/tests/conformance/test_release_one_form_geometry.py": "6.300",
     "custodian/tests/conformance/test_release_registry.py": "0.598",
     "custodian/tests/conformance/test_release_registry_current.py": "0.061",
     "custodian/tests/conformance/test_release_shape.py": "28.484",
@@ -790,6 +792,7 @@
     "custodian/tests/worldgen/test_calibration_keys.py": "4.885",
     "custodian/tests/worldgen/test_calibration_manifest_gate.py": "0.544",
     "custodian/tests/worldgen/test_canary_form.py": "0.155",
+    "custodian/tests/worldgen/test_commit_scenarios.py": "0.642",
     "custodian/tests/worldgen/test_company_extract.py": "0.945",
     "custodian/tests/worldgen/test_company_month_lists.py": "0.783",
     "custodian/tests/worldgen/test_computed_entries.py": "1.646",
@@ -825,6 +828,7 @@
     "custodian/tests/worldgen/test_homes_address.py": "0.925",
     "custodian/tests/worldgen/test_homes_address_guards.py": "0.292",
     "custodian/tests/worldgen/test_homes_classes.py": "0.392",
+    "custodian/tests/worldgen/test_homes_december.py": "3.978",
     "custodian/tests/worldgen/test_homes_families.py": "3.756",
     "custodian/tests/worldgen/test_homes_former.py": "0.438",
     "custodian/tests/worldgen/test_homes_months.py": "0.166",
@@ -851,6 +855,7 @@
     "custodian/tests/worldgen/test_month_producer.py": "9.446",
     "custodian/tests/worldgen/test_month_shape_entry.py": "11.354",
     "custodian/tests/worldgen/test_month_spells.py": "15.792",
+    "custodian/tests/worldgen/test_movement.py": "65.985",
     "custodian/tests/worldgen/test_name_inventory_world.py": "0.055",
     "custodian/tests/worldgen/test_nationality_allowed_places.py": "1.988",
     "custodian/tests/worldgen/test_open_ground.py": "0.525",
@@ -884,8 +889,10 @@
     "custodian/tests/worldgen/test_residence_feed.py": "5.798",
     "custodian/tests/worldgen/test_residence_swap.py": "0.176",
     "custodian/tests/worldgen/test_residence_swap_address.py": "0.614",
+    "custodian/tests/worldgen/test_resident_cells.py": "0.696",
     "custodian/tests/worldgen/test_residents_inputs.py": "0.734",
     "custodian/tests/worldgen/test_run_record.py": "0.406",
+    "custodian/tests/worldgen/test_run_steps.py": "19.006",
     "custodian/tests/worldgen/test_sealed_world_entry.py": "10.054",
     "custodian/tests/worldgen/test_sealed_world_fidelity.py": "0.516",
     "custodian/tests/worldgen/test_sealed_world_history.py": "7.231",
@@ -894,6 +901,9 @@
     "custodian/tests/worldgen/test_sealed_world_scenario.py": "2.854",
     "custodian/tests/worldgen/test_sealed_world_scorecard.py": "0.002",
     "custodian/tests/worldgen/test_single_cpu_path.py": "19.882",
+    "custodian/tests/worldgen/test_small_bands.py": "0.621",
+    "custodian/tests/worldgen/test_small_plan.py": "0.582",
+    "custodian/tests/worldgen/test_small_targets.py": "0.644",
     "custodian/tests/worldgen/test_small_world_refused.py": "4.375",
     "custodian/tests/worldgen/test_specification_read.py": "0.780",
     "custodian/tests/worldgen/test_start_conditions.py": "2.532",

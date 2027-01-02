@@ -4,6 +4,7 @@ from __future__ import annotations
 
 from dataclasses import replace
 from pathlib import Path
+from typing import Any
 
 import pytest
 from test_sandbox_argv import COMMAND, golden_layout
@@ -109,9 +110,8 @@ def test_imagery_root_cannot_overlap_other_roles(role: str, relation: str) -> No
         "ancestor": protected.parent,
     }[relation]
     path = root / "1995-02/2026-11-20" / ("a" * 64 + ".json")
-    chosen = replace(
-        layout, **{role: protected}, imagery_root=root, imagery=((path, "a" * 64),)
-    )
+    roles: dict[str, Any] = {role: protected}
+    chosen = replace(layout, **roles, imagery_root=root, imagery=((path, "a" * 64),))
     with pytest.raises(launch.SandboxError, match="role overlap"):
         launch.check_profile(profile, chosen)
 

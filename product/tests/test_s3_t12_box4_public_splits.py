@@ -251,3 +251,28 @@ def test_split_beside_synthetic_or_simulated_is_refused() -> None:
             _slot("beside", "none", ("public",)),
         )
         assert mixed_breakdown_index(alone) is None
+
+
+def test_arrivals_units_stay_unshown_beside_a_known_unit() -> None:
+    data = _release()
+    known = data[_TABLE][0]
+    data[_TABLE] = [
+        known,
+        *(
+            {**known, "table_code": code, "unit": "arrivals"}
+            for code in ("arrivals_by_mode", "arrivals_by_region", "arrival_trends")
+        ),
+    ]
+    with release_store(data) as store:
+        arrivals = _arrivals(_call(store))
+    assert len(arrivals) == 1
+    assert arrivals[0].value == known["value"]
+    assert arrivals[0].unit == "count"
+    assert arrivals[0].period == known["period"]
+    assert arrivals[0].fact_id == fact_id(
+        release_id=IDENTITY,
+        metric_key="arrivals",
+        geography=_NATIONAL,
+        period=_PERIOD_A,
+        qualifiers=_qualifiers(_GROUP_A),
+    )

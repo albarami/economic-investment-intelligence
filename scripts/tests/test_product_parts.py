@@ -21,6 +21,7 @@ from unittest.mock import patch
 
 import custodian_part_support as manifests
 import runner_support as support
+import yaml
 from hypothesis import given
 from hypothesis import strategies as st
 from pytest import UsageError
@@ -36,12 +37,12 @@ PLUGIN = "pytest_custodian_part"
 OPTION = "--product-part"
 FOLDER = "product/tests"
 TABLE = "product_part_table.json"
-PART_NAMES = tuple(f"python-product-{part}" for part in "123456")
-COUNT = 6
+COUNT = 8
+PART_NAMES = tuple(f"python-product-{part}" for part in range(1, COUNT + 1))
 HOSTED = support.SCRIPTS / "product_part_hosted.json"
 LOCAL = support.SCRIPTS / "product_part_local.json"
 DURATIONS = support.SCRIPTS / "product_part_durations.json"
-A, B, C, D, E, F = (f"{FOLDER}/test_{name}.py::test_one" for name in "abcdef")
+A, B, C, D, E, F, G, H = (f"{FOLDER}/test_{name}.py::test_one" for name in "abcdefgh")
 
 
 def oracle(module: str, count: int) -> int:
@@ -375,7 +376,7 @@ class ProductManifest(unittest.TestCase):
         manifests.assert_modules_collected(whole, modules, suite="product")
         self.check_durations(modules, json.loads(DURATIONS.read_text())["seconds"])
 
-    def test_product_part_count_is_six(self) -> None:
+    def test_product_part_count_is_consistent(self) -> None:
         self.assertEqual(plugin.PART_COUNTS["product"], COUNT)
         names = tuple(
             suite.name
@@ -390,6 +391,22 @@ class ProductManifest(unittest.TestCase):
         )
         for name in PART_NAMES:
             self.assertIn(f"\n          - {name}\n", workflow)
+        table = json.loads((support.SCRIPTS / TABLE).read_text())
+        self.assertEqual(table["parts"], COUNT, "table product part count")
+        matrix = yaml.safe_load(workflow)["jobs"]["suite"]["strategy"]["matrix"][
+            "suite"
+        ]
+        self.assertEqual(
+            tuple(name for name in matrix if name.startswith("python-product-")),
+            PART_NAMES,
+            "workflow product part count",
+        )
+        document = (support.ROOT / "docs/12_TESTING_AND_QUALITY.md").read_text()
+        self.assertIn(
+            f"named product parts `python-product-1` through `python-product-{COUNT}`",
+            document,
+            "document 12 product part count",
+        )
 
     def test_real_collection_matches_the_committed_table(self) -> None:
         table_path = support.ROOT / "scripts" / TABLE
@@ -434,6 +451,30 @@ class ProductManifest(unittest.TestCase):
         )
         self.assertEqual(set(evidence["seconds"]), set(table["modules"]))
 
+    def test_six_part_evidence_builds_eight_without_changing_seconds(self) -> None:
+        times, _ = generator.read_inputs([], durations=DURATIONS)
+        before = generator.measured_runs(times, HOSTED, LOCAL)
+        table = generator.build_table([], COUNT, product=(DURATIONS, HOSTED, LOCAL))
+        self.assertEqual(table["parts"], COUNT)
+        self.assertEqual(set(table["modules"].values()), set(range(1, COUNT + 1)))
+        self.assertEqual(set(table["modules"]), set(times))
+        for path, estimated in zip((HOSTED, LOCAL), before, strict=True):
+            document = json.loads(path.read_text())
+            self.assertEqual(set(document["seconds"]), set("123456"))
+            self.assertEqual(
+                generator.estimate_seconds(path.read_text(), times), estimated
+            )
+            for part, seconds in document["seconds"].items():
+                self.assertEqual(
+                    sum(
+                        estimated[module]
+                        for module, held in document["modules"].items()
+                        if held == int(part)
+                    ),
+                    Fraction(seconds),
+                )
+        self.assertEqual(generator.measured_runs(times, HOSTED, LOCAL), before)
+
     def test_untimed_file_warns_with_the_command_to_add_it(self) -> None:
         module = f"{FOLDER}/test_invented_absent.py"
         with warnings.catch_warnings(record=True) as caught:
@@ -466,7 +507,7 @@ class ProductManifest(unittest.TestCase):
                 stacklevel=2,
             )
 
-    def test_committed_table_states_six_nonempty_parts(self) -> None:
+    def test_committed_table_states_nonempty_parts(self) -> None:
         table_path = support.SCRIPTS / TABLE
         self.assertTrue(table_path.is_file(), f"{TABLE} is missing")
         table = json.loads(table_path.read_text(encoding="utf-8"))
@@ -499,49 +540,51 @@ class ProductManifest(unittest.TestCase):
         self.assertLessEqual(max(totals.values()), bound)
 
     def test_each_planted_violation_is_refused_by_its_own_clause(self) -> None:
-        assert_partition([A, B, C, D, E, F], [[A], [B], [C], [D], [E], [F]])
+        assert_partition(
+            [A, B, C, D, E, F, G, H], [[A], [B], [C], [D], [E], [F], [G], [H]]
+        )
         again = A.replace("test_one", "test_two")
-        extra = f"{FOLDER}/test_g.py::test_one"
+        extra = f"{FOLDER}/test_i.py::test_one"
         planted: tuple[tuple[str, list[str], list[list[str]]], ...] = (
             (
                 "product parts overlap",
-                [A, B, C, D, E, F],
-                [[A, B], [B], [C], [D], [E], [F]],
+                [A, B, C, D, E, F, G, H],
+                [[A, B], [B], [C], [D], [E], [F], [G], [H]],
             ),
             (
                 "product parts do not cover the whole",
-                [A, B, C, D, E, F],
-                [[A], [B], [C], [D], [extra], [F]],
+                [A, B, C, D, E, F, G, H],
+                [[A], [B], [C], [D], [extra], [F], [G], [H]],
             ),
             (
                 "product parts do not cover the whole",
-                [A, B, C, D, E],
-                [[A], [B], [C], [D], [E], [F]],
+                [A, B, C, D, E, F, G],
+                [[A], [B], [C], [D], [E], [F], [G], [H]],
             ),
             (
                 "product part counts do not add up",
-                [A, B, C, D, E, F],
-                [[A, A], [B], [C], [D], [E], [F]],
+                [A, B, C, D, E, F, G, H],
+                [[A, A], [B], [C], [D], [E], [F], [G], [H]],
             ),
             (
-                "all six product parts must be nonempty",
-                [A, B, C, D, E, F],
-                [[A, B], [], [C], [D], [E], [F]],
+                "all eight product parts must be nonempty",
+                [A, B, C, D, E, F, G, H],
+                [[A, B], [], [C], [D], [E], [F], [G], [H]],
             ),
             (
-                "all six product parts must be nonempty",
-                [A, B, C, D, E],
-                [[A], [B], [C], [D], [E]],
+                "all eight product parts must be nonempty",
+                [A, B, C, D, E, F, G],
+                [[A], [B], [C], [D], [E], [F], [G]],
             ),
             (
-                "all six product parts must be nonempty",
-                [A, B, C, D, E, F],
-                [[A], [B], [C], [D], [E], [F], [extra]],
+                "all eight product parts must be nonempty",
+                [A, B, C, D, E, F, G, H],
+                [[A], [B], [C], [D], [E], [F], [G], [H], [extra]],
             ),
             (
                 "product module belongs to multiple",
-                [A, again, B, C, D, E],
-                [[A], [again], [B], [C], [D], [E]],
+                [A, again, B, C, D, E, F, G],
+                [[A], [again], [B], [C], [D], [E], [F], [G]],
             ),
         )
         for reason, whole, parts in planted:
@@ -564,15 +607,18 @@ class ProductManifest(unittest.TestCase):
     def test_planted_empty_part_is_refused(self) -> None:
         ids = [f"{FOLDER}/test_{name}.py::test_one" for name in "abc"]
         with self.assertRaisesRegex(
-            AssertionError, "all six product parts must be nonempty"
+            AssertionError, "all eight product parts must be nonempty"
         ):
             manifests.assert_partition(
-                ids, (ids, [], [], [], [], []), suite="product", count=COUNT
+                ids,
+                (ids, *([] for _ in range(COUNT - 1))),
+                suite="product",
+                count=COUNT,
             )
 
     @given(
         st.text(),
-        st.sampled_from((("custodian", 10), ("product", 6), ("guards", 3))),
+        st.sampled_from((("custodian", 10), ("product", COUNT), ("guards", 3))),
     )
     def test_every_path_lands_in_exactly_the_oracle_part(
         self, path: str, suite: tuple[str, int]
@@ -586,7 +632,7 @@ class ProductManifest(unittest.TestCase):
 
     def test_part_counts_are_the_decided_ones(self) -> None:
         self.assertEqual(
-            plugin.PART_COUNTS, {"custodian": 10, "product": 6, "guards": 3}
+            plugin.PART_COUNTS, {"custodian": 10, "product": COUNT, "guards": 3}
         )
 
 
@@ -598,7 +644,19 @@ class ProductPlugin(unittest.TestCase):
         self.addCleanup(tmp.cleanup)
         self.root = support.fixture_root(Path(tmp.name))
         shutil.copy2(plugin_path, self.root / "scripts" / plugin_path.name)
-        for name in ("a", "b", "c", "d", "e", "g", "i", "k", "nested/test_nested"):
+        for name in (
+            "a",
+            "b",
+            "c",
+            "d",
+            "e",
+            "g",
+            "i",
+            "k",
+            "nested/test_nested",
+            "invented_31",
+            "invented_4",
+        ):
             support.put(
                 self.root,
                 f"{FOLDER}/test_{name}.py",
@@ -629,7 +687,7 @@ class ProductPlugin(unittest.TestCase):
 
     def test_sha256_posix_module_paths_assign_all_cases_together(self) -> None:
         whole = collect(self.root)
-        self.assertEqual(len(whole), 18)
+        self.assertEqual(len(whole), 22)
         parts = [
             collect(self.root, "-p", PLUGIN, OPTION, str(part))
             for part in range(1, COUNT + 1)
@@ -647,7 +705,7 @@ class ProductPlugin(unittest.TestCase):
         (self.root / "empty").mkdir()
         both = (OPTION, "1", "--custodian-part", "1")
         for folder, args, detail in (
-            (FOLDER, (OPTION, "7"), "invalid choice"),
+            (FOLDER, (OPTION, str(COUNT + 1)), "invalid choice"),
             (FOLDER, (OPTION, "0"), "invalid choice"),
             (FOLDER, (OPTION, ""), "invalid choice"),
             (FOLDER, (OPTION,), "expected one argument"),
@@ -662,7 +720,7 @@ class ProductPlugin(unittest.TestCase):
     def test_failed_collection_is_refused_and_never_read_as_empty(self) -> None:
         self.assertGreater(len(collect(self.root, "-p", PLUGIN, OPTION, "2")), 0)
         with self.assertRaisesRegex(AssertionError, "collection exit 4"):
-            collect(self.root, "-p", PLUGIN, OPTION, "7")
+            collect(self.root, "-p", PLUGIN, OPTION, str(COUNT + 1))
 
     def test_excluded_items_are_deselected_and_never_skipped(self) -> None:
         proc = manifests.collect(self.root, (FOLDER, "-p", PLUGIN, OPTION, "1"))
@@ -692,6 +750,9 @@ class ProductPlugin(unittest.TestCase):
                 if part == named_part and module != named
             )[0]
             table[donor] = shared
+        self.assertEqual(
+            plugin._table_part(left_out, table, COUNT), oracle(left_out, COUNT)
+        )
         self.write_table(table)
         parts = [
             collect(self.root, "-p", PLUGIN, OPTION, str(part))
@@ -770,7 +831,7 @@ class ProductPlugin(unittest.TestCase):
 
     def test_repeated_keys_are_refused(self) -> None:
         self.write_raw_table(
-            '{"format":1,"format":1,"parts":6,"inputs":[],"modules":{}}'
+            f'{{"format":1,"format":1,"parts":{COUNT},"inputs":[],"modules":{{}}}}'
         )
         self.assert_loader_refusal(f"{TABLE} has a repeated key")
 

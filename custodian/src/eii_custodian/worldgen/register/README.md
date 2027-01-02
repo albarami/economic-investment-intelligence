@@ -55,9 +55,9 @@ The committed words table holds its header alone. A real build therefore
 refuses at the first word until a reviewed table is there. That table
 holds public vocabulary only, prepared without sight of a register file.
 
-The label door in `labels.py` refuses the committed parameter file with
-`missing_calibration` until `name.min_edit_distance` is ruled and recorded.
-No caller uses the door yet; the first full world build calls it in S4-T05.
+The label door in `labels.py` reads the assumed `name.min_edit_distance` of
+decision 0344 and refuses `missing_calibration` when the entry is absent.
+The S4-T05 world admission calls it before checking the sealed scenario.
 
 Before its first full build the world build asks
 `worldgen/start_conditions.py` for a closed list: decisions 0030 and 0033

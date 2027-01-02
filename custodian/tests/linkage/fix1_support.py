@@ -7,7 +7,7 @@ import re
 from pathlib import Path
 
 import pytest
-from linkage_fixtures import INVENTED_LINK_KEY, WORKER_NATIONALITIES
+from linkage_fixtures import INVENTED_LINK_KEY, WORKER_NATIONALITIES, link_work
 
 from eii_custodian.conformance.models import NationalityList, RegisterMonth
 from eii_custodian.linkage import LinkageRefusal, link
@@ -132,7 +132,14 @@ def _refuse(
 ) -> LinkageRefusal:
     output = tmp_path / "out"
     with pytest.raises(LinkageRefusal) as caught:
-        link(bundles, structure, INVENTED_LINK_KEY, output, groups)
+        link(
+            bundles,
+            structure,
+            INVENTED_LINK_KEY,
+            output,
+            groups,
+            work_parent=link_work(output),
+        )
     _no_output(output)
     return caught.value
 

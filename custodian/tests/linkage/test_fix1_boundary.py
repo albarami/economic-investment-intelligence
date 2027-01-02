@@ -24,6 +24,7 @@ from linkage_fixtures import (
     L_TWO,
     P_STAYER,
     REG_A,
+    link_work,
     one_establishment_world,
     register_rows,
     residence,
@@ -48,7 +49,14 @@ def test_staging_name_present_is_refused_and_unchanged(tmp_path: Path) -> None:
     staging = output / ".linked_job_month.csv.staging"
     staging.write_text("kept-staging\n", encoding="utf-8")
     with pytest.raises(LinkageRefusal) as caught:
-        link(bundles, structure, INVENTED_LINK_KEY, output, WORKER_NATIONALITIES)
+        link(
+            bundles,
+            structure,
+            INVENTED_LINK_KEY,
+            output,
+            WORKER_NATIONALITIES,
+            work_parent=link_work(output),
+        )
     assert caught.value.reason == "OUTPUT_NOT_EMPTY"
     assert staging.read_text(encoding="utf-8") == "kept-staging\n"
 
@@ -61,7 +69,14 @@ def test_dangling_symlink_in_the_output_folder_is_refused(tmp_path: Path) -> Non
     link_path = output / "dangling"
     link_path.symlink_to(output / "missing-target")
     with pytest.raises(LinkageRefusal) as caught:
-        link(bundles, structure, INVENTED_LINK_KEY, output, WORKER_NATIONALITIES)
+        link(
+            bundles,
+            structure,
+            INVENTED_LINK_KEY,
+            output,
+            WORKER_NATIONALITIES,
+            work_parent=link_work(output),
+        )
     assert caught.value.reason == "OUTPUT_NOT_EMPTY"
     assert link_path.is_symlink()
 
@@ -83,7 +98,14 @@ def test_final_name_planted_during_publication_is_not_overwritten(
 
     monkeypatch.setattr("eii_custodian.linkage.publish.place_staged", plant)
     with pytest.raises(LinkageRefusal) as caught:
-        link(bundles, structure, INVENTED_LINK_KEY, output, WORKER_NATIONALITIES)
+        link(
+            bundles,
+            structure,
+            INVENTED_LINK_KEY,
+            output,
+            WORKER_NATIONALITIES,
+            work_parent=link_work(output),
+        )
     assert caught.value.reason == "OUTPUT_NOT_EMPTY"
     assert (output / "linked_job_month.csv").read_text(
         encoding="utf-8"
@@ -144,14 +166,14 @@ def test_read_failure_is_io_failure_without_the_path(
     """An OSError while reading a bundle is IO_FAILURE and names no path."""
     root = tmp_path / "SYN-READ-MARKER"
     bundles, structure = one_establishment_world(root)
-    real = Path.read_bytes
+    real = Path.open
 
-    def fail(self: Path) -> bytes:
+    def fail(self: Path, *args: object, **kwargs: object) -> object:
         if self.suffix == ".csv":
             raise OSError(13, "denied", str(self))
-        return real(self)
+        return real(self, *args, **kwargs)
 
-    monkeypatch.setattr(Path, "read_bytes", fail)
+    monkeypatch.setattr(Path, "open", fail)
     error = _refuse(tmp_path, bundles, structure)
     assert error.reason == "IO_FAILURE"
     _quiet(error, "SYN-READ-MARKER")
@@ -164,8 +186,8 @@ def test_write_failure_is_io_failure_without_the_path(
     root = tmp_path / "SYN-WRITE-MARKER"
     bundles, structure = one_establishment_world(root)
 
-    def fail(path: Path, header: tuple[str, ...], rows: object) -> None:
-        raise OSError(13, "denied", str(path / "SYN-WRITE-MARKER"))
+    def fail(made: object, header: tuple[str, ...], rows: object) -> None:
+        raise OSError(13, "denied", str(made.path / "SYN-WRITE-MARKER"))
 
     monkeypatch.setattr("eii_custodian.linkage.publish._write_csv", fail)
     error = _refuse(tmp_path, bundles, structure)

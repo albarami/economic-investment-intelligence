@@ -22,7 +22,6 @@ ROOT = support.ROOT
 UP_TAIL = ("up", "-d", "--wait", "--wait-timeout", "60", "db")
 DOWN_TAIL = ("stop", "db")
 PLACEHOLDER_DETAIL = {
-    "build-world": "not_built (not built yet)",
     "freeze": "not_built (built by task S11-T01 and S11-T06)",
 }
 UP_DETAIL = "not_built (not built yet)"

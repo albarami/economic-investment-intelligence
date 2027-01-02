@@ -41,11 +41,16 @@ def test_manifest_guard_reads_a_quoted_key(tmp_path: Path) -> None:
     """A quoted slice-S1 key is still that key."""
     path = tmp_path / "manifest.yaml"
     path.write_text(
-        MANIFEST.read_text(encoding="utf-8") + '\n"name.min_edit_distance": 3\n',
+        MANIFEST.read_text(encoding="utf-8")
+        + '\n"emp.municipal_share_census_weight": 3\n',
         encoding="utf-8",
     )
     with pytest.raises(MobilityRefusal, match="s1_value_written"):
         load_split_rule(path)
+
+
+def test_manifest_guard_accepts_the_ruled_name_distance() -> None:
+    assert load_split_rule(MANIFEST) == "simulated_people"
 
 
 def test_under_fifteen_is_other_and_the_fixture_ages_still_fold() -> None:

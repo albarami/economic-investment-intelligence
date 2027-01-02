@@ -11,6 +11,7 @@ from linkage_fixtures import (
     L_TWO,
     P_STAYER,
     WORKER_NATIONALITIES,
+    link_work,
     one_establishment_world,
     register_rows,
     residence,
@@ -105,6 +106,7 @@ def _request(
         link_key=INVENTED_LINK_KEY,
         link_output=directory / "link",
         nationality_groups=WORKER_NATIONALITIES,
+        work_parent=link_work(directory / "link"),
     )
 
 

@@ -13,6 +13,7 @@ from linkage_fixtures import (
     INVENTED_LINK_KEY,
     P_STAYER,
     WORKER_NATIONALITIES,
+    link_work,
     one_establishment_world,
     salary_file,
     salary_record,
@@ -146,7 +147,14 @@ def test_biweekly_days_of_one_employer_in_a_month_are_summed(tmp_path: Path) -> 
             ),
         ],
     )
-    link(bundles, structure, INVENTED_LINK_KEY, tmp_path / "out", WORKER_NATIONALITIES)
+    link(
+        bundles,
+        structure,
+        INVENTED_LINK_KEY,
+        tmp_path / "out",
+        WORKER_NATIONALITIES,
+        work_parent=link_work(tmp_path / "out"),
+    )
     with (tmp_path / "out" / "linked_job_month.csv").open(
         encoding="utf-8", newline=""
     ) as handle:

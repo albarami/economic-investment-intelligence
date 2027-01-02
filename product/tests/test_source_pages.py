@@ -7,12 +7,12 @@ from unittest.mock import patch
 
 import pytest
 from fastapi import FastAPI
+from product.tests.point_context_http_support import HERO, RING, area, ask
+from product.tests.point_context_http_support import client as client
+from product.tests.point_context_http_support import made as made
+from product.tests.point_context_http_support import mounted as mounted
 from product.tests.public_http_support import Client
 from product.tests.release_answer_bytes import FACT_ID, GOOD_LINEAGE_BODY
-from product.tests.test_point_context_http import HERO, RING, area, ask
-from product.tests.test_point_context_http import client as client
-from product.tests.test_point_context_http import made as made
-from product.tests.test_point_context_http import mounted as mounted
 from product.tests.test_sheet_answers import CALL_ID
 
 from eii_product.api import release
@@ -72,8 +72,8 @@ def test_layer_and_point_bytes(client):
         assert response.json()["payload"]["sources"]
         assert b"publisherPage" not in response.content
     assert [hashlib.sha256(r.content).hexdigest() for r in (layer, point)] == [
-        "a06f96e56c4a43bb2eb82dbe7628e744e7c6a43035b21bf2262ec4ce09fa1533",
-        "852f546e1cc5ab7644a574ca9df0f31ab4e63dc669678b360148cfc7d4f42275",
+        "d1b11c3413b0f973168aea0cc7625063eb5b6963d64635d86d25bfdfbfeffb57",
+        "245534a59b25ddc3060de7340e527f2f40a835ab6af5859cbd78fc1d9d3389ff",
     ]
 
 

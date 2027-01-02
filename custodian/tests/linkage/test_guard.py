@@ -9,6 +9,7 @@ from linkage_fixtures import (
     INVENTED_LINK_KEY_OTHER,
     P_STAYER,
     WORKER_NATIONALITIES,
+    link_work,
     one_establishment_world,
 )
 
@@ -126,7 +127,14 @@ def test_prv95_short_link_key_is_refused(tmp_path: Path) -> None:
     bundles, structure = one_establishment_world(tmp_path / "in")
     short = b"SHORT-INVENTED-KEY"
     with pytest.raises(LinkageRefusal) as caught:
-        link(bundles, structure, short, tmp_path / "out", WORKER_NATIONALITIES)
+        link(
+            bundles,
+            structure,
+            short,
+            tmp_path / "out",
+            WORKER_NATIONALITIES,
+            work_parent=link_work(tmp_path / "out"),
+        )
     assert caught.value.reason == "LINK_KEY_LENGTH"
     assert short not in str(caught.value).encode()
 
@@ -134,11 +142,25 @@ def test_prv95_short_link_key_is_refused(tmp_path: Path) -> None:
 def test_prv95_link_key_bytes_absent_from_files_and_errors(tmp_path: Path) -> None:
     """PRV-93: the link key is never written, logged or put in an error."""
     bundles, structure = one_establishment_world(tmp_path / "in")
-    link(bundles, structure, INVENTED_LINK_KEY, tmp_path / "out", WORKER_NATIONALITIES)
+    link(
+        bundles,
+        structure,
+        INVENTED_LINK_KEY,
+        tmp_path / "out",
+        WORKER_NATIONALITIES,
+        work_parent=link_work(tmp_path / "out"),
+    )
     for path in (tmp_path / "out").iterdir():
         assert INVENTED_LINK_KEY not in path.read_bytes()
     with pytest.raises(LinkageRefusal) as caught:
-        link(bundles, structure, b"short", tmp_path / "bad", WORKER_NATIONALITIES)
+        link(
+            bundles,
+            structure,
+            b"short",
+            tmp_path / "bad",
+            WORKER_NATIONALITIES,
+            work_parent=link_work(tmp_path / "bad"),
+        )
     assert INVENTED_LINK_KEY not in str(caught.value).encode()
     assert b"short" not in str(caught.value).encode()
 

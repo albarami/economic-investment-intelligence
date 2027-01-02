@@ -41,6 +41,7 @@ from linkage_fixtures import (
     E_C,
     INVENTED_LINK_KEY,
     WORKER_NATIONALITIES,
+    link_work,
     register_rows,
     residence,
     salary_file,
@@ -174,7 +175,14 @@ def world(folder: Path) -> tuple[Path, PlaceTable]:
         homes=[residence(month, who, CELL_C) for who, month in sorted(lived)],
     )
     output = folder / "linked"
-    link(bundles, shown_months(), INVENTED_LINK_KEY, output, WORKER_NATIONALITIES)
+    link(
+        bundles,
+        shown_months(),
+        INVENTED_LINK_KEY,
+        output,
+        WORKER_NATIONALITIES,
+        work_parent=link_work(output),
+    )
     return output, place_table(spells, inputs(CELLS, SITES))
 
 

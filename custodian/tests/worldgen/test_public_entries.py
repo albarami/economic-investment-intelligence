@@ -31,6 +31,8 @@ READY = (
     "mob.weekly_hours_by_activity",
     "mob.split_anchor.population_age_sex",
     "weather.hourly_profile_by_season",
+    "mob.hourly_shape_by_category",
+    "mob.split_anchor.visitor_arrivals",
 )
 SOURCES = ("hotel_segment", "transit_monthly")
 MARKS = ("S36", "S15")
@@ -78,6 +80,8 @@ def test_closed_rows():
         "weekly_hours_by_section",
         "population_by_age_and_sex",
         "hourly_weather_by_season",
+        "pool_venue_shapes",
+        "visitor_arrivals",
     )
     assert tuple(row.function for row in rows) == (
         public_entries.hotel_occupancy,
@@ -87,6 +91,8 @@ def test_closed_rows():
         public_entries.weekly_hours_by_section,
         public_entries.population_by_age_and_sex,
         public_entries.hourly_weather_by_season,
+        public_entries.hourly_shape_by_category,
+        public_entries.visitor_arrivals,
     )
     for index, row in enumerate(rows[:2]):
         assert row.version == "v1"

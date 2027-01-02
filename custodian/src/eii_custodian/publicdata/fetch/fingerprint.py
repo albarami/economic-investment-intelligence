@@ -150,6 +150,7 @@ INPUT_PARTITION: Mapping[
         "review/licences/CDLA-Permissive-2.0.txt": "shared fetch-pass",
         "review/municipality_names.csv": "post-loop-only",
         "review/national_boundary_outside.json": "post-loop-only",
+        "review/place_category_groups.csv": "shared fetch-pass",
         "review/places_fsq_categories.csv": "shared fetch-pass",
         "review/places_fsq_policy.yaml": "shared fetch-pass",
         "review/places_ovt_attribution.csv": "shared fetch-pass",

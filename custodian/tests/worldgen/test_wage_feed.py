@@ -27,6 +27,7 @@ from custodian.tests.test_worldgen_stock import (
     stock_inputs,
     stock_record,
 )
+from custodian.tests.work_place import work_place
 from custodian.tests.worldgen.test_wage_month_rows import (
     ACTIVITY,
     SECTION,
@@ -51,6 +52,7 @@ from linkage_fixtures import (
     REG_B,
     REG_C,
     WORKER_NATIONALITIES,
+    link_work,
 )
 
 from eii_custodian.conformance.feed import check_feed
@@ -213,6 +215,7 @@ def write(
         GROUPS,
         root / "scratch",
         root / "feed",
+        work_parent=work_place(root),
         seed=seed,
     )
 
@@ -1262,7 +1265,12 @@ def test_t8_the_unchanged_linking_finds_every_wage_inside_a_job(
     assert result.report.verdict == "pass"
     bundles = {**other_feeds(tmp_path / "others"), CONTRACT: tmp_path / "feed"}
     report = link(
-        bundles, REGISTERS, INVENTED_LINK_KEY, tmp_path / "linked", WORKER_NATIONALITIES
+        bundles,
+        REGISTERS,
+        INVENTED_LINK_KEY,
+        tmp_path / "linked",
+        WORKER_NATIONALITIES,
+        work_parent=link_work(tmp_path / "linked"),
     )
     unlinked = dict(report.unlinked)
     assert unlinked["WAGE_WITHOUT_SPELL"] == 0

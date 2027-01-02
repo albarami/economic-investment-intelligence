@@ -13,9 +13,7 @@ from decimal import Decimal
 import pytest
 from hypothesis import assume, given, settings
 from hypothesis import strategies as st
-from product.tests.public_http_support import Client
-from product.tests.test_place_reads_parity import RecordingDriver
-from product.tests.test_point_context_http import (
+from product.tests.point_context_http_support import (
     altered,
     answered,
     area,
@@ -23,7 +21,9 @@ from product.tests.test_point_context_http import (
     released,
     tables_with,
 )
-from product.tests.test_point_here_http import SPOT, world
+from product.tests.point_here_http_support import SPOT, world
+from product.tests.public_http_support import Client
+from product.tests.test_place_reads_parity import RecordingDriver
 
 from eii_core.manifest import ColumnSpec, by_name
 from eii_product.api import point_bind

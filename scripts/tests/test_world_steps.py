@@ -6,14 +6,16 @@ import csv
 import hashlib
 import io
 import json
+import os
 import shutil
 import sys
 import tempfile
-from collections.abc import Iterator, Mapping, Sequence
+from collections.abc import Callable, Iterator, Mapping, Sequence
 from contextlib import contextmanager
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 from pathlib import Path
 from tempfile import TemporaryDirectory
+from typing import Any
 from unittest.mock import patch
 
 import pytest
@@ -57,6 +59,7 @@ class Case:
     raw: dict[str, bytes]
     declaration: dict[str, object]
     seen: list[launch.SandboxResult] = field(default_factory=list)
+    before: Callable[[launch.Layout], None] = lambda _layout: None
 
     def publish(self) -> None:
         entries = self.declaration["further_tables"]
@@ -88,6 +91,12 @@ class Case:
         """Run both steps; `one` and `two` go before a step, `after` behind each."""
         real = launch.run_in_sandbox
         self.seen.clear()
+        chosen = self.fx.layout("build-world")
+        held = os.open(chosen.vault, os.O_RDONLY | os.O_DIRECTORY)
+        try:
+            chosen = replace(chosen, vault_identity=launch.folder_identity(held))
+        finally:
+            os.close(held)
 
         def observe(
             name: str,
@@ -98,6 +107,7 @@ class Case:
             world_members: Mapping[str, int],
             world_channels: Mapping[str, int],
         ) -> launch.SandboxResult:
+            self.before(layout)
             result = real(
                 name,
                 layout,
@@ -122,7 +132,7 @@ class Case:
                 return door.run_world_steps(
                     "build-world",
                     {door.SETTING: str(self.private)},
-                    self.fx.layout("build-world"),
+                    chosen,
                     self.command("world_declare", one, after),
                     self.command("world_confirm", two, after),
                     30,
@@ -271,6 +281,43 @@ def test_only_one_plain_closed_word_of_an_error_is_answered(
     ):
         module.main()
     sent.assert_called_once_with(answer)
+
+
+@pytest.mark.parametrize("step", [1, 2])
+def test_a_step_is_not_started_on_an_exchanged_folder(step: int) -> None:
+    """Another folder stands at the path right before the sandbox opens it."""
+    with invented_case() as case:
+        asked: list[Path] = []
+        refused: list[tuple[str, str, list[Path]]] = []
+        opens = launch.open_sources
+
+        def opening(*args: Any, **kwargs: Any) -> dict[Path, int]:
+            """The launcher's own answer, and what the other folder holds then."""
+            try:
+                return opens(*args, **kwargs)
+            except launch.SandboxError as error:
+                there = list(asked[-1].iterdir())
+                refused.append((error.cause, str(error), there))
+                raise
+
+        def exchange(layout: launch.Layout) -> None:
+            asked.append(layout.vault)
+            if len(asked) == step:
+                layout.vault.rename(layout.vault.with_name("true"))
+                layout.vault.mkdir(mode=0o700)
+
+        case.before = exchange
+        ended: launch.SandboxError | None = None
+        with patch.object(launch, "open_sources", opening):
+            try:
+                case.run()
+            except launch.SandboxError as error:
+                ended = error
+        word = "the vault is not the folder that the caller holds"
+        assert refused == [("sandbox_enforcement_failed", word, [])]
+        assert ended is not None and ended.cause == "sandbox_enforcement_failed"
+        assert len(asked) == step
+        assert len(case.seen) == step - 1, "the sandbox was started"
 
 
 def test_good_set() -> None:

@@ -35,6 +35,7 @@ from custodian.tests.worldgen.test_wage_month_rows import (
 from linkage_fixtures import INVENTED_LINK_KEY
 
 from eii_custodian.worldgen import build, invented_run
+from eii_custodian.worldgen.calibration.further import GenderState
 from eii_custodian.worldgen.employment import spells
 from eii_custodian.worldgen.employment.inputs import WorldRefusal
 from eii_custodian.worldgen.employment.month_producer import ConformanceFailure
@@ -156,6 +157,8 @@ def inputs_of(root: Path, monkeypatch, **changes: object) -> InventedInputs:
             words=read_register_words(words_of(root, registers)),
             cell_catalogue=write_catalogue(root / "cells.csv"),
             table=table,
+            gender=GenderState("not_drawn", None),
+            gender_declaration=None,
             parameters=parameters,
             size_mapping=mapping,
             groups=groups,

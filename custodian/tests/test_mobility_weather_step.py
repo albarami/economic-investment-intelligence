@@ -91,7 +91,7 @@ def _world(
         required_members=tuple(e.name for e in members),
         required_dependencies=tuple(e.name for e in dependencies),
     )
-    binding = bind_hourly_calibration(cache, busy, weather)
+    binding = bind_hourly_calibration(cache, busy, weather, minimum_venues=3)
     events = root / "events.json"
     write_events(
         events,
@@ -123,7 +123,9 @@ def _world(
 
 def _off(request):
     old = request.calibration.shape_binding
-    binding = bind_hourly_calibration(request.public_cache, old.busyness_spec, "off")
+    binding = bind_hourly_calibration(
+        request.public_cache, old.busyness_spec, "off", minimum_venues=3
+    )
     return replace(
         request,
         calibration=replace(

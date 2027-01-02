@@ -8,6 +8,7 @@ from linkage_fixtures import (
     INVENTED_LINK_KEY,
     P_STAYER,
     WORKER_NATIONALITIES,
+    link_work,
     one_establishment_world,
     salary_file,
     salary_record,
@@ -52,9 +53,23 @@ def test_a_missing_amount_is_never_filled_from_another(
     )
     out = tmp_path / "out"
     if missing is None:
-        report = link(bundles, structure, INVENTED_LINK_KEY, out, WORKER_NATIONALITIES)
+        report = link(
+            bundles,
+            structure,
+            INVENTED_LINK_KEY,
+            out,
+            WORKER_NATIONALITIES,
+            work_parent=link_work(out),
+        )
         assert report.linked_job_months == 1
         return
     with pytest.raises(LinkageRefusal, match=r"^MONEY_TEXT$"):
-        link(bundles, structure, INVENTED_LINK_KEY, out, WORKER_NATIONALITIES)
+        link(
+            bundles,
+            structure,
+            INVENTED_LINK_KEY,
+            out,
+            WORKER_NATIONALITIES,
+            work_parent=link_work(out),
+        )
     assert not out.exists() or not list(out.iterdir())

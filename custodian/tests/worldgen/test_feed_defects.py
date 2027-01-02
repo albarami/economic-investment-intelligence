@@ -23,6 +23,7 @@ from linkage_fixtures import (
     E_A,
     INVENTED_LINK_KEY,
     WORKER_NATIONALITIES,
+    link_work,
     one_establishment_world,
     residence,
     salary_file,
@@ -450,6 +451,7 @@ class _World:
             INVENTED_LINK_KEY,
             self.out,
             WORKER_NATIONALITIES,
+            work_parent=link_work(self.out),
         )
 
     def linked(self) -> dict[str, bytes]:

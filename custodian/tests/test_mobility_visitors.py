@@ -989,8 +989,23 @@ def test_default_guard_reads_room_entries_and_refuses_an_unwritten_key(
     """Decision 0334 wrote the two keys. A key without a record still refuses."""
     path = _manifest(tmp_path)
     assert read_room_guest(path).rooms == 1
+    committed = yaml.safe_load(MANIFEST.read_bytes())
     with path.open("a", encoding="utf-8") as handle:
-        handle.write("name.min_edit_distance: 1\n")
+        handle.write(
+            yaml.safe_dump(
+                {
+                    key: committed[key]
+                    for key in (
+                        "name.min_edit_distance",
+                        "mob.split_nationality_from_simulated",
+                    )
+                }
+            )
+        )
+    assert load_split_rule(path) == "simulated_people"
+    assert read_room_guest(path).rooms == 1
+    with path.open("a", encoding="utf-8") as handle:
+        handle.write("emp.municipal_share_census_weight: 1\n")
     with pytest.raises(MobilityRefusal) as blocked:
         load_split_rule(path)
     assert blocked.value.reason == "s1_value_written"

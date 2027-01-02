@@ -1,7 +1,43 @@
 # Linkage
 
 This package links the four source feeds on keyed tokens. It reads the feed
-bundles and writes `linked_job_month` and `linked_resident_month`. A table may be
+bundles and writes `linked_job_month` and `linked_resident_month`. The join
+walks the three large tables in parts: one reference month and one range of
+the person token. The register of every month, the pay files without their
+records, the identifiers seen, the registration numbers and the ordinals of
+companies and groups stay in memory. The first reading writes no rows. Every
+file is hashed again before the second reading makes parts, and both readings
+must count the same rows. The caller must supply an existing private
+`work_parent` apart from every bundle: neither inside, above, equal to, nor
+linked to one. There is no default or fallback parent.
+
+The shared release work folder holds verified parts, readable by this user
+alone. A written part must keep its identity, size, line count and hash through
+every complete reading. A missing written part is an I/O failure, never empty.
+Every disk row passes one door. Unused input columns are omitted. A cell that
+holds an identifier, its body, the synthetic sign, a registration number or
+an unkeyed hash is replaced by a closed sign, and restored from memory on
+reading. The sign itself is also kept in memory. These comparisons use the
+guard's canonical forms. This memory has no upper bound on faulty input; it
+is empty on sound input except for numbers equal to registrations by chance.
+The join of whole tables held all these cells and the sound cells too.
+
+Each part is assembled and guarded in one call that returns totals only.
+A guard fault is held as a word, without its traceback or rows; every later
+part is still assembled, and no further assembled row is written. A later
+assembly fault wins over the held guard fault. Doubled rows are judged only
+after all guards. Equal keys have the same month and person token, so always
+share a part. Marks stay in memory with their rows and never reach disk.
+Each file goes after its last reading. Both tables finish staging and all
+readers reach their end before the work folder is released; only then do
+outputs receive their final names. Rollback tries every removal and removes
+a staged or final file only while its name shows the identity held by this call. A month is cut by its own count of rows, and a part meets
+the register of its own month only. A Parquet table is read whole, because the
+present reader that keeps whole-second instants returns every row at once;
+the limit is then one Parquet table in memory during the first walk of that
+table. CSV tables are read row by row, and a file hash is taken in blocks.
+When one stage finds a fault in more than one part, the part with the
+earliest month wins; that choice can differ from a walk that held every row. A table may be
 CSV or Parquet (document 03, Bundle layout); an empty employment, wages or
 residence table is Parquet, because only there it can state its origin. Parquet
 instants are read in whole seconds: two pay files of one month whose instants
