@@ -11631,3 +11631,16 @@ FAILED product/tests/test_release_off_the_loop.py::test_a_chain_opened_beside_a_
 - PROOF WANTED: no survivor without an explanation.
 - CLOSES: with that run on main. Planted faults alone do not close it.
 - OWNER: lead 2.
+
+## OI-623 — The parity test of the layer credits was skipped in the whole test of request 571
+
+- ID: OI-623
+- TYPE: OPEN (an owed run; no fault is shown)
+- RAISED BY: lead 1, 2027-01-02
+- CONCERNS: `product/tests/test_s3_t12_box13_layer_credit_extra.py::test_layer_source_ids_parity_postgres_embedded`, OI-10
+- EVIDENCE: the whole test of request 571 (seed 1716396252) counts one skipped test, in product part 5. Its summary gives the count and not the name. The name comes from the source: this is the only file of `product/tests/` that holds a skip, and the part table puts it in part 5. Run alone on the same head without `EII_DATABASE_URL`, the test skips with the reason "OI-10 no database". Other whole tests were not looked at for this entry. The test passed once against PostgreSQL, on 2026-12-21, on an earlier tree and an earlier form of the file (1 passed, none skipped); that is no proof for main today.
+- WHAT IT MEANS: a whole test without a database address proves nothing about the parity of the two stores for the source identifiers of a layer.
+- NEEDED: one run of the test with the project's database service, from the lead's own shell, on the main branch.
+- PROOF WANTED: the test passed and not skipped, with the commit, the command and the exit code.
+- CLOSES: with that run on main. A green whole test does not close it.
+- OWNER: lead 1.
