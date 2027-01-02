@@ -12,6 +12,7 @@ from linkage_fixtures import (
     INVENTED_LINK_KEY,
     P_STAYER,
     WORKER_NATIONALITIES,
+    link_work,
     register_rows,
     salary_file,
     salary_record,
@@ -70,6 +71,7 @@ def test_equal_latest_text_and_rows_ignore_input_order(
             INVENTED_LINK_KEY,
             root / "out",
             WORKER_NATIONALITIES,
+            work_parent=link_work(root / "out"),
         )
         with (root / "out" / "linked_job_month.csv").open(newline="") as handle:
             outputs.append(list(csv.DictReader(handle)))

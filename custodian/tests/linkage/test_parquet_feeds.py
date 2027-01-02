@@ -13,6 +13,7 @@ from linkage_fixtures import (
     P_STAYER,
     WORKER_NATIONALITIES,
     clean_world,
+    link_work,
     one_establishment_world,
     salary_file,
     salary_record,
@@ -65,7 +66,14 @@ def _refusal(
 ) -> object:
     """The closed reason, with whatever the error still carries."""
     try:
-        link(bundles, structure, INVENTED_LINK_KEY, output, WORKER_NATIONALITIES)
+        link(
+            bundles,
+            structure,
+            INVENTED_LINK_KEY,
+            output,
+            WORKER_NATIONALITIES,
+            work_parent=link_work(output),
+        )
     except LinkageRefusal as error:
         return error.reason, error.args, error.__cause__, error.__context__
     return "linked"

@@ -32,7 +32,7 @@ from custodian.tests.worldgen.test_wages_on_month_output import (
     paid,
     write_pay,
 )
-from linkage_fixtures import INVENTED_LINK_KEY, write_feeds
+from linkage_fixtures import INVENTED_LINK_KEY, link_work, write_feeds
 
 from eii_custodian.conformance.models import NationalityList, RegisterMonth
 from eii_custodian.linkage import LinkageRefusal, link
@@ -138,6 +138,7 @@ def linked(window: Window, name: str = "linked") -> LinkageReport:
         INVENTED_LINK_KEY,
         window.root / name,
         NationalityList(values=GROUPS.keys),
+        work_parent=link_work(window.root / name),
     )
 
 

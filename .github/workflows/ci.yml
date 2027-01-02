@@ -99,6 +99,8 @@ jobs:
           - python-product-4
           - python-product-5
           - python-product-6
+          - python-product-7
+          - python-product-8
           - web-checks-1
           - web-checks-2
           - web-checks-3

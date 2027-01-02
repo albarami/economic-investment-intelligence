@@ -17,6 +17,7 @@ from linkage_fixtures import (
     REG_A,
     WORKER_NATIONALITIES,
     file_id,
+    link_work,
     one_establishment_world,
     residence,
     salary_file,
@@ -43,7 +44,14 @@ def _reason(
     output = tmp_path / "out"
     output.mkdir()
     with pytest.raises(LinkageRefusal) as caught:
-        link(bundles, structure, INVENTED_LINK_KEY, output, WORKER_NATIONALITIES)
+        link(
+            bundles,
+            structure,
+            INVENTED_LINK_KEY,
+            output,
+            WORKER_NATIONALITIES,
+            work_parent=link_work(output),
+        )
     assert str(caught.value) == caught.value.reason
     assert {path.name for path in output.iterdir()}.isdisjoint(OUTPUT_NAMES)
     return caught.value.reason
@@ -55,7 +63,14 @@ def _run(
     structure: tuple[RegisterMonth, ...],
 ) -> tuple[object, list[dict[str, str]], list[dict[str, str]]]:
     output = tmp_path / "out"
-    report = link(bundles, structure, INVENTED_LINK_KEY, output, WORKER_NATIONALITIES)
+    report = link(
+        bundles,
+        structure,
+        INVENTED_LINK_KEY,
+        output,
+        WORKER_NATIONALITIES,
+        work_parent=link_work(output),
+    )
     with (output / "linked_job_month.csv").open(encoding="utf-8", newline="") as handle:
         jobs = list(csv.DictReader(handle))
     with (output / "linked_resident_month.csv").open(
@@ -98,12 +113,22 @@ def test_headers_of_all_four_are_verified_before_any_row(
     def fail_on_row(_path: Path) -> tuple[dict[str, str], ...]:
         raise AssertionError("row read")
 
-    monkeypatch.setattr("eii_custodian.linkage.bundles._rows", fail_on_row)
+    monkeypatch.setattr("eii_custodian.linkage.parts.iter_rows", fail_on_row)
     bundles, structure = one_establishment_world(
         tmp_path / "in",
         extra_columns={"wages.v1": {"salary_record": ("worker_bank",)}},
     )
     assert _reason(tmp_path, bundles, structure) == "HEADER_OUTSIDE_SCHEMA"
+    sound, shown = one_establishment_world(tmp_path / "sound")
+    with pytest.raises(AssertionError, match="row read"):
+        link(
+            sound,
+            shown,
+            INVENTED_LINK_KEY,
+            tmp_path / "sound-out",
+            WORKER_NATIONALITIES,
+            work_parent=link_work(tmp_path / "sound-out"),
+        )
 
 
 @pytest.mark.parametrize("name", OUTPUT_NAMES)
@@ -115,15 +140,31 @@ def test_output_not_empty_is_refused_before_any_row(
     def fail_on_row(_path: Path) -> tuple[dict[str, str], ...]:
         raise AssertionError("row read")
 
-    monkeypatch.setattr("eii_custodian.linkage.bundles._rows", fail_on_row)
+    monkeypatch.setattr("eii_custodian.linkage.parts.iter_rows", fail_on_row)
     bundles, structure = one_establishment_world(tmp_path / "in")
     output = tmp_path / "out"
     output.mkdir()
     (output / name).write_text("kept\n", encoding="utf-8")
     with pytest.raises(LinkageRefusal) as caught:
-        link(bundles, structure, INVENTED_LINK_KEY, output, WORKER_NATIONALITIES)
+        link(
+            bundles,
+            structure,
+            INVENTED_LINK_KEY,
+            output,
+            WORKER_NATIONALITIES,
+            work_parent=link_work(output),
+        )
     assert caught.value.reason == "OUTPUT_NOT_EMPTY"
     assert (output / name).read_text(encoding="utf-8") == "kept\n"
+    with pytest.raises(AssertionError, match="row read"):
+        link(
+            bundles,
+            structure,
+            INVENTED_LINK_KEY,
+            tmp_path / "sound-out",
+            WORKER_NATIONALITIES,
+            work_parent=link_work(tmp_path / "sound-out"),
+        )
 
 
 def test_a_foreign_file_in_the_output_folder_is_kept(tmp_path: Path) -> None:
@@ -133,7 +174,14 @@ def test_a_foreign_file_in_the_output_folder_is_kept(tmp_path: Path) -> None:
     output.mkdir()
     (output / "notes.txt").write_text("kept\n", encoding="utf-8")
     with pytest.raises(LinkageRefusal) as caught:
-        link(bundles, structure, INVENTED_LINK_KEY, output, WORKER_NATIONALITIES)
+        link(
+            bundles,
+            structure,
+            INVENTED_LINK_KEY,
+            output,
+            WORKER_NATIONALITIES,
+            work_parent=link_work(output),
+        )
     assert caught.value.reason == "OUTPUT_NOT_EMPTY"
     assert (output / "notes.txt").read_text(encoding="utf-8") == "kept\n"
     assert not (output / "linked_job_month.csv").exists()

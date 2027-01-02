@@ -2,7 +2,7 @@
 
 | | |
 |---|---|
-| Status | Proposed, 2026-12-31. It changes nothing until another maker has read it and it is accepted. It claims no box and no passed gate |
+| Status | Accepted as a design by the main advisor on 2027-01-01, on the text whose SHA-256 begins with `f803c49adfac`, after a read by a maker other than its writer. It takes effect when this change is on the base branch. A passage of another document that it names is changed by a change of its own. The acceptance claims no code, no value, no box and no passed check |
 | Date | 2026-12-31 |
 | Owner | Lead 1 |
 | Decided by | The main advisor and the observer answered both points on 2026-12-31 (items 1 and 2). They asked for item 1 as a reviewed amendment, not as a silent change of accepted text |

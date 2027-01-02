@@ -171,11 +171,12 @@ def test_the_nearest_event_cell_sets_the_decay(tmp_path: Path) -> None:
 def test_manifest_variants_and_the_empty_event_file(tmp_path: Path) -> None:
     """Quoted, upper-case, list and inline keys are refused. An empty event day is refused."""
     base = MANIFEST.read_text(encoding="utf-8")
+    assert load_split_rule(MANIFEST) == "simulated_people"
     plants = {
-        "quoted": base + '\n"name.min_edit_distance": 3\n',
-        "upper": base + "\nNAME.MIN_EDIT_DISTANCE: 3\n",
-        "list": base + "\nextra:\n  - name.min_edit_distance: 3\n",
-        "inline": base + "\nx: {name.min_edit_distance: 3}\n",
+        "quoted": base + '\n"emp.municipal_share_census_weight": 3\n',
+        "upper": base + "\nEMP.MUNICIPAL_SHARE_CENSUS_WEIGHT: 3\n",
+        "list": base + "\nextra:\n  - emp.municipal_share_census_weight: 3\n",
+        "inline": base + "\nx: {emp.municipal_share_census_weight: 3}\n",
     }
     for name, text in plants.items():
         path = tmp_path / f"{name}.yaml"

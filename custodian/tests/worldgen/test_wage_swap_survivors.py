@@ -23,8 +23,8 @@ def test_sparse_zero_linkage_counts(
     report = LinkageReport(1, 1, counts, 0, 0, 0, 0)
     link = swap.link
 
-    def sparse(*args):
-        actual = link(*args)
+    def sparse(*args, **named):
+        actual = link(*args, **named)
         assert replace(actual, unlinked=counts) == report
         return report
 

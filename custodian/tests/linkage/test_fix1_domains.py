@@ -23,6 +23,7 @@ from linkage_fixtures import (
     L_ONE,
     P_STAYER,
     REG_A,
+    link_work,
     one_establishment_world,
 )
 
@@ -191,7 +192,14 @@ def test_registration_coincidence_links(
             occupation,
         )
     output = tmp_path / "out"
-    link(bundles, structure, INVENTED_LINK_KEY, output, WORKER_NATIONALITIES)
+    link(
+        bundles,
+        structure,
+        INVENTED_LINK_KEY,
+        output,
+        WORKER_NATIONALITIES,
+        work_parent=link_work(output),
+    )
     with (output / "linked_job_month.csv").open(encoding="utf-8", newline="") as handle:
         jobs = list(csv.DictReader(handle))
     with (output / "linked_resident_month.csv").open(

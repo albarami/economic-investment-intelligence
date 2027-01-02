@@ -14,6 +14,7 @@ from pathlib import Path
 import pytest
 from custodian.tests.test_worldgen_stock import stock_inputs
 from custodian.tests.test_worldgen_wages_guards import fixture as pay_fixture
+from custodian.tests.work_place import work_place
 from custodian.tests.worldgen.cpu_feed import _companions
 from custodian.tests.worldgen.test_month_feed import (
     GROUPS,
@@ -31,7 +32,7 @@ from custodian.tests.worldgen.test_wage_spell_levels import (
 )
 from hypothesis import given, settings
 from hypothesis import strategies as st
-from linkage_fixtures import INVENTED_LINK_KEY
+from linkage_fixtures import INVENTED_LINK_KEY, link_work
 
 from eii_custodian.conformance.models import NationalityList
 from eii_custodian.linkage import link
@@ -100,6 +101,7 @@ def write_pay(walk: SpellWalk, inputs: PayInputs, root: Path, groups=GROUPS.keys
         groups,
         root / "pay-scratch",
         root / "pay",
+        work_parent=work_place(root),
         seed=PAY_SEED,
     )
 
@@ -173,6 +175,7 @@ def test_t2_the_linking_leaves_no_pay_and_no_job_alone(both, tmp_path):
         INVENTED_LINK_KEY,
         tmp_path / "linked",
         NationalityList(values=GROUPS.keys),
+        work_parent=link_work(tmp_path / "linked"),
     )
     assert {name: count for name, count in report.unlinked if count} == {}
     assert report.rejected_identifiers == 0

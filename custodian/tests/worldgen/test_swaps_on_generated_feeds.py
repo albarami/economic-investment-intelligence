@@ -30,7 +30,7 @@ from custodian.tests.worldgen.test_window_linkage import (
 from custodian.tests.worldgen.test_window_rows import PAY, assert_whole_rows, token
 from employment_swap_fixture import PRODUCED_AT, tree_bytes
 from employment_swap_fixture import SEED as JOB_SEED
-from linkage_fixtures import INVENTED_LINK_KEY
+from linkage_fixtures import INVENTED_LINK_KEY, link_work
 from residence_swap_fixture import SEED as HOME_SEED
 from wage_swap_fixture import SEED as PAY_SEED
 
@@ -221,6 +221,7 @@ def job_request(made: Window, rows, folder: str = "swap") -> EmploymentSwapReque
             register_months=shown_owners(made), gender_status="not_drawn"
         ),
         **_support(made),
+        work_parent=link_work(made.root / f"{folder}-link"),
     )
 
 
@@ -238,6 +239,7 @@ def pay_request(made: Window, raw: RawWageFixture, folder: str = "swap"):
         register_months=shown_owners(made),
         link_output=made.root / f"{folder}-link",
         **_support(made),
+        work_parent=link_work(made.root / f"{folder}-link"),
     )
 
 
@@ -252,6 +254,7 @@ def home_request(made: Window, rows, folder: str = "swap") -> SwapRequest:
         register_months=shown_owners(made),
         link_output=made.root / f"{folder}-link",
         **_support(made),
+        work_parent=link_work(made.root / f"{folder}-link"),
     )
 
 

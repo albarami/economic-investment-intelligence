@@ -366,7 +366,7 @@ def test_quarantine_limit_is_per_table_and_keeps_the_legacy_report(count: int) -
         tally.hit("DAT-10", "ROW", "a", row)
     for row in range(2):
         tally.hit("DAT-10", "ROW", "not_in_feed", row)
-    _quarantine(tables, tally)
+    _quarantine({name: len(rows) for name, rows in tables.items()}, tally)
     expected = [Entry("DAT-10", "ROW", 2 * count + 2, "refuse")]
     if count == 2:
         expected.append(Entry("DAT-10", "QUARANTINE_THRESHOLD", 1, "refuse"))

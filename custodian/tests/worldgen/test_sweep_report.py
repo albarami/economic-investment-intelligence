@@ -55,6 +55,7 @@ NAMES = (
     ("visitor_share", "share"),
     ("event_peak_national_day", "people"),
     ("event_peak_match_day", "people"),
+    ("weekday_vehicle_trips", "vehicle_trips"),
 )
 
 
@@ -72,6 +73,7 @@ def figures(**changes):
         visitor_share=F(1, 5),
         event_peak_national_day=100,
         event_peak_match_day=80,
+        weekday_vehicle_trips=F(40),
     )
     values.update(changes)
     return tuple((name, values[name]) for name, _ in NAMES)
@@ -114,6 +116,7 @@ def test_t1_whole_report_by_hand():
             visitor_share=F(1, 10),
             event_peak_national_day=90,
             event_peak_match_day=85,
+            weekday_vehicle_trips=F(30),
         ),
     )
     rows = replace_result(
@@ -128,6 +131,7 @@ def test_t1_whole_report_by_hand():
             visitor_share=F(3, 10),
             event_peak_national_day=110,
             event_peak_match_day=75,
+            weekday_vehicle_trips=F(50),
         ),
     )
     expected_lines = (
@@ -213,6 +217,16 @@ def test_t1_whole_report_by_hand():
         ),
         Comparison(
             "test.alpha",
+            "bottom",
+            "middle",
+            "weekday_vehicle_trips",
+            "vehicle_trips",
+            F(30),
+            F(40),
+            F(-10),
+        ),
+        Comparison(
+            "test.alpha",
             "top",
             "middle",
             "covered_share",
@@ -283,6 +297,16 @@ def test_t1_whole_report_by_hand():
         ),
         Comparison(
             "test.alpha", "top", "middle", "event_peak_match_day", "people", 75, 80, -5
+        ),
+        Comparison(
+            "test.alpha",
+            "top",
+            "middle",
+            "weekday_vehicle_trips",
+            "vehicle_trips",
+            F(50),
+            F(40),
+            F(10),
         ),
         Comparison(
             "test.beta",
@@ -356,6 +380,16 @@ def test_t1_whole_report_by_hand():
         ),
         Comparison(
             "test.beta", "right", "left", "event_peak_match_day", "people", 80, 80, 0
+        ),
+        Comparison(
+            "test.beta",
+            "right",
+            "left",
+            "weekday_vehicle_trips",
+            "vehicle_trips",
+            F(40),
+            F(40),
+            F(0),
         ),
     )
     assert FIGURES == NAMES

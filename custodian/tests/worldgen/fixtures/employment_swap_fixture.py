@@ -19,6 +19,7 @@ from linkage_fixtures import (
     P_LEAVER,
     P_STAYER,
     WORKER_NATIONALITIES,
+    link_work,
     one_establishment_world,
     residence,
     salary_file,
@@ -233,6 +234,7 @@ def base_request(
         dependencies=FeedDependencies(register_months=structure),
         link_key=INVENTED_LINK_KEY,
         nationality_groups=WORKER_NATIONALITIES,
+        work_parent=link_work(directory / "link"),
     )
 
 

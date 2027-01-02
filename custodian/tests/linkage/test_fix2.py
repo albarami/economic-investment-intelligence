@@ -12,7 +12,7 @@ from fix1_support import (
     _no_output,
     _quiet,
 )
-from linkage_fixtures import INVENTED_LINK_KEY, one_establishment_world
+from linkage_fixtures import INVENTED_LINK_KEY, link_work, one_establishment_world
 
 from eii_custodian.linkage import LinkageRefusal, guard, link
 from eii_custodian.linkage.link_report import LinkageReport
@@ -80,7 +80,14 @@ def test_manifest_resolve_failure_is_closed(
     monkeypatch.setattr(Path, "resolve", fail)
     output = tmp_path / "out"
     with pytest.raises(LinkageRefusal) as caught:
-        link(bundles, structure, INVENTED_LINK_KEY, output, WORKER_NATIONALITIES)
+        link(
+            bundles,
+            structure,
+            INVENTED_LINK_KEY,
+            output,
+            WORKER_NATIONALITIES,
+            work_parent=link_work(output),
+        )
     assert caught.value.reason == "IO_FAILURE"
     _quiet(caught.value, "SYN-RESOLVE-MANIFEST")
     _no_output(output)
@@ -102,7 +109,14 @@ def test_table_resolve_failure_is_closed(
     monkeypatch.setattr(Path, "resolve", fail)
     output = tmp_path / "out"
     with pytest.raises(LinkageRefusal) as caught:
-        link(bundles, structure, INVENTED_LINK_KEY, output, WORKER_NATIONALITIES)
+        link(
+            bundles,
+            structure,
+            INVENTED_LINK_KEY,
+            output,
+            WORKER_NATIONALITIES,
+            work_parent=link_work(output),
+        )
     assert caught.value.reason == "IO_FAILURE"
     _quiet(caught.value, "SYN-RESOLVE-TABLE")
     _no_output(output)
@@ -125,7 +139,14 @@ def test_output_iterdir_failure_is_closed(
 
     monkeypatch.setattr(Path, "iterdir", fail)
     with pytest.raises(LinkageRefusal) as caught:
-        link(bundles, structure, INVENTED_LINK_KEY, output, WORKER_NATIONALITIES)
+        link(
+            bundles,
+            structure,
+            INVENTED_LINK_KEY,
+            output,
+            WORKER_NATIONALITIES,
+            work_parent=link_work(output),
+        )
     assert caught.value.reason == "IO_FAILURE"
     _quiet(caught.value, "SYN-ITERDIR")
     _published_absent(output)

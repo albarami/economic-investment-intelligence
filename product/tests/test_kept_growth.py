@@ -325,7 +325,7 @@ asyncio.run(run())
 
 @pytest.fixture
 def growth_release(tmp_path, monkeypatch):
-    from product.tests import test_point_context_http as points
+    from product.tests import point_context_http_support as points
 
     monkeypatch.setattr(
         points, "build_fixture", partial(points.build_fixture, s3_opening=True)
@@ -335,9 +335,9 @@ def growth_release(tmp_path, monkeypatch):
 
 
 def test_t6_repeated_questions_and_presses_keep_one_seats_sources(growth_release):
+    from product.tests.point_context_http_support import RING, area, ask
     from product.tests.public_http_support import Client
     from product.tests.test_playbook_lineage_http import AREA, START, answer_facts_of
-    from product.tests.test_point_context_http import RING, area, ask
 
     def run(held):
         app = held[0]
@@ -379,9 +379,9 @@ def test_t6_repeated_questions_and_presses_keep_one_seats_sources(growth_release
 
 
 def test_t6_distinct_questions_and_places_add_session_facts(growth_release):
+    from product.tests.point_context_http_support import RING, area, ask
     from product.tests.public_http_support import Client
     from product.tests.test_playbook_lineage_http import AREA, START, answer_facts_of
-    from product.tests.test_point_context_http import RING, area, ask
 
     def run(held):
         app = held[0]

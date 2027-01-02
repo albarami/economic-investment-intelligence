@@ -13,6 +13,7 @@ from linkage_fixtures import (
     INVENTED_LINK_KEY,
     WORKER_NATIONALITIES,
     clean_world,
+    link_work,
     one_establishment_world,
 )
 
@@ -37,6 +38,7 @@ def test_forbidden_person_attribute_in_a_feed_refuses_before_linked_output(
         INVENTED_LINK_KEY,
         tmp_path / "control",
         WORKER_NATIONALITIES,
+        work_parent=link_work(tmp_path / "control"),
     )
     assert control.linked_job_months == control.linked_resident_months == 1
 
@@ -46,7 +48,14 @@ def test_forbidden_person_attribute_in_a_feed_refuses_before_linked_output(
     replace_csv(bundle, table, rows)
     output = tmp_path / "refused"
     with pytest.raises(LinkageRefusal, match=r"^HEADER_OUTSIDE_SCHEMA$"):
-        link(bundles, months, INVENTED_LINK_KEY, output, WORKER_NATIONALITIES)
+        link(
+            bundles,
+            months,
+            INVENTED_LINK_KEY,
+            output,
+            WORKER_NATIONALITIES,
+            work_parent=link_work(output),
+        )
     assert not output.exists()
 
 
@@ -60,6 +69,7 @@ def test_register_must_show_the_exact_establishments_of_a_legal_entity(
         INVENTED_LINK_KEY,
         tmp_path / "control",
         WORKER_NATIONALITIES,
+        work_parent=link_work(tmp_path / "control"),
     )
     entity, members = months[0].legal_entity_establishments[0]
     assert members == frozenset({E_B, E_C})

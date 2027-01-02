@@ -38,9 +38,6 @@ from eii_custodian.mobility.models import (
     WeatherUnits,
 )
 
-# Decision 0062 item 8 and decision 0031 item 6. Never fitted to a result.
-MINIMUM_VENUES = 3
-
 
 @dataclass(frozen=True)
 class BusynessCacheSpec:
@@ -158,6 +155,7 @@ def read_hourly_calibration(
     repo_root: Path,
     spec: BusynessCacheSpec,
     *,
+    minimum_venues: int,
     verified: VerifiedPublicCache | None = None,
 ) -> PooledShapes:
     """Verify projection/receipt/reviews before pooling; C26 already shifted its clock."""
@@ -206,7 +204,7 @@ def read_hourly_calibration(
     return pool_hourly_shape(
         rows,
         tuple(VenueGroupLink(key, value) for key, value in sorted(links.items())),
-        MINIMUM_VENUES,
+        minimum_venues,
         entry=spec.projection,
     )
 
@@ -455,11 +453,14 @@ def declare_hourly_shape_weather(
     repo_root: Path,
     spec: BusynessCacheSpec,
     *,
+    minimum_venues: int,
     weather_spec: WeatherCacheSpec | None = None,
 ) -> HourlyShapeWeatherDeclaration:
     """Bind source, method and eligibility before S4-T12 reads fit numerators."""
     verified = _admitted(cache_root, repo_root, spec, None)
-    pooled = read_hourly_calibration(cache_root, repo_root, spec, verified=verified)
+    pooled = read_hourly_calibration(
+        cache_root, repo_root, spec, minimum_venues=minimum_venues, verified=verified
+    )
     side = _object(verified.read(spec.receipt.name))
     weather_source = None
     if weather_spec is not None:
@@ -505,11 +506,15 @@ def bind_hourly_calibration(
     verified: VerifiedPublicCache,
     spec: BusynessCacheSpec,
     weather_spec: WeatherCacheSpec | Literal["off"],
+    *,
+    minimum_venues: int,
 ) -> BoundShapes:
     """The generator's one hourly-weight maker, using only already verified bytes."""
     if type(verified) is not VerifiedPublicCache:
         raise MobilityRefusal("cache_identity_mismatch")
-    pooled = read_hourly_calibration(Path("."), Path("."), spec, verified=verified)
+    pooled = read_hourly_calibration(
+        Path("."), Path("."), spec, minimum_venues=minimum_venues, verified=verified
+    )
     weather = None
     if weather_spec != "off":
         weather = read_weather_calibration(
@@ -528,6 +533,8 @@ def bind_hourly_calibration(
 
 def require_hourly_binding(request: PresenceRequest) -> BoundShapes:
     """Replay after value checks; input row order has no semantic meaning."""
+    from eii_custodian.mobility.presence_settings import read_min_venues
+
     binding = request.calibration.shape_binding
     if type(binding) is not BoundShapes:
         raise MobilityRefusal("hourly_binding_missing")
@@ -540,7 +547,10 @@ def require_hourly_binding(request: PresenceRequest) -> BoundShapes:
     if binding.projection != binding.busyness_spec.projection:
         raise MobilityRefusal("hourly_binding_projection")
     expected = bind_hourly_calibration(
-        cache, binding.busyness_spec, binding.weather_spec
+        cache,
+        binding.busyness_spec,
+        binding.weather_spec,
+        minimum_venues=read_min_venues(request.manifest_path),
     )
     if (
         binding.weather_source != expected.weather_source

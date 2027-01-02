@@ -16,6 +16,8 @@ from types import SimpleNamespace
 import pytest
 from hypothesis import given, settings
 from hypothesis import strategies as st
+from product.tests.point_context_http_support import area, in_memory
+from product.tests.point_here_http_support import _metres, here_of, source_ids
 from product.tests.scan_places_support import fixture, records, replace_rows
 from product.tests.test_place_reads import (
     CAFE,
@@ -27,8 +29,6 @@ from product.tests.test_place_reads import (
     listed,
     value,
 )
-from product.tests.test_point_context_http import area, in_memory
-from product.tests.test_point_here_http import _metres, here_of, source_ids
 
 from eii_product.tools import place_reads
 from eii_product.tools.place_reads import KINDS

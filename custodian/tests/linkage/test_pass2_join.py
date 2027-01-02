@@ -10,6 +10,7 @@ from linkage_fixtures import (
     INVENTED_LINK_KEY,
     P_STAYER,
     WORKER_NATIONALITIES,
+    link_work,
     one_establishment_world,
     residence,
     salary_file,
@@ -34,7 +35,14 @@ def _reason(
     output = tmp_path / "out"
     output.mkdir()
     with pytest.raises(LinkageRefusal) as caught:
-        link(bundles, structure, INVENTED_LINK_KEY, output, WORKER_NATIONALITIES)
+        link(
+            bundles,
+            structure,
+            INVENTED_LINK_KEY,
+            output,
+            WORKER_NATIONALITIES,
+            work_parent=link_work(output),
+        )
     assert str(caught.value) == caught.value.reason
     assert {path.name for path in output.iterdir()}.isdisjoint(OUTPUT_NAMES)
     return caught.value.reason
@@ -46,7 +54,14 @@ def _run(
     structure: tuple[RegisterMonth, ...],
 ) -> tuple[object, list[dict[str, str]], list[dict[str, str]]]:
     output = tmp_path / "out"
-    report = link(bundles, structure, INVENTED_LINK_KEY, output, WORKER_NATIONALITIES)
+    report = link(
+        bundles,
+        structure,
+        INVENTED_LINK_KEY,
+        output,
+        WORKER_NATIONALITIES,
+        work_parent=link_work(output),
+    )
     with (output / "linked_job_month.csv").open(encoding="utf-8", newline="") as handle:
         jobs = list(csv.DictReader(handle))
     with (output / "linked_resident_month.csv").open(

@@ -198,6 +198,8 @@ EXPECTED = {
     "mob.category_attraction.other": "ASSUMED",
     "mob.work_decay_beta": "ASSUMED",
     "mob.discretionary_decay_beta": "ASSUMED",
+    "mob.no_vehicle_share": "ASSUMED",
+    "mob.people_per_vehicle": "ASSUMED",
     "mob.pt_share": "ASSUMED",
     "mob.summer_discretionary_proxy": DERIVED,
     "mob.summer_resident_absence": "ASSUMED",
@@ -218,6 +220,7 @@ EXPECTED = {
     "weather.hourly_profile_by_season": DERIVED,
     "weather.heat_threshold": "ASSUMED",
     "weather.heat_outdoor_reduction": "ASSUMED",
+    "name.min_edit_distance": "ASSUMED",
 }
 DERIVED_WAITING = (
     "mob.visitor_month_shape",
@@ -240,8 +243,8 @@ def test_whole_committed_manifest_and_each_entry():
     assert tuple(key for key, word in EXPECTED.items() if word == DERIVED) == (
         DERIVED_WAITING
     )
-    assert len(EXPECTED) == 117
-    assert sum(word not in {METADATA, DERIVED} for word in EXPECTED.values()) == 108
+    assert len(EXPECTED) == 120
+    assert sum(word not in {METADATA, DERIVED} for word in EXPECTED.values()) == 111
     with pytest.raises(ManifestError, match=f"^{DERIVED}$"):
         validate_manifest(body, sources)
 

@@ -21,6 +21,7 @@ from linkage_fixtures import (
     P_TWO,
     WORKER_NATIONALITIES,
     clean_world,
+    link_work,
 )
 
 from eii_custodian.conformance.locate import repository_root
@@ -238,7 +239,12 @@ def test_a1_clean_two_months_match_hand_counted_rows(tmp_path: Path) -> None:
     """Criterion world: two months, a joiner, a leaver and two jobs."""
     bundles, structure = clean_world(tmp_path / "in")
     report = link(
-        bundles, structure, INVENTED_LINK_KEY, tmp_path / "out", WORKER_NATIONALITIES
+        bundles,
+        structure,
+        INVENTED_LINK_KEY,
+        tmp_path / "out",
+        WORKER_NATIONALITIES,
+        work_parent=link_work(tmp_path / "out"),
     )
     job_header, jobs = _read(tmp_path / "out" / "linked_job_month.csv")
     home_header, homes = _read(tmp_path / "out" / "linked_resident_month.csv")
@@ -283,10 +289,20 @@ def test_a1_two_runs_are_byte_identical_and_the_report_holds_no_value(
     """A1-9: the same bundles and key write the same bytes, and no field value."""
     bundles, structure = clean_world(tmp_path / "in")
     link(
-        bundles, structure, INVENTED_LINK_KEY, tmp_path / "first", WORKER_NATIONALITIES
+        bundles,
+        structure,
+        INVENTED_LINK_KEY,
+        tmp_path / "first",
+        WORKER_NATIONALITIES,
+        work_parent=link_work(tmp_path / "first"),
     )
     link(
-        bundles, structure, INVENTED_LINK_KEY, tmp_path / "second", WORKER_NATIONALITIES
+        bundles,
+        structure,
+        INVENTED_LINK_KEY,
+        tmp_path / "second",
+        WORKER_NATIONALITIES,
+        work_parent=link_work(tmp_path / "second"),
     )
     for name in (
         "linked_job_month.csv",
@@ -340,7 +356,14 @@ def test_a1_forbidden_attributes_absent_from_schemas_and_headers(
         assert attributes(schema["properties"]) == expected
         assert schema["additionalProperties"] is False
     bundles, structure = clean_world(tmp_path / "in")
-    link(bundles, structure, INVENTED_LINK_KEY, tmp_path / "out", WORKER_NATIONALITIES)
+    link(
+        bundles,
+        structure,
+        INVENTED_LINK_KEY,
+        tmp_path / "out",
+        WORKER_NATIONALITIES,
+        work_parent=link_work(tmp_path / "out"),
+    )
     for name in ("linked_job_month.csv", "linked_resident_month.csv"):
         header, _rows = _read(tmp_path / "out" / name)
         assert attributes(header) == allowed.get(name.split(".")[0], set())

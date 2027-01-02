@@ -12,6 +12,7 @@ from linkage_fixtures import (
     INVENTED_LINK_KEY,
     P_STAYER,
     WORKER_NATIONALITIES,
+    link_work,
     one_establishment_world,
     spell,
 )
@@ -91,7 +92,14 @@ def _reason(
     output = tmp_path / "out"
     output.mkdir()
     with pytest.raises(LinkageRefusal) as caught:
-        link(bundles, structure, INVENTED_LINK_KEY, output, WORKER_NATIONALITIES)
+        link(
+            bundles,
+            structure,
+            INVENTED_LINK_KEY,
+            output,
+            WORKER_NATIONALITIES,
+            work_parent=link_work(output),
+        )
     return caught.value.reason
 
 
@@ -280,7 +288,14 @@ def test_overlapping_rows_outside_their_month_are_not_a_merged_spell(
         ],
     )
     output = tmp_path / "out"
-    report = link(bundles, structure, INVENTED_LINK_KEY, output, WORKER_NATIONALITIES)
+    report = link(
+        bundles,
+        structure,
+        INVENTED_LINK_KEY,
+        output,
+        WORKER_NATIONALITIES,
+        work_parent=link_work(output),
+    )
     assert report.merged_spells == 0
     assert dict(report.unlinked)["MONTH_OUTSIDE_SPELL"] == 2
 

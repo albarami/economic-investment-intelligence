@@ -3,7 +3,8 @@
 from eii_custodian.publicdata.fetch.page_schema import json_body
 from eii_custodian.publicdata.fetch.registry import Entry
 from eii_custodian.publicdata.series.year_figures import summer_rider_ratio
-from eii_custodian.worldgen.calibration.computed import ComputedRow
+from eii_custodian.worldgen.calibration.arrivals_entry import visitor_arrivals
+from eii_custodian.worldgen.calibration.computed import ComputedRow, CountedShapes
 from eii_custodian.worldgen.calibration.hotel_figures import mean_hotel_occupancy
 from eii_custodian.worldgen.calibration.hotel_shares import (
     HOTEL_KEY,
@@ -25,6 +26,12 @@ from eii_custodian.worldgen.calibration.population_ages import (
 )
 from eii_custodian.worldgen.calibration.population_ages import INDEX as AGE_SEX_INDEX
 from eii_custodian.worldgen.calibration.population_ages import UNIT as PERSONS
+from eii_custodian.worldgen.calibration.venue_hours import (
+    MEMBERS as VENUE_MEMBERS,
+)
+from eii_custodian.worldgen.calibration.venue_hours import PARTS as VENUE_HOURS
+from eii_custodian.worldgen.calibration.venue_hours import UNIT as VENUE_UNIT
+from eii_custodian.worldgen.calibration.venue_hours import hourly_shape_by_category
 from eii_custodian.worldgen.calibration.weather_profiles import (
     INDEX as SEASON_HOURS,
 )
@@ -38,6 +45,7 @@ from eii_custodian.worldgen.calibration.weekly_hours import (
     weekly_hours_by_section,
 )
 from eii_custodian.worldgen.calibration.weekly_hours import UNIT as HOURS_UNIT
+from eii_custodian.worldgen.employment.constants import VENUE_SHAPE_MIN_VENUES
 
 
 def _file(
@@ -204,5 +212,34 @@ PUBLIC_ENTRIES: tuple[ComputedRow, ...] = (
         ("season_hour", SEASON_HOURS),
         False,
         (WEATHER_KEY,),
+    ),
+    ComputedRow(
+        "mob.hourly_shape_by_category",
+        "pool_venue_shapes",
+        "v1",
+        hourly_shape_by_category,
+        ("busy_besttime",),
+        ("S41",),
+        VENUE_UNIT,
+        CountedShapes(
+            "category_day",
+            VENUE_MEMBERS,
+            "hour",
+            VENUE_HOURS,
+            "venues",
+            VENUE_SHAPE_MIN_VENUES,
+        ),
+        False,
+    ),
+    ComputedRow(
+        "mob.split_anchor.visitor_arrivals",
+        "visitor_arrivals",
+        "v1",
+        visitor_arrivals,
+        ("visitors_markets",),
+        ("S37",),
+        "arrivals",
+        "number",
+        False,
     ),
 )

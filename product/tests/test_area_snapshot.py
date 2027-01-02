@@ -17,10 +17,10 @@ from typing import Any
 from unittest.mock import patch
 
 import pytest
+from product.tests.point_here_http_support import SPOT
+from product.tests.point_here_http_support import fsq_building as fsq_building
 from product.tests.public_http_support import Client
 from product.tests.test_playbook_lineage_http import frames
-from product.tests.test_point_here_http import SPOT
-from product.tests.test_point_here_http import fsq_building as fsq_building
 from product.tests.test_shapes_http import polygon
 from product.tests.test_tools_http import CardStore
 from product.tests.test_tools_http import service as service

@@ -285,9 +285,9 @@ def recorded(monkeypatch: pytest.MonkeyPatch) -> list[tuple]:
     for name in ("_write_coverage", "check_feed", "link"):
         real = getattr(employment_swap, name)
 
-        def through(*args: object, _name: str = name, _real=real):
-            calls.append((_name, args))
-            return _real(*args)
+        def through(*args: object, _name: str = name, _real=real, **named: object):
+            calls.append((_name, (*args, *named.values())))
+            return _real(*args, **named)
 
         monkeypatch.setattr(employment_swap, name, through)
     return calls
@@ -343,13 +343,14 @@ def test_both_specimens_call_the_same_stages_in_the_same_order(
         )
         assert check_args[5] is specimen.dependencies
         assert check_args[6] == specimen.nationality_groups.values
-        bundles, months, key, output, nationality = link_args
+        bundles, months, key, output, nationality, work_parent = link_args
         assert bundles == {**specimen.bundles, "employment.v1": staged}
         assert months is specimen.dependencies.register_months
         assert key == specimen.link_key
         assert output.parent == specimen.link_output
         assert not output.exists()
         assert nationality is specimen.nationality_groups
+        assert work_parent is specimen.work_parent
 
 
 def test_a_refused_feed_never_reaches_the_linker(

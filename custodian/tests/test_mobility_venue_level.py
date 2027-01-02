@@ -52,7 +52,7 @@ def simulated(
         },
     )
     cache = _admitted(folder / "cache", folder / "repo", spec, None)
-    shapes = bind_hourly_calibration(cache, spec, "off")
+    shapes = bind_hourly_calibration(cache, spec, "off", minimum_venues=3)
     assert all(row.pooled for row in shapes)
     request = two_zone_request(folder)
     calibration = request.calibration

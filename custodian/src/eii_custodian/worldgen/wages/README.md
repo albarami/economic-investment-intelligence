@@ -33,7 +33,9 @@ Coverage requires private employment plus explicit section and job eligibility.
 Missing policy or unresolved job eligibility refuses. Exclusions are supported by
 `classify_coverage`, but the complete stock currently has exact salary targets
 for every job: excluding such a member refuses `PAY_CALIBRATION_POPULATION`.
-There are no latent references for excluded jobs. `Employer.activity` is the
+There are no latent references for excluded jobs. The module
+`reference_places` is a candidate for proposed decision 0341 and is called by nothing.
+`Employer.activity` is the
 admitted actual employer activity; `section` is the reviewed coverage policy key.
 Missing/duplicate mappings refuse, and no keyword or occupation inference occurs.
 

@@ -145,7 +145,9 @@ def _file(root: Path, name: str) -> bytes:
                 dir_fd=handles[-1],
             )
         )
-        if not stat.S_ISREG(os.fstat(handles[-1]).st_mode):
+        info = os.fstat(handles[-1])
+        # A second name could stand anywhere: nothing of such a file is read.
+        if not stat.S_ISREG(info.st_mode) or info.st_nlink != 1:
             changed = True
         else:
             body = b"".join(iter(lambda: os.read(handles[-1], PIECE), b""))
@@ -286,14 +288,18 @@ def _entries(root: Path, commit: str) -> Entries:
     return entries
 
 
-def _file_name(path: bytes, executable: bool, width: int) -> str:
-    """Object name of a plain file, read in pieces; a link is never followed."""
+def _file_name(path: bytes, executable: bool, width: int, *, single: bool) -> str:
+    """Object name of a plain file, read in pieces; a link is never followed.
+
+    A named specification has one name only: with a second one no byte is read.
+    """
     handle = os.open(path, os.O_RDONLY | os.O_NOFOLLOW | os.O_NONBLOCK)
     try:
         state = os.fstat(handle)
         if (
             not stat.S_ISREG(state.st_mode)
             or bool(state.st_mode & stat.S_IXUSR) != executable
+            or (single and state.st_nlink != 1)
         ):
             refuse("SPEC_CHANGED")
         pieces = iter(lambda: os.read(handle, PIECE), b"")
@@ -302,7 +308,9 @@ def _file_name(path: bytes, executable: bool, width: int) -> str:
         os.close(handle)
 
 
-def _same_on_disk(root: Path, entries: Entries) -> list[tuple[Path, str]]:
+def _same_on_disk(
+    root: Path, entries: Entries, single: frozenset[bytes] = frozenset()
+) -> list[tuple[Path, str]]:
     """Kind, executable bit and bytes of every entry, none of them outside the root.
 
     No link is followed, on the way to an entry or at it. The nested repositories
@@ -313,6 +321,9 @@ def _same_on_disk(root: Path, entries: Entries) -> list[tuple[Path, str]]:
     nested = []
     changed = False
     try:
+        # Before any byte of any file: another entry can be the second name.
+        if any(os.lstat(os.path.join(base, name)).st_nlink != 1 for name in single):
+            refuse("SPEC_CHANGED")
         for name, (mode, wanted) in entries.items():
             if not {b"", b".", b".."}.isdisjoint(name.split(b"/")):
                 refuse("SPEC_CHANGED")
@@ -331,7 +342,10 @@ def _same_on_disk(root: Path, entries: Entries) -> list[tuple[Path, str]]:
                 goal = os.readlink(path)
                 if _object_name(b"blob", len(goal), [goal], len(wanted)) != wanted:
                     refuse("SPEC_CHANGED")
-            elif _file_name(path, mode == b"100755", len(wanted)) != wanted:
+            elif (
+                _file_name(path, mode == b"100755", len(wanted), single=name in single)
+                != wanted
+            ):
                 refuse("SPEC_CHANGED")
     except OSError:
         changed = True
@@ -340,7 +354,9 @@ def _same_on_disk(root: Path, entries: Entries) -> list[tuple[Path, str]]:
     return nested
 
 
-def _unchanged(root: Path, commit: str, depth: int = 0) -> None:
+def _unchanged(
+    root: Path, commit: str, single: frozenset[bytes], depth: int = 0
+) -> None:
     """The index and the disk of one repository hold exactly its commit's tree."""
     if depth > NESTED_LIMIT:
         refuse("SPEC_HISTORY")
@@ -351,13 +367,13 @@ def _unchanged(root: Path, commit: str, depth: int = 0) -> None:
     }
     if len(rows) != len(entries) or staged != entries:
         refuse("SPEC_CHANGED")
-    for path, wanted in _same_on_disk(root, entries):
+    for path, wanted in _same_on_disk(root, entries, single):
         if not os.path.lexists(path / ".git"):
             refuse("SPEC_CHANGED")
         nested = _repository(path)
         if _git(nested, "rev-parse", "HEAD").decode().strip() != wanted:
             refuse("SPEC_CHANGED")
-        _unchanged(nested, wanted, depth + 1)
+        _unchanged(nested, wanted, frozenset(), depth + 1)
 
 
 def freeze_specs(root: Path, run_commit: str, names: tuple[str, ...]) -> FrozenSpecs:
@@ -373,7 +389,7 @@ def freeze_specs(root: Path, run_commit: str, names: tuple[str, ...]) -> FrozenS
             or _git(root, "rev-parse", "HEAD").decode().strip() != run_commit
         ):
             refuse("SPEC_HISTORY")
-        _unchanged(root, run_commit)
+        _unchanged(root, run_commit, frozenset(map(os.fsencode, names)))
         past = _ancestors(root, run_commit)
         files = []
         for name in sorted(names):

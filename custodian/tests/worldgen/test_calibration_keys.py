@@ -42,7 +42,7 @@ PREFIXES = (
     "weather",
     "name",
 )
-WITH_ENTRIES = ("pop", "emp", "wage", "res", "feed", "mob", "sched", "weather")
+WITH_ENTRIES = ("pop", "emp", "wage", "res", "feed", "mob", "sched", "weather", "name")
 RULE = "|---|---|---|---|\n"
 NEXT_SECTION = "\n## 4. The frame\n"
 FRAMES = ("| {}", "|{}", "|  {}", "|\t{}", "  | {}", "{}", "| **{}**")
@@ -141,13 +141,6 @@ WAITING = {
         f"event.match_day.{part}": Where(NOT_BUILT, "S4-T07", _LOAD)
         for part in _EVENT_LOAD
     },
-    "name.min_edit_distance": Where(
-        NOT_BUILT,
-        "S4-T07",
-        "worldgen/build.py and worldgen/register/labels.py read it from the "
-        "manifest and refuse without it, and load_split_rule of the movement "
-        "refuses a manifest that holds it",
-    ),
 }
 # Each entry of the manifest that no row of the table names, with what brought it.
 _PART_A = "eii_custodian.worldgen.employment.inputs:read_parameters"
@@ -280,7 +273,7 @@ def test_t2_an_entry_taken_out_is_named(prefix: str) -> None:
     [
         "pop.employed_total",
         "emp.activity_isic",
-        "name.min_edit_distance",
+        "event.national_day.attendance",
         "event.match_day.attendance",
         "wage.heap_below",
     ],
@@ -292,7 +285,7 @@ def test_t3_a_listed_key_that_gains_an_entry_refuses(key: str) -> None:
 
 
 @pytest.mark.parametrize(
-    "key", ["pop.employed_total", "name.min_edit_distance", "wage.heap_below"]
+    "key", ["pop.employed_total", "emp.activity_isic", "wage.heap_below"]
 )
 def test_t3_a_listed_key_that_leaves_the_table_refuses(key: str) -> None:
     row = next(line for line in document().splitlines() if f"| `{key}` |" in line)
@@ -379,7 +372,7 @@ def test_t4_a_function_outside_the_repository_refuses(
 
 
 def test_t4_a_named_task_that_does_not_exist_refuses() -> None:
-    key = "name.min_edit_distance"
+    key = "event.national_day.attendance"
     assert WAITING[key].state == NOT_BUILT
     assert resolve(WAITING[key].place) == "task"
     with refusal("no task S4-T99"):
@@ -398,13 +391,13 @@ def test_t4_a_named_task_that_does_not_exist_refuses() -> None:
 def test_t4_a_state_that_its_place_does_not_prove_refuses(
     state: str, place: str
 ) -> None:
-    key = "name.min_edit_distance"
+    key = "event.national_day.attendance"
     with refusal(f"{key}: {state} is not proved by {place}"):
         check(waiting={**WAITING, key: Where(state, place, "invented")})
 
 
 def test_t4_a_reason_without_words_and_a_task_as_bringer_refuse() -> None:
-    key = "name.min_edit_distance"
+    key = "event.national_day.attendance"
     with refusal(f"{key}: no reason"):
         check(waiting={**WAITING, key: WAITING[key]._replace(why=" ")})
     with refusal("emp.financial_centre_jobs: not brought by S4-T04"):

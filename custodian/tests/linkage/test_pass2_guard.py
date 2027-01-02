@@ -11,6 +11,7 @@ from linkage_fixtures import (
     P_STAYER,
     REG_A,
     WORKER_NATIONALITIES,
+    link_work,
     one_establishment_world,
 )
 
@@ -274,7 +275,14 @@ def test_placeholder_of_each_identifier_kind(
     bundles, structure = one_establishment_world(tmp_path / "in")
     _copy_row(bundles[folder], file_name, column, "N/A")
     output = tmp_path / "out"
-    report = link(bundles, structure, INVENTED_LINK_KEY, output, WORKER_NATIONALITIES)
+    report = link(
+        bundles,
+        structure,
+        INVENTED_LINK_KEY,
+        output,
+        WORKER_NATIONALITIES,
+        work_parent=link_work(output),
+    )
     assert report.rejected_identifiers == 1
     for name in (
         "linked_job_month.csv",

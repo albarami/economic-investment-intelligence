@@ -1493,7 +1493,7 @@ class WorldDoorRemovalAndNegatives(unittest.TestCase):
 
     def test_f2_a_link_out_keeps_the_target(self) -> None:
         def leave(scratch: Path) -> None:
-            (scratch / "invented-link").symlink_to(scratch.parent / "kept")
+            (scratch / "invented-link").symlink_to(scratch.parent.parent / "kept")
 
         error, _kept, _base = self._run_leave(leave)
         self.assertIsInstance(error, world_inputs.WorldInputError)
@@ -1510,6 +1510,53 @@ class WorldDoorRemovalAndNegatives(unittest.TestCase):
         self.assertIsInstance(error, world_inputs.WorldInputError)
         assert isinstance(error, world_inputs.WorldInputError)
         self.assertEqual(error.code, world_inputs.STEP_ONE_WROTE)
+
+    def test_a_first_step_that_opens_its_folder_shows_nobody_anything(self) -> None:
+        """The place above is shared by all. The closed folder lets nobody through."""
+        seen: list[tuple[int, int]] = []
+        places: list[bool] = []
+
+        def leave(written: Path) -> None:
+            written.parent.parent.chmod(0o1777)
+            (written / "copied").write_bytes(b"invented private bytes")
+            (written / "copied").chmod(0o666)
+            written.chmod(0o777)
+            outer = written.parent
+            info = outer.lstat()
+            above = Path(tempfile.gettempdir()).resolve()
+            places.append(os.path.samefile(outer.parent, above))
+            places.append(outer.name.startswith(world_inputs.STEP_PREFIX))
+            seen.append((stat.S_IMODE(info.st_mode), info.st_uid))
+
+        error, _kept, _base = self._run_leave(leave)
+        # First of all: the word of a refusal does not say where the step ran.
+        self.assertEqual(places, [True, True])
+        assert isinstance(error, world_inputs.WorldInputError)
+        self.assertEqual(error.code, world_inputs.STEP_ONE_WROTE)
+        self.assertEqual(seen, [(0o700, os.getuid())])
+
+    def test_no_first_step_where_another_user_could_exchange_a_name(self) -> None:
+        with _outside_folder() as raw:
+            shared = Path(raw) / "shared"
+            shared.mkdir()
+            shared.chmod(0o777)
+            for place in (shared, shared / "gone"):
+                started: list[object] = []
+                with (
+                    self.subTest(place.name),
+                    patch.object(tempfile, "tempdir", str(place)),
+                    patch.object(world_inputs, "admit", return_value=Path(raw)),
+                    patch.object(launch, "run_in_sandbox", started.append),
+                    self.assertRaises(launch.SandboxError) as caught,
+                ):
+                    world_inputs.run_world_steps(
+                        "build-world", {}, golden_layout("build-world")[1], [], [], 1.0
+                    )
+                self.assertEqual(
+                    str(caught.exception), "the first world step's folder was not made"
+                )
+                self.assertEqual(started, [])
+            self.assertEqual(list(shared.iterdir()), [])
 
     def test_f2_removal_after_a_launcher_failure(self) -> None:
         def leave(scratch: Path) -> None:

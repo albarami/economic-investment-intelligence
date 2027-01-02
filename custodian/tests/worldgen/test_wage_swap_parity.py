@@ -29,6 +29,7 @@ from linkage_fixtures import (
     P_STAYER,
     REG_A,
     REG_B,
+    link_work,
     salary_file,
     salary_record,
     shown_months,
@@ -140,6 +141,7 @@ def _generated(
         request.link_key,
         root / "generated-link",
         request.nationality_groups,
+        work_parent=link_work(root / "generated-link"),
     )
 
 
@@ -579,8 +581,8 @@ def test_t5_unmatched_pay_has_the_same_linkage_answer(
     # Keep those bytes in memory, for a refusal leaves no file behind.
     seen: list[dict[str, bytes]] = []
 
-    def observed(*args):
-        answer = link(*args)
+    def observed(*args, **named):
+        answer = link(*args, **named)
         seen.append(tree_bytes(args[3]))
         return answer
 

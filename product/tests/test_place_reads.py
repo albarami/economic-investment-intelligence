@@ -7,9 +7,9 @@ from datetime import date
 from decimal import Decimal
 
 import pytest
-from product.tests.test_point_here_http import NEIGHBOUR
-from product.tests.test_point_here_http import SPOT as BUILDING_SPOT
-from product.tests.test_point_here_http import fsq_building as fsq_building
+from product.tests.point_here_http_support import NEIGHBOUR
+from product.tests.point_here_http_support import SPOT as BUILDING_SPOT
+from product.tests.point_here_http_support import fsq_building as fsq_building
 from product.tests.test_tools_http import service as service
 from product.tests.test_tools_http import shape_area
 
@@ -707,7 +707,7 @@ SECOND_ID = "cafebeefdeadbeefabcdfeda"
 
 def page_tables(*, absent=False, context="outside"):
     """Both sources in the same invented reach with distinct keys and chains."""
-    from product.tests.test_point_context_http import tables_with
+    from product.tests.point_context_http_support import tables_with
     from public_release_fixture import ZONE_SOURCE
     from shapely.geometry import box
 
@@ -767,7 +767,7 @@ def page_tables(*, absent=False, context="outside"):
 
 
 def served_pair(client):
-    from product.tests.test_point_context_http import answered, area
+    from product.tests.point_context_http_support import answered, area
 
     spot = area(client, SPOT)
     bodies = {}
@@ -788,7 +788,7 @@ def served_pair(client):
 
 @pytest.fixture(scope="module")
 def reviewed_release(tmp_path_factory):
-    from product.tests.test_point_context_http import Client, released
+    from product.tests.point_context_http_support import Client, released
 
     with released(tmp_path_factory.mktemp("directory"), page_tables()) as (app, *_):
         client = Client(app)
@@ -799,7 +799,7 @@ def reviewed_release(tmp_path_factory):
     "point, expected", [(BUILDING_SPOT, ["INVENTED-open"]), (NEIGHBOUR, [])]
 )
 def test_fsq_listed_near_excludes_closed_places(fsq_building, point, expected):
-    from product.tests.test_point_context_http import Client, answered, area
+    from product.tests.point_context_http_support import Client, answered, area
 
     client = Client(fsq_building[0])
     args = {"area_id": area(client, point), "kind": "cafes"}
@@ -811,7 +811,7 @@ def test_fsq_listed_near_excludes_closed_places(fsq_building, point, expected):
 
 
 def test_fsq_districts_exclude_closed_places(fsq_building):
-    from product.tests.test_point_context_http import Client, answered
+    from product.tests.point_context_http_support import Client, answered
 
     client = Client(fsq_building[0])
     args = {"districts": DISTRICTS, "kind": "cafes"}
@@ -994,7 +994,7 @@ def test_t5_rejected_text_leaves_a_known_count(service):
 def test_t7_a_changed_or_missing_line_refuses_over_http(
     reviewed_release, monkeypatch, missing
 ):
-    from product.tests.test_point_context_http import altered
+    from product.tests.point_context_http_support import altered
 
     client, pair = reviewed_release
 

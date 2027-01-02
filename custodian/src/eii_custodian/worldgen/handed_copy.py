@@ -16,7 +16,7 @@ import os
 import re
 import stat
 from collections.abc import Iterator
-from contextlib import contextmanager
+from contextlib import ExitStack, contextmanager
 from dataclasses import dataclass
 from pathlib import Path
 
@@ -77,16 +77,22 @@ def _digest(handle: int, size: int) -> str:
     return result.hexdigest()
 
 
+def _bytes(handle: int, size: int) -> bytes:
+    """Exactly size bytes; a file that grew or shrank refuses."""
+    body = b""
+    while len(body) < size and (chunk := os.read(handle, size - len(body))):
+        body += chunk
+    if len(body) != size or os.fstat(handle).st_size != size:
+        raise ValueError
+    return body
+
+
 def _paper(root: int, relative: str) -> tuple[dict[str, object], str]:
     """The object of an index row or a receipt, and the hash of its bytes."""
     with _regular(root, relative) as (handle, info):
         if info.st_nlink != 1:
             raise ValueError
-        size, body = info.st_size, b""
-        while len(body) < size and (chunk := os.read(handle, size - len(body))):
-            body += chunk
-        if len(body) != size or os.fstat(handle).st_size != size:
-            raise ValueError
+        body = _bytes(handle, info.st_size)
     # A name that stands twice refuses: the last value would win unseen.
     return json_object(body, "RECORD_BINDING"), hashlib.sha256(body).hexdigest()
 
@@ -143,6 +149,57 @@ def held_copy(folder: Path, identity: str, key: str, bound: int) -> HeldCopy | N
         return None
 
 
+def held_file(root: Path | int, relative: str) -> bytes | None:
+    """The bytes of one plain file below this folder, read through one opening.
+
+    The folder is a path, or a folder that the caller holds open.
+    A link on the way or at the end, a second name of the file, another kind of
+    file and a file that changes its size give nothing.
+    """
+    *folders, name = relative.split("/")
+    flags = _FOLDER | os.O_NOFOLLOW
+    try:
+        with ExitStack() as held:
+            start = (".", flags, root) if isinstance(root, int) else (root, flags)
+            above, _state = held.enter_context(_opened(*start))
+            for folder in folders:
+                above, _state = held.enter_context(_opened(folder, flags, above))
+            handle, info = held.enter_context(_opened(name, _FLAGS, above))
+            if stat.S_ISREG(info.st_mode) and info.st_nlink == 1:
+                return _bytes(handle, info.st_size)
+    except (OSError, ValueError):
+        pass
+    return None
+
+
+def held_selections(data: Path) -> dict[str, str]:
+    """The reviewed selection of the cache below this folder, read while held.
+
+    An absent, linked, shared or shapeless selection gives none. The cache, the
+    selection and the folder above them are opened without following a link.
+    """
+    try:
+        with _opened(data, _FOLDER | os.O_NOFOLLOW) as (root, _state):
+            row, _hash = _paper(root, "public_cache/snapshot_pins.json")
+    except Exception:
+        return {}
+    chosen = {key: str(value) for key, value in row.items() if valid_hash(value)}
+    return chosen if len(chosen) == len(row) else {}
+
+
 def held_within(folder: Path, identity: str, key: str, bound: int) -> bool:
     """The copy is whole, carries this key, and its body is within the bound."""
     return held_copy(folder, identity, key, bound) is not None
+
+
+def held_names(root: Path, relative: str) -> tuple[str, ...]:
+    """The names in one folder below this one. A link on the way gives none."""
+    flags = _FOLDER | os.O_NOFOLLOW
+    try:
+        with ExitStack() as held:
+            above, _state = held.enter_context(_opened(root, flags))
+            for folder in relative.split("/"):
+                above, _state = held.enter_context(_opened(folder, flags, above))
+            return tuple(sorted(os.listdir(above)))
+    except OSError:
+        return ()

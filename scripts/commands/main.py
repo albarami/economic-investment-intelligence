@@ -34,6 +34,10 @@ def main(argv: Sequence[str], environ: Mapping[str, str], root: Path) -> int:
         import commands.build_public as build_public
 
         return build_public.run(root, environ, rest)
+    if word == "build-world":
+        import commands.build_world as build_world
+
+        return build_world.run(root, rest)
     if word == "build-release":
         import commands.build_release as build_release
 

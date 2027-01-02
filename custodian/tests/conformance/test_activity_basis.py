@@ -229,6 +229,8 @@ def test_writer_keeps_and_marks(tmp_path, writer):
         "wrong_activity_date",
         "missing_legal",
         "missing_basis",
+        "every_basis_empty",
+        "every_basis_gone",
         "not_primary",
     ],
 )
@@ -262,6 +264,12 @@ def test_register_is_authority(tmp_path, monkeypatch, writer_module, fault):
             tables["legal_entity"].pop()
         elif fault == "missing_basis":
             rows[0].pop("activity_basis")
+        elif fault == "every_basis_empty":
+            for row in rows:
+                row["activity_basis"] = ""
+        elif fault == "every_basis_gone":
+            for row in rows:
+                row.pop("activity_basis")
         elif fault == "not_primary":
             rows[0]["is_primary"] = "false"
         else:
@@ -271,7 +279,7 @@ def test_register_is_authority(tmp_path, monkeypatch, writer_module, fault):
     monkeypatch.setattr(writer_module, "_tables", changed)
     reason = (
         "activity_basis_disagrees"
-        if fault in {"wrong_basis", "invented_text", "missing_basis"}
+        if fault == "invented_text" or "_basis" in fault
         else "register_month_incomplete"
     )
     writer = (

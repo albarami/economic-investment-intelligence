@@ -264,7 +264,7 @@ def bound_shapes(
             root, categories=categories, hours=dict(days) if days else hours
         )
         cache = _admitted(root / "cache", root / "repo", spec, None)
-    return bind_hourly_calibration(cache, spec, "off")
+    return bind_hourly_calibration(cache, spec, "off", minimum_venues=3)
 
 
 def with_shapes(

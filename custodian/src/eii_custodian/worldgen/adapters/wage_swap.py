@@ -74,6 +74,7 @@ class WageSwapRequest:
     link_key: bytes
     link_output: Path
     nationality_groups: NationalityList
+    work_parent: Path
 
 
 @dataclass(frozen=True)
@@ -132,6 +133,7 @@ def inject_wage_swap(request: WageSwapRequest) -> WageSwapResult:
             request.link_key,
             links,
             request.nationality_groups,
+            work_parent=request.work_parent,
         )
         counts = dict(linked.unlinked)
         if counts.get("WAGE_WITHOUT_SPELL", 0) != 0:

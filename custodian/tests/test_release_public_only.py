@@ -39,7 +39,7 @@ from eii_custodian.release.public_only import (
     RowSpool,
     TableWrite,
     WriterRefusal,
-    _copy_sql,
+    _copy_table,
     _create_table_sql,
     _utc_statement,
     _write_parquet,
@@ -1026,6 +1026,7 @@ count = int(sys.argv[1])
 mode = sys.argv[2]
 folder = Path(sys.argv[3])
 width = int(sys.argv[4])
+result = Path(sys.argv[5])
 columns = (ColumnSpec("i", "int", False), ColumnSpec("s", "string", False))
 schema = canonical_json(schema_document(columns))
 spool = folder / "rows.ndjson"
@@ -1053,14 +1054,42 @@ hwm = 0
 for line in status.splitlines():
     if line.startswith("VmHWM:"):
         hwm = int(line.split()[1])
-print(f"{elapsed:.6f} {hwm}")
+result.write_text(f"{elapsed:.6f} {hwm}\\n", encoding="utf-8")
 """
+
+
+def _measure_result_file(folder: Path) -> Path:
+    """Path of the two measured values, beside the spool of this call."""
+    return folder / "measure.txt"
+
+
+def _read_measure_result(path: Path) -> tuple[float, int]:
+    """Seconds and VmHWM from the result file. Stdout is not a source."""
+    if not path.is_file():
+        raise ValueError("measure_missing")
+    text = path.read_text(encoding="utf-8").strip()
+    if text == "":
+        raise ValueError("measure_empty")
+    parts = text.split()
+    if len(parts) != 2:
+        raise ValueError("measure_count")
+    elapsed_text, hwm_text = parts
+    try:
+        elapsed = float(elapsed_text)
+        hwm = int(hwm_text)
+    except ValueError as error:
+        raise ValueError("measure_not_number") from error
+    if hwm == 0:
+        raise ValueError("measure_memory_zero")
+    return elapsed, hwm
 
 
 def _measure(folder: Path, count: int, mode: str) -> tuple[float, int]:
     """Wall seconds and VmHWM in KiB. Both sides of the ratio use that unit."""
     folder.mkdir(parents=True, exist_ok=True)
-    completed = subprocess.run(
+    result_path = _measure_result_file(folder)
+    result_path.unlink(missing_ok=True)
+    subprocess.run(
         [
             sys.executable,
             "-c",
@@ -1069,14 +1098,15 @@ def _measure(folder: Path, count: int, mode: str) -> tuple[float, int]:
             mode,
             str(folder),
             str(_MEMORY_WIDTH),
+            str(result_path),
         ],
         check=True,
         capture_output=True,
         text=True,
     )
-    elapsed_text, hwm_text = completed.stdout.strip().split()
-    print(f"measure mode={mode} rows={count} seconds={elapsed_text} hwm_kib={hwm_text}")
-    return float(elapsed_text), int(hwm_text)
+    elapsed, hwm = _read_measure_result(result_path)
+    print(f"measure mode={mode} rows={count} seconds={elapsed:.6f} hwm_kib={hwm}")
+    return elapsed, hwm
 
 
 def test_spool_writer_memory_stays_within_the_row_ratio(tmp_path: Path) -> None:
@@ -1225,7 +1255,7 @@ def _bytes_of_single_rows(
                 f"INSERT INTO {quoted} VALUES ({holders})",
                 [row[column.name] for column in columns],
             )
-        connection.execute(_copy_sql(quoted, path, _schema(columns)))
+        _copy_table(connection, quoted, path, _schema(columns), columns)
     finally:
         connection.close()
     return path.read_bytes()
@@ -1962,3 +1992,165 @@ def test_a_table_past_one_row_group_reads_back_as_given(
         connection.close()
     assert _row_group_count(path) > 1
     assert found == given_rows
+
+
+_MEASURE_TEST_ROWS = 100
+_MEASURE_FILE_SECONDS = "0.250000"
+_MEASURE_FILE_HWM = "4096"
+_MEASURE_FILE_TEXT = f"{_MEASURE_FILE_SECONDS} {_MEASURE_FILE_HWM}\n"
+_MEASURE_STALE_TEXT = "9.000000 1\n"
+
+
+def _measure_result_path(folder: Path) -> Path:
+    """The file the helper hands the program for the two measured values."""
+    return folder / "measure.txt"
+
+
+def _install_measure_script(monkeypatch: pytest.MonkeyPatch, script: str) -> None:
+    monkeypatch.setitem(_measure.__globals__, "_MEMORY_SCRIPT", script)
+
+
+def _script_writing(body: str) -> str:
+    """A child program that can write the helper's result file, then runs body."""
+    return (
+        "import sys\n"
+        "from pathlib import Path\n"
+        "folder = Path(sys.argv[3])\n"
+        "result = Path(sys.argv[5]) if len(sys.argv) > 5 else folder / 'measure.txt'\n"
+        + body
+    )
+
+
+def test_measure_reads_its_file_when_output_holds_a_bar_and_a_second_pair(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """T1: extra output, a bar, and a measurement-looking line do not hide the file."""
+    _install_measure_script(
+        monkeypatch,
+        _script_writing(
+            "sys.stdout.write('before the measurement\\n')\n"
+            "sys.stdout.write("
+            "'  45%|####      | 12/27 [00:03<00:04,  3.21it/s]\\r')\n"
+            "sys.stdout.write('1.234567 8888\\n')\n"
+            f"result.write_text({_MEASURE_FILE_TEXT!r}, encoding='utf-8')\n"
+            "sys.stdout.write('after the measurement\\n')\n"
+        ),
+    )
+    elapsed, hwm = _measure(tmp_path, _MEASURE_TEST_ROWS, "stream")
+    assert elapsed == float(_MEASURE_FILE_SECONDS)
+    assert hwm == int(_MEASURE_FILE_HWM)
+
+
+def test_measure_refuses_when_this_call_writes_no_file(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """R3: no file written is a helper error, never a value."""
+    _install_measure_script(
+        monkeypatch,
+        _script_writing(f"print({_MEASURE_FILE_TEXT!r})\n"),
+    )
+    with pytest.raises(ValueError, match=r"^measure_missing$"):
+        _measure(tmp_path, _MEASURE_TEST_ROWS, "stream")
+    assert not _measure_result_path(tmp_path).is_file()
+
+
+def test_measure_refuses_a_file_left_by_an_earlier_call(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """R3: a leftover file is not this call's measurement."""
+    leftover = _measure_result_path(tmp_path)
+    leftover.write_text(_MEASURE_STALE_TEXT, encoding="utf-8")
+    _install_measure_script(
+        monkeypatch,
+        _script_writing(f"print({_MEASURE_FILE_TEXT!r})\n"),
+    )
+    with pytest.raises(ValueError, match=r"^measure_missing$"):
+        _measure(tmp_path, _MEASURE_TEST_ROWS, "stream")
+
+
+def test_measure_refuses_an_empty_file(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """R3: an empty file is a helper error, never a value."""
+    _install_measure_script(
+        monkeypatch,
+        _script_writing("result.write_text('', encoding='utf-8')\n"),
+    )
+    with pytest.raises(ValueError, match=r"^measure_empty$"):
+        _measure(tmp_path, _MEASURE_TEST_ROWS, "stream")
+
+
+def test_measure_refuses_one_value(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """R3: one value is a helper error, never a value."""
+    _install_measure_script(
+        monkeypatch,
+        _script_writing(
+            f"result.write_text({_MEASURE_FILE_SECONDS!r} + '\\n', encoding='utf-8')\n"
+            f"print({_MEASURE_FILE_SECONDS!r})\n"
+        ),
+    )
+    with pytest.raises(ValueError, match=r"^measure_count$"):
+        _measure(tmp_path, _MEASURE_TEST_ROWS, "stream")
+
+
+def test_measure_refuses_three_values(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """R3: three values are a helper error, never a value."""
+    three = f"{_MEASURE_FILE_SECONDS} {_MEASURE_FILE_HWM} 1\n"
+    _install_measure_script(
+        monkeypatch,
+        _script_writing(
+            f"result.write_text({three!r}, encoding='utf-8')\nprint({three!r})\n"
+        ),
+    )
+    with pytest.raises(ValueError, match=r"^measure_count$"):
+        _measure(tmp_path, _MEASURE_TEST_ROWS, "stream")
+
+
+def test_measure_refuses_a_value_that_is_no_number(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """R3: a value that is no number is a helper error, never a value."""
+    bad = f"fast {_MEASURE_FILE_HWM}\n"
+    _install_measure_script(
+        monkeypatch,
+        _script_writing(
+            f"result.write_text({bad!r}, encoding='utf-8')\nprint({bad!r})\n"
+        ),
+    )
+    with pytest.raises(ValueError, match=r"^measure_not_number$"):
+        _measure(tmp_path, _MEASURE_TEST_ROWS, "stream")
+
+
+def test_measure_refuses_a_memory_of_zero(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """R3: a memory of 0 is a helper error, never a value."""
+    zero = f"{_MEASURE_FILE_SECONDS} 0\n"
+    _install_measure_script(
+        monkeypatch,
+        _script_writing(
+            f"result.write_text({zero!r}, encoding='utf-8')\nprint({zero!r})\n"
+        ),
+    )
+    with pytest.raises(ValueError, match=r"^measure_memory_zero$"):
+        _measure(tmp_path, _MEASURE_TEST_ROWS, "stream")
+
+
+def test_measure_refuses_a_nonzero_exit_after_the_file_is_written(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """R3: a written file does not hide a program that ends other than 0."""
+    _install_measure_script(
+        monkeypatch,
+        _script_writing(
+            f"result.write_text({_MEASURE_FILE_TEXT!r}, encoding='utf-8')\n"
+            f"print({_MEASURE_FILE_TEXT!r})\n"
+            "raise SystemExit(1)\n"
+        ),
+    )
+    with pytest.raises(subprocess.CalledProcessError, match=r"exit status 1"):
+        _measure(tmp_path, _MEASURE_TEST_ROWS, "stream")

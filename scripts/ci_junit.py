@@ -140,6 +140,10 @@ REQUIRED_FUNCTIONS: dict[str, dict[str, tuple[str, ...]]] = {
             "extra_real_file",
         ),
         "test_mix_must_be_declared": (),
+        "test_a_step_is_not_started_on_an_exchanged_folder": (
+            "1",
+            "2",
+        ),
     },
     "test_register_places": {
         "test_real_listing_and_erofs": (

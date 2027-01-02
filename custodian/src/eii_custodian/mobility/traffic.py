@@ -23,7 +23,7 @@ CONGESTION_TOLERANCE = Fraction(1, 10)
 
 @dataclass(frozen=True)
 class VehicleConversion:
-    """Caller-supplied ratio; no production value is assumed (document 05 Q7)."""
+    """Caller-supplied ratio; `vehicle_ratio` makes the assumed one (decision 0333)."""
 
     ratio: Fraction  # {vehicle-trip/person-trip}
     unit: str = CONVERSION_UNIT

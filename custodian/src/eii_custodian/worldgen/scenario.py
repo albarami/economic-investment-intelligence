@@ -101,6 +101,24 @@ def _select_commitment(
     return selected
 
 
+def require_committed_body(body: bytes, commitment_body: bytes, world: str) -> None:
+    """Refuse a scenario that is not the committed one, before any step (SYN-41)."""
+    pending: str | None = None
+    try:
+        _select_commitment(
+            json_object(body, "SCENARIO_SHAPE"),
+            json_object(commitment_body, "SCENARIO_COMMITMENT"),
+            body,
+            world,
+        )
+    except SealedWorldError as error:
+        pending = error_code(error, "SCENARIO_COMMITMENT")
+    except Exception:
+        pending = "SCENARIO_COMMITMENT"
+    if pending is not None:
+        refuse(pending)
+
+
 def _check_plant(
     plant: dict[str, Any],
     frame_cells: frozenset[str],

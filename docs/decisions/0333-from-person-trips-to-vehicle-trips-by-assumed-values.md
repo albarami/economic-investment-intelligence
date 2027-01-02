@@ -2,10 +2,10 @@
 
 | | |
 |---|---|
-| Status | Proposed, 2026-12-31. Nothing is written into the manifest or document 05 before this record is accepted, after a read by a maker other than its writer |
+| Status | Accepted by the main advisor on 2027-01-01, the assumed values and the sweep as stated, no measured claim |
 | Date | 2026-12-31 |
 | Owner | Lead 1 |
-| Decided by | Open. No source stands behind the values of item 2; they are the writer's proposal and are put to the reader and the main advisor as such |
+| Decided by | The main advisor on 2027-01-01. The assumed values and the sweep as stated; no measured claim |
 | Would amend | [Document 05](../05_SYNTHETIC_WORLD_AND_SIMULATION.md): question Q7, which closes; two new rows of its parameter table; the note of the row `mob.pt_share`; the indicator set of SYN-08 |
 | Does not amend | The value, range and sweep of `mob.pt_share`; hold-out H3; SYN-89, whose splits count person trips; DAT-139; MTH-88; [decision 0021](0021-one-speed-for-a-link-and-an-hour.md); any tolerance; any box of TASKS.md |
 | Purpose | Give the traffic step the ratio that it asks for, and say openly that it is assumed |

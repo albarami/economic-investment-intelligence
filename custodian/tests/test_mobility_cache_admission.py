@@ -21,7 +21,7 @@ def test_hourly_maker_requires_a_verified_cache(tmp_path, monkeypatch):
 
     monkeypatch.setattr(Path, "read_bytes", forbidden)
     with pytest.raises(MobilityRefusal, match=r"^cache_identity_mismatch$"):
-        bind_hourly_calibration(None, spec, "off")
+        bind_hourly_calibration(None, spec, "off", minimum_venues=3)
 
 
 @pytest.mark.parametrize("field", ["bytes", "receipt_sha256", "source_modified"])
@@ -86,7 +86,11 @@ def test_hourly_maker_replays_only_verified_bytes(tmp_path, monkeypatch):
     )
     expected = pooled_shape_weights(
         read_hourly_calibration(
-            tmp_path / "cache", tmp_path / "repo", spec, verified=cache
+            tmp_path / "cache",
+            tmp_path / "repo",
+            spec,
+            verified=cache,
+            minimum_venues=3,
         )
     )
     source = read_weather_calibration(
@@ -100,13 +104,13 @@ def test_hourly_maker_replays_only_verified_bytes(tmp_path, monkeypatch):
         patch.setattr(Path, "open", forbidden)
         patch.setattr(Path, "read_bytes", forbidden)
         patch.setattr(Path, "exists", forbidden)
-        bound = bind_hourly_calibration(cache, spec, weather_spec)
+        bound = bind_hourly_calibration(cache, spec, weather_spec, minimum_venues=3)
         assert tuple(bound) == expected
         assert bound.public_cache_identity == cache.public_cache_identity
         assert bound.projection == spec.projection
         assert bound.weather_source == source
         assert bound.weather_status == "used"
-        off = bind_hourly_calibration(cache, spec, "off")
+        off = bind_hourly_calibration(cache, spec, "off", minimum_venues=3)
         assert off.weather_spec == "off"
         assert off.weather_status == "off"
         assert off.weather_source is None
@@ -117,7 +121,9 @@ def test_cached_busyness_is_pooled_before_request(tmp_path: Path):
     from eii_custodian.mobility.cache_admission import read_hourly_calibration
 
     spec = busyness_cache(tmp_path)
-    result = read_hourly_calibration(tmp_path / "cache", tmp_path / "repo", spec)
+    result = read_hourly_calibration(
+        tmp_path / "cache", tmp_path / "repo", spec, minimum_venues=3
+    )
     day = result.day("retail", "weekday")
     assert day.pooled and day.kept_venues == 3
     assert day.shares[:3] == (Fraction(1, 40), Fraction(3, 80), Fraction(1, 16))
@@ -156,7 +162,9 @@ def test_busyness_admission_plants(tmp_path: Path, plant, reason):
         source["source_id"] = "unreviewed"
         spec = replace(spec, receipt=put(tmp_path, spec.receipt.name, dump(source)))
     with pytest.raises(MobilityRefusal, match=f"^{reason}$"):
-        read_hourly_calibration(tmp_path / "cache", tmp_path / "repo", spec)
+        read_hourly_calibration(
+            tmp_path / "cache", tmp_path / "repo", spec, minimum_venues=3
+        )
 
 
 def test_single_venue_is_flat_unanchored_fallback(tmp_path: Path):
@@ -164,7 +172,9 @@ def test_single_venue_is_flat_unanchored_fallback(tmp_path: Path):
     from eii_custodian.mobility.hourly import pooled_shape_weights
 
     spec = busyness_cache(tmp_path, venues=1)
-    result = read_hourly_calibration(tmp_path / "cache", tmp_path / "repo", spec)
+    result = read_hourly_calibration(
+        tmp_path / "cache", tmp_path / "repo", spec, minimum_venues=3
+    )
     assert all(not day.pooled for day in result.days)
     assert all(
         row.weight == 1 and row.pooled is False for row in pooled_shape_weights(result)
@@ -268,9 +278,9 @@ def test_verified_cache_identity_contract(tmp_path: Path):
         == value.public_cache_identity
     )
     assert read_hourly_calibration(
-        tmp_path / "cache", tmp_path / "repo", spec, verified=value
+        tmp_path / "cache", tmp_path / "repo", spec, verified=value, minimum_venues=3
     ) == read_hourly_calibration(
-        tmp_path / "cache", tmp_path / "repo", spec, verified=value
+        tmp_path / "cache", tmp_path / "repo", spec, verified=value, minimum_venues=3
     )
     original = value.read(spec.projection.name)
     (tmp_path / spec.projection.name).write_bytes(b"replaced after admission")
@@ -343,7 +353,11 @@ def test_conflicting_dependency_union_refuses(tmp_path: Path):
     hourly = busyness_cache(tmp_path)
     weather = weather_cache(tmp_path)
     declaration = declare_hourly_shape_weather(
-        tmp_path / "cache", tmp_path / "repo", hourly, weather_spec=weather
+        tmp_path / "cache",
+        tmp_path / "repo",
+        hourly,
+        weather_spec=weather,
+        minimum_venues=3,
     )
     assert declaration.weather_source.sha256 == weather.snapshot.sha256
 
@@ -366,7 +380,7 @@ def test_weather_provenance_has_no_dated_hours(tmp_path: Path, route: str):
         source = result.source
     else:
         result = declare_hourly_shape_weather(
-            *roots, busyness_cache(tmp_path), weather_spec=spec
+            *roots, busyness_cache(tmp_path), weather_spec=spec, minimum_venues=3
         )
         source = result.weather_source
     assert set(vars(source)) == {
@@ -410,7 +424,9 @@ def test_unmatched_venue_is_absent_from_refusal(tmp_path: Path):
 
     spec = busyness_cache(tmp_path, unmatched=True)
     with pytest.raises(MobilityRefusal) as caught:
-        read_hourly_calibration(tmp_path / "cache", tmp_path / "repo", spec)
+        read_hourly_calibration(
+            tmp_path / "cache", tmp_path / "repo", spec, minimum_venues=3
+        )
     assert caught.value.reason == "unmapped_category"
     assert str(caught.value) == "unmapped_category"
     assert "fixture-venue-0" not in repr(caught.value)
@@ -421,12 +437,12 @@ def test_closed_dependencies_and_spec_types(tmp_path: Path):
 
     with pytest.raises(MobilityRefusal, match=r"^missing_dependency$"):
         admission._dependency("unlisted")
-    for reader in (
-        admission.read_hourly_calibration,
-        admission.read_weather_calibration,
+    for reader, options in (
+        (admission.read_hourly_calibration, {"minimum_venues": 3}),
+        (admission.read_weather_calibration, {}),
     ):
         with pytest.raises(MobilityRefusal, match=r"^missing_dependency$"):
-            reader(tmp_path, tmp_path, object())
+            reader(tmp_path, tmp_path, object(), **options)
 
 
 @pytest.mark.parametrize(
@@ -446,7 +462,10 @@ def test_unusable_member_refusals(tmp_path: Path, member, body, code):
     entry = put(tmp_path, getattr(spec, member).name, body)
     with pytest.raises(MobilityRefusal, match=f"^{code}$"):
         read_hourly_calibration(
-            tmp_path / "cache", tmp_path / "repo", replace(spec, **{member: entry})
+            tmp_path / "cache",
+            tmp_path / "repo",
+            replace(spec, **{member: entry}),
+            minimum_venues=3,
         )
 
 
@@ -478,9 +497,11 @@ def test_verified_membership_cannot_be_substituted(tmp_path: Path):
         required_dependencies=reviews,
     )
     with pytest.raises(MobilityRefusal, match=r"^cache_identity_mismatch$"):
-        read_hourly_calibration(*roots, spec, verified=object())
+        read_hourly_calibration(*roots, spec, verified=object(), minimum_venues=3)
     with pytest.raises(MobilityRefusal, match=r"^cache_identity_mismatch$"):
-        read_hourly_calibration(*roots, stale(spec), verified=verified)
+        read_hourly_calibration(
+            *roots, stale(spec), verified=verified, minimum_venues=3
+        )
     with pytest.raises(MobilityRefusal, match=r"^cache_identity_mismatch$"):
         replace(verified, public_cache_identity="0" * 64)
     with pytest.raises(MobilityRefusal, match=r"^cache_identity_mismatch$"):
@@ -573,7 +594,9 @@ def test_busyness_method_must_match_even_with_a_valid_digest(tmp_path: Path):
     document["method"] = "unreviewed"
     changed = replace(spec, manifest=put(tmp_path, name, dump(document)))
     with pytest.raises(MobilityRefusal, match=r"^cache_identity_mismatch$"):
-        read_hourly_calibration(tmp_path / "cache", tmp_path / "repo", changed)
+        read_hourly_calibration(
+            tmp_path / "cache", tmp_path / "repo", changed, minimum_venues=3
+        )
 
 
 def test_verified_cache_rejects_a_repeated_body_key(tmp_path: Path):
@@ -601,4 +624,4 @@ def test_preverified_crosswalk_must_have_the_requested_digest(tmp_path: Path):
     verified = _admitted(*roots, spec, None)
     changed = replace(spec, crosswalk=replace(spec.crosswalk, sha256="0" * 64))
     with pytest.raises(MobilityRefusal, match=r"^cache_identity_mismatch$"):
-        read_hourly_calibration(*roots, changed, verified=verified)
+        read_hourly_calibration(*roots, changed, verified=verified, minimum_venues=3)

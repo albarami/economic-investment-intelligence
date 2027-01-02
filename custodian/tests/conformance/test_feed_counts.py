@@ -783,6 +783,7 @@ def test_t7_the_four_kinds_together_in_employment(tmp_path: Path) -> None:
         FX.INVENTED_LINK_KEY,
         tmp_path / "out",
         FX.WORKER_NATIONALITIES,
+        work_parent=FX.link_work(tmp_path / "out"),
     )
     assert linked.merged_spells == counts.duplicate
     assert linked.linked_job_months == PEOPLE

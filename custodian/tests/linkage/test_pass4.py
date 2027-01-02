@@ -9,6 +9,7 @@ import pytest
 from linkage_fixtures import (
     INVENTED_LINK_KEY,
     WORKER_NATIONALITIES,
+    link_work,
     one_establishment_world,
 )
 
@@ -113,7 +114,14 @@ def test_registration_number_equal_to_a_day_count_links(tmp_path: Path) -> None:
         DAY_COUNT,
     )
     output = tmp_path / "out"
-    link(bundles, structure, INVENTED_LINK_KEY, output, WORKER_NATIONALITIES)
+    link(
+        bundles,
+        structure,
+        INVENTED_LINK_KEY,
+        output,
+        WORKER_NATIONALITIES,
+        work_parent=link_work(output),
+    )
     for name in OUTPUT_NAMES:
         assert (output / name).is_file()
     with (output / "linked_job_month.csv").open(encoding="utf-8", newline="") as handle:
@@ -138,6 +146,7 @@ def test_text_cell_equal_to_a_registration_number_is_refused(tmp_path: Path) -> 
             INVENTED_LINK_KEY,
             tmp_path / "out",
             WORKER_NATIONALITIES,
+            work_parent=link_work(tmp_path / "out"),
         )
     assert caught.value.reason == "RAW_IDENTIFIER"
 
@@ -180,12 +189,12 @@ def _fail_second_write(error: BaseException) -> object:
     calls = {"n": 0}
     real = publish_module._write_csv
 
-    def fail_second(path: Path, header: tuple[str, ...], rows: object) -> None:
+    def fail_second(made: object, header: tuple[str, ...], rows: object) -> None:
         calls["n"] += 1
         if calls["n"] == 2:
-            path.write_text("partial\n", encoding="utf-8")
+            made.path.write_text("partial\n", encoding="utf-8")
             raise error
-        real(path, header, rows)
+        real(made, header, rows)
 
     return fail_second
 

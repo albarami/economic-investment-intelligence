@@ -135,10 +135,9 @@ def test_rooms_and_guests_exchanged_refuse(tmp_path: Path) -> None:
 
 
 def test_the_programs_still_refuse_what_no_record_has_fixed(tmp_path: Path) -> None:
-    assert (
-        frozenset({"emp.municipal_share_census_weight", "name.min_edit_distance"})
-        == S1_UNWRITTEN
-    )
+    for read in READER.values():
+        assert read(MANIFEST)
+    assert frozenset({"emp.municipal_share_census_weight"}) == S1_UNWRITTEN
     for key in (*sorted(S1_UNWRITTEN), "event.match_day.attendance"):
         path = tmp_path / "blocked.yaml"
         path.write_text(

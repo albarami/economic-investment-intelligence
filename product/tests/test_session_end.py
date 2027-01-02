@@ -13,7 +13,7 @@ from typing import Any
 from unittest.mock import patch
 
 import pytest
-from product.tests import test_point_context_http as points
+from product.tests import point_context_http_support as points
 from product.tests.public_http_support import Client
 from product.tests.test_playbook_lineage_http import AREA, START, answer_facts_of
 from product.tests.test_session_store import TWO_HOURS, Clock, timed

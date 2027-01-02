@@ -370,6 +370,16 @@
   value: "0.12"
   range: ["0.06", "0.25"]
   sweep: ["0.06", "0.12", "0.25"]
+"mob.no_vehicle_share":
+  status: ASSUMED
+  value: "0.1"
+  range: ["0", "0.25"]
+  sweep: ["0", "0.1", "0.25"]
+"mob.people_per_vehicle":
+  status: ASSUMED
+  value: "1.5"
+  range: ["1.0", "2.5"]
+  sweep: ["1.0", "1.5", "2.5"]
 "mob.pt_share":
   status: ASSUMED
   value: "0.05"
@@ -511,6 +521,14 @@
   value: "0.5"
   range: "0 to 0.8"
   sweep: ["0", "0.5", "0.8"]
+"name.min_edit_distance":
+  status: ASSUMED
+  value: 3
+  range: [2, 4]
+  sweep: [2, 3, 4]
+  rule: >-
+    a whole number of edits between a fictional label and any real name, with
+    two edits for a swapped pair of letters refused at three (decision 0344).
 pop.within_zone_weight_agesex:
   status: ANCHORED
   value: worldpop_qat_agesex

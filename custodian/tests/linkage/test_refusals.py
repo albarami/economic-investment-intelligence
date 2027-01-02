@@ -18,6 +18,7 @@ from linkage_fixtures import (
     L_TWO,
     P_STAYER,
     WORKER_NATIONALITIES,
+    link_work,
     one_establishment_world,
     register_rows,
     residence,
@@ -39,7 +40,14 @@ def _refuse(
     output = tmp_path / "out"
     output.mkdir()
     with pytest.raises(LinkageRefusal) as caught:
-        link(bundles, structure, INVENTED_LINK_KEY, output, WORKER_NATIONALITIES)
+        link(
+            bundles,
+            structure,
+            INVENTED_LINK_KEY,
+            output,
+            WORKER_NATIONALITIES,
+            work_parent=link_work(output),
+        )
     assert list(output.iterdir()) == []
     return caught.value.reason
 
@@ -131,6 +139,7 @@ def test_dat01_a_shared_entity_is_ambiguous_in_its_own_month_only(
         INVENTED_LINK_KEY,
         tmp_path / "out",
         WORKER_NATIONALITIES,
+        work_parent=link_work(tmp_path / "out"),
     )
     text = (tmp_path / "out" / "linked_job_month.csv").read_text(encoding="utf-8")
     assert keyed_token(INVENTED_LINK_KEY, "establishment", E_B) in text
@@ -142,7 +151,12 @@ def test_dat01_legal_entity_of_one_establishment_links(tmp_path: Path) -> None:
     """DAT-01: the same file keyed by a one-establishment entity links."""
     bundles, structure = one_establishment_world(tmp_path / "in", employer=L_ONE)
     report = link(
-        bundles, structure, INVENTED_LINK_KEY, tmp_path / "out", WORKER_NATIONALITIES
+        bundles,
+        structure,
+        INVENTED_LINK_KEY,
+        tmp_path / "out",
+        WORKER_NATIONALITIES,
+        work_parent=link_work(tmp_path / "out"),
     )
     text = (tmp_path / "out" / "linked_job_month.csv").read_text(encoding="utf-8")
     assert keyed_token(INVENTED_LINK_KEY, "establishment", E_A) in text
@@ -245,7 +259,14 @@ def test_amendment_clause3_shown_group_uses_the_group_identifier(
             frozenset({frozenset({E_A})}),
         ),
     )
-    link(bundles, structure, INVENTED_LINK_KEY, tmp_path / "out", WORKER_NATIONALITIES)
+    link(
+        bundles,
+        structure,
+        INVENTED_LINK_KEY,
+        tmp_path / "out",
+        WORKER_NATIONALITIES,
+        work_parent=link_work(tmp_path / "out"),
+    )
     text = (tmp_path / "out" / "linked_job_month.csv").read_text(encoding="utf-8")
     assert keyed_token(INVENTED_LINK_KEY, "group", G_ONE) in text
     assert keyed_token(INVENTED_LINK_KEY, "group", L_ONE) not in text

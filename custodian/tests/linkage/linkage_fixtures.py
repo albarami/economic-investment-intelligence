@@ -353,3 +353,10 @@ def one_establishment_world(
         RegisterMonth(month, frozenset({E_A}), (), frozenset()) for month in months
     )
     return bundles, structure
+
+
+def link_work(output: Path) -> Path:
+    """Give each invented join an existing work parent apart from its bundles."""
+    parent = output.parent / (output.name + "-work")
+    parent.mkdir(mode=0o700, parents=True, exist_ok=True)
+    return parent

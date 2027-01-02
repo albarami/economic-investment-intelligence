@@ -27,6 +27,7 @@ import sys
 import time
 from collections import deque
 from collections.abc import Mapping, Sequence
+from contextlib import suppress
 from dataclasses import dataclass
 from itertools import pairwise
 from pathlib import Path
@@ -142,6 +143,8 @@ class Layout:
         extensions: The engine-extension folder; its checked files are bound read-only.
         staging: Release staging folder, writable (``build-release`` only).
         scenario: The decrypted scenario file, read-only (``build-world`` only).
+        vault_identity: Device and inode of the vault that the caller holds open.
+            When given, another folder at its path is refused before any bind.
     """
 
     code_root: Path
@@ -152,6 +155,7 @@ class Layout:
     scenario: Path | None = None
     imagery_root: Path | None = None
     imagery: tuple[tuple[Path, str], ...] = ()
+    vault_identity: tuple[int, int] | None = None
 
 
 @dataclass(frozen=True)
@@ -415,10 +419,22 @@ def _open_one(path: Path, is_folder: bool) -> int:
     return descriptor
 
 
+def folder_identity(descriptor: int) -> tuple[int, int]:
+    """Device and inode of an opened folder, whatever name it has now."""
+    status = os.fstat(descriptor)
+    return status.st_dev, status.st_ino
+
+
 def close_all(descriptors: Mapping[Path, int]) -> None:
-    """Close the descriptors of ``open_sources``."""
+    """Close every descriptor of ``open_sources``, also behind one that fails."""
+    failed: OSError | None = None
     for descriptor in descriptors.values():
-        os.close(descriptor)
+        try:
+            os.close(descriptor)
+        except OSError as error:
+            failed = failed or error
+    if failed is not None:
+        raise failed
 
 
 def extension_files(layout: Layout) -> list[Path]:
@@ -534,6 +550,15 @@ def open_sources(
                 raise
             if path != layout.extensions:
                 opened[path] = descriptor
+                if (
+                    path == layout.vault
+                    and layout.vault_identity is not None
+                    and layout.vault_identity != folder_identity(descriptor)
+                ):
+                    raise SandboxError(
+                        "the vault is not the folder that the caller holds",
+                        cause="sandbox_enforcement_failed",
+                    )
                 expected = imagery.get(path)
                 if expected is not None:
                     with open(DESCRIPTOR_LINK.format(descriptor), "rb") as stream:
@@ -553,7 +578,9 @@ def open_sources(
         complete = True
     finally:
         if not complete:
-            close_all(opened)
+            # The refusal that is on its way keeps its own word.
+            with suppress(OSError):
+                close_all(opened)
     return opened
 
 

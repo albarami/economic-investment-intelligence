@@ -150,6 +150,7 @@ class SwapRequest:
     link_key: bytes
     link_output: Path
     nationality_groups: NationalityList
+    work_parent: Path
     address_map: address.AddressMap | None = None
 
 
@@ -516,6 +517,7 @@ def _link(request: SwapRequest, bundle: Path) -> LinkageReport:
         request.link_key,
         request.link_output,
         request.nationality_groups,
+        work_parent=request.work_parent,
     )
 
 

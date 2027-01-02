@@ -8,7 +8,14 @@ from custodian.tests.worldgen.invented_register import stage_bundle, write_activ
 from eii_custodian.publicdata.name_inventory import Contribution, check_inventory
 from eii_custodian.worldgen.register.reader import read_registers
 
-LABELS = ["company_a", "company_b", "C1", "C2", "C3", "C4"]
+LABELS = [
+    "company_a",
+    "company_b",
+    "sample case C1",
+    "sample case C2",
+    "sample case C3",
+    "sample case C4",
+]
 ROOT = repository_root(Path(__file__))
 
 

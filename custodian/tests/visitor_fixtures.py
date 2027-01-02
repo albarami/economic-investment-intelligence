@@ -226,6 +226,16 @@ def write_build_manifest(path: Path, *, years: tuple[int, ...]) -> None:
             "  range: [simulated_people]\n"
             "  sweep: [simulated_people]\n"
             "  rule: invented split rule for a test\n"
+            '"mob.movement_age_bands":\n'
+            "  status: ASSUMED\n"
+            "  value: six_bands_from_15\n"
+            "  range: [six_bands_from_15]\n"
+            "  sweep: [six_bands_from_15]\n"
+            '"mob.hourly_shape_min_venues":\n'
+            "  status: ASSUMED\n"
+            '  value: "3"\n'
+            '  range: "3 to 5"\n'
+            '  sweep: ["3", "4", "5"]\n'
             '"sched.block_morning_start":\n  value: "07:30"\n'
             '"sched.block_afternoon_start":\n  value: "14:15"\n'
             '"sched.block_evening_start":\n  value: "19:30"\n'

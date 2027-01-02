@@ -215,7 +215,9 @@ def test_refusals_are_value_free(tmp_path: Path, case: str, code: str) -> None:
         assert secret not in repr(error.args)
 
 
-def test_committed_manifest_refuses_until_parameter_is_ruled(tmp_path: Path) -> None:
+def test_committed_manifest_accepts_ruled_parameter_and_refuses_without_it(
+    tmp_path: Path,
+) -> None:
     bundle, pin, cells = stage_bundle(tmp_path)
     registers = read_registers(bundle, pin, cells, write_activity_map(tmp_path))
     contributions = [
@@ -223,10 +225,27 @@ def test_committed_manifest_refuses_until_parameter_is_ruled(tmp_path: Path) -> 
         for source, groups in registers.names.items()
     ]
     function = door()
+    committed = ROOT / "custodian/worldgen/calibration_manifest.yaml"
+    assert (
+        function(
+            ROOT / "custodian/worldgen/employment/labels.json",
+            committed,
+            contributions,
+            frozenset(registers.names),
+        )
+        is None
+    )
+    # Keep the missing-entry demand after the committed entry was ruled.
+    import yaml
+
+    document = yaml.safe_load(committed.read_bytes())
+    document.pop("name.min_edit_distance")
+    missing = tmp_path / "without-name-distance.yaml"
+    missing.write_text(yaml.safe_dump(document), encoding="utf-8")
     with pytest.raises(WorldRefusal) as caught:
         function(
             ROOT / "custodian/worldgen/employment/labels.json",
-            ROOT / "custodian/worldgen/calibration_manifest.yaml",
+            missing,
             contributions,
             frozenset(registers.names),
         )

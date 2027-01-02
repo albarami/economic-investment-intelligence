@@ -9,6 +9,7 @@ from fractions import Fraction
 from pathlib import Path
 
 import pytest
+from custodian.tests.work_place import work_place
 from custodian.tests.worldgen.month_support import write_catalogue
 from custodian.tests.worldgen.test_homes_months import (
     CELL_A,
@@ -97,7 +98,12 @@ def publish(
     monthly = run(walk, homes, previous, share)
     catalogue = write_catalogue(root / "catalogue.csv")
     return write_residence_feed(
-        monthly, catalogue, root / "homes-scratch", root / "homes", seed=SEED
+        monthly,
+        catalogue,
+        root / "homes-scratch",
+        root / "homes",
+        work_parent=work_place(root),
+        seed=SEED,
     )
 
 

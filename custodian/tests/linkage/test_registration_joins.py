@@ -28,6 +28,7 @@ from linkage_fixtures import (
     REG_C,
     WORKER_NATIONALITIES,
     clean_world,
+    link_work,
     residence,
     salary_file,
     salary_record,
@@ -90,7 +91,14 @@ def test_t1_register_refuses_without_values_or_output(
     output = tmp_path / "SYN-output"
     output.mkdir()
     with pytest.raises(LinkageRefusal) as caught:
-        link(bundles, months, INVENTED_LINK_KEY, output, WORKER_NATIONALITIES)
+        link(
+            bundles,
+            months,
+            INVENTED_LINK_KEY,
+            output,
+            WORKER_NATIONALITIES,
+            work_parent=link_work(output),
+        )
     error = caught.value
     assert error.reason == reason
     assert str(error) == reason
@@ -126,7 +134,14 @@ def run_world(
 ) -> tuple[Witness, Witness]:
     tables = raw_tables(bundles)
     expected = source_witness(tables)
-    link(bundles, months, INVENTED_LINK_KEY, output, WORKER_NATIONALITIES)
+    link(
+        bundles,
+        months,
+        INVENTED_LINK_KEY,
+        output,
+        WORKER_NATIONALITIES,
+        work_parent=link_work(output),
+    )
     jobs = read_csv(output / "linked_job_month.csv")
     homes = read_csv(output / "linked_resident_month.csv")
     for rows in (jobs, homes):
@@ -165,7 +180,12 @@ def test_t1_unusable_registration_is_left_out_and_counted(
     rows[2]["registration_number"] = number
     replace_csv(register, "establishment", rows)
     report = link(
-        bundles, months, INVENTED_LINK_KEY, tmp_path / "out", WORKER_NATIONALITIES
+        bundles,
+        months,
+        INVENTED_LINK_KEY,
+        tmp_path / "out",
+        WORKER_NATIONALITIES,
+        work_parent=link_work(tmp_path / "out"),
     )
     assert report.rejected_identifiers == 1
     assert report.linked_job_months == 8
@@ -496,10 +516,24 @@ def test_t6_crossed_keys_linkage_accepts_with_closed_counts_except_ambiguous_leg
     output = tmp_path / "out"
     if case == "legal_two":
         with pytest.raises(LinkageRefusal, match=r"^AMBIGUOUS_REGISTRATION$"):
-            link(bundles, months, INVENTED_LINK_KEY, output, WORKER_NATIONALITIES)
+            link(
+                bundles,
+                months,
+                INVENTED_LINK_KEY,
+                output,
+                WORKER_NATIONALITIES,
+                work_parent=link_work(output),
+            )
         assert not output.exists()
         return
-    linked = link(bundles, months, INVENTED_LINK_KEY, output, WORKER_NATIONALITIES)
+    linked = link(
+        bundles,
+        months,
+        INVENTED_LINK_KEY,
+        output,
+        WORKER_NATIONALITIES,
+        work_parent=link_work(output),
+    )
     assert linked.rejected_identifiers == rejected
     assert dict(linked.unlinked)[counter] > 0
     expected_counts = dict.fromkeys(dict(linked.unlinked), 0)
@@ -558,7 +592,14 @@ def test_t7_company_columns_refuse_in_linkage_and_feed(
     replace_csv(bundles[contract], table, rows)
     output = tmp_path / "out"
     with pytest.raises(LinkageRefusal, match=r"^HEADER_OUTSIDE_SCHEMA$"):
-        link(bundles, months, INVENTED_LINK_KEY, output, WORKER_NATIONALITIES)
+        link(
+            bundles,
+            months,
+            INVENTED_LINK_KEY,
+            output,
+            WORKER_NATIONALITIES,
+            work_parent=link_work(output),
+        )
     assert not output.exists()
     report = feed_report(bundles, months, contract, tmp_path)
     assert report.verdict == "refuse"

@@ -27,7 +27,7 @@ The first form of the mark refused every row without it. It also refused a file 
 
 ## Consequences
 
-- The readers of this table on main are the two forms of the feed check, the set-aside step, the linkage step, which checks the file and its header and reads no activity row, and the writer of the world build. None of them reads an old row in a new way. The product does not read the table.
+- The readers of this table on main are the two forms of the feed check, the set-aside step, the linkage step, which checks the file and its header, parses the activity rows and discards them, and the writer of the world build. None of them reads an old row in a new way. The product does not read the table.
 - The explanation of the contract has changed, so `scripts/contract_changes.json` needs one entry with a ruling by a person for the exact texts. The main advisor of the build gave it on 1 January 2027 as MAIN-0339: minor. This record gives no such ruling itself.
 
 ## Sources

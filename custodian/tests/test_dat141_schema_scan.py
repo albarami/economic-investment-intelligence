@@ -158,6 +158,14 @@ SWAP_INPUTS: InputFields = {
         "nationality_groups"
     ),
 }
+# The one class that hands the inputs of a run to its steps (decisions 0022, 0036
+# and 0037): the state of the whole gender mix, or that none was drawn, and the
+# written declaration of its words. No person, no row and no count stands in it.
+STEP_INPUTS: InputFields = {
+    ((*WORLDGEN_FOLDER, "run_steps.py"), "StepInputs"): _names(
+        "gender gender_declaration"
+    ),
+}
 REGISTRY_FILE = ("custodian", "publicdata", "sources.yaml")
 WORLDPOP_AGES = ("00", "01", *(f"{age:02}" for age in range(5, 95, 5)))
 # The records that rules 8 and 10, DAT-141 and decisions 0022 and 0037 name: each by
@@ -288,7 +296,7 @@ def _allowed(
     if any(_normalised(field) in JOIN_KEY_MARKERS for field in schema.fields):
         return frozenset()
     return allowed | _input_fields(
-        schema, repository, MOVEMENT_INPUTS, CALIBRATION_INPUTS
+        schema, repository, MOVEMENT_INPUTS, CALIBRATION_INPUTS, STEP_INPUTS
     )
 
 
@@ -1098,6 +1106,89 @@ def test_an_annotated_column_list_is_judged(tmp_path: Path, owner: str) -> None:
     text = f"class {owner}:\n    {line}\n" if owner else f"{line}\n"
     name = f"{owner}.WORKER_COLUMNS" if owner else "WORKER_COLUMNS"
     assert _calibration_scan(tmp_path, "values.py", text) == [(name, "gender")]
+
+
+def _step_scan(
+    tmp_path: Path, file: str, text: str, above: tuple[str, ...] = ()
+) -> list[tuple[str, str]]:
+    path = tmp_path.joinpath(*above, *WORLDGEN_FOLDER, *file.split("/"))
+    path.parent.mkdir(parents=True)
+    path.write_text(text, encoding="utf-8")
+    scan = scan_tree((tmp_path,), repository=tmp_path)
+    return [(item.schema, item.field) for item in scan.violations]
+
+
+STEP_FIELDS = ("gender", "gender_declaration")
+
+
+@pytest.mark.parametrize("field", STEP_FIELDS)
+@pytest.mark.parametrize("name", ["StepInputs", "StepResult", "InventedInputs"])
+@pytest.mark.parametrize(
+    "file", ["run_steps.py", "invented_run.py", "employment/run_steps.py"]
+)
+def test_the_inputs_of_the_steps_are_admitted_in_their_own_file_and_class_only(
+    tmp_path: Path, file: str, name: str, field: str
+) -> None:
+    found = _step_scan(tmp_path, file, f"class {name}:\n    {field}: str\n")
+    admitted = (file, name) == ("run_steps.py", "StepInputs")
+    assert found == ([] if admitted else [(name, field)])
+
+
+@pytest.mark.parametrize("field", STEP_FIELDS)
+@pytest.mark.parametrize(
+    ("line", "refused"),
+    [
+        ("sex: str", "sex"),
+        ("nationality: str", "nationality"),
+        ("age_band: str", "age_band"),
+        ("person_id: str", None),
+        ("company_id: str", None),
+    ],
+)
+def test_the_inputs_of_the_steps_take_no_further_field(
+    tmp_path: Path, field: str, line: str, refused: str | None
+) -> None:
+    """Another denied field is refused; beside a joining key the named one is too."""
+    text = f"class StepInputs:\n    {field}: str\n    {line}\n"
+    found = _step_scan(tmp_path, "run_steps.py", text)
+    assert found == [("StepInputs", refused or field)]
+
+
+@pytest.mark.parametrize("field", STEP_FIELDS)
+@pytest.mark.parametrize("form", ["{}_", "_{}", "{}s", "{}_code"])
+def test_another_spelling_of_a_field_of_the_steps_is_refused(
+    tmp_path: Path, field: str, form: str
+) -> None:
+    other = form.format(field)
+    text = f"class StepInputs:\n    seed: str\n    {other}: str\n"
+    assert _step_scan(tmp_path, "run_steps.py", text) == [("StepInputs", other)]
+
+
+@pytest.mark.parametrize("field", STEP_FIELDS)
+def test_a_copy_of_the_steps_is_not_admitted(tmp_path: Path, field: str) -> None:
+    text = f"class StepInputs:\n    {field}: str\n"
+    found = _step_scan(tmp_path, "run_steps.py", text, above=("product", "src"))
+    assert found == [("StepInputs", field)]
+
+
+def test_the_inputs_of_the_steps_hold_a_state_and_a_declaration() -> None:
+    """The two names stand in the class, whole, and hold no value of a person."""
+    assert len(STEP_INPUTS) == 1
+    (((file, name), admitted),) = STEP_INPUTS.items()
+    (found,) = (
+        node
+        for node in ast.parse(REPO.joinpath(*file).read_text(encoding="utf-8")).body
+        if isinstance(node, ast.ClassDef) and node.name == name
+    )
+    held = {
+        item.target.id: ast.unparse(item.annotation)
+        for item in found.body
+        if isinstance(item, ast.AnnAssign) and isinstance(item.target, ast.Name)
+    }
+    assert {field: held.get(field) for field in admitted} == {
+        "gender": "GenderState",
+        "gender_declaration": "GenderDeclaration | None",
+    }
 
 
 SWAP_FILES = tuple(sorted(SWAP_INPUTS))

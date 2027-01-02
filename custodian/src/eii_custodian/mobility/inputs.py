@@ -338,7 +338,7 @@ def read_simulated_rows(
     return rows
 
 
-def _document_after_guard(path: Path, blocked: frozenset[str]) -> object:
+def _document_after_guard(path: Path, blocked: frozenset[str] = S1_UNWRITTEN) -> object:
     """Refuse a manifest that writes a blocked key or an event key."""
     document = _yaml_document(path)
     for key, _value in _entries(document):
@@ -596,6 +596,12 @@ def admit_inputs(request: object) -> CheckedInputs:
     _once(request)
     split_rule = load_split_rule(request.manifest_path)
     schedule = load_schedule(request.manifest_path)
+    from eii_custodian.mobility.presence_settings import read_age_bands
+
+    if read_age_bands(request.manifest_path) != tuple(
+        name for _lo, _hi, name in contract_age_bands()
+    ):
+        raise MobilityRefusal("missing_calibration")
     ages, genders = admit_anchor(ANCHOR_ROLE, request.age_chain)
     fold_age(ages)
     fold_gender(genders)

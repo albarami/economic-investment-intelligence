@@ -9,7 +9,7 @@ import json
 import re
 import tempfile
 from collections import defaultdict
-from collections.abc import Mapping, Sequence
+from collections.abc import Callable, Mapping, Sequence
 from dataclasses import asdict, dataclass, is_dataclass
 from datetime import date
 from decimal import Decimal
@@ -228,12 +228,16 @@ def _prepare(
     needed_mounts: frozenset[str],
     needed_role: str,
     resolution: Resolution | None = None,
+    read_stock: Callable[..., StockResult] | None = None,
 ) -> _Context:
     # The caller's pairs of the register month, handed on as they are: never
     # built, completed or repaired here, and never read from the stock they check.
     if not isinstance(register_keys, Mapping):
         raise WorldRefusal("PAY_INPUT")
-    stock = read_december_stock(stock_folder, register_keys, input_record=input_record)
+    # A caller that holds more terms of the stock file than the pay may know hands
+    # the same reader with them bound. The plain reader refuses a file that needs them.
+    read = read_stock or read_december_stock
+    stock = read(stock_folder, register_keys, input_record=input_record)
     # The raw digests of the declaration and of the salary table stand in the
     # unsigned input record alone (decision 0241 item 8).
     if declared.sha256 != calibration_digest(input_record, "declaration"):

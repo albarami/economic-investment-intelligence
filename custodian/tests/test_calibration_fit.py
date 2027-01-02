@@ -645,7 +645,10 @@ def test_the_hourly_check_declares_method_denominator_and_population(tmp_path):
     from eii_custodian.mobility.cache_admission import declare_hourly_shape_weather
 
     d = declare_hourly_shape_weather(
-        tmp_path / "cache", tmp_path / "repo", busyness_cache(tmp_path)
+        tmp_path / "cache",
+        tmp_path / "repo",
+        busyness_cache(tmp_path),
+        minimum_venues=3,
     )
     (row,) = (entry for entry in fit.load_roster() if entry.check_id == "F21")
     assert row.required_declaration[0] == d.name
@@ -672,7 +675,11 @@ def test_actual_hourly_handoff_constructor_is_consumed(tmp_path):
     spec = busyness_cache(tmp_path)
     weather = weather_cache(tmp_path)
     d = declare_hourly_shape_weather(
-        tmp_path / "cache", tmp_path / "repo", spec, weather_spec=weather
+        tmp_path / "cache",
+        tmp_path / "repo",
+        spec,
+        weather_spec=weather,
+        minimum_venues=3,
     )
     assert d.weather_source is not None
     # The current provenance intentionally omits the dated observations.
@@ -1074,7 +1081,11 @@ def test_hourly_optional_weather_lineage_is_consumed(tmp_path):
     spec = busyness_cache(tmp_path)
     weather = weather_cache(tmp_path)
     d = declare_hourly_shape_weather(
-        tmp_path / "cache", tmp_path / "repo", spec, weather_spec=weather
+        tmp_path / "cache",
+        tmp_path / "repo",
+        spec,
+        weather_spec=weather,
+        minimum_venues=3,
     )
     assert fit.hourly_outcome(d, d.public_cache_identity) == "MISSING_DECLARATIONS"
     assert (
