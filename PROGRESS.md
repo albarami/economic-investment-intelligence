@@ -79122,3 +79122,30 @@ Base: `e02030bd41cb`, the three trains behind request 569 with the sixteenth. It
 **Corrected.** The entry of the third train above names S4L2-JOINRD25.rv1 as the read of the join, for the box of F19. That read was prepared and never started. Its place is taken by the confirmation of this joined head. The box rests until then on S4L2-F19WRITERD.rv1 alone.
 
 **Named, not done.** The five comments on the old feeds are built and read (S4L2-OLDROWSTWORD.rv1, OpenAI, APPROVED) and travel with the next train. The mutation run over the three changed programs of the feed check is owed (OI-618).
+
+## Request 574 and the run-start request of slice four: nine approved pieces and two boxes (2027-01-02)
+
+This entry changes no code and no test. Request 574 has the head `57b929689e16` on `dedd75003e96`; the run-start request, on the branch `s4-lane3-runstart`, has its code at `ac9bd32534a3`, on the head of 574; this commit of records stands above it. It replaces request 575, which also held the clock of five product tests; that is a repair of slice S3 and has a request of its own. The lead's persona: release engineer for synthetic data; the readers': strict reviewer of statistics and of privacy. Skills of the lead: project orientation, test-driven development, verification before completion, strict review. Claude wrote the pieces or joined them; every read was made by another maker.
+
+**The boxes.** Each rests on the word TICK of a read that had the whole text of the box before it.
+
+| Task | Box | Read | On | Tests that hold it, run on `363976db2e47` |
+|---|---|---|---|---|
+| S4-T03, number 17 | each family of checks has its written declaration of method, denominator and population before S4-T12 runs | S4L3-HOMECHECKSRD.rv2, OpenAI, APPROVED; return `86d329d6f514` | `50574c51f5eb` | `test_home_check_declarations.py` 47, `test_pay_check_declarations.py` 119, `test_family_declarations.py` 125 |
+| S4-T11, number 6 | the same box for the further aggregate readers | S4L3-FAMSIZERD.rv1, Google, APPROVED; return `40d946b6bacc` | `8f721c0d5cc0` | `test_family_declarations.py` 125, `test_declared_shares.py` 10 |
+
+**What the boxes do not say.** A written declaration is no proof that a world fits; that is S4-T12. All inputs of the tests are invented.
+
+**A third box stays open: S4-T15, number 4, the wage-swap acceptance of decision 0138.** Its read, S4L3-WAGEELIGRD.rv1 (Google, APPROVED, return `2828fe438847`, on `9adf11197e7f`), answered TICK. The box asks for a planted violation for each guard, and the same read says that none of the nine planted faults reaches the guard that the net sum is above zero. So the box is not ticked here. The tests stand in the run-start request: `test_wage_eligibility_at_the_door.py` 34 and `test_work_place_cases_at_the_doors.py` 12, both green on `363976db2e47`. The box comes back with that missing fault and a read of it.
+
+**What the readers found wanting.** None of it blocks; each stands on the list of later work.
+- S4-T03, number 17: the comparison of two handed evidence objects trusts their equality, so an object that says it equals everything would pass there; the frozen plan stays the authority. One planted fault, H7, had no red that counts for its own reason.
+- S4-T15, number 4: the test leaves out the kind of a payment only where it is the normal one, so it does not show that another kind never becomes normal pay by being left out. No case gives 32 working days in a month.
+
+**Request 574.** Three pieces: the declarations of the ten residence checks, the method of the establishment sizes, and three property tests that pass alone as they pass in their file. The join was confirmed on its exact head (S4L3-JOINTHREERD.rv2, OpenAI, APPROVED, no finding). The lead ran 22 test files on that head; every one ended with exit 0.
+
+**The run-start request.** Six pieces, each with its read named in the text of the request: the steps of a run in one module; the check of a feed in batches; the private work folder; invented source files for tests; the start of a run with its key log, in three steps; the cases of the wage offers. One commit of ten lines, `70c74cf33a17`, had no read of its own. It refuses a pay that is no mapping. It was read whole as criterion 3 of the confirmation. The join was confirmed on the head of 575 (S4L3-JOINSIXRD.rv1, OpenAI, APPROVED, no finding); the text of the run-start request names the confirmation of its own head. Tests of the lead on `363976db2e47`, whose code differs from `ac9bd32534a3` in six files under `product/tests/` alone; they were not run again on `ac9bd32534a3` when this was written: 78 chosen files with 7,063 cases and 34 further files with 2,342 cases, the product files not counted. All green.
+
+**Not in the two requests.** The sealed vault was read for the last time on 2027-01-02 and rejected for one place. It stands outside main (OI-624). The start of a run has no production caller yet.
+
+**What is not written here.** The whole test and the hosted checks of each request on its merge result belong to the record that closes it.

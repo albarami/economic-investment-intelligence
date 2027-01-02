@@ -11631,3 +11631,18 @@ FAILED product/tests/test_release_off_the_loop.py::test_a_chain_opened_beside_a_
 - PROOF WANTED: no survivor without an explanation.
 - CLOSES: with that run on main. Planted faults alone do not close it.
 - OWNER: lead 2.
+
+## OI-624 — The sealed vault of the world build is built and not approved
+
+- ID: OI-624
+- TYPE: OPEN (a piece of S4-T05 that is not on main)
+- RAISED BY: lead 3, 2027-01-02, after the read S4L3-WORLDVAULTRD.rv14 (OpenAI), REJECTED
+- CONCERNS: `custodian/src/eii_custodian/worldgen/world_vault.py` and its test, which are not on main; S4-T05
+- EVIDENCE: the last read was made on commit `5c37dd9321e2`, a local commit. What it found good: every folder above the vault has an owner before it is opened; a folder above that does not close keeps its refusal; each reported fault, R2, R3 and H1 through H13, reaches the assertion that is named for it. What it found wrong, one place: when a close has failed and a handle is still open, the letting go was begun a second time without need. One interrupt at the start of that second time came out as it was, so the word `VAULT_CLEANUP` was lost while the handle was still held. A comment, not a blocker: a failed close did not record its `OSError` as the first failure.
+- WHAT IT MEANS: nothing on main and no released figure is touched. No world of real inputs has been built.
+- NEEDED: the result of a letting go that has ended is kept and given back; it is begun again only when the first was cut off before its end; the case the reader describes; one more read by another maker.
+- DONE SO FAR: that change, its case (red first for the reader's reason) and the comment stand in a local commit that nobody has read. No claim rests on it.
+- PROOF WANTED: an APPROVED read on the exact commit, and the tests of the vault green there.
+- CLOSES: when the vault is on main with that read. S4-T05 stays open until its own boxes are proven.
+- NEEDED BY: before a world is built into a vault.
+- OWNER: lead 3.
