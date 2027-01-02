@@ -9,7 +9,6 @@ import shlex
 import shutil
 import subprocess
 import sys
-import tempfile
 from collections.abc import Mapping, Sequence
 from pathlib import Path
 from typing import TextIO
@@ -17,6 +16,7 @@ from typing import TextIO
 import ci_aggregate
 import ci_plant_cases as cases
 import run_tests
+from ci_plant_workspace import case_directory, tag_child, workspace
 
 ROOT = Path(__file__).resolve().parents[1]
 PASS_THROUGH = (
@@ -337,33 +337,50 @@ def run_all(
     """Run every planted case."""
     validate_cases(cases.CASES)
     controls: dict[tuple[str, str], tuple[int, str]] = {}
-    blocked = failed = 0
-    with tempfile.TemporaryDirectory(prefix="eii-plants-") as raw:
-        scratch = Path(raw)
-        config_home = scratch / "config"
-        config_home.mkdir(parents=True, exist_ok=True)
-        empty_user = config_home / "npmrc-user"
-        empty_global = config_home / "npmrc-global"
-        empty_user.write_text("", encoding="utf-8")
-        empty_global.write_text("", encoding="utf-8")
-        environment = {
-            **child_environment(parent),
-            "XDG_CONFIG_HOME": str(config_home),
-            "npm_config_userconfig": str(empty_user),
-            "npm_config_globalconfig": str(empty_global),
-        }
-        for case in cases.CASES:
-            reason = run_case(case, root, scratch, environment, controls)
-            if reason is None:
-                blocked += 1
-                print(
-                    f"plant {case.name} [{case.check}]: blocked",
-                    file=out,
-                    flush=True,
-                )
-            else:
-                failed += 1
-                print(f"FAIL plant {case.name}: {reason}", file=err, flush=True)
+    blocked = failed = started = 0
+    label = "setup"
+    try:
+        with workspace(root, err) as scratch:
+            config_home = scratch / "config"
+            config_home.mkdir(mode=0o700)
+            tag_child(config_home)
+            empty_user = config_home / "npmrc-user"
+            empty_global = config_home / "npmrc-global"
+            empty_user.write_text("", encoding="utf-8")
+            empty_global.write_text("", encoding="utf-8")
+            environment = {
+                **child_environment(parent),
+                "XDG_CONFIG_HOME": str(config_home),
+                "npm_config_userconfig": str(empty_user),
+                "npm_config_globalconfig": str(empty_global),
+            }
+            for case in cases.CASES:
+                label = case.name
+                # Only the compact control verdict survives a case. Release both
+                # scratch repositories before starting the next planted failure.
+                with case_directory(scratch) as current:
+                    started += 1
+                    reason = run_case(case, root, current, environment, controls)
+                    if reason is None:
+                        blocked += 1
+                        print(
+                            f"plant {case.name} [{case.check}]: blocked",
+                            file=out,
+                            flush=True,
+                        )
+                    else:
+                        failed += 1
+                        print(f"FAIL plant {case.name}: {reason}", file=err, flush=True)
+    except OSError as error:
+        detail = f"{type(error).__name__}: {error.strerror or error}"
+        cause = error.__cause__
+        if isinstance(cause, OSError):
+            detail += f", caused by {type(cause).__name__}: {cause.strerror or cause}"
+        print(
+            f"FAIL plant scratch [{label}]: {detail}, {len(cases.CASES) - started} cases not run",
+            file=err,
+        )
+        return 1
     print(
         f"plants: {len(cases.CASES)} cases, {blocked} blocked, {failed} failed",
         file=out,

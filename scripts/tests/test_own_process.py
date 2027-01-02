@@ -350,6 +350,18 @@ SIGNAL_SITES: dict[tuple[str, str], tuple[int, str]] = {
         1,
         "Own uncollected child, self-signal, checked descriptor, or a non-sending test spy.",
     ),
+    ("scripts/tests/test_ci_plants.py", "checker.kill"): (
+        3,
+        "Direct Popen checker owned by the test and not yet waited for.",
+    ),
+    ("scripts/tests/test_ci_plants.py", "child.kill"): (
+        2,
+        "The test owns its paused worker and signals it before waiting for it.",
+    ),
+    ("scripts/tests/test_ci_plants.py", "os.kill"): (
+        1,
+        "The interrupted cleanup fixture signals only itself with os.getpid().",
+    ),
     ("scripts/tests/test_own_process.py", "child.kill"): (
         1,
         "Descriptor opened before identity recheck, or an owned test child/spied fixture.",
