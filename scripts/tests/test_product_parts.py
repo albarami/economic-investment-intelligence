@@ -572,7 +572,7 @@ class ProductManifest(unittest.TestCase):
 
     @given(
         st.text(),
-        st.sampled_from((("custodian", 7), ("product", 6), ("guards", 3))),
+        st.sampled_from((("custodian", 10), ("product", 6), ("guards", 3))),
     )
     def test_every_path_lands_in_exactly_the_oracle_part(
         self, path: str, suite: tuple[str, int]
@@ -586,7 +586,7 @@ class ProductManifest(unittest.TestCase):
 
     def test_part_counts_are_the_decided_ones(self) -> None:
         self.assertEqual(
-            plugin.PART_COUNTS, {"custodian": 7, "product": 6, "guards": 3}
+            plugin.PART_COUNTS, {"custodian": 10, "product": 6, "guards": 3}
         )
 
 

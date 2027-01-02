@@ -748,6 +748,9 @@ def test_restricted_selection_plants():
         "python-custodian-5",
         "python-custodian-6",
         "python-custodian-7",
+        "python-custodian-8",
+        "python-custodian-9",
+        "python-custodian-10",
     ]
     for suite in SUITES:
         if suite.kind == "pytest":

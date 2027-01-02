@@ -9,6 +9,8 @@ from pathlib import Path
 
 import runner_support as support
 
+CUSTODIAN_COUNT = 10
+
 _EVERY = {
     2: "both",
     3: "all three",
@@ -16,6 +18,7 @@ _EVERY = {
     5: "all five",
     6: "all six",
     7: "all seven",
+    10: "all ten",
 }
 
 
@@ -34,6 +37,8 @@ def collect(
             "pyproject.toml",
             "--rootdir",
             ".",
+            "--basetemp",
+            str(root / ".overnight" / "pytest-part"),
             "--hypothesis-seed",
             support.FIXTURE_SEED,
             *args,
@@ -75,7 +80,7 @@ def assert_partition(
     whole: Sequence[str],
     parts: Sequence[Sequence[str]],
     suite: str = "custodian",
-    count: int = 7,
+    count: int = CUSTODIAN_COUNT,
 ) -> None:
     """Prove exact test coverage and whole-module ownership in nonempty parts."""
     if len(parts) != count or any(not part for part in parts):
