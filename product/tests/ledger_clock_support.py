@@ -1,9 +1,12 @@
-"""Fixed ledger clock for tests that search ledger text for a chosen point."""
+"""Fixed clocks and ids for tests that search whole ledger and log text."""
 
+import json
 from collections.abc import Iterable, Mapping, Sequence
 from datetime import UTC, datetime
 from typing import Any
+from uuid import UUID
 
+import pytest
 from pytest import MonkeyPatch
 
 import eii_product.ledger.local as ledger_local
@@ -12,6 +15,7 @@ import eii_product.ledger.local as ledger_local
 # Digits chosen so the written text holds none of the invented point strings
 # of the point-context and point-here privacy searches.
 LEDGER_CLOCK = datetime(2026, 3, 17, 8, 9, 10, 111213, tzinfo=UTC)
+SEARCHED_LOG_ID = UUID("aabbccdd-eeff-4abc-8def-aabbccddeeff")
 
 
 class _FixedDateTime(datetime):
@@ -61,6 +65,45 @@ def freeze_searched_log_clocks(monkeypatch: MonkeyPatch) -> None:
     monkeypatch.setattr(playbooks, "datetime", _FixedDateTime)
     monkeypatch.setattr(answers, "datetime", _FixedDateTime)
     monkeypatch.setattr(startup, "datetime", _FixedDateTime)
+
+
+def freeze_searched_log_ids(monkeypatch: MonkeyPatch) -> None:
+    """Fix the refusal ids in answers and stdout; pytest restores each writer."""
+    import eii_product.api.answers as answers
+    import eii_product.api.playbooks as playbooks
+    import eii_product.api.startup as startup
+
+    for module in (playbooks, answers, startup):
+        monkeypatch.setattr(module, "uuid4", lambda: SEARCHED_LOG_ID)
+
+
+def prove_fixed_log_clock_and_id(
+    logged_text: str, error: Mapping[str, Any], looked_for: Iterable[str]
+) -> None:
+    """Prove the searched refusal lines exist and their volatile fields are safe."""
+    moment, identity = written_ledger_clock(), str(SEARCHED_LOG_ID)
+    looked_for = tuple(looked_for)
+    assert SEARCHED_LOG_ID.version == 4, "fixed log id must be a valid version-4 UUID"
+    for field, fixed in (("clock", moment), ("id", identity)):
+        held = [text for text in looked_for if text in fixed]
+        assert not held, f"fixed log {field} holds a searched text: {held!r}"
+    lines = logged_text.splitlines()
+    assert lines, "searched refusal log has no line"
+    for line in lines:
+        row = json.loads(line)
+        assert row.get("ts") == moment, "searched log time is not the fixed moment"
+        assert row.get("error_id") == identity, "searched log id is not the fixed id"
+    assert error["error_id"] == identity, "searched answer id is not the fixed id"
+
+
+@pytest.fixture(scope="module", autouse=True)
+def _fixed_clock_for_shared_ledger():
+    """Earlier tests of this module write the ledger that a later search reads."""
+    patch = pytest.MonkeyPatch()
+    freeze_ledger_clock(patch)
+    freeze_searched_log_clocks(patch)
+    yield
+    patch.undo()
 
 
 def prove_fixed_ledger_clock(

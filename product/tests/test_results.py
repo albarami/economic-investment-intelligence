@@ -4,6 +4,11 @@ import json
 from decimal import Decimal
 
 import pytest
+from product.tests.ledger_clock_support import (
+    freeze_searched_log_clocks,
+    freeze_searched_log_ids,
+    prove_fixed_log_clock_and_id,
+)
 
 from eii_product.api.results import respond
 from eii_product.ledger.local import LocalLedger
@@ -75,7 +80,12 @@ def test_envelope_exact_and_transactional(ledger, status):
         (RoutingTilesUnavailable("SELECT /tmp/ 25.1234"), 500, "INTERNAL"),
     ],
 )
-def test_errors_no_ledger_or_disclosure(ledger, capsys, error, status, code):
+def test_errors_no_ledger_or_disclosure(
+    ledger, capsys, monkeypatch, error, status, code
+):
+    freeze_searched_log_clocks(monkeypatch)
+    freeze_searched_log_ids(monkeypatch)
+
     def run():
         raise error
 
@@ -86,7 +96,9 @@ def test_errors_no_ledger_or_disclosure(ledger, capsys, error, status, code):
     assert set(body["error"]) == {"code", "message_key", "error_id"}
     assert body["error"]["code"] == code
     assert ledger.rows() == []
-    text = response.body.decode() + capsys.readouterr().out
+    logged = capsys.readouterr().out
+    prove_fixed_log_clock_and_id(logged, body["error"], ("SELECT", "/tmp/", "25.1234"))
+    text = response.body.decode() + logged
     assert all(sentinel not in text for sentinel in ("SELECT", "/tmp/", "25.1234"))
 
 

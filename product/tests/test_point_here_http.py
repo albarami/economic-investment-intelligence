@@ -21,6 +21,9 @@ from fastapi.encoders import jsonable_encoder
 from hypothesis import given, settings
 from hypothesis import strategies as st
 from product.tests.ledger_clock_support import (
+    _fixed_clock_for_shared_ledger as _fixed_clock_for_shared_ledger,
+)
+from product.tests.ledger_clock_support import (
     freeze_ledger_clock,
     freeze_searched_log_clocks,
     prove_fixed_ledger_clock,
@@ -361,16 +364,6 @@ def made(app):
     if index is not None:
         index.join()
     return index
-
-
-@pytest.fixture(scope="module", autouse=True)
-def _fixed_clock_for_shared_ledger():
-    """Earlier tests of this module write the ledger that a later search reads."""
-    patch = pytest.MonkeyPatch()
-    freeze_ledger_clock(patch)
-    freeze_searched_log_clocks(patch)
-    yield
-    patch.undo()
 
 
 @pytest.fixture(scope="module")
