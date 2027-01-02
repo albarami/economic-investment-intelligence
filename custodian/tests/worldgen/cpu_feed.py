@@ -6,6 +6,8 @@ import sys
 from dataclasses import replace
 from pathlib import Path
 
+from custodian.tests.work_place import work_place
+
 
 def _employment(inputs, output, seed, status):
     from custodian.tests.test_worldgen_stock import stock_inputs, stock_record
@@ -61,6 +63,7 @@ def _employment(inputs, output, seed, status):
         groups.keys,
         output / "scratch",
         output / "feed",
+        work_parent=work_place(output),
         seed=seed,
         gender_status=status,
         gender_declaration=declaration,
@@ -191,6 +194,7 @@ def _residence(inputs, output, seed):
         write_catalogue(inputs / "cells.csv"),
         output / "scratch",
         output / "feed",
+        work_parent=work_place(output),
         seed=seed,
     )
     assert result.report.verdict == "pass", result.report.text()

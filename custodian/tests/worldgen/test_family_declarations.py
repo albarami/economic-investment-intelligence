@@ -187,6 +187,33 @@ def test_size_declaration_keeps_the_source_classes_and_measure():
     )
 
 
+def test_size_and_mean_methods_are_the_estimators_of_their_roster_rows():
+    rows = {entry.check_id: entry for entry in fit.load_roster()}
+    assert _size().method == rows["SIZE"].estimator
+    assert _mean().method == rows["MEANS"].estimator
+
+
+@pytest.mark.parametrize("method", ["", None, "invented other method"])
+def test_size_without_its_method_is_missing_method(method):
+    handed = _complete()
+    declared = replace(handed["public_size_declaration"], method=method)
+    outcome = families.public_size_declaration_outcome(
+        declared,
+        source_classes=INVENTED_CLASSES,
+        source_measure="establishments",
+        source_population=INVENTED_SIZE_POPULATION,
+        source_period=INVENTED_PERIOD,
+    )
+    assert outcome == "MISSING_METHOD"
+    handed["public_size_declaration"] = declared
+    plan = _plan(**handed)
+    for values in ({}, {"public_size": _size_evidence()}):
+        summary = _summary(plan, **values, **handed)
+        gaps = {row.check_id: row.gap_reason for row in summary.gaps}
+        assert gaps["SIZE"] == "MISSING_METHOD"
+        assert "SIZE" not in {row.check_id for row in summary.checks}
+
+
 def test_size_world_measure_must_match_the_source_measure():
     declared = _size(world_measure="employees")
     outcome = families.public_size_declaration_outcome(
@@ -807,6 +834,7 @@ def test_every_field_of_the_evidence_was_looked_at_for_the_three_families():
         "residence_rank",
         "people",
         "attached",
+        "home_checks",
         "pay_checks",
         "visitor_months",
         "health_presence",

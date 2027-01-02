@@ -107,19 +107,59 @@ def _footer(path: Path, reader: ParquetReader) -> dict[str, str]:
         return parquet_kv(path, reader, keys_only=True)
 
 
+class CsvFileMarker:
+    """Accumulate a CSV file marker one row at a time."""
+
+    def __init__(self) -> None:
+        self.first: dict[str, str] = {}
+        self.mixed: set[str] = set()
+        self.seen = False
+
+    def add(self, row: Mapping[str, str]) -> None:
+        """Take one row into the file marker."""
+        self.seen = True
+        for key in MARKER_KEYS:
+            if key not in row or self.first.setdefault(key, row[key]) != row[key]:
+                self.mixed.add(key)
+
+    def document(self) -> dict[str, str]:
+        """Only a uniform, well-formed column can speak for a CSV file."""
+        return {
+            key: self.first[key]
+            for key in MARKER_KEYS
+            if key in self.first
+            and key not in self.mixed
+            and _formed(key, self.first[key])
+        }
+
+
+def _csv_file_marker(rows: tuple[dict[str, str], ...]) -> CsvFileMarker:
+    """Accumulate the marker of rows already read whole."""
+    marker = CsvFileMarker()
+    for row in rows:
+        marker.add(row)
+    return marker
+
+
 def _csv_marker(rows: tuple[dict[str, str], ...]) -> dict[str, str]:
     """Only a uniform, well-formed column can speak for a CSV file."""
-    first: dict[str, str] = {}
-    mixed: set[str] = set()  # another value, or a row without the column
-    for row in rows:
-        for key in MARKER_KEYS:
-            if key not in row or first.setdefault(key, row[key]) != row[key]:
-                mixed.add(key)
-    return {
-        key: first[key]
-        for key in MARKER_KEYS
-        if key in first and key not in mixed and _formed(key, first[key])
-    }
+    return _csv_file_marker(rows).document()
+
+
+def check_csv_file(
+    tally: Tally,
+    contract: str,
+    marker: CsvFileMarker,
+    manifest: Mapping[str, object],
+) -> None:
+    """Say the CSV file marker from rows already walked one at a time."""
+    if contract not in CONTRACT_MARKERS:
+        return
+    if not marker.seen:
+        tally.once("DAT-173", "MARKER_MISSING")
+        tally.once("DAT-173", MISSING_AT["file"])
+    elif _differs(marker.document(), manifest, known_only=True):
+        tally.once("DAT-173", "MARKER_DIFFERS")
 
 
 def check_file(
@@ -142,11 +182,27 @@ def check_file(
             level="file",
         )
     elif contract in CONTRACT_MARKERS:
-        if not rows:
-            tally.once("DAT-173", "MARKER_MISSING")
-            tally.once("DAT-173", MISSING_AT["file"])
-        elif _differs(_csv_marker(rows), manifest, known_only=True):
-            tally.once("DAT-173", "MARKER_DIFFERS")
+        check_csv_file(tally, contract, _csv_file_marker(rows), manifest)
+
+
+def check_row(
+    tally: Tally,
+    contract: str,
+    table: str,
+    index: int,
+    row: Mapping[str, str],
+    adapter: str,
+    manifest: Mapping[str, object],
+) -> None:
+    """Compare one row, including a row quarantined by an earlier check."""
+    if contract not in CONTRACT_MARKERS:
+        return
+    if adapter not in NULL_ADAPTERS and any(
+        key in row and not row[key].strip() for key in MARKER_KEYS
+    ):
+        tally.hit("DAT-173", "MARKER_BLANK", table, index)
+    if _differs(row, manifest, known_only=True):
+        tally.hit("DAT-173", "MARKER_DIFFERS", table, index)
 
 
 def check_rows(
@@ -158,15 +214,8 @@ def check_rows(
     manifest: Mapping[str, object],
 ) -> None:
     """Compare every row, including rows quarantined by an earlier check."""
-    if contract not in CONTRACT_MARKERS:
-        return
     for index, row in enumerate(rows):
-        if adapter not in NULL_ADAPTERS and any(
-            key in row and not row[key].strip() for key in MARKER_KEYS
-        ):
-            tally.hit("DAT-173", "MARKER_BLANK", table, index)
-        if _differs(row, manifest, known_only=True):
-            tally.hit("DAT-173", "MARKER_DIFFERS", table, index)
+        check_row(tally, contract, table, index, row, adapter, manifest)
 
 
 def _json(path: Path) -> dict[str, Any]:

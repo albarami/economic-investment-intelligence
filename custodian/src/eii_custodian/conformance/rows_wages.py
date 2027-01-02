@@ -9,22 +9,21 @@ from eii_custodian.conformance.constants import (
     BASIC_BELOW_FLOOR_MAXIMUM,
     CONTRACT_TABLES,
     TABLE_ORDINALS,
+    WAGE_FLOOR,
     Step,
 )
 from eii_custodian.conformance.identifiers import normalise
 from eii_custodian.conformance.key_log import KeyLogs, repeated, walk
 from eii_custodian.conformance.models import FeedDependencies
-from eii_custodian.conformance.quality import basic_below_floor, share_reaches
+from eii_custodian.conformance.quality import share_reaches
 from eii_custodian.conformance.rules_wages import (
     Row,
     _bands,
     _covered,
     _file_totals,
-    _full_month,
     _normalisation,
-    _records,
     _window,
-    readable_amount,
+    record_row,
     register_row,
     register_sets,
     sequence_key,
@@ -95,6 +94,7 @@ class WageRows:
         self._register = register_sets(dependencies)  # once, never for each file
         self._coverage = coverage_months
         self._period = reference_period
+        self._floor = Decimal(WAGE_FLOOR)
         log_budget = run_bytes // 4  # one waiting-line budget shared by four logs
         self._logs = KeyLogs(("files", *RECORD_LOGS), work_folder, log_budget)
         self._full = 0  # records with a basic amount and full-month working days
@@ -141,13 +141,10 @@ class WageRows:
         _covered(_AtRow(tally, index), (row,), self._coverage, "")
 
     def _record(self, tally: Tally, index: int, row: Row) -> None:
-        _records(_AtRow(tally, index), (row,))
-        if (
-            _full_month(row)
-            and readable_amount(row.get("basic_salary", "")) is not None
-        ):
-            self._full += 1
-            self._below += basic_below_floor(row["basic_salary"])
+        tally.at(Step.WAGES_RECORD_ROWS, TABLE_ORDINALS["salary_record"], 1)
+        full, below = record_row(tally, row, index, self._floor)
+        self._full += full
+        self._below += below
         file_id = normalise(row.get("file_id", ""))
         net = row.get("net_salary", "")
         self._logs["nets"].add((file_id, RECORD_SEEN), index, net)

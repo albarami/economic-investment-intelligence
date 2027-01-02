@@ -9,8 +9,9 @@ import pytest
 from custodian.tests.test_calibration_fit_guards import evaluate
 from custodian.tests.worldgen.fit_people_support import (
     _entries,
+    _homes_plan,
+    _inputs,
     _people,
-    _plan,
     _row,
     _source,
 )
@@ -150,7 +151,7 @@ def _found(summary):
 
 
 def _verdict(evidence):
-    return _found(evaluate(_plan(), fit.FitInputs(people=evidence)))
+    return _found(evaluate(_homes_plan(), _inputs(people=evidence)))
 
 
 def _gap(summary, check):
@@ -335,11 +336,11 @@ def test_t7_f3_without_declaration_or_housing_is_a_gap_alone(monkeypatch):
 
 
 def test_t8_the_door_stays_shut_and_opens_only_when_f3_leaves_withheld(monkeypatch):
-    right = evaluate(_plan(), fit.FitInputs(people=_evidence()))
+    right = evaluate(_homes_plan(), _inputs(people=_evidence()))
     wrong_cells = _shift(CELLS_0, Z1, LABOUR, FAMILY, "employed")
     wrong = evaluate(
-        _plan(),
-        fit.FitInputs(people=_evidence(table=PeopleTable(wrong_cells, None))),
+        _homes_plan(),
+        _inputs(people=_evidence(table=PeopleTable(wrong_cells, None))),
     )
     assert _found(right)["F3"] == "UNCONFIRMED_MAPPING"
     assert _found(wrong)["F3"] == "UNCONFIRMED_MAPPING"
@@ -354,7 +355,7 @@ def test_t8_the_door_stays_shut_and_opens_only_when_f3_leaves_withheld(monkeypat
     with pytest.raises(fit.CalibrationFitError, match=r"^FIT_REPORT_VALUE_LEAK$"):
         fit_report.report_document(forged)
     _open(monkeypatch)
-    opened = evaluate(_plan(), fit.FitInputs(people=_evidence()))
+    opened = evaluate(_homes_plan(), _inputs(people=_evidence()))
     assert _found(opened)["F3"] is True
     document = fit_report.report_document(opened)
     assert any(
@@ -369,7 +370,7 @@ def test_t9_a_handed_target_for_f3_stays_a_gap(monkeypatch, target, opened):
         _open(monkeypatch)
     (entry,) = _entries("F3")
     handed = fit.FixedEvidence("F3", (F(1),), (F(target),), declaration=entry)
-    summary = evaluate(_plan(), fit.FitInputs(fixed=(handed,)))
+    summary = evaluate(_homes_plan(), _inputs(fixed=(handed,)))
     assert all(row.check_id != "F3" for row in summary.checks)
     assert _gap(summary, "F3") == entry.gap
 
@@ -381,7 +382,7 @@ def test_t9_a_handed_target_beside_the_rows_refuses(monkeypatch, opened):
     (entry,) = _entries("F3")
     handed = fit.FixedEvidence("F3", (F(1),), (F(1),), declaration=entry)
     with pytest.raises(fit.CalibrationFitError, match=r"^FIT_SPEC_MISSING$"):
-        evaluate(_plan(), fit.FitInputs(fixed=(handed,), people=_evidence()))
+        evaluate(_homes_plan(), _inputs(fixed=(handed,), people=_evidence()))
 
 
 def test_t10_printed_forms_show_no_number_and_no_name(monkeypatch):

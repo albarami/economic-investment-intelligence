@@ -2,7 +2,7 @@
 
 Direct predicate tests inspect row marks: reports intentionally omit row keys.
 Partial records exercise helpers independently because _header_ok refuses a
-missing CSV column before _semantics sees it in check_feed.
+missing CSV column before its end sees it in check_feed.
 """
 
 from pathlib import Path
@@ -16,6 +16,7 @@ from feed_builders import (
     residence_feed,
     residence_row,
 )
+from walk_support import grain, periods, semantics
 
 from eii_custodian.conformance import feed
 from eii_custodian.conformance.models import FeedDependencies, NationalityList
@@ -123,7 +124,7 @@ def test_period_defects_and_row_marks(
     marks: set[tuple[str, int]],
 ) -> None:
     tally = Tally()
-    feed._periods(tally, contract, tables, period)
+    periods(tally, contract, tables, period)
     assert tally.entries() == entries
     assert tally.quarantine == marks
 
@@ -131,7 +132,7 @@ def test_period_defects_and_row_marks(
 def test_period_month_end_defect_alone_marks_the_row() -> None:
     # Keep the date inside the period so PERIOD_OUTSIDE cannot mark the row.
     tally = Tally()
-    feed._periods(
+    periods(
         tally,
         "residence.v1",
         {"residence": (residence_row("2026-01-10"),)},
@@ -143,10 +144,10 @@ def test_period_month_end_defect_alone_marks_the_row() -> None:
 
 @pytest.mark.parametrize("start", ["", "invented"])
 def test_period_loop_keeps_checking_after_an_absent_or_bad_field(start: str) -> None:
-    # _semantics supplies contract-matched tables; call the helper directly to
+    # The walk supplies contract-matched tables; call the helper directly to
     # reach its multi-field loop under a monthly contract.
     tally = Tally()
-    feed._periods(
+    periods(
         tally,
         "residence.v1",
         {
@@ -166,7 +167,7 @@ def test_period_loop_keeps_checking_after_an_absent_or_bad_field(start: str) -> 
 def test_non_snapshot_contract_does_not_require_month_end() -> None:
     # Public schemas never pair an employment contract with an as_of_date table.
     tally = Tally()
-    feed._periods(
+    periods(
         tally,
         "employment.v1",
         {"legal_entity": (legal_entity("2026-01-10"),)},
@@ -200,7 +201,7 @@ def test_grain_defect_and_marks(
     name: str, rows: tuple[dict[str, str], ...], expected: list[Entry]
 ) -> None:
     tally = Tally()
-    feed._grain(tally, name, rows)
+    grain(tally, name, rows)
     assert tally.entries() == expected
     assert tally.quarantine == (
         {(name, 1), (name, 2)} if len(rows) == 3 else {(name, 1)}
@@ -394,7 +395,7 @@ def test_semantics_preserves_schema_and_period_row_marks(missing: bool) -> None:
     if missing:
         del row["as_of_date"]
     tally = Tally()
-    feed._semantics(
+    semantics(
         "residence.v1",
         "synthetic",
         {"residence": (row,)},
@@ -417,9 +418,9 @@ def test_semantics_preserves_schema_and_period_row_marks(missing: bool) -> None:
 
 
 def test_semantics_checks_its_header_even_when_tables_are_empty() -> None:
-    # Public _tables checks this header and refuses it before _semantics.
+    # The walk checks this header and refuses it before its end.
     tally = Tally()
-    feed._semantics(
+    semantics(
         "residence.v1",
         "synthetic",
         {"residence": ()},
@@ -444,7 +445,7 @@ def test_semantics_passes_omission_table_and_index() -> None:
     # row-level defect. Missing auxiliary files add no row marks.
     row = employment_row(occupation_text="0")
     tally = Tally()
-    feed._semantics(
+    semantics(
         "employment.v1",
         "synthetic",
         {"employment_spell": (row,)},
@@ -500,7 +501,7 @@ def test_row_marks_for_omission_alone_cross_the_threshold() -> None:
         0,
         {"invented": "0"},
     )
-    feed._quarantine({"residence": (residence_row(),)}, tally)
+    feed._quarantine({"residence": 1}, tally)
     assert tally.entries() == [
         Entry("DAT-07", "OMISSION_AS_ZERO", 1, "refuse"),
         Entry("DAT-10", "QUARANTINE_THRESHOLD", 1, "refuse"),

@@ -13,6 +13,7 @@ from pathlib import Path
 
 from eii_custodian.conformance.feed import check_feed
 from eii_custodian.conformance.models import FeedDependencies
+from eii_custodian.conformance.readers import sha256_file
 from eii_custodian.conformance.report import Report
 from eii_custodian.conformance.rules_register import activity_row_reason
 from eii_custodian.conformance.schema_check import load_schema
@@ -69,6 +70,7 @@ def write_december_month(
     scratch: Path,
     destination: Path,
     cell_catalogue: Path,
+    work_parent: Path,
     *,
     seed: str,
     interim: bool,
@@ -85,7 +87,9 @@ def write_december_month(
     tables = _tables(month)
     _verify_month(assigned, tables, STOCK_DATE)
     _write_bundle(scratch, tables, counts, finished, seed)
-    report = _checked(registers, scratch, cell_catalogue, nationality_groups)
+    report = _checked(
+        registers, scratch, cell_catalogue, nationality_groups, work_parent
+    )
     result = MonthResult(report, finished, counts)
     if report.verdict != "pass":
         return result
@@ -501,6 +505,7 @@ def _checked(
     scratch: Path,
     cell_catalogue: Path,
     nationality_groups: Sequence[str],
+    work_parent: Path,
 ) -> Report:
     unread = scratch / "no-number-file"
     return check_feed(
@@ -511,18 +516,16 @@ def _checked(
         cell_catalogue,
         FeedDependencies(card_numbers=card_numbers(registers)),
         nationality_groups,
+        work_parent=work_parent,
     )
 
 
 def _seal(scratch: Path, destination: Path) -> None:
-    digests = {
-        path.name: hashlib.sha256(path.read_bytes()).hexdigest()
-        for path in scratch.iterdir()
-    }
+    digests = {path.name: sha256_file(path) for path in scratch.iterdir()}
     try:
         shutil.copytree(scratch, destination)
         for name, digest in digests.items():
-            if hashlib.sha256((destination / name).read_bytes()).hexdigest() != digest:
+            if sha256_file(destination / name) != digest:
                 raise WorldRefusal("seal_hash")
     except (OSError, WorldRefusal):
         if destination.exists():

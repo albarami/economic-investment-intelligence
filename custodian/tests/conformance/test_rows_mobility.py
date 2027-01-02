@@ -854,15 +854,10 @@ def test_no_file_is_left_and_a_foreign_table_is_refused(tmp_path: Path) -> None:
     row_error = tmp_path / "row-error"
     row_error.mkdir()
     checker = MobilityRows(CATALOGUE, NAT, work_folder=held(row_error), run_bytes=80)
-    try:
-        checker.row(
-            Tally(),
-            "presence_split_hourly",
-            0,
-            _split("age_band", "other", "NaN"),
-        )
-    except Exception:
-        checker.close()
+    checker.row(Tally(), "presence_split_hourly", 0, _split("age_band", "other", "NaN"))
+    # The error of a value waits for the end of its table, like the old check.
+    with pytest.raises(InvalidOperation):
+        checker.end(Tally())
     assert _files(row_error) == []
 
     walk_error = tmp_path / "walk-error"
@@ -892,13 +887,10 @@ def test_a_refused_call_leaves_no_file(tmp_path: Path, wrong: str) -> None:
     checker.row(Tally(), "presence_split_hourly", 0, _split("age_band", "other", "1"))
     assert _files(tmp_path)
     if wrong == "value":
+        bad = _split("age_band", "other", "NaN")
+        checker.row(Tally(), "presence_split_hourly", 1, bad)
         with pytest.raises(InvalidOperation):
-            checker.row(
-                Tally(),
-                "presence_split_hourly",
-                1,
-                _split("age_band", "other", "NaN"),
-            )
+            checker.end(Tally())
     else:
         with pytest.raises(ValueError, match=r"^the table is not of the contract$"):
             if wrong == "row":

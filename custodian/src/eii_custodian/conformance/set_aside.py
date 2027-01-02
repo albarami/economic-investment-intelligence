@@ -70,6 +70,15 @@ from eii_custodian.conformance.release_bind import canonical
 from eii_custodian.conformance.report import Entry, Report, scrub
 from eii_custodian.conformance.rules_register import activity_row_reason
 from eii_custodian.release import pinned
+from eii_custodian.release.work_folder import (
+    WorkFolderRefusal,
+    identity_of,
+    make_folder,
+    name_stands,
+    only_this_user,
+    remove_own_folders,
+    unlink_own_files,
+)
 
 Row = dict[str, str]
 Json = dict[str, Any]
@@ -114,7 +123,6 @@ DEST_MEMBERS = frozenset({"as_it_came", "feed", "set_aside_report.json"})
 READ_FLAGS = os.O_RDONLY | getattr(os, "O_CLOEXEC", 0) | getattr(os, "O_NOFOLLOW", 0)
 PIECE = 1024 * 1024
 ENDING_ROUNDS = 3
-_FOLDER = os.O_RDONLY | os.O_DIRECTORY | os.O_NOFOLLOW | os.O_CLOEXEC
 _NEW_FILE = os.O_WRONLY | os.O_CREAT | os.O_EXCL | os.O_NOFOLLOW | os.O_CLOEXEC
 
 
@@ -311,17 +319,11 @@ def _clear(own: _Own, refused: bool) -> bool:
 
 
 def _identity(info: os.stat_result) -> tuple[int, int]:
-    return info.st_dev, info.st_ino
+    return identity_of(info)
 
 
 def _stands(folder: int, name: str, identity: tuple[int, int]) -> bool | None:
-    """True when the name holds what was made, False when it holds another
-    thing, None when it holds nothing."""
-    try:
-        info = os.stat(name, dir_fd=folder, follow_symlinks=False)
-    except FileNotFoundError:
-        return None
-    return _identity(info) == identity
+    return name_stands(folder, name, identity)
 
 
 def _unlink_files(files: Iterable[_File]) -> None:
@@ -329,9 +331,9 @@ def _unlink_files(files: Iterable[_File]) -> None:
 
     Whatever else holds the name, or stands beside it, stays as it is.
     """
-    for file in files:
-        if _stands(file.folder.descriptor, file.name, file.identity):
-            os.unlink(file.name, dir_fd=file.folder.descriptor)
+    unlink_own_files(
+        (file.folder.descriptor, file.name, file.identity) for file in files
+    )
 
 
 def _remove_folders(folders: Sequence[_Folder]) -> bool:
@@ -340,17 +342,9 @@ def _remove_folders(folders: Sequence[_Folder]) -> bool:
     ``rmdir`` takes an empty folder and nothing else, so what somebody put into
     one stays, and the answer is False: the step refuses.
     """
-    for folder in reversed(folders):
-        stands = _stands(folder.above, folder.name, folder.identity)
-        if stands is None:
-            continue
-        if not stands:
-            return False
-        try:
-            os.rmdir(folder.name, dir_fd=folder.above)
-        except OSError:
-            return False
-    return True
+    return remove_own_folders(
+        [(folder.above, folder.name, folder.identity) for folder in folders]
+    )
 
 
 def _above(own: _Own) -> pinned.Target:
@@ -432,20 +426,16 @@ def _only_this_user(above: pinned.Target) -> None:
     carry one and the same number, so a folder with that number refuses; the
     generator sandbox makes every folder above its places for this account.
     """
-    writable = stat.S_IWGRP | stat.S_IWOTH
-    keepers = {os.geteuid(), 0}
+    word = None
     try:
-        higher = [os.fstat(held) for _parent, _name, held in above.directories]
-        last = os.fstat(above.parent)
-    except OSError:
-        _refuse("SET_ASIDE_REFUSED")
-    closed = last.st_uid == os.geteuid() and not last.st_mode & writable
-    if not closed or any(
-        info.st_uid not in keepers
-        or (info.st_mode & writable and not info.st_mode & stat.S_ISVTX)
-        for info in higher
-    ):
-        _refuse("PLACE_OPEN_TO_OTHERS")
+        only_this_user(above)
+    except WorkFolderRefusal as error:
+        if error.reason == "WORK_PLACE":
+            word = "PLACE_OPEN_TO_OTHERS"
+        else:
+            word = "SET_ASIDE_REFUSED"
+    if word is not None:
+        _refuse(word)
 
 
 def _make_folder(above: int, name: str) -> tuple[int, tuple[int, int]]:
@@ -456,28 +446,14 @@ def _make_folder(above: int, name: str) -> tuple[int, tuple[int, int]]:
     stands under the name must be one folder, this user's, closed to others and
     empty. Otherwise the step refuses, and nothing in the folder is touched.
     """
-    descriptor = -1
+    made: tuple[int, tuple[int, int]] | None = None
     try:
-        os.mkdir(name, 0o700, dir_fd=above)
-        made = os.stat(name, dir_fd=above, follow_symlinks=False)
-        descriptor = os.open(name, _FOLDER, dir_fd=above)
-        info = os.fstat(descriptor)
-        named = os.stat(name, dir_fd=above, follow_symlinks=False)
-        identity = (made.st_dev, made.st_ino)
-        if (
-            identity == (info.st_dev, info.st_ino) == (named.st_dev, named.st_ino)
-            and info.st_uid == os.geteuid()
-            and stat.S_IMODE(info.st_mode) == 0o700
-            and not os.listdir(descriptor)
-        ):
-            given, descriptor = descriptor, -1
-            return given, identity
-    except OSError:
-        pass
-    finally:
-        if descriptor >= 0:
-            os.close(descriptor)
-    _refuse("SET_ASIDE_REFUSED")
+        made = make_folder(above, name)
+    except (OSError, WorkFolderRefusal):
+        made = None
+    if made is None:
+        _refuse("SET_ASIDE_REFUSED")
+    return made
 
 
 def _new_folder(own: _Own, above: int, name: str) -> _Folder:

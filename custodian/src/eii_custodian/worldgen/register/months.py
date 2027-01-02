@@ -73,6 +73,7 @@ def write_register_window(
     scratch: Path,
     destination: Path,
     cell_catalogue: Path,
+    work_parent: Path,
     *,
     seed: str,
     interim: bool,
@@ -111,7 +112,9 @@ def write_register_window(
         months=[dict(month=month, status=status) for month in WINDOW],
     )
     _write_documents(scratch, listed, coverage, period, seed)
-    report = _checked(registers, scratch, cell_catalogue, nationality_groups)
+    report = _checked(
+        registers, scratch, cell_catalogue, nationality_groups, work_parent
+    )
     if report.verdict == "pass":
         _seal(scratch, destination)
     return MonthResult(report, finished, counts)

@@ -9,6 +9,7 @@ from eii_custodian.conformance.constants import (
     BASIC_BELOW_FLOOR_MAXIMUM,
     FULL_MONTH_DAYS,
     TABLE_ORDINALS,
+    WAGE_FLOOR,
     WAGE_TOTAL_TOLERANCE,
     Step,
 )
@@ -16,7 +17,6 @@ from eii_custodian.conformance.coverage_check import span_months, span_reversed
 from eii_custodian.conformance.identifiers import normalise
 from eii_custodian.conformance.models import FeedDependencies
 from eii_custodian.conformance.quality import (
-    basic_below_floor,
     load_wage_bands,
     share_reaches,
 )
@@ -136,30 +136,41 @@ def _records(tally: Tally, records: tuple[Row, ...]) -> None:
     seen: set[tuple[str, str]] = set()
     full = 0
     below = 0
+    floor = Decimal(WAGE_FLOOR)
     for index, row in enumerate(records):
         key = (normalise(row.get("file_id", "")), normalise(row.get("person_id", "")))
         if key in seen:
             tally.hit("DAT-42", "DUPLICATE_PERSON_FILE", "salary_record", index)
         seen.add(key)
-        basic = row.get("basic_salary", "")
-        basic_amount = readable_amount(basic)
-        if basic_amount is not None and basic_amount <= 0:
-            tally.hit("DAT-43", "BASIC_NOT_POSITIVE", "salary_record", index)
-        deductions = row.get("deductions", "")
-        deducted = readable_amount(deductions)
-        if (
-            deducted is not None
-            and deducted != 0
-            and row.get("deduction_reason_code", "") == ""
-        ):
-            tally.hit("DAT-43", "DEDUCTION_REASON", "salary_record", index)
-        if _full_month(row) and basic_amount is not None:
-            full += 1
-            if basic_below_floor(basic):
-                below += 1
+        is_full, is_below = record_row(tally, row, index, floor)
+        full += is_full
+        below += is_below
     tally.at(Step.WAGES_RECORD_SHARE, TABLE_ORDINALS["salary_record"])
     if full and share_reaches(below, full, BASIC_BELOW_FLOOR_MAXIMUM):
         tally.once("DAT-47", "QUALITY_SHARE_MISMATCH")
+
+
+def record_row(tally: Tally, row: Row, index: int, floor: Decimal) -> tuple[bool, bool]:
+    """Judge basic pay and deductions once; return full-month and below-floor flags.
+
+    Basic pay and the floor have the same currency unit. Decimal construction
+    keeps every digit; the comparison does not round either amount.
+    """
+    basic = row.get("basic_salary", "")
+    basic_amount = readable_amount(basic)
+    if basic_amount is not None and basic_amount <= 0:
+        tally.hit("DAT-43", "BASIC_NOT_POSITIVE", "salary_record", index)
+    deductions = row.get("deductions", "")
+    deducted = readable_amount(deductions)
+    if (
+        deducted is not None
+        and deducted != 0
+        and row.get("deduction_reason_code", "") == ""
+    ):
+        tally.hit("DAT-43", "DEDUCTION_REASON", "salary_record", index)
+    if _full_month(row) and basic_amount is not None:
+        return True, basic_amount < floor
+    return False, False
 
 
 def _full_month(row: Row) -> bool:

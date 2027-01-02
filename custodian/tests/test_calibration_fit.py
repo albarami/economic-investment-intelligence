@@ -9,6 +9,7 @@ from math import comb
 import pytest
 
 from eii_custodian.worldgen.calibration import fit
+from eii_custodian.worldgen.residence.check_declarations import declare_home_checks
 
 
 def declaration(**changes):
@@ -835,11 +836,12 @@ def test_supported_f15_reaches_value_free_fit_summary():
             "invented",
         ),
     )
-    p = fit.prepare_fit(fit.load_roster())
+    homes = declare_home_checks()
+    p = fit.prepare_fit(fit.load_roster(), home_checks=homes)
     grant = fit.SandboxGrant(frozenset({"invented"}), "invented")
     summary = fit.evaluate_fit(
         p,
-        fit.FitInputs(residence_rank=rank),
+        fit.FitInputs(residence_rank=rank, home_checks=homes),
         grant=grant,
         needed_mounts=grant.mounts,
         needed_role=grant.role,
@@ -1132,8 +1134,8 @@ def test_unknown_housing_quality_is_routed_to_the_safe_report(
     )
     grant = fit.SandboxGrant(frozenset({"invented"}), "invented")
     summary = fit.evaluate_fit(
-        fit.prepare_fit(roster),
-        fit.FitInputs(fixed=(evidence,)),
+        fit.prepare_fit(roster, home_checks=declare_home_checks()),
+        fit.FitInputs(fixed=(evidence,), home_checks=declare_home_checks()),
         grant=grant,
         needed_mounts=grant.mounts,
         needed_role=grant.role,

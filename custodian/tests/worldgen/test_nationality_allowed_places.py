@@ -79,7 +79,7 @@ GENERATED = {
     "worldgen/input_record.py": "binds the handed mix in the vault input record",
     "worldgen/invented_fit.py": "hands the declared draw and the group shares to the fit",
     "worldgen/invented_movement.py": "hands the zone counts by group to the movement",
-    "worldgen/invented_run.py": "hands the group list to the feed checks",
+    "worldgen/run_steps.py": "hands the group list to the feed checks",
     "worldgen/register/months.py": "keeps the register nationality through months",
     "worldgen/register/reader.py": "reads the published establishment nationality",
     "worldgen/register/snapshot.py": "maps the register nationality or leaves it null",
