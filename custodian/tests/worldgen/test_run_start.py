@@ -160,17 +160,90 @@ def _offer(sha256: str) -> SimpleNamespace:
     return SimpleNamespace(chain=SimpleNamespace(sha256=sha256))
 
 
-def test_the_files_of_the_wage_offers_are_named_one_by_one(case: _Case) -> None:
+def _two_offers(case: _Case) -> list[SimpleNamespace]:
     """Two named files stand for the two offers; the start compares, and no more."""
     bands, cells = case.places.size_mapping, case.places.cell_catalogue
     case.places = replace(case.places, wage_offers=(bands, cells))
-    offers = [_offer(_digest(case.sources.root / "bands.csv"))]
-    offers.append(_offer(_digest(case.cells)))
-    inputs = case.inputs(pay={"offers": tuple(offers)})
-    opened = case.inventory()
-    for wrong in (offers[::-1], offers[:1], [*offers, offers[0]], []):
-        case.refused(case.inputs(pay={"offers": tuple(wrong)}), opened, CHANGED)
-    start_steps(inputs, opened, case.places, case.root)
+    return [
+        _offer(_digest(case.sources.root / "bands.csv")),
+        _offer(_digest(case.cells)),
+    ]
+
+
+def test_the_files_of_the_wage_offers_are_named_one_by_one(case: _Case) -> None:
+    inputs = case.inputs(pay={"offers": tuple(_two_offers(case))})
+    start_steps(inputs, case.inventory(), case.places, case.root)
+    assert case.called == [(inputs, case.root)]
+
+
+@pytest.mark.parametrize("left", [0, 1])
+def test_an_offer_too_few_is_refused(case: _Case, left: int) -> None:
+    offers = tuple(_two_offers(case)[:left])
+    case.refused(case.inputs(pay={"offers": offers}), case.inventory(), CHANGED)
+
+
+@pytest.mark.parametrize("more", [0, 1], ids=["the first again", "the second again"])
+def test_an_offer_too_many_is_refused(case: _Case, more: int) -> None:
+    """The offers that have a place are all right; the one beyond them has none."""
+    offers = _two_offers(case)
+    handed = (*offers, offers[more])
+    case.refused(case.inputs(pay={"offers": handed}), case.inventory(), CHANGED)
+
+
+@pytest.mark.parametrize(
+    "order", [(1, 0), (0, 0), (1, 1)], ids=["exchanged", "first twice", "second twice"]
+)
+def test_each_offer_is_compared_at_its_own_place(
+    case: _Case, order: tuple[int, int]
+) -> None:
+    offers = _two_offers(case)
+    handed = tuple(offers[place] for place in order)
+    case.refused(case.inputs(pay={"offers": handed}), case.inventory(), CHANGED)
+
+
+def test_the_steps_get_the_offers_that_were_compared(
+    case: _Case, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """The caller changes its list and its pay after the start let them in."""
+    offers = _two_offers(case)
+    given, wanted = list(offers), tuple(offers)
+    pay: dict[str, object] = {"offers": given, "other": "SYN"}
+    seen = []
+
+    def steps(inputs: SimpleNamespace, _root: Path) -> None:
+        given.append(_offer("d" * 64))
+        pay["offers"], pay["more"] = (), "SYN"
+        seen.append(dict(**inputs.pay))
+        with pytest.raises(TypeError):
+            inputs.pay["offers"] = ()
+
+    monkeypatch.setattr(run_start, "run_steps", steps)
+    start_steps(case.inputs(pay=pay), case.inventory(), case.places, case.root)
+    assert seen == [{"offers": wanted, "other": "SYN"}]
+    assert type(seen[0]["offers"]) is tuple
+
+
+def test_a_list_that_changes_while_it_is_compared_is_nothing_to_the_start(
+    case: _Case, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """What is compared is the copy that goes on, and not the list of the caller."""
+    offers, real = _two_offers(case), run_start.check_opened
+    given = list(offers)
+
+    def checking(*handed: object) -> None:
+        given[:] = [_offer("d" * 64)]
+        real(*handed)  # type: ignore[arg-type]
+
+    monkeypatch.setattr(run_start, "check_opened", checking)
+    start_steps(
+        case.inputs(pay={"offers": given}), case.inventory(), case.places, case.root
+    )
+    assert case.called[0][0].pay["offers"] == tuple(offers)  # type: ignore[index]
+
+
+def test_a_pay_without_offers_goes_on_without_them(case: _Case) -> None:
+    inputs = case.inputs(pay={"other": "SYN"})
+    start_steps(inputs, case.inventory(), case.places, case.root)
     assert case.called == [(inputs, case.root)]
 
 

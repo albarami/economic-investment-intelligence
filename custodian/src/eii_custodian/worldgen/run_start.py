@@ -5,7 +5,8 @@ trusts the caller to list the very files that its readers read. So the sums that
 the readers kept of their own bytes, and of the two files that a step opens later
 by name, are compared with the record too, each at its own place. So are the files of
 the public wage offers, which are an optional part of the pay: the caller names one
-place for each offer, in the order of the offers. Nothing is drawn, written or called
+place for each offer, in the order of the offers. The steps get the very offers that were
+compared, whatever the caller does to its own list. Nothing is drawn, written or called
 before all have passed.
 
 The word table and the other values of the steps carry no sum of their source. They
@@ -15,8 +16,12 @@ the steps compare those themselves.
 
 from __future__ import annotations
 
+from collections.abc import Mapping
+from copy import replace
 from dataclasses import dataclass
 from pathlib import Path
+from types import MappingProxyType
+from typing import Any
 
 from eii_custodian.publicdata.fetch.bounded import file_hash
 from eii_custodian.worldgen.input_record import (
@@ -50,9 +55,18 @@ def start_steps(
     """Check the opened files against the identity, then run the shared steps."""
     if type(places) is not ReadPlaces:
         refuse("RECORD_SHAPE")
+    inputs = replace(inputs, pay=_fixed(inputs.pay))
     check_opened(inputs.input_record, opened)
     _require_own_readings(inputs, places)
     return run_steps(inputs, root)
+
+
+def _fixed(pay: Mapping[str, Any]) -> Mapping[str, Any]:
+    """The pay as it is handed in now; nobody can change its list of offers later."""
+    own = dict(pay)
+    if "offers" in own:
+        own["offers"] = tuple(own["offers"])
+    return MappingProxyType(own)
 
 
 def _file_sum(path: Path) -> str | None:
