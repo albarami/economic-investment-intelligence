@@ -114,6 +114,7 @@ def evaluate_invented_fit(
             nationality_draw=plan.nationality_draw,
             public_size_declaration=plan.public_size_declaration,
             public_means=plan.public_means,
+            home_checks=plan.home_checks,
             undeclared=undeclared,
         )
 

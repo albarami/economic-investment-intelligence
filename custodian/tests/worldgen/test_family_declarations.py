@@ -834,6 +834,7 @@ def test_every_field_of_the_evidence_was_looked_at_for_the_three_families():
         "residence_rank",
         "people",
         "attached",
+        "home_checks",
         "pay_checks",
         "visitor_months",
         "health_presence",

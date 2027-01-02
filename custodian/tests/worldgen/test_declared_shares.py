@@ -27,6 +27,7 @@ from eii_custodian.worldgen.employment.spells import derive_spells, flow_table
 from eii_custodian.worldgen.employment.stock import ABSENT_GENDER_STATE
 from eii_custodian.worldgen.employment.streams import stream
 from eii_custodian.worldgen.residence.classes import draw_classes
+from eii_custodian.worldgen.residence.months import stale_movers
 
 
 def _pairs(family, counts):
@@ -228,7 +229,41 @@ def test_t3_december_gender(tmp_path):
 def test_t4_one_mix_cannot_declare_an_activity_target():
     for public in (None, {}, {"A": F(1, 2)}, {"A": F(1, 4), "B": F(3, 4)}):
         assert declared.declare_nationality(public) == "MISMATCHED_POPULATION"
-    assert not hasattr(declared, "declare_staleness")
+
+
+@settings(deadline=None)
+@example(25, F(1, 10), 3)
+@example(5, F(1, 10), 3)
+@given(
+    movers=st.integers(1, 300),
+    share=st.fractions(0, 1, max_denominator=1000),
+    others=st.integers(1, 40),
+)
+def test_t7_the_stale_homes_follow_their_declaration(movers, share, others):
+    """The movers are fixed before the draw; who never moved is no part of them."""
+    parameters = replace(homes._parameters(), address_staleness=str(share))
+    moved = [f"SYN-mover-{n}" for n in range(movers)]
+    family = declared.declare_staleness(parameters, moved)
+    assert family.check_id == "STALENESS"
+    assert family.cells == (cell(movers, share),)
+    assert "changed employer" in family.declaration.denominator
+    plan = fit.prepare_fit(fit.load_roster(), (family,))
+    kept = len(stale_movers(moved, parameters, "SYN-homes"))
+    _check_exact(plan, family, (kept,))
+    everybody = ((kept, movers + others - kept),)
+    assert fit.share_outcome(plan, "STALENESS", everybody) == "FIT_UNDEFINED"
+
+
+def test_t7_without_movers_nothing_is_declared():
+    """December alone has nobody who moved, so the check stays its named gap."""
+    with pytest.raises(fit.CalibrationFitError):
+        declared.declare_staleness(homes._parameters(), [])
+
+
+@pytest.mark.parametrize("moved", ["SYN-mover", ["SYN-a", "SYN-a"]])
+def test_t7_a_mover_counts_once(moved):
+    with pytest.raises(WorldRefusal, match=r"^homes_month_type$"):
+        declared.declare_staleness(homes._parameters(), moved)
 
 
 @settings(deadline=None)

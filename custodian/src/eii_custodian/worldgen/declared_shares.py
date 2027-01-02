@@ -1,6 +1,6 @@
 """Pre-draw shares for the employment and residence producers (decision 0062)."""
 
-from collections.abc import Mapping
+from collections.abc import Collection, Mapping
 from dataclasses import replace
 from fractions import Fraction
 
@@ -121,6 +121,25 @@ def declare_accommodation(
         for group in sorted(group_sizes)
     )
     return fit.ShareFamily("ACCOMMODATION", declaration, cells)
+
+
+def declare_staleness(
+    parameters: HomesParameters, moved: Collection[str]
+) -> fit.ShareFamily:
+    """Use the movers and the one national share of residence.months.stale_movers."""
+    if isinstance(moved, str) or len(set(moved)) != len(moved):
+        raise WorldRefusal("homes_month_type")
+    declaration = _allocation(
+        numerator="movers who keep the previous home",
+        denominator="persons in labour accommodation who changed employer in the window",
+        population="movers of the employment feed at res.address_staleness",
+        eligibility=(
+            "Each mover once, by the last two employers. Movers whose two homes share "
+            "one cell stay in. Nobody else moves, so December alone has no movers."
+        ),
+    )
+    cells = (_cell(len(moved), _share(parameters.address_staleness)),)
+    return fit.ShareFamily("STALENESS", declaration, cells)
 
 
 def declare_employment_gender(spec: fit.EmploymentGenderSpec) -> fit.ShareFamily | str:
