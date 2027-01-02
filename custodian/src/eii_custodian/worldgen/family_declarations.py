@@ -30,6 +30,7 @@ NATIONALITY_ELIGIBILITY = (
 )
 SIZE_NUMERATOR = "units of the source measure in the source class"
 SIZE_DENOMINATOR = "all units of the source measure in the activity cell"
+SIZE_METHOD = "same_seven_public_classes"
 MEAN_NUMERATOR = "sum of final covered pay on the admitted basis in the category"
 MEAN_DENOMINATOR = "covered workers of the admitted category"
 MEAN_METHOD = "remeasured_final_mean"
@@ -49,7 +50,12 @@ class NationalityDrawDeclaration:
 
 @dataclass(frozen=True, repr=False)
 class PublicSizeDeclaration:
-    """inputs.public_size.compatibility: source classes, measure and grain."""
+    """inputs.public_size.compatibility: source classes, measure, grain and method.
+
+    The method is the estimator of the roster, value 1 of decision 0062: in each
+    activity cell the share of every class of the Public table, in its own classes
+    and measure, against the world's share of the same class.
+    """
 
     name: str
     source_classes: tuple[str, ...]
@@ -59,6 +65,7 @@ class PublicSizeDeclaration:
     population: str
     period: str
     world_measure: str
+    method: str
 
 
 @dataclass(frozen=True, repr=False)
@@ -117,6 +124,7 @@ def declare_public_size(
         population,
         period,
         world_measure,
+        SIZE_METHOD,
     )
 
 
@@ -178,6 +186,8 @@ def public_size_declaration_outcome(
     """None means the written size declaration matches the source grain."""
     if type(declaration) is not PublicSizeDeclaration:
         return "MISSING_DECLARATIONS"
+    if declaration.method != SIZE_METHOD:
+        return "MISSING_METHOD"
     if declaration.name != SIZE_NAME or any(
         _empty(getattr(declaration, field.name)) for field in fields(declaration)
     ):
