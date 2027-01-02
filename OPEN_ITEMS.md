@@ -11631,3 +11631,10 @@ FAILED product/tests/test_release_off_the_loop.py::test_a_chain_opened_beside_a_
 - PROOF WANTED: no survivor without an explanation.
 - CLOSES: with that run on main. Planted faults alone do not close it.
 - OWNER: lead 2.
+
+## S0-T07 follow-up — intermittent scratch holds during interruption tests
+
+- TYPE: OPEN
+- EVIDENCE: Two runs during review repair on 2027-01-02 failed separately at restart after substitution and at final release after a mapped file closed. The earlier harness discarded the restart error. The precise hold is unknown.
+- NEEDED: Keep both assertions and capture the failing operation under concurrent process turnover. Confirm that an unobservable new checker still blocks deletion. A later pass alone does not explain either failure.
+- OWNER: S0-T07 builder and independent review.

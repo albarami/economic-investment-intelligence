@@ -352,7 +352,7 @@ SIGNAL_SITES: dict[tuple[str, str], tuple[int, str]] = {
     ),
     ("scripts/tests/test_ci_plants.py", "checker.kill"): (
         3,
-        "Direct Popen checker owned by the test. WNOWAIT leaves the child uncollected.",
+        "Direct Popen checker owned by the test and not yet waited for.",
     ),
     ("scripts/tests/test_ci_plants.py", "child.kill"): (
         2,

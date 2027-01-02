@@ -10,6 +10,7 @@ import signal
 import subprocess
 import sys
 import tempfile
+import time
 import unittest
 from collections.abc import Callable
 from dataclasses import replace
@@ -323,7 +324,7 @@ import io, sys
 from pathlib import Path
 import ci_plants as plants
 plants.run_case = lambda *_: None
-sys.exit(plants.run_all(Path(sys.argv[1]), {}, io.StringIO(), io.StringIO()))
+sys.exit(plants.run_all(Path(sys.argv[1]), {}, io.StringIO(), sys.stderr))
 """
         )
         self.assertEqual(child.wait(timeout=10), 0)
@@ -514,6 +515,13 @@ with workspace(Path(sys.argv[1])):
             self.assertEqual(plants.run_all(self.root, {}, out, err), 1)
         self.assertNotIn("RESULT: PASSED", out.getvalue())
         self.assertIn("scratch", err.getvalue())
+        self.assertIn(cases.CASES[len(paths) - 1].name, err.getvalue())
+        self.assertIn(f"{len(cases.CASES) - len(paths)} cases not run", err.getvalue())
+        self.assertIn("ScratchError", err.getvalue())
+        self.assertIn(paths[0].parent.name, err.getvalue())
+        if not (paths[0].parent / "wanted").exists():
+            self.assertIn(paths[0].name, err.getvalue())
+            self.assertIn("caused by", err.getvalue())
         return paths[0]
 
     def test_case_replacement_never_deleted(self) -> None:
@@ -573,6 +581,67 @@ with workspace(Path(sys.argv[1])):
         self.restart()
         self.assertFalse(path.exists())
 
+    def test_unmarked_abandoned_run_is_reported_and_retained(self) -> None:
+        path = self.crash()
+        os.removexattr(path, scratch.TAG)
+        err = io.StringIO()
+        with patch.object(plants, "run_case", return_value=None):
+            self.assertEqual(plants.run_all(self.root, {}, io.StringIO(), err), 0)
+        self.assertTrue(path.is_dir())
+        self.assertIn(path.name, err.getvalue())
+        self.assertIn("held", err.getvalue())
+        self.assertIn("Error", err.getvalue())
+        self.assertEqual(err.getvalue().count(path.name), 1)
+
+    def test_nondumpable_process_strictly_before_and_after_start(self) -> None:
+        # The child only controls its own dumpability, and exits on stdin EOF.
+        program = """
+import ctypes, sys
+if ctypes.CDLL(None).prctl(4, 0, 0, 0, 0) != 0:
+    raise RuntimeError("cannot set PR_SET_DUMPABLE")
+print("ready", flush=True)
+sys.stdin.read()
+"""
+        for older in (True, False):
+            with (
+                self.subTest(older=older),
+                subprocess.Popen(
+                    [sys.executable, "-B", "-c", program],
+                    stdout=subprocess.PIPE,
+                    stdin=subprocess.PIPE,
+                ) as child,
+            ):
+                assert child.stdout is not None
+                self.assertEqual(child.stdout.readline(), b"ready\n")
+                proc = Path("/proc") / str(child.pid)
+                ticks = int((proc / "stat").read_text().rsplit(")", 1)[1].split()[19])
+                born = ticks // os.sysconf("SC_CLK_TCK") + int(older)
+                while time.clock_gettime(time.CLOCK_BOOTTIME) < born:
+                    time.sleep(0.01)
+                with patch.object(Path, "iterdir", return_value=iter([proc])):
+                    if older:
+                        self.assertTrue(scratch._unused(self.root, born, -1))
+                    else:
+                        with self.assertRaises(PermissionError):
+                            scratch._unused(self.root, born, -1)
+
+    def test_observable_older_process_still_blocks_cleanup(self) -> None:
+        proc = Path("/proc") / str(os.getpid())
+        with (
+            patch.object(Path, "iterdir", return_value=iter([proc])),
+            patch.object(Path, "readlink", return_value=self.root),
+        ):
+            self.assertFalse(scratch._unused(self.root, 2**48, -1))
+
+    def test_start_tick_on_boundary_does_not_prove_age(self) -> None:
+        stat = "123 (name contains ) and space) S " + "0 " * 18
+        with patch.object(os, "sysconf", return_value=100):
+            for value, older in ((999, True), (1000, False), (1001, False)):
+                with patch.object(
+                    Path, "read_bytes", return_value=f"{stat}{value}".encode()
+                ):
+                    self.assertEqual(scratch._predates(self.root, 10), older)
+
     def test_unreadable_task_requires_exit_proof(self) -> None:
         with subprocess.Popen(
             [sys.executable, "-B", "-c", "import signal; signal.pause()"]
@@ -582,7 +651,7 @@ with workspace(Path(sys.argv[1])):
                 with (
                     patch.object(Path, "iterdir", return_value=iter([proc])),
                     patch.object(Path, "readlink", side_effect=PermissionError),
-                    patch.object(scratch, "_manager", return_value=False),
+                    patch.object(scratch, "_predates", return_value=False),
                 ):
                     with self.assertRaises(PermissionError):
                         scratch._unused(self.root, 0, -1)
@@ -591,7 +660,7 @@ with workspace(Path(sys.argv[1])):
                 with (
                     patch.object(Path, "iterdir", return_value=iter([proc])),
                     patch.object(Path, "readlink", side_effect=PermissionError),
-                    patch.object(scratch, "_manager", return_value=False),
+                    patch.object(scratch, "_predates", return_value=False),
                 ):
                     self.assertTrue(scratch._unused(self.root, 0, -1))
             finally:

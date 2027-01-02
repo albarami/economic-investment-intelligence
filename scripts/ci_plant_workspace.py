@@ -14,11 +14,13 @@ import re
 import secrets
 import select
 import stat
+import sys
 import tempfile
 import time
 from collections.abc import Iterator
 from contextlib import ExitStack, contextmanager
 from pathlib import Path
+from typing import TextIO
 
 TAG = "user.eii.plants.v1"
 RUN = re.compile(r"run-([1-9][0-9]{0,9})-([0-9]{1,12})-[a-f0-9]{32}")
@@ -53,17 +55,20 @@ class ScratchError(OSError):
     """An ambiguous workspace must be preserved for review."""
 
 
-def _manager(entry: Path, born: int) -> bool:
-    # Only the pre-existing systemd user manager and its PAM companion
-    # in init.scope can be inaccessible. Neither can be a plant descendant.
-    uid = os.getuid()
-    group = f"0::/user.slice/user-{uid}.slice/user@{uid}.service/init.scope"
-    if group not in (entry / "cgroup").read_text().splitlines():
-        return False
-    if (entry / "comm").read_text().strip() not in {"systemd", "(sd-pam)"}:
-        return False
-    fields = (entry / "stat").read_text().rsplit(")", 1)[-1].split()
-    return int(fields[19]) // os.sysconf("SC_CLK_TCK") < born
+class CaseHeld(ScratchError):
+    """The failing case has already been identified."""
+
+
+def _predates(entry: Path, born: int) -> bool:
+    """Only excuse an inaccessible process provably older than this run."""
+    # The command name can contain spaces and parentheses. Start time is
+    # field 22, counted in clock ticks since boot. A tie stays unresolved.
+    fields = (entry / "stat").read_bytes().rsplit(b")", 1)[-1].split()
+    return (
+        len(fields) > 19
+        and fields[19].isdigit()
+        and int(fields[19]) < born * os.sysconf("SC_CLK_TCK")
+    )
 
 
 def _exited(pid: int) -> bool:
@@ -88,13 +93,8 @@ def _unused(path: Path, born: int, own: int) -> bool:
         try:
             if entry.stat().st_uid != os.getuid():
                 continue
-            try:
-                if (entry / "cwd").readlink().is_relative_to(path):
-                    return False
-            except PermissionError:
-                if _manager(entry, born):
-                    continue
-                raise
+            if (entry / "cwd").readlink().is_relative_to(path):
+                return False
             with (entry / "maps").open("rb") as maps:
                 target = os.fsencode(path) + b"/"
                 if any(target in row for row in maps):
@@ -108,6 +108,11 @@ def _unused(path: Path, born: int, own: int) -> bool:
                 except FileNotFoundError:
                     continue  # Descriptor closed during the snapshot.
         except PermissionError:
+            try:
+                if _predates(entry, born):
+                    continue
+            except OSError:
+                pass  # Only a confirmed exit can now excuse the unreadable task.
             if not _exited(int(entry.name)):
                 raise
         except (FileNotFoundError, ProcessLookupError):
@@ -197,7 +202,9 @@ def case_directory(run: Path) -> Iterator[Path]:
                 try:
                     _remove(parent, path, fd)
                 except OSError as exc:
-                    raise ScratchError("case held for review") from exc
+                    raise CaseHeld(
+                        f"case held for review {run.name}/{path.name}"
+                    ) from exc
         finally:
             os.close(fd)
     finally:
@@ -229,7 +236,8 @@ def _release(base: Path, parent: int, name: str, fd: int) -> None:
     os.rmdir(name, dir_fd=parent)
 
 
-def _recover(base: Path, parent: int) -> None:
+def _recover(base: Path, parent: int) -> list[tuple[Path, str]]:
+    held = []
     for name in os.listdir(parent):
         match = RUN.fullmatch(name)
         if not match or Path("/proc", match[1]).exists():
@@ -241,12 +249,18 @@ def _recover(base: Path, parent: int) -> None:
                 _release(base, parent, name, fd)
             finally:
                 os.close(fd)
-        except OSError:
-            continue  # Busy, inaccessible, unmarked or partially removed. Keep it.
+        except OSError as error:
+            reason = type(error).__name__
+            if isinstance(error, ScratchError):
+                reason += f": {error}"
+            elif error.errno is not None:
+                reason += f": {os.strerror(error.errno)}"
+            held.append((base / name, reason))
+    return held
 
 
 @contextmanager
-def workspace(root: Path) -> Iterator[Path]:
+def workspace(root: Path, err: TextIO | None = None) -> Iterator[Path]:
     """Recover interrupted copies before allocating a fresh isolated run."""
     digest = hashlib.sha256(os.fsencode(root.resolve())).hexdigest()[:24]
     base = Path(tempfile.gettempdir()) / f"eii-plants-{os.getuid()}-{digest}"
@@ -257,7 +271,11 @@ def workspace(root: Path) -> Iterator[Path]:
     try:
         if not _private(parent):
             raise OSError("plant scratch directory is not private")
-        _recover(base, parent)
+        for path, reason in _recover(base, parent):
+            print(
+                f"plant scratch held {base.name}/{path.name} ({reason})",
+                file=sys.stderr if err is None else err,
+            )
         born = int(time.clock_gettime(time.CLOCK_BOOTTIME))
         name = f"run-{os.getpid()}-{born}-{secrets.token_hex(16)}"
         os.mkdir(name, mode=0o700, dir_fd=parent)
@@ -266,14 +284,19 @@ def workspace(root: Path) -> Iterator[Path]:
             fcntl.flock(fd, fcntl.LOCK_EX)
             os.setxattr(fd, TAG, _identity(parent, base / name, fd), os.XATTR_CREATE)
             try:
-                yield base / name
-            except ScratchError:
-                raise  # Never retry an uncertain removal in the same attempt.
-            except BaseException:
-                _release(base, parent, name, fd)
+                try:
+                    yield base / name
+                except ScratchError:
+                    raise  # Never retry an uncertain removal in the same attempt.
+                except BaseException:
+                    _release(base, parent, name, fd)
+                    raise
+                else:
+                    _release(base, parent, name, fd)
+            except CaseHeld:
                 raise
-            else:
-                _release(base, parent, name, fd)
+            except OSError as exc:
+                raise ScratchError(f"run held {base.name}/{name}") from exc
         finally:
             os.close(fd)
     finally:
