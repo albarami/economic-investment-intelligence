@@ -8,6 +8,7 @@ one place that its evidence gives, or at none (S4-T02, S4-T14, S4-T15).
 from __future__ import annotations
 
 from collections import defaultdict
+from collections.abc import Callable, Mapping
 from dataclasses import dataclass, replace
 from datetime import datetime, timedelta
 from decimal import Decimal
@@ -53,8 +54,11 @@ from eii_custodian.worldgen.employment.places import (
     MODELLED,
     RELIABLE,
     SUPPORTED,
+    JobMonth,
     PlaceTable,
+    SiteRecord,
     place_table,
+    wage_places,
 )
 from eii_custodian.worldgen.wages.feed import WINDOW
 
@@ -138,13 +142,8 @@ def chosen(made: Window, rows) -> Cases:
     return Cases(*seven, owned, second, other)
 
 
-def handed_jobs(rows, cases: Cases):
-    flags = {
-        cases.ambiguous: AWAY,
-        cases.modelled: NOT_KNOWN,
-        cases.moved: AWAY,
-        cases.together: AWAY,
-    }
+def handed_jobs(rows, flags: Mapping[str, str], cases: Cases, second=None):
+    """`second` holds the flag of a second employer where it is another one."""
     made = [
         row | {"worksite_basis": flags.get(row["person_id"], AT)}
         if row["reference_month"] in (BEFORE, LAST)
@@ -152,7 +151,13 @@ def handed_jobs(rows, cases: Cases):
         for row in rows
     ]
     more = [
-        row | {"establishment_id": cases.added[row["person_id"]]}
+        row
+        | {
+            "establishment_id": cases.added[row["person_id"]],
+            "worksite_basis": (second or {}).get(
+                row["person_id"], row["worksite_basis"]
+            ),
+        }
         for row in made
         if row["person_id"] in cases.added and row["reference_month"] == LAST
     ]
@@ -160,8 +165,10 @@ def handed_jobs(rows, cases: Cases):
     return tuple([*made, *more])
 
 
-def handed_pay(raw: RawWageFixture, cases: Cases) -> RawWageFixture:
-    """The repeated pay in a second file, and more pay at each second employer."""
+def handed_pay(
+    raw: RawWageFixture, cases: Cases, more: Decimal = MORE
+) -> RawWageFixture:
+    """The repeated pay in a second file, and `more` pay at each second employer."""
     files, records = list(raw.salary_files), list(raw.salary_records)
     heads = {row["file_id"]: row for row in files if row["salary_month"] == LAST}
     names = IdentifierSequence("invented-extra-pay", "F")
@@ -176,7 +183,7 @@ def handed_pay(raw: RawWageFixture, cases: Cases) -> RawWageFixture:
         if who in cases.added:
             head["employer_establishment_id"] = cases.added[who]
             for column in ("basic_salary", "net_salary"):
-                item[column] = f"{Decimal(row[column]) + MORE:.2f}"
+                item[column] = f"{Decimal(row[column]) + more:.2f}"
         head["file_id"] = item["file_id"] = names.next()
         made = datetime.fromisoformat(head["file_created_at"]) + timedelta(hours=1)
         head["file_created_at"] = made.strftime("%Y-%m-%dT%H:%M:%SZ")
@@ -186,13 +193,23 @@ def handed_pay(raw: RawWageFixture, cases: Cases) -> RawWageFixture:
     return RawWageFixture(tuple(files), tuple(records))
 
 
-@pytest.fixture(scope="module")
-def handed(tmp_path_factory) -> Handed:
-    root = tmp_path_factory.mktemp("doors")
+def through_the_doors(
+    root: Path,
+    flags: Callable[[Cases, dict[str, str]], tuple[Mapping[str, str], ...]],
+    sites: Callable[[Cases, dict[str, str]], tuple[SiteRecord, ...]],
+    more: Decimal = MORE,
+) -> Handed:
+    """Jobs, homes and pay, each handed in through its own door, one after the other."""
     made = copy_case(generate(root / "one", *invented_walk()), root / "two")
     rows = invented_jobs(made)
     cases = chosen(made, rows)
-    jobs = handed_jobs(rows, cases)
+    employer = {
+        row["person_id"]: row["establishment_id"]
+        for row in rows
+        if row["reference_month"] == LAST
+    }
+    first_flags, *second_flags = flags(cases, employer)
+    jobs = handed_jobs(rows, first_flags, cases, *second_flags)
     first = inject_employment_swap(job_request(made, jobs, "handed-jobs"))
     assert first.conformance.verdict == "pass"
     made = replace(made, bundles=made.bundles | {"employment.v1": first.bundle})
@@ -204,27 +221,11 @@ def handed(tmp_path_factory) -> Handed:
         tuple(table(bundle / "salary_file.csv")),
         tuple(table(bundle / "salary_record.csv")),
     )
-    pay = handed_pay(invented_pay(made)[0], cases)
+    pay = handed_pay(invented_pay(made)[0], cases, more)
     third = inject_wage_swap(pay_request(made, pay, "handed-pay"))
     assert third.conformance.verdict == "pass"
     written = table(first.bundle / "employment_spell.csv")
-    employer = {
-        row["person_id"]: row["establishment_id"]
-        for row in rows
-        if row["reference_month"] == LAST
-    }
-    job = {name: (who, employer[who], LAST) for name, who in people(cases).items()}
-    earlier = (cases.moved, employer[cases.moved], BEFORE)
-    sites = (
-        site(job["ambiguous"], SITE_X),
-        site(job["ambiguous"], SITE_Y),
-        site(job["modelled"], SITE_Y, "modelled"),
-        site(earlier, SITE_X),
-        site(job["moved"], SITE_Y),
-        site(job["together"], SITE_Z),
-        site((cases.together, cases.other, LAST), SITE_Z),
-    )
-    places = place_table(written, inputs(cells_of(written), sites))
+    places = place_table(written, inputs(cells_of(written), sites(cases, employer)))
     return Handed(
         cases,
         places,
@@ -236,6 +237,34 @@ def handed(tmp_path_factory) -> Handed:
         third.link_output,
         dict(third.linkage_report.unlinked)["DUPLICATE_MONTH_WAGE"],
     )
+
+
+@pytest.fixture(scope="module")
+def handed(tmp_path_factory) -> Handed:
+    def flags(cases: Cases, _employer: dict[str, str]):
+        return (
+            {
+                cases.ambiguous: AWAY,
+                cases.modelled: NOT_KNOWN,
+                cases.moved: AWAY,
+                cases.together: AWAY,
+            },
+        )
+
+    def sites(cases: Cases, employer: dict[str, str]) -> tuple[SiteRecord, ...]:
+        job = {name: (who, employer[who], LAST) for name, who in people(cases).items()}
+        earlier = (cases.moved, employer[cases.moved], BEFORE)
+        return (
+            site(job["ambiguous"], SITE_X),
+            site(job["ambiguous"], SITE_Y),
+            site(job["modelled"], SITE_Y, "modelled"),
+            site(earlier, SITE_X),
+            site(job["moved"], SITE_Y),
+            site(job["together"], SITE_Z),
+            site((cases.together, cases.other, LAST), SITE_Z),
+        )
+
+    return through_the_doors(tmp_path_factory.mktemp("doors"), flags, sites)
 
 
 def people(cases: Cases) -> dict[str, str]:
@@ -364,3 +393,87 @@ def test_t4_a_missing_home_takes_the_resident_and_not_the_pay(handed):
     assert lived(handed.after_jobs) - lived(handed.after_pay) == {who}
     job = handed.cases.homeless, handed.employer[handed.cases.homeless], LAST
     assert job in linked_pay(handed.after_pay, handed.places)
+
+
+@pytest.fixture(scope="module", params=["lower", "higher"])
+def level(request, tmp_path_factory) -> tuple[Handed, dict[str, tuple[str, str]]]:
+    """The same pay at both employers, and a usable place at one of them alone.
+
+    For each person: the employer whose place can be used, then the other one. The
+    usable one is the lower or the higher of the two identifiers.
+    """
+    sides: dict[str, tuple[str, str]] = {}
+
+    def flags(cases: Cases, employer: dict[str, str]):
+        for who in (cases.owned, cases.apart):
+            low, high = sorted((employer[who], cases.added[who]))
+            sides[who] = (low, high) if request.param == "lower" else (high, low)
+        return tuple(
+            {who: AT if name(who) == sides[who][0] else NOT_KNOWN for who in sides}
+            for name in (employer.__getitem__, cases.added.__getitem__)
+        )
+
+    def sites(_cases: Cases, _employer: dict[str, str]) -> tuple[SiteRecord, ...]:
+        return tuple(
+            site((who, unusable, LAST), SITE_Y, "modelled")
+            for who, (_usable, unusable) in sides.items()
+        )
+
+    root = tmp_path_factory.mktemp(request.param)
+    return through_the_doors(root, flags, sites, Decimal(0)), sides
+
+
+def in_the_files(handed: Handed, who: str) -> dict[str, Decimal]:
+    """The net that each employer pays a person in the last month."""
+    heads = {row["file_id"]: row for row in handed.pay.salary_files}
+    return {
+        head["employer_establishment_id"]: Decimal(row["net_salary"])
+        for row in handed.pay.salary_records
+        for head in [heads[row["file_id"]]]
+        if row["person_id"] == who and head["salary_month"] == LAST
+    }
+
+
+def standing(handed: Handed, who: str) -> tuple[dict[JobMonth, Decimal], dict]:
+    """The paid jobs of a person in the last month, and the cells that hold them."""
+    paid = linked_pay(handed.after_pay, handed.places)
+    mine = [job for job in sorted(paid) if (job[0], job[2]) == (who, LAST)]
+    nets = {job: Decimal(paid[job]["net_salary"]) for job in mine}
+    return nets, wage_places(handed.places, mine)
+
+
+def test_t5_equal_pay_of_one_owner_stands_at_the_lower_site_or_nowhere(level):
+    """Equal net keeps the lowest identifier (DAT-04), also when that place is modelled.
+
+    The pay then stands nowhere: it does not move to the site that could be used.
+    """
+    handed, sides = level
+    who = handed.cases.owned
+    usable, unusable = sides[who]
+    files = in_the_files(handed, who)
+    assert files.keys() == {usable, unusable}
+    assert files[usable] == files[unusable]
+    nets, cells = standing(handed, who)
+    job = (who, min(usable, unusable), LAST)
+    assert nets == {job: 2 * files[usable]}
+    at_usable = {job: handed.cells[usable, LAST]}
+    assert cells == (at_usable if usable < unusable else {})
+
+
+def test_t6_of_two_owners_only_the_job_with_a_usable_place_counts(level):
+    handed, sides = level
+    who = handed.cases.apart
+    usable, unusable = sides[who]
+    files = in_the_files(handed, who)
+    nets, cells = standing(handed, who)
+    assert nets == {(who, name, LAST): files[name] for name in (usable, unusable)}
+    assert cells == {(who, usable, LAST): handed.cells[usable, LAST]}
+
+
+def test_t7_what_has_no_usable_place_is_counted_by_its_word(level):
+    handed, sides = level
+    sums, left = pay_by_place(handed.after_pay, handed.places)
+    usable, unusable = sides[handed.cases.owned]
+    # The second job of `apart`, and the one job of `owned` when its site is modelled.
+    assert left[MODELLED] == 1 + (unusable < usable)
+    assert (SITE_Y, LAST) not in sums
